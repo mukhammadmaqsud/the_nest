@@ -1,0 +1,221 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+// ─── Data Model ─────────────────────────────────────────────────────────────
+
+export interface Notebook {
+  id:        string;
+  title:     string;
+  createdAt: number;
+}
+
+export interface Note {
+  id:          string;
+  title:       string;
+  /** Tiptap JSON string (Phase 2.5+) or legacy plain text (Phase 2). */
+  content:     string;
+  /** null = "Unfiled" — shown in a dedicated section. */
+  notebookId:  string | null;
+  createdAt:   number;
+  updatedAt:   number;
+}
+
+export type NotePatch = Partial<Pick<Note, 'title' | 'content'>>;
+
+// ─── Factories ───────────────────────────────────────────────────────────────
+
+function makeNotebook(title: string): Notebook {
+  return { id: crypto.randomUUID(), title, createdAt: Date.now() };
+}
+
+function makeNote(notebookId: string | null): Note {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    title: '',
+    content: '',
+    notebookId,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+// ─── Persisted State Shape ───────────────────────────────────────────────────
+// (functions are excluded from persistence automatically by Zustand)
+
+interface NestPadState {
+  notebooks:         Notebook[];
+  notes:             Note[];
+  activeNotebookId:  string | null;   // context for "new note" default target
+  activeNoteId:      string | null;
+
+  // ── Notebook actions ──
+  createNotebook:  (title?: string)               => void;
+  renameNotebook:  (id: string, title: string)    => void;
+  deleteNotebook:  (id: string)                   => void;
+  setActiveNotebook: (id: string | null)          => void;
+
+  // ── Note actions ──
+  createNote:    (notebookId?: string | null) => void;
+  updateNote:    (id: string, patch: NotePatch)   => void;
+  deleteNote:    (id: string)                     => void;
+  setActiveNote: (id: string | null)              => void;
+}
+
+// ─── Migration helper (v0 → v1) ──────────────────────────────────────────────
+
+type LegacyPersistedState = {
+  notes?:           Array<Partial<Note>>;
+  notebooks?:       Notebook[];
+  activeNoteId?:    string | null;
+  activeNotebookId?: string | null;
+};
+
+function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
+  const legacyNotes = old.notes ?? [];
+
+  if (legacyNotes.length === 0) {
+    // Brand-new install — start clean
+    return { notebooks: [], notes: [], activeNoteId: null, activeNotebookId: null };
+  }
+
+  // Create a "My Notes" notebook to house all orphan notes
+  const defaultNotebook = makeNotebook('My Notes');
+  // Back-date the notebook to the oldest note
+  defaultNotebook.createdAt = legacyNotes.reduce(
+    (min, n) => Math.min(min, n.createdAt ?? Date.now()),
+    Date.now()
+  );
+
+  const migratedNotes: Note[] = legacyNotes.map((n) => ({
+    id:         n.id         ?? crypto.randomUUID(),
+    title:      n.title      ?? '',
+    content:    n.content    ?? '',
+    notebookId: n.notebookId ?? defaultNotebook.id, // keep if already set
+    createdAt:  n.createdAt  ?? Date.now(),
+    updatedAt:  n.updatedAt  ?? Date.now(),
+  }));
+
+  return {
+    notebooks:        [defaultNotebook],
+    notes:            migratedNotes,
+    activeNoteId:     old.activeNoteId ?? null,
+    activeNotebookId: defaultNotebook.id,
+  };
+}
+
+// ─── Store ───────────────────────────────────────────────────────────────────
+
+export const useNestPadStore = create<NestPadState>()(
+  persist(
+    (set) => ({
+      notebooks:        [],
+      notes:            [],
+      activeNotebookId: null,
+      activeNoteId:     null,
+
+      // ── Notebook ─────────────────────────────────────────────────────────
+
+      createNotebook: (title = 'New Notebook') => {
+        const notebook = makeNotebook(title);
+        set((state) => ({
+          notebooks:        [notebook, ...state.notebooks],
+          activeNotebookId: notebook.id,
+        }));
+      },
+
+      renameNotebook: (id, title) => {
+        set((state) => ({
+          notebooks: state.notebooks.map((nb) =>
+            nb.id === id ? { ...nb, title } : nb
+          ),
+        }));
+      },
+
+      deleteNotebook: (id) => {
+        // Moves the notebook's notes to "Unfiled" (notebookId: null) before removing
+        set((state) => {
+          const notes = state.notes.map((n) =>
+            n.notebookId === id ? { ...n, notebookId: null } : n
+          );
+          const notebooks = state.notebooks.filter((nb) => nb.id !== id);
+          const nextActiveNotebook =
+            state.activeNotebookId === id
+              ? null
+              : state.activeNotebookId;
+          return { notebooks, notes, activeNotebookId: nextActiveNotebook };
+        });
+      },
+
+      setActiveNotebook: (id) => set({ activeNotebookId: id }),
+
+      // ── Note ─────────────────────────────────────────────────────────────
+
+      createNote: (notebookId) => {
+        set((state) => {
+          // An explicit notebook wins; otherwise create in the active sidebar context.
+          const requestedId =
+            notebookId !== undefined
+              ? notebookId
+              : state.activeNotebookId;
+          const resolvedId =
+            requestedId !== null && state.notebooks.some((n) => n.id === requestedId)
+              ? requestedId
+              : null;
+          const note = makeNote(resolvedId);
+          return {
+            notes:            [note, ...state.notes],
+            activeNoteId:     note.id,
+            activeNotebookId: resolvedId,
+          };
+        });
+      },
+
+      updateNote: (id, patch) => {
+        set((state) => ({
+          notes: state.notes.map((n) =>
+            n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n
+          ),
+        }));
+      },
+
+      deleteNote: (id) => {
+        set((state) => {
+          const remaining = state.notes.filter((n) => n.id !== id);
+          const wasActive  = state.activeNoteId === id;
+          const nextActiveNote = wasActive
+            ? [...remaining].sort((a, b) => b.updatedAt - a.updatedAt)[0]
+            : remaining.find((note) => note.id === state.activeNoteId);
+          return {
+            notes: remaining,
+            activeNoteId: wasActive ? (nextActiveNote?.id ?? null) : state.activeNoteId,
+            activeNotebookId: wasActive
+              ? (nextActiveNote?.notebookId ?? null)
+              : state.activeNotebookId,
+          };
+        });
+      },
+
+      setActiveNote: (id) => {
+        set((state) => {
+          const note = id ? state.notes.find((item) => item.id === id) : undefined;
+          return {
+            activeNoteId: id,
+            activeNotebookId: note?.notebookId ?? null,
+          };
+        });
+      },
+    }),
+    {
+      name:    'nest-pad',
+      version: 1,           // bumped from implicit 0 (Phase 2)
+      migrate: (persistedState, fromVersion) => {
+        if (fromVersion === 0) {
+          return migrateFromV0(persistedState as LegacyPersistedState);
+        }
+        return persistedState as Partial<NestPadState>;
+      },
+    }
+  )
+);
+

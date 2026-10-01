@@ -1,0 +1,59 @@
+import React, { useState } from 'react';
+import Sidebar from './Sidebar';
+import TimerRuntime from '@/modules/timer/TimerRuntime';
+import MiniTimer from '@/modules/timer/MiniTimer';
+import { useTimerStore } from '@/store/useTimerStore';
+
+interface MainLayoutProps {
+  children: React.ReactNode;
+  activeModule: string;
+  onNavigate: (id: string) => void;
+}
+
+const MainLayout: React.FC<MainLayoutProps> = ({
+  children,
+  activeModule,
+  onNavigate,
+}) => {
+  const [collapsed, setCollapsed] = useState(false);
+  const isRunning = useTimerStore(state => state.isRunning);
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-[#0a0a0a]">
+      <TimerRuntime />
+      {isRunning && activeModule !== 'timer' && <MiniTimer onOpen={() => onNavigate('timer')} />}
+      {/* ── Sidebar ── */}
+      <Sidebar
+        activeModule={activeModule}
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((c) => !c)}
+      />
+
+      {/* ── Main Content ── */}
+      <main className="min-w-0 flex-1 flex flex-col overflow-hidden">
+        {/* Top bar */}
+        <header className="flex-shrink-0 h-14 flex items-center px-6 border-b border-white/[0.06] bg-[#0a0a0a]">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-zinc-500 uppercase tracking-widest">
+              {activeModule.replace('-', ' ')}
+            </span>
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            {/* Accent dot indicator */}
+            <div className="w-2 h-2 rounded-full bg-accent glow-accent-sm" />
+            <span className="text-xs text-zinc-600">v0.1.0</span>
+          </div>
+        </header>
+
+        {/* Content area — each module manages its own padding and scroll */}
+        <div className="flex-1 overflow-hidden">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default MainLayout;
+

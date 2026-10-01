@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────
+   THE NEST — CSS Variable Accent System
+   Variables are toggled at runtime by Zustand
+   via document.documentElement.style.setProperty
+───────────────────────────────────────────── */
+:root {
+  /* Default: Deep Violet */
+  --accent:        210 48 225 / 1;   /* fallback, overwritten by JS */
+  --accent-hex:    #7c3aed;
+  --accent-dim:    #5b21b6;
+  --accent-muted:  rgba(124, 58, 237, 0.15);
+  --accent-glow:   rgba(124, 58, 237, 0.35);
+  --accent-border: rgba(124, 58, 237, 0.4);
+  --accent-text:   #c4b5fd;          /* violet-300 — readable on dark bg */
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-[#0a0a0a] text-zinc-100 font-sans;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  #root {
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+}
+
+@layer utilities {
+  /* ── Accent utility classes driven by CSS variables ── */
+  .bg-accent          { background-color: var(--accent-hex); }
+  .bg-accent-muted    { background-color: var(--accent-muted); }
+  .border-accent      { border-color: var(--accent-border); }
+  .text-accent        { color: var(--accent-hex); }
+  .text-accent-soft   { color: var(--accent-text); }
+  .ring-accent        { --tw-ring-color: var(--accent-border); }
+  .glow-accent        { box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(0,0,0,0.6); }
+  .glow-accent-sm     { box-shadow: 0 0 8px var(--accent-glow); }
+
+  /* ── Custom scrollbar ── */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent-border) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar        { width: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-track  { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb  { background: var(--accent-border); border-radius: 9999px; }
+
+  /* ── Sidebar transition ── */
+  .sidebar-collapsed { width: 68px; }
+  .sidebar-expanded  { width: 240px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TIPTAP RICH TEXT EDITOR — Prose Styles
+   All colours reference CSS variables so accent switching works.
+═══════════════════════════════════════════════════════════════ */
+
+.tiptap { outline: none; min-height: 50vh; caret-color: var(--accent-hex); }
+
+/* ── Paragraphs ── */
+.tiptap p { color: #d4d4d8; line-height: 1.85; margin-bottom: 0.75rem; font-size: 15px; letter-spacing: 0.01em; }
+.tiptap p:last-child { margin-bottom: 0; }
+
+/* ── Headings ── */
+.tiptap h1 { font-size: 1.75rem; font-weight: 700; color: #f4f4f5; margin-top: 1.5rem; margin-bottom: 0.5rem; line-height: 1.25; letter-spacing: -0.02em; }
+.tiptap h2 { font-size: 1.35rem; font-weight: 600; color: #e4e4e7; margin-top: 1.25rem; margin-bottom: 0.4rem; }
+.tiptap h3 { font-size: 1.1rem;  font-weight: 600; color: #d4d4d8; margin-top: 1rem; margin-bottom: 0.35rem; }
+
+/* ── Lists ── */
+.tiptap ul, .tiptap ol { padding-left: 1.4rem; margin-bottom: 0.75rem; color: #d4d4d8; }
+.tiptap ul  { list-style-type: disc; }
+.tiptap ol  { list-style-type: decimal; }
+.tiptap li  { line-height: 1.75; margin-bottom: 0.2rem; }
+.tiptap li p { margin-bottom: 0; }
+
+/* ── Highlight mark ── */
+.tiptap mark { background-color: rgba(250,204,21,0.18); color: inherit; border-radius: 3px; padding: 0 3px; }
+
+/* ── Inline code ── */
+.tiptap code { font-family: ui-monospace, monospace; font-size: 13px; background-color: rgba(255,255,255,0.07); color: var(--accent-text); border-radius: 4px; padding: 1px 6px; }
+
+/* ── Code block ── */
+.tiptap pre { background-color: #111; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 1rem 1.25rem; overflow-x: auto; margin-bottom: 1rem; }
+.tiptap pre code { background: transparent; color: #a1a1aa; padding: 0; font-size: 13px; }
+
+/* ── Blockquote ── */
+.tiptap blockquote { border-left: 2px solid var(--accent-border); padding-left: 1rem; color: #a1a1aa; font-style: italic; margin-bottom: 0.75rem; }
+
+/* ── Horizontal rule ── */
+.tiptap hr { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 1.5rem 0; }
+
+/* ── Inline styles ── */
+.tiptap strong { color: #f4f4f5; font-weight: 700; }
+.tiptap em     { color: #d4d4d8; }
+.tiptap s      { color: #71717a; }
+
+/* ── Tables ── */
+.tiptap .tableWrapper {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tiptap .tableWrapper::-webkit-scrollbar { display: none; }
+.tiptap table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 0; overflow: hidden; font-size: 14px; }
+.tiptap td, .tiptap th { min-width: 2em; border: 1px solid rgba(255,255,255,0.1); padding: 6px 8px; color: #d4d4d8; vertical-align: top; box-sizing: border-box; position: relative; word-break: break-word; }
+.tiptap table th { font-weight: 600; color: #e4e4e7; background-color: rgba(255,255,255,0.04); }
+.tiptap table .selectedCell::after { content: ''; position: absolute; inset: 0; background: var(--accent-muted); pointer-events: none; z-index: 2; }
+.tiptap table .column-resize-handle { background-color: transparent; bottom: 0; pointer-events: none; position: absolute; right: -2px; top: 0; width: 3px; z-index: 20; transition: background-color 120ms ease, box-shadow 120ms ease; }
+.tiptap td:hover > .column-resize-handle,
+.tiptap th:hover > .column-resize-handle,
+.tiptap.resize-cursor .column-resize-handle { background-color: var(--accent-hex); box-shadow: 0 0 6px var(--accent-glow); }
+.tiptap.resize-cursor { cursor: col-resize; }
+
+/* ── Placeholder ── */
+.tiptap p.is-editor-empty:first-child::before { color: #3f3f46; content: attr(data-placeholder); float: left; height: 0; pointer-events: none; }
+
+/* NestPad reading canvas: scoped so editor typography never leaks into the shell. */
+.nestpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
+.nestpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
+.nestpad-prose h1, .nestpad-prose h2, .nestpad-prose h3 { letter-spacing: -0.035em; font-weight: 550; margin-top: 1.8em; margin-bottom: 0.7em; }
+.nestpad-prose h1 { font-size: 2rem; }
+.nestpad-prose h2 { font-size: 1.5rem; }
+.nestpad-prose li { font-size: 17px; line-height: 1.9; }
+.nestpad-prose li p { margin-bottom: 0.35em; }
+.nestpad-prose blockquote { border-color: var(--accent-border); padding: 0.25rem 1.5rem; margin: 1.75rem 0; }
+.nestpad-prose blockquote p { color: var(--accent-text); font-family: Georgia, serif; font-size: 20px; }
+.nestpad-prose ::selection { background: var(--accent-muted); }
+.nestpad-prose pre { padding: 1.25rem; border-radius: 14px; }
+.nestpad-prose p.is-editor-empty:first-child::before { color: #52525b; }

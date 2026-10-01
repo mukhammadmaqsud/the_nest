@@ -1,0 +1,48 @@
+import React from 'react';
+import { useTimerStore, type TimerMode } from '@/store/useTimerStore';
+
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+const MODES: { id: TimerMode; label: string }[] = [
+  { id: 'pomodoro',   label: 'Pomodoro'    },
+  { id: 'shortBreak', label: 'Short Break' },
+  { id: 'longBreak',  label: 'Long Break'  },
+];
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+const ModeSelector: React.FC = () => {
+  const { mode, setMode, hasStarted } = useTimerStore();
+
+  return (
+    <div
+      className="flex items-center gap-0.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.06]"
+      role="group"
+      aria-label="Timer mode"
+    >
+      {MODES.map(({ id, label }) => {
+        const isActive = mode === id;
+        return (
+          <button
+            key={id}
+            disabled={hasStarted}
+            aria-pressed={isActive}
+            onClick={() => setMode(id)}
+            className={[
+              'px-3 py-2 rounded-lg text-[13px] font-medium',
+              'transition-all duration-200 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none',
+              isActive
+                ? 'bg-accent-muted text-accent-soft'
+                : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]',
+            ].join(' ')}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export default ModeSelector;
+
