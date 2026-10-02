@@ -3,13 +3,14 @@ import {
   LayoutDashboard,
   NotebookPen,
   Timer,
+  BookOpen,
+  Bot,
   BookOpenCheck,
   ChevronLeft,
   ChevronRight,
   Feather,
   LogOut,
   Users,
-  UserRound,
 } from 'lucide-react';
 import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 import { useNavigate } from 'react-router-dom';
@@ -34,13 +35,14 @@ interface SidebarProps {
 // ─── Nav Config ─────────────────────────────────────────────────────────────
 
 const STUDENT_NAV_ITEMS: NavItem[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'nestpad',    label: 'NestPad',    icon: NotebookPen },
   { id: 'timer',      label: 'Timer',      icon: Timer },
-  { id: 'profile', label: 'Profile', icon: UserRound },
+  { id: 'courses', label: 'Courses', icon: BookOpen },
+  { id: 'ai-mentor', label: 'AI Mentor', icon: Bot, badge: 1 },
 ];
 
 const TEACHER_NAV_ITEMS: NavItem[] = [
-  { id: 'teacher-profile', label: 'Ustoz profili', icon: UserRound },
   { id: 'teacher-dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'students', label: 'Manage Students', icon: Users },
   { id: 'course-creator', label: 'Course Creator', icon: BookOpenCheck },
@@ -135,16 +137,16 @@ const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       className={[
-        'relative flex flex-col h-full',
+        'relative flex shrink-0 flex-col h-full',
         'bg-zinc-950 border-r border-white/[0.06]',
-        'transition-all duration-300 ease-in-out',
+        'transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
         collapsed ? 'sidebar-collapsed' : 'sidebar-expanded',
       ].join(' ')}
     >
       {/* ── Logo / Wordmark ── */}
       <div className={[
         'flex items-center gap-3 px-4 pt-5 pb-4 border-b border-white/[0.06]',
-        collapsed ? 'justify-center px-0' : '',
+        collapsed ? 'flex-col px-0' : '',
       ].join(' ')}>
         <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-accent flex items-center justify-center glow-accent-sm">
           <Feather size={16} className="text-white" strokeWidth={2.5} />
@@ -159,6 +161,9 @@ const Sidebar: React.FC<SidebarProps> = ({
             </p>
           </div>
         )}
+        <button onClick={onToggle} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} className={`${collapsed ? '' : 'ml-auto'} flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-all duration-300 hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}>
+          {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+        </button>
       </div>
 
       {/* ── Navigation ── */}
@@ -179,19 +184,21 @@ const Sidebar: React.FC<SidebarProps> = ({
         ))}
       </nav>
 
-      {/* ── Collapse Toggle ── */}
+      {/* ── Account ── */}
       <div className="px-2 pb-5 pt-2 border-t border-white/[0.06]">
         {!collapsed && user && (
           <div className="mb-2">
-            <p className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-700">Account</p>
-            <div className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 transition hover:border-white/[0.05] hover:bg-white/[0.025]">
+            <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500 transition hover:text-accent-soft">Account</button>
+            <div className={`flex items-center gap-2 rounded-xl border px-2 py-2.5 transition-all duration-300 ${activeModule.includes('profile') ? 'border-accent bg-accent-muted' : 'border-transparent hover:border-[var(--accent-border)] hover:bg-accent-muted'}`}>
+              <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 ring-accent" aria-label="Open your profile">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent bg-accent-muted text-xs font-semibold uppercase text-accent-soft">
-                {user.name.slice(0, 1)}
+                {user.profile.avatar ? <img src={user.profile.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name.slice(0, 1)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-zinc-300">{user.name}</span>
                 <span className="block text-[9px] uppercase tracking-wider text-zinc-600">{user.role.toLowerCase()}</span>
               </span>
+              </button>
               <button onClick={handleLogout} title="Sign out" aria-label="Sign out" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-400/10 hover:text-red-400">
                 <LogOut size={14} />
               </button>
@@ -199,30 +206,14 @@ const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
         {collapsed && (
+          <div>
+          <button onClick={() => navigate(user?.role === 'TEACHER' ? '/teacher/profile' : '/profile')} aria-label="Open your profile" title="Account" className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full border border-accent bg-accent-muted text-sm font-medium text-accent-soft">{user?.profile.avatar ? <img src={user.profile.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user?.name.slice(0, 1)}</button>
           <button onClick={handleLogout} title="Sign out" aria-label="Sign out" className="mb-2 flex w-full items-center justify-center rounded-xl py-2.5 text-zinc-500 transition hover:bg-red-400/10 hover:text-red-400">
             <LogOut size={17} />
           </button>
+          </div>
         )}
-        <button
-          onClick={onToggle}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={[
-            'w-full flex items-center gap-3 rounded-xl px-3 py-2.5',
-            'text-zinc-500 hover:text-zinc-300 hover:bg-white/5',
-            'transition-all duration-200 group',
-            collapsed ? 'justify-center' : '',
-          ].join(' ')}
-        >
-          {collapsed
-            ? <ChevronRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
-            : (
-              <>
-                <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
-                <span className="text-xs font-medium">Collapse</span>
-              </>
-            )
-          }
-        </button>
+
       </div>
     </aside>
   );

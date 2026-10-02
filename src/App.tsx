@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
 import NestPad from './modules/nestpad/NestPad';
+import Dashboard from './modules/dashboard/Dashboard';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import Timer from './modules/timer/Timer';
 import ProfilePage from './modules/profile/ProfilePage';
@@ -39,7 +40,7 @@ const moduleFromPath = (pathname: string, role: UserRole) => {
   if (pathname.startsWith('/courses')) return 'courses';
   if (pathname.startsWith('/ai-mentor')) return 'ai-mentor';
   if (pathname.startsWith('/profile') || pathname.startsWith('/u/')) return 'profile';
-  return 'nestpad';
+  return 'dashboard';
 };
 
 const pathForModule: Record<string, string> = {
@@ -74,7 +75,7 @@ const App = () => (
     <Route element={<ProtectedRoute role="STUDENT" />}>
       <Route path="/profile" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
       <Route path="/u/:nickname" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
-      <Route path="/" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
+      <Route path="/" element={<Workspace role="STUDENT"><Dashboard /></Workspace>} />
       <Route path="/nestpad" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
       <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
       <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name="Courses" /></Workspace>} />

@@ -42,11 +42,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({
               {activeModule.replace('-', ' ')}
             </span>
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            {/* Accent dot indicator */}
-            <div className="w-2 h-2 rounded-full bg-accent glow-accent-sm" />
-            <span className="text-xs text-zinc-600">v0.1.0</span>
-          </div>
         </header>
 
         {/* Content area — each module manages its own padding and scroll */}
