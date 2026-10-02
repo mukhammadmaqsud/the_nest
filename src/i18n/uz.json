@@ -306,5 +306,9 @@
   "For example, read a book": "Masalan, kitob o‘qish",
   "sessionsToday": "Bugun {count} ta",
   "No sessions yet": "Hali mashg‘ulotlar yo‘q.",
-  "dailyHoursProgress": "{done} / {goal} soat"
+  "dailyHoursProgress": "{done} / {goal} soat",
+  "studyStreak": "{count} kunlik muntazam o‘qish",
+  "Your progress comes from completed focus sessions.": "Har bir yakunlangan mashg‘ulot — maqsadingiz sari qadam.",
+  "Your notes": "Yozuvlaringiz",
+  "Recent study sessions": "So‘nggi mashg‘ulotlar"
 }

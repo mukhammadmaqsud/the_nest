@@ -11,6 +11,7 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { useNestPadStore, type Note } from '@/store/useNestPadStore';
 import { wordCount, parseLegacyContent } from './utils';
 import Toolbar from './Toolbar';
+import { registerEditorFlush } from '@/lib/workspaceFlush';
 
 interface EditorProps { note: Note; sidebarOpen: boolean; onToggleSidebar: () => void }
 
@@ -46,7 +47,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   }, [flush]);
 
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] } }), Highlight, Underline,
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, underline: false }), Highlight, Underline,
       Placeholder.configure({ placeholder: t("Let the first thought find its way here…") }),
       Table.configure({ resizable: true, cellMinWidth: 40 }), TableRow, TableHeader, TableCell, Typography],
     content: parseLegacyContent(note.content),
@@ -61,11 +62,13 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   });
 
   useEffect(() => {
+    const unregisterFlush = registerEditorFlush(flush);
     const onHidden = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onHidden);
     return () => {
       flush();
+      unregisterFlush();
       if (quietTimer.current) clearTimeout(quietTimer.current);
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onHidden);

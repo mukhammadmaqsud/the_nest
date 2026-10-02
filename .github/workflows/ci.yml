@@ -15,6 +15,9 @@ jobs:
       - run: node tests/timer-store.mjs
       - run: node tests/i18n.mjs
       - run: node tests/api-errors.mjs
+      - run: node tests/workspace-flush.mjs
+      - run: node tests/nestpad-store.mjs
+      - run: node tests/workspace-sync.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'

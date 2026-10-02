@@ -1,5 +1,9 @@
 import { t, formatDate, formatNumber } from '@/i18n';
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useTimerStore, selectTodayFocus, localDay } from '@/store/useTimerStore';
+import { useNestPadStore } from '@/store/useNestPadStore';
 import {
   BookOpen,
   Timer,
@@ -118,14 +122,19 @@ const AccentPicker: React.FC = () => {
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
-const RECENT_TASKS = [
-  { label: t("Read Chapter 5 — Data Structures"), done: true },
-  { label: t("Complete 2 LeetCode problems"), done: true },
-  { label: t("Review notes on Binary Trees"), done: false },
-  { label: t("Watch ML lecture — Backprop"), done: false },
-];
-
 const Dashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const user = useAuthStore(state => state.user);
+  const totals = useTimerStore(selectTodayFocus);
+  const { dailyTotals, history, dailyGoalMinutes, settings } = useTimerStore();
+  const notes = useNestPadStore(state => state.notes);
+  const minutes = Math.floor(totals.focusSeconds / 60);
+  const completion = Math.min(100, Math.round(minutes / dailyGoalMinutes * 100));
+  const recentTasks = history.slice(0, 4).map(session => ({ label: session.task, done: true }));
+  let streak = 0;
+  const day = new Date();
+  if (!dailyTotals[localDay(day.getTime())]?.completedSessions) day.setDate(day.getDate() - 1);
+  while (dailyTotals[localDay(day.getTime())]?.completedSessions) { streak++; day.setDate(day.getDate() - 1); }
   const now = new Date();
   const hour = now.getHours();
   const greeting =
@@ -142,7 +151,7 @@ const Dashboard: React.FC = () => {
             <span className="text-xs text-zinc-500 tracking-widest uppercase">{t("Dashboard")}</span>
           </div>
           <h1 className="text-3xl font-bold text-zinc-100 tracking-tight">
-            {t('greetingName', { greeting, name: t('Learner') })}{' '}
+            {t('greetingName', { greeting, name: user?.name ?? t('Learner') })}{' '}
             <span className="text-accent-soft">✦</span>
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
@@ -174,13 +183,13 @@ const Dashboard: React.FC = () => {
             <Flame size={28} className="text-accent" />
           </div>
           <div className="flex-1">
-            <p className="text-xl font-bold text-zinc-100">{t("7-Day Streak 🔥")}</p>
+            <p className="text-xl font-bold text-zinc-100">{t('studyStreak', { count: streak })}</p>
             <p className="text-sm text-accent-soft mt-0.5">
-              {t("You've studied every day this week. Keep the momentum.")}
+              {t('Your progress comes from completed focus sessions.')}
             </p>
           </div>
           <div className="text-right flex-shrink-0">
-            <p className="text-3xl font-black text-accent">{formatNumber(4.2)} {t('hoursShort')}</p>
+            <p className="text-3xl font-black text-accent">{formatNumber(totals.focusSeconds / 3600, { maximumFractionDigits: 1 })} {t('hoursShort')}</p>
             <p className="text-xs text-zinc-500">{t("focused today")}</p>
           </div>
         </div>
@@ -192,10 +201,10 @@ const Dashboard: React.FC = () => {
           {t("Today's Stats")}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard accent icon={Timer}      label={t("Focus Time")}     value={`4 ${t('hoursShort')} 12 ${t('minutesShort')}`} sub={t("+18% vs yesterday")} />
-          <StatCard       icon={BookOpen}    label={t("Topics Covered")} value="6"      sub={t("3 new concepts")} />
-          <StatCard       icon={TrendingUp}  label={t("Productivity")}   value="87%"    sub={t("Above your avg")} />
-          <StatCard       icon={Clock}       label={t("Sessions")}       value="8"      sub={t("Avg 31m each")} />
+          <StatCard accent icon={Timer}      label={t("Focus Time")}     value={`${Math.floor(minutes / 60)} ${t('hoursShort')} ${minutes % 60} ${t('minutesShort')}`} sub={t("focused today")} />
+          <StatCard       icon={BookOpen}    label={t('Your notes')} value={formatNumber(notes.length)} sub="NestPad" />
+          <StatCard       icon={TrendingUp}  label={t('Daily goal')} value={`${completion}%`} sub={t('minutes', { count: dailyGoalMinutes })} />
+          <StatCard       icon={Clock}       label={t("Sessions")}       value={formatNumber(totals.completedSessions)} sub={t('today')} />
         </div>
       </div>
 
@@ -210,17 +219,20 @@ const Dashboard: React.FC = () => {
             <QuickAction
               icon={Timer}
               label={t("Start Focus Session")}
-              description={t("25 min Pomodoro · Deep work")}
+              description={t('minutes', { count: settings.pomodoro / 60 })}
+              onClick={() => navigate('/timer')}
             />
             <QuickAction
               icon={NotebookPen}
               label={t("Open NestPad")}
               description={t("Continue your last note")}
+              onClick={() => navigate('/nestpad')}
             />
             <QuickAction
               icon={Bot}
               label={t("Ask AI Mentor")}
               description={t("Get instant explanations")}
+              onClick={() => navigate('/ai-mentor')}
             />
           </div>
         </div>
@@ -228,10 +240,11 @@ const Dashboard: React.FC = () => {
         {/* Task List */}
         <div>
           <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
-            {t("Today's Tasks")}
+            {t('Recent study sessions')}
           </h2>
           <div className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl p-4 space-y-3">
-            {RECENT_TASKS.map((task, i) => (
+            {recentTasks.length === 0 && <p className="text-sm text-zinc-500">{t('No sessions yet')}</p>}
+            {recentTasks.map((task, i) => (
               <div key={i} className="flex items-start gap-3 group cursor-default">
                 <CheckCircle2
                   size={16}

@@ -4,7 +4,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNestPadStore } from '@/store/useNestPadStore';
 import { useTimerStore, localDay } from '@/store/useTimerStore';
-import { setWorkspaceFlush } from '@/lib/workspaceFlush';
+import { setWorkspaceFlush, flushPendingEditor } from '@/lib/workspaceFlush';
 
 function snapshot() {
   const pad = useNestPadStore.getState();
@@ -20,7 +20,7 @@ const signature = (data: Partial<Data>) => JSON.stringify({ ...data, timer: data
 
 export default function WorkspaceSync({ children }: { children: ReactNode }) {
   const userId = useAuthStore(s => s.user?.id);
-  const [ready, setReady] = useState(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [status, setStatus] = useState(t("Loading your workspace…"));
   const [retry, setRetry] = useState(0);
 
@@ -35,11 +35,15 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     let unsubscribeTimer = () => {};
     const cacheKey = `nest-outbox-${userId}`;
     const retain = () => {
+      if (!alive) return;
       const data = snapshot();
       if (signature(data) !== saved) localStorage.setItem(cacheKey, JSON.stringify({ data, revision }));
     };
     const save = async (): Promise<void> => {
+      if (!alive) return;
       if (running) { await running; return save(); }
+      if (!alive) return;
+      flushPendingEditor();
       if (conflicted) throw new Error(t("Another device changed your workspace. Export local changes before reloading."));
       const data = snapshot();
       const current = signature(data);
@@ -49,6 +53,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       running = (async () => {
         try {
           const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data, revision }) });
+          if (!alive) return;
           revision = response.revision;
           saved = current;
           if (signature(snapshot()) === saved) localStorage.removeItem(cacheKey);
@@ -80,13 +85,14 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         unsubscribePad = useNestPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
         useTimerStore.getState().tick();
-        setReady(true);
+        setLoadedUserId(userId ?? null);
         setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : pending ? t("Restored unsaved local changes") : t("Saved to server"));
         setWorkspaceFlush(save);
         interval = setInterval(() => { if (alive && !conflicted) void save().catch(() => {}); }, 1500);
       } catch (error) { if (alive) setStatus(error instanceof Error ? error.message : t("Unable to load workspace")); }
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
+      flushPendingEditor();
       if (localStorage.getItem(cacheKey)) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', beforeUnload);
@@ -98,6 +104,6 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'nest-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
   };
-  if (!ready) return <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#09090b] text-zinc-400"><p>{status}</p><button onClick={() => setRetry(v => v + 1)} className="rounded-xl bg-accent-muted px-4 py-2 text-accent-soft">{t("Retry")}</button></div>;
+  if (!userId || loadedUserId !== userId) return <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#09090b] text-zinc-400"><p>{status}</p><button onClick={() => setRetry(v => v + 1)} className="rounded-xl bg-accent-muted px-4 py-2 text-accent-soft">{t("Retry")}</button></div>;
   return <><div role="status" className="fixed right-5 top-5 z-50 flex gap-3 text-[10px] text-zinc-500"><span>{status}</span>{status === t("Conflict with another device. Local changes preserved; export before reloading.") && <button onClick={exportLocal} className="text-accent-soft">{t("Export local changes")}</button>}</div>{children}</>;
 }

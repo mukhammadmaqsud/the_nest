@@ -1,9 +1,25 @@
 import { t, type TranslationKey } from '@/i18n';
 
 let accessToken: string | null = null;
+let accountId: string | null = null;
+let authGeneration = 0;
+let onSessionExpired: (() => void) | null = null;
+let onAccessTokenChange: ((token: string | null) => void) | null = null;
+export const setAccessTokenHandler = (handler: (token: string | null) => void) => { onAccessTokenChange = handler; };
+export const setSessionExpiredHandler = (handler: () => void) => { onSessionExpired = handler; };
+function expireSession(generation: number) {
+  if (generation !== authGeneration) return;
+  setAccessToken(null);
+  onSessionExpired?.();
+}
 let csrfToken = '';
 let refreshing: Promise<{ accessToken: string; user: unknown }> | null = null;
-export const setAccessToken = (token: string | null) => { accessToken = token; };
+export const setAccessToken = (token: string | null, userId: string | null = null) => {
+  accessToken = token;
+  accountId = token ? userId : null;
+  authGeneration++;
+  onAccessTokenChange?.(token);
+};
 
 export class ApiError extends Error {
   status: number;
@@ -39,6 +55,7 @@ async function request(url: string, options: RequestInit): Promise<Response> {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
+  const requestGeneration = authGeneration;
   const method = options.method ?? 'GET';
   if (method !== 'GET' && !csrfToken) {
     const response = await request('/api/auth/csrf/', { credentials: 'same-origin' });
@@ -51,9 +68,15 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   if (csrfToken) headers.set('X-CSRFToken', csrfToken);
   const response = await request(`/api${path}`, { ...options, headers, credentials: 'same-origin' });
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
-    await restoreSession();
+    if (!accountId) throw new ApiError(t('error.expired'), 401);
+    try { await restoreSession(); }
+    catch (error) {
+      if (error instanceof ApiError && error.status === 401) expireSession(requestGeneration);
+      throw error;
+    }
     return api<T>(path, options, false);
   }
+  if (response.status === 401 && !path.startsWith('/auth/')) expireSession(requestGeneration);
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(responseMessage(error, response.status), response.status);
@@ -62,8 +85,18 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
 }
 
 export async function restoreSession() {
-  if (!refreshing) refreshing = api<{ accessToken: string; user: unknown }>('/auth/refresh/', { method: 'POST' }, false)
-    .then(session => { setAccessToken(session.accessToken); return session; })
-    .finally(() => { refreshing = null; });
+  if (!refreshing) {
+    const generation = authGeneration;
+    const expectedAccount = accountId;
+    refreshing = api<{ accessToken: string; user: { id: string } }>('/auth/refresh/', { method: 'POST' }, false)
+      .then(session => {
+        // Another tab may have replaced the shared refresh cookie with another
+        // account. Never replay this account's workspace PUT using that token.
+        if (generation !== authGeneration || (expectedAccount && expectedAccount !== session.user.id)) throw new ApiError(t('error.expired'), 401);
+        setAccessToken(session.accessToken, session.user.id);
+        return session;
+      })
+      .finally(() => { refreshing = null; });
+  }
   return refreshing;
 }

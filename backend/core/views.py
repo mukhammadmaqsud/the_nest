@@ -15,6 +15,7 @@ from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware
 from functools import wraps
 from .models import Profile, Workspace
+from .workspace_validation import validate_workspace
 
 class AuthThrottle(AnonRateThrottle):
     scope = 'auth'
@@ -89,6 +90,8 @@ def csrf(request):
 @throttle_classes([AuthThrottle])
 @require_csrf
 def register(request):
+    if not isinstance(request.data, dict):
+        return Response({'detail': 'Invalid registration details.'}, status=400)
     email = str(request.data.get('email', '')).strip().lower()
     nickname = str(request.data.get('nickname', '')).strip().lower()
     name = str(request.data.get('name', '')).strip()
@@ -98,6 +101,7 @@ def register(request):
         serializers.EmailField().run_validation(email)
         serializers.SlugField(max_length=40).run_validation(nickname)
         serializers.CharField(max_length=100).run_validation(name)
+        password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False).run_validation(password)
         candidate = get_user_model()(username=email, email=email, first_name=name)
         validate_password(password, candidate)
         with transaction.atomic():
@@ -116,6 +120,8 @@ def register(request):
 @throttle_classes([AuthThrottle])
 @require_csrf
 def login(request):
+    if not isinstance(request.data, dict) or not isinstance(request.data.get('password', ''), str):
+        return Response({'detail': 'Invalid login details.'}, status=400)
     user = authenticate(username=str(request.data.get('email', '')).strip().lower(), password=request.data.get('password', ''))
     if not user:
         return Response({'detail': 'Email or password is incorrect.'}, status=401)
@@ -166,6 +172,8 @@ def public_profile(request, nickname):
 
 @api_view(['GET', 'PUT'])
 def workspace(request):
+    if request.method == 'PUT' and not isinstance(request.data, dict):
+        return Response({'detail': 'Invalid workspace structure.'}, status=400)
     with transaction.atomic():
         item, _ = Workspace.objects.get_or_create(user=request.user)
         item = Workspace.objects.select_for_update().get(pk=item.pk)
@@ -175,17 +183,7 @@ def workspace(request):
             data = request.data.get('data')
             if not isinstance(data, dict) or len(json.dumps(data)) > 10 * 1024 * 1024:
                 return Response({'detail': 'Invalid or oversized workspace.'}, status=400)
-            pad = data.get('nestpad', {})
-            timer = data.get('timer', {})
-            if not isinstance(pad, dict) or not isinstance(timer, dict):
-                return Response({'detail': 'Invalid workspace structure.'}, status=400)
-            for key in ['notes', 'notebooks']:
-                entries = pad.get(key, [])
-                if not isinstance(entries, list) or any(not isinstance(entry, dict) or not isinstance(entry.get('id'), str) for entry in entries):
-                    return Response({'detail': 'Invalid notes or notebooks.'}, status=400)
-            history = timer.get('history', [])
-            if not isinstance(history, list) or any(not isinstance(s, dict) or not isinstance(s.get('focusSeconds'), int) or not 0 <= s['focusSeconds'] <= 10800 for s in history):
-                return Response({'detail': 'Invalid session history.'}, status=400)
+            validate_workspace(data)
             item.data = data
             item.revision += 1
             item.save()

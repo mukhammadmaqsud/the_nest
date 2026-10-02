@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { api, restoreSession, setAccessToken } from '@/lib/api';
+import { api, restoreSession, setAccessToken, setSessionExpiredHandler, setAccessTokenHandler } from '@/lib/api';
 
 export type UserRole = 'STUDENT' | 'TEACHER';
 export interface Profile {
@@ -22,11 +22,13 @@ type Session = { user: AuthUser; accessToken: string };
 let initializing: Promise<void> | null = null;
 
 export const useAuthStore = create<AuthState>((set) => {
+  setAccessTokenHandler(accessToken => set({ accessToken }));
+  setSessionExpiredHandler(() => set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false }));
   const authenticate = async (path: string, input: LoginInput) => {
     set({ isLoading: true });
     try {
       const session = await api<Session>(path, { method: 'POST', body: JSON.stringify(input) });
-      setAccessToken(session.accessToken);
+      setAccessToken(session.accessToken, session.user.id);
       set({ ...session, isAuthenticated: true });
       return session.user;
     } finally { set({ isLoading: false }); }

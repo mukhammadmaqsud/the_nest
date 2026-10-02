@@ -5,7 +5,7 @@ import ts from 'typescript';
 const source = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href));
-const { api, ApiError } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const { api, ApiError, setAccessToken, restoreSession, setSessionExpiredHandler, setAccessTokenHandler } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const originalFetch = globalThis.fetch;
 try {
   for (const [status, payload, expected] of [
@@ -21,5 +21,41 @@ try {
   await assert.rejects(api('/auth/login/'), error => error instanceof ApiError && error.status === 0 && error.message.startsWith('Serverga ulanib bo‘lmadi.'));
   globalThis.fetch = async () => new Response(JSON.stringify({ ok: true }));
   assert.deepEqual(await api('/auth/login/'), { ok: true }, 'successful responses remain unchanged');
+  const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
+  let currentStoreToken;
+  setAccessTokenHandler(token => { currentStoreToken = token; });
+  setAccessToken('expired-alice-token', 'alice');
+  let attempts = 0;
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith('/csrf/')) return json({ csrfToken: 'test-csrf' });
+    if (url.endsWith('/refresh/')) return json({ accessToken: 'fresh-alice-token', user: { id: 'alice' } });
+    if (++attempts === 1) return json({}, 401);
+    assert.equal(options.headers.get('Authorization'), 'Bearer fresh-alice-token');
+    return json({ saved: true });
+  };
+  assert.deepEqual(await api('/workspace/', { method: 'PUT', body: '{}' }), { saved: true });
+  assert.equal(attempts, 2, 'expired token retries using the same account');
+  assert.equal(currentStoreToken, 'fresh-alice-token', 'auth store also receives the refreshed token');
+  setAccessToken('expired-alice-token', 'alice');
+  attempts = 0;
+  let expired = 0;
+  setSessionExpiredHandler(() => { expired++; });
+  globalThis.fetch = async url => {
+    if (url.endsWith('/refresh/')) return json({ accessToken: 'bob-token', user: { id: 'bob' } });
+    attempts++;
+    return json({}, 401);
+  };
+  await assert.rejects(api('/workspace/', { method: 'PUT', body: '{}' }), error => error instanceof ApiError && error.status === 401);
+  assert.equal(attempts, 1, 'never replay Alice data with Bob credentials');
+  assert.equal(expired, 1, 'invalid session returns UI to sign-in instead of trapping logout');
+  await assert.rejects(api('/workspace/', { method: 'PUT', body: '{}' }), error => error.status === 401);
+  assert.equal(attempts, 2, 'subsequent attempts still cannot cross accounts');
+  let finishRefresh;
+  setAccessToken('old-token', 'alice');
+  globalThis.fetch = () => new Promise(resolve => { finishRefresh = resolve; });
+  const lateRefresh = restoreSession();
+  setAccessToken(null);
+  finishRefresh(json({ accessToken: 'late-token', user: { id: 'alice' } }));
+  await assert.rejects(lateRefresh, error => error.status === 401, 'late refresh cannot resurrect logout');
 } finally { globalThis.fetch = originalFetch; }
-console.log('PASS: localized login, field validation, server and network errors; successful API data preserved');
+console.log('PASS: localized errors, same-account token refresh, cross-account replay rejection and logout race');

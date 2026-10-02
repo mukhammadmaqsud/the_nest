@@ -306,5 +306,9 @@
   "For example, read a book": "For example, read a book",
   "sessionsToday": "{count} today",
   "No sessions yet": "No sessions yet.",
-  "dailyHoursProgress": "{done} / {goal} hours"
+  "dailyHoursProgress": "{done} / {goal} hours",
+  "studyStreak": "{count}-day study streak",
+  "Your progress comes from completed focus sessions.": "Every completed session is a step towards your goal.",
+  "Your notes": "Your notes",
+  "Recent study sessions": "Recent study sessions"
 }

@@ -3,6 +3,34 @@ from rest_framework.test import APIClient
 from .models import Workspace
 
 class AccountTests(TestCase):
+    def test_invalid_workspace_does_not_replace_saved_data(self):
+        client = self.register('validation@example.com', 'validation')
+        valid = {'nestpad': {'notes': [], 'notebooks': []}, 'timer': {'dailyGoalMinutes': 180}}
+        self.assertEqual(client.put('/api/workspace/', {'revision': 0, 'data': valid}, format='json').status_code, 200)
+        for invalid in [
+            {'timer': {'mode': 'invalid'}},
+            {'timer': {'start': None}},
+            {'timer': {'dailyGoalMinutes': 0}},
+            {'timer': {'settings': {'pomodoro': -1}}},
+            {'timer': {'isRunning': True, 'deadline': None}},
+            {'timer': {'dailyTotals': {'2026-10-02': {'focusSeconds': 'bad', 'completedSessions': 1}}}},
+            {'timer': {'history': [{'focusSeconds': True}]}},
+            {'nestpad': {'notes': [{'id': 'a', 'title': {'bad': 'value'}}]}},
+            {'nestpad': {'notes': [{'id': 'a'}, {'id': 'a'}]}},
+        ]:
+            with self.subTest(invalid=invalid):
+                self.assertEqual(client.put('/api/workspace/', {'revision': 1, 'data': invalid}, format='json').status_code, 400)
+                self.assertEqual(client.get('/api/workspace/').data, {'revision': 1, 'data': valid})
+
+    def test_register_rejects_non_text_password(self):
+        client = APIClient(enforce_csrf_checks=True)
+        csrf = client.get('/api/auth/csrf/').data['csrfToken']
+        for password in [[], {}, None]:
+            response = client.post('/api/auth/register/', {'email': 'bad@example.com', 'nickname': 'bad', 'name': 'Bad', 'password': password}, format='json', HTTP_X_CSRFTOKEN=csrf)
+            self.assertEqual(response.status_code, 400)
+        self.assertEqual(client.post('/api/auth/register/', [], format='json', HTTP_X_CSRFTOKEN=csrf).status_code, 400)
+        self.assertEqual(client.post('/api/auth/login/', {'password': []}, format='json', HTTP_X_CSRFTOKEN=csrf).status_code, 400)
+
     def register(self, email, nickname, role='STUDENT'):
         client = APIClient(enforce_csrf_checks=True)
         csrf = client.get('/api/auth/csrf/').data['csrfToken']
