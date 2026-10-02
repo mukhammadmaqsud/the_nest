@@ -1,46 +1,90 @@
-import React, { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
-import Dashboard from './modules/dashboard/Dashboard';
-import NestPad   from './modules/nestpad/NestPad';
-import Timer     from './modules/timer/Timer';
+import AuthPage from './modules/auth/AuthPage';
+import NestPad from './modules/nestpad/NestPad';
+import TeacherDashboard from './modules/teacher/TeacherDashboard';
+import Timer from './modules/timer/Timer';
+import ProfilePage from './modules/profile/ProfilePage';
+import WorkspaceSync from './components/WorkspaceSync';
+import { useAuthStore, type UserRole } from './store/useAuthStore';
 
-// ── Placeholder modules ────────────────────────────────────────────────────
-
-const Placeholder: React.FC<{ name: string }> = ({ name }) => (
-  <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-6">
-    <div className="w-16 h-16 rounded-2xl bg-accent-muted border border-accent flex items-center justify-center glow-accent-sm">
-      <span className="text-2xl">🚧</span>
-    </div>
+const Placeholder = ({ name }: { name: string }) => (
+  <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent bg-accent-muted shadow-[0_0_24px_var(--accent-glow)]"><span className="text-2xl">✦</span></div>
     <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
-    <p className="text-sm text-zinc-500 max-w-sm">
-      This module is coming soon. It will be a fully independent micro-app
-      within The Nest workspace.
-    </p>
+    <p className="max-w-sm text-sm text-zinc-500">This module is being prepared as an independent part of The Nest.</p>
   </div>
 );
 
-// ── Module registry ────────────────────────────────────────────────────────
+const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/';
 
-type ModuleId = 'dashboard' | 'nestpad' | 'timer' | 'courses' | 'ai-mentor';
-
-const MODULE_MAP: Record<ModuleId, React.ReactNode> = {
-  dashboard:   <Dashboard />,
-  nestpad:     <NestPad />,
-  timer:       <Timer />,
-  courses:     <Placeholder name="Courses" />,
-  'ai-mentor': <Placeholder name="AI Mentor" />,
+const ProtectedRoute = ({ role }: { role: UserRole }) => {
+  const { user, isAuthenticated, isLoading } = useAuthStore();
+  if (isLoading) return <div className="flex min-h-screen items-center justify-center bg-[#08080a]"><div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-[var(--accent)]" /></div>;
+  if (!isAuthenticated || !user) return <Navigate to="/auth" replace />;
+  if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
+  return <Outlet />;
 };
 
-// ── App ─────────────────────────────────────────────────────────────────────
-
-const App: React.FC = () => {
-  const [activeModule, setActiveModule] = useState<ModuleId>('dashboard');
-
-  return (
-    <MainLayout activeModule={activeModule} onNavigate={(id) => setActiveModule(id as ModuleId)}>
-      {MODULE_MAP[activeModule]}
-    </MainLayout>
-  );
+const moduleFromPath = (pathname: string, role: UserRole) => {
+  if (role === 'TEACHER') {
+    if (pathname.startsWith('/teacher/students')) return 'students';
+    if (pathname.startsWith('/teacher/courses')) return 'course-creator';
+    return 'teacher-dashboard';
+  }
+  if (pathname.startsWith('/nestpad')) return 'nestpad';
+  if (pathname.startsWith('/timer')) return 'timer';
+  if (pathname.startsWith('/courses')) return 'courses';
+  if (pathname.startsWith('/ai-mentor')) return 'ai-mentor';
+  if (pathname.startsWith('/profile') || pathname.startsWith('/u/')) return 'profile';
+  return 'nestpad';
 };
+
+const pathForModule: Record<string, string> = {
+  dashboard: '/',
+  nestpad: '/nestpad',
+  timer: '/timer',
+  courses: '/courses',
+  profile: '/profile',
+  'ai-mentor': '/ai-mentor',
+  'teacher-dashboard': '/teacher',
+  students: '/teacher/students',
+  'course-creator': '/teacher/courses',
+};
+
+const Workspace = ({ role, children }: { role: UserRole; children: ReactNode }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeModule = moduleFromPath(location.pathname, role);
+  return <WorkspaceSync><MainLayout activeModule={activeModule} onNavigate={(id) => navigate(pathForModule[id] ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+};
+
+const RoleAwareFallback = () => {
+  const { user, isAuthenticated, isLoading } = useAuthStore();
+  if (isLoading) return null;
+  return <Navigate to={isAuthenticated ? homeForRole(user?.role) : '/auth'} replace />;
+};
+
+const App = () => (
+  <Routes>
+    <Route path="/auth" element={<AuthPage />} />
+    <Route element={<ProtectedRoute role="STUDENT" />}>
+      <Route path="/profile" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
+      <Route path="/u/:nickname" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
+      <Route path="/" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
+      <Route path="/nestpad" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
+      <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
+      <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name="Courses" /></Workspace>} />
+      <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name="AI Mentor" /></Workspace>} />
+    </Route>
+    <Route element={<ProtectedRoute role="TEACHER" />}>
+      <Route path="/teacher" element={<Workspace role="TEACHER"><TeacherDashboard /></Workspace>} />
+      <Route path="/teacher/students" element={<Workspace role="TEACHER"><Placeholder name="Manage Students" /></Workspace>} />
+      <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name="Course Creator" /></Workspace>} />
+    </Route>
+    <Route path="*" element={<RoleAwareFallback />} />
+  </Routes>
+);
 
 export default App;

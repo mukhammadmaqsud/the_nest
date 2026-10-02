@@ -3,6 +3,7 @@ import Sidebar from './Sidebar';
 import TimerRuntime from '@/modules/timer/TimerRuntime';
 import MiniTimer from '@/modules/timer/MiniTimer';
 import { useTimerStore } from '@/store/useTimerStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -17,11 +18,13 @@ const MainLayout: React.FC<MainLayoutProps> = ({
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const isRunning = useTimerStore(state => state.isRunning);
+  const role = useAuthStore(state => state.user?.role);
+  const timerEnabled = role === 'STUDENT';
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0a0a0a]">
-      <TimerRuntime />
-      {isRunning && activeModule !== 'timer' && <MiniTimer onOpen={() => onNavigate('timer')} />}
+      {timerEnabled && <TimerRuntime />}
+      {timerEnabled && isRunning && activeModule !== 'timer' && <MiniTimer onOpen={() => onNavigate('timer')} />}
       {/* ── Sidebar ── */}
       <Sidebar
         activeModule={activeModule}

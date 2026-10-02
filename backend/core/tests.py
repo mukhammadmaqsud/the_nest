@@ -1,0 +1,46 @@
+from django.test import TestCase
+from rest_framework.test import APIClient
+from .models import Workspace
+
+class AccountTests(TestCase):
+    def register(self, email, nickname):
+        client = APIClient(enforce_csrf_checks=True)
+        csrf = client.get('/api/auth/csrf/').data['csrfToken']
+        response = client.post('/api/auth/register/', {'email': email, 'nickname': nickname, 'name': 'Test Member', 'password': 'Strong-pass!2381'}, format='json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(response.status_code, 200, response.data)
+        client.credentials(HTTP_AUTHORIZATION='Bearer ' + response.data['accessToken'], HTTP_X_CSRFTOKEN=csrf)
+        return client
+
+    def test_accounts_are_isolated_and_persistent(self):
+        alice = self.register('alice@example.com', 'alice')
+        bob = self.register('bob@example.com', 'bob')
+        data = {'nestpad': {'notes': [{'id': 'a', 'title': 'Private note'}], 'notebooks': []}, 'timer': {'history': [{'id': 's', 'focusSeconds': 900}]}}
+        saved = alice.put('/api/workspace/', {'revision': 0, 'data': data}, format='json')
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(bob.get('/api/workspace/').data['data'], {})
+        self.assertEqual(alice.get('/api/workspace/').data['data'], data)
+        self.assertEqual(alice.put('/api/workspace/', {'revision': 0, 'data': {}}, format='json').status_code, 409)
+        self.assertEqual(bob.get('/api/profiles/alice/').data, {'nickname': 'alice', 'isPublic': False})
+        self.assertEqual(alice.patch('/api/me/', {'isPublic': True, 'bio': 'Learning'}, format='json').status_code, 200)
+        self.assertEqual(bob.get('/api/profiles/alice/').data['focusSeconds'], 900)
+        self.assertEqual(Workspace.objects.count(), 2)
+        multipart = alice.patch('/api/me/', {'interests': '["Programming"]', 'socials': '{"github":"https://github.com/example"}', 'onboardingComplete': 'true'}, format='multipart')
+        self.assertEqual(multipart.status_code, 200, multipart.data)
+        self.assertEqual(multipart.data['profile']['interests'], ['Programming'])
+
+    def test_password_login_logout_and_csrf(self):
+        client = self.register('member@example.com', 'member')
+        anonymous = APIClient(enforce_csrf_checks=True)
+        self.assertEqual(anonymous.get('/api/workspace/').status_code, 401)
+        self.assertEqual(anonymous.post('/api/auth/login/', {'email': 'member@example.com', 'password': 'Strong-pass!2381'}, format='json').status_code, 403)
+        csrf = anonymous.get('/api/auth/csrf/').data['csrfToken']
+        bad = anonymous.post('/api/auth/login/', {'email': 'member@example.com', 'password': 'wrong'}, format='json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(bad.status_code, 401)
+        good = anonymous.post('/api/auth/login/', {'email': 'member@example.com', 'password': 'Strong-pass!2381'}, format='json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(good.status_code, 200)
+        token = anonymous.cookies['nest_refresh'].value
+        self.assertEqual(anonymous.post('/api/auth/refresh/', HTTP_X_CSRFTOKEN=csrf).status_code, 200)
+        anonymous.cookies['nest_refresh'] = token
+        self.assertEqual(anonymous.post('/api/auth/refresh/', HTTP_X_CSRFTOKEN=csrf).status_code, 401)
+        self.assertEqual(client.post('/api/auth/logout/').status_code, 204)
+        self.assertEqual(client.post('/api/auth/refresh/').status_code, 401)

@@ -3,12 +3,17 @@ import {
   LayoutDashboard,
   NotebookPen,
   Timer,
-  BookOpen,
-  Bot,
+  BookOpenCheck,
   ChevronLeft,
   ChevronRight,
   Feather,
+  LogOut,
+  Users,
+  UserRound,
 } from 'lucide-react';
+import { useAuthStore, type UserRole } from '@/store/useAuthStore';
+import { useNavigate } from 'react-router-dom';
+import { flushWorkspace } from '@/lib/workspaceFlush';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -28,13 +33,19 @@ interface SidebarProps {
 
 // ─── Nav Config ─────────────────────────────────────────────────────────────
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
+const STUDENT_NAV_ITEMS: NavItem[] = [
   { id: 'nestpad',    label: 'NestPad',    icon: NotebookPen },
   { id: 'timer',      label: 'Timer',      icon: Timer },
-  { id: 'courses',    label: 'Courses',    icon: BookOpen },
-  { id: 'ai-mentor',  label: 'AI Mentor',  icon: Bot, badge: 1 },
+  { id: 'profile', label: 'Profile', icon: UserRound },
 ];
+
+const TEACHER_NAV_ITEMS: NavItem[] = [
+  { id: 'teacher-dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'students', label: 'Manage Students', icon: Users },
+  { id: 'course-creator', label: 'Course Creator', icon: BookOpenCheck },
+];
+
+const navItemsForRole = (role?: UserRole) => role === 'TEACHER' ? TEACHER_NAV_ITEMS : STUDENT_NAV_ITEMS;
 
 // ─── Sub-components ─────────────────────────────────────────────────────────
 
@@ -111,6 +122,15 @@ const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
   onToggle,
 }) => {
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+  const navigate = useNavigate();
+  const navItems = navItemsForRole(user?.role);
+  const handleLogout = async () => {
+    try { await flushWorkspace(); await logout(); navigate('/auth', { replace: true }); }
+    catch (error) { window.alert(error instanceof Error ? error.message : 'Could not sign out. Please retry.'); }
+  };
+
   return (
     <aside
       className={[
@@ -144,10 +164,10 @@ const Sidebar: React.FC<SidebarProps> = ({
       <nav className="flex-1 overflow-y-auto scrollbar-thin px-2 py-4 space-y-1">
         {!collapsed && (
           <p className="px-3 mb-2 text-[10px] font-semibold tracking-widest text-zinc-600 uppercase">
-            Workspace
+            {user?.role === 'TEACHER' ? 'Teaching' : 'Workspace'}
           </p>
         )}
-        {NAV_ITEMS.map((item) => (
+        {navItems.map((item) => (
           <NavButton
             key={item.id}
             item={item}
@@ -160,6 +180,28 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       {/* ── Collapse Toggle ── */}
       <div className="px-2 pb-5 pt-2 border-t border-white/[0.06]">
+        {!collapsed && user && (
+          <div className="mb-2">
+            <p className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-700">Account</p>
+            <div className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 transition hover:border-white/[0.05] hover:bg-white/[0.025]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent bg-accent-muted text-xs font-semibold uppercase text-accent-soft">
+                {user.name.slice(0, 1)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-medium text-zinc-300">{user.name}</span>
+                <span className="block text-[9px] uppercase tracking-wider text-zinc-600">{user.role.toLowerCase()}</span>
+              </span>
+              <button onClick={handleLogout} title="Sign out" aria-label="Sign out" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-400/10 hover:text-red-400">
+                <LogOut size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+        {collapsed && (
+          <button onClick={handleLogout} title="Sign out" aria-label="Sign out" className="mb-2 flex w-full items-center justify-center rounded-xl py-2.5 text-zinc-500 transition hover:bg-red-400/10 hover:text-red-400">
+            <LogOut size={17} />
+          </button>
+        )}
         <button
           onClick={onToggle}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}

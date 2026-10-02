@@ -1,0 +1,57 @@
+import { create } from 'zustand';
+import { api, restoreSession, setAccessToken } from '@/lib/api';
+
+export type UserRole = 'STUDENT' | 'TEACHER';
+export interface Profile {
+  nickname: string; name: string; bio: string; avatar: string | null;
+  interests: string[]; socials: Record<string, string>; currentGoal: string;
+  isPublic: boolean; onboardingComplete: boolean; focusSeconds: number;
+}
+export interface AuthUser { id: string; name: string; email: string; role: UserRole; profile: Profile }
+export interface LoginInput { email: string; password: string }
+export interface RegisterInput extends LoginInput { name: string; nickname: string }
+interface AuthState {
+  user: AuthUser | null; isAuthenticated: boolean; accessToken: string | null; isLoading: boolean;
+  login: (input: LoginInput) => Promise<AuthUser>;
+  register: (input: RegisterInput) => Promise<AuthUser>;
+  logout: () => Promise<void>; initialize: () => Promise<void>;
+  updateProfile: (data: FormData | Partial<Profile>) => Promise<void>;
+}
+type Session = { user: AuthUser; accessToken: string };
+let initializing: Promise<void> | null = null;
+
+export const useAuthStore = create<AuthState>((set) => {
+  const authenticate = async (path: string, input: LoginInput) => {
+    set({ isLoading: true });
+    try {
+      const session = await api<Session>(path, { method: 'POST', body: JSON.stringify(input) });
+      setAccessToken(session.accessToken);
+      set({ ...session, isAuthenticated: true });
+      return session.user;
+    } finally { set({ isLoading: false }); }
+  };
+  return {
+    user: null, isAuthenticated: false, accessToken: null, isLoading: true,
+    login: input => authenticate('/auth/login/', input),
+    register: input => authenticate('/auth/register/', input),
+    initialize: () => {
+      if (!initializing) initializing = (async () => {
+        try {
+          const session = await restoreSession() as Session;
+          set({ ...session, isAuthenticated: true });
+        } catch { setAccessToken(null); set({ user: null, accessToken: null, isAuthenticated: false }); }
+        finally { set({ isLoading: false }); }
+      })();
+      return initializing;
+    },
+    logout: async () => {
+      await api('/auth/logout/', { method: 'POST' });
+      setAccessToken(null);
+      set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+    },
+    updateProfile: async data => {
+      const user = await api<AuthUser>('/me/', { method: 'PATCH', body: data instanceof FormData ? data : JSON.stringify(data) });
+      set({ user });
+    },
+  };
+});

@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 export type TimerMode = 'pomodoro' | 'shortBreak' | 'longBreak';
 export interface TimerSettings { pomodoro: number; shortBreak: number; longBreak: number }
 export interface FocusTotals { focusSeconds: number; completedSessions: number }
+export interface FocusSession { id: string; task: string; focusSeconds: number; completedAt: number }
 export const localDay = (timestamp = Date.now()) => {
   const d = new Date(timestamp);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -30,6 +31,9 @@ interface TimerState {
   dailyTotals: Record<string, FocusTotals>;
   today: string;
   announcement: string;
+  history: FocusSession[];
+  dailyGoalMinutes: number;
+  setDailyGoal: (minutes: number) => void;
   start: () => void;
   pause: () => void;
   reset: () => void;
@@ -48,6 +52,8 @@ const idle = (mode: TimerMode, settings: TimerSettings) => ({
 export const useTimerStore = create<TimerState>()(persist((set, get) => ({
   ...idle('pomodoro', defaults), settings: defaults, pomodoroCount: 0,
   task: '', dailyTotals: {}, today: localDay(), announcement: '',
+  history: [], dailyGoalMinutes: 120,
+  setDailyGoal: minutes => set({ dailyGoalMinutes: Math.min(960, Math.max(15, Math.round(minutes))) }),
   setTask: (task) => { if (!get().hasStarted) set({ task: task.slice(0, 160) }); },
   start: () => {
     const s = get();
@@ -90,6 +96,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
     const previous = s.dailyTotals[day] ?? { focusSeconds: 0, completedSessions: 0 };
     // One atomic transition stops the clock and credits completion exactly once.
     set({ ...idle(mode, s.settings), pomodoroCount: count,
+      history: focus ? [{ id: crypto.randomUUID(), task: s.task, focusSeconds: s.settings.pomodoro, completedAt: s.deadline }, ...s.history] : s.history,
       dailyTotals: focus ? { ...s.dailyTotals, [day]: {
         focusSeconds: previous.focusSeconds + s.settings.pomodoro,
         completedSessions: previous.completedSessions + 1,
@@ -110,8 +117,9 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
   },
 }), {
   name: 'nest-timer',
-  partialize: ({ settings, dailyTotals, task, mode, timeLeft, isRunning, hasStarted, deadline, remainingMs, pomodoroCount }) => ({
+  partialize: ({ settings, dailyTotals, task, mode, timeLeft, isRunning, hasStarted, deadline, remainingMs, pomodoroCount, history, dailyGoalMinutes }) => ({
     settings, dailyTotals, task, mode, timeLeft, isRunning, hasStarted, deadline, remainingMs, pomodoroCount,
+    history, dailyGoalMinutes,
   }),
   merge: (persisted, current) => {
     const saved = persisted as Partial<TimerState> | undefined;
@@ -129,6 +137,8 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
       deadline: isRunning ? deadline : null, remainingMs, timeLeft: Math.ceil(remainingMs / 1000),
       pomodoroCount: Number.isInteger(saved?.pomodoroCount) ? Math.max(0, Math.min(4, saved!.pomodoroCount!)) : 0,
       today: localDay(),
+      history: Array.isArray(saved?.history) ? saved.history : [],
+      dailyGoalMinutes: typeof saved?.dailyGoalMinutes === 'number' && Number.isFinite(saved.dailyGoalMinutes) ? Math.min(960, Math.max(15, saved.dailyGoalMinutes)) : 120,
       dailyTotals: saved?.dailyTotals ?? {}, task: typeof saved?.task === 'string' ? saved.task.slice(0, 160) : '',
     };
   },

@@ -7,6 +7,7 @@ import Controls from './Controls';
 export default function Timer() {
   const { mode, timeLeft, isRunning, hasStarted, pomodoroCount, settings, task, setTask, announcement, start } = useTimerStore();
   const totals = useTimerStore(selectTodayFocus);
+  const { history, dailyGoalMinutes, setDailyGoal, updateSettings } = useTimerStore();
   const minutes = Math.floor(totals.focusSeconds / 60);
   return <div className="relative isolate h-full overflow-y-auto scrollbar-thin bg-[#09090b]">
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 transition-opacity duration-[2000ms] motion-reduce:transition-none ${isRunning ? 'opacity-100' : 'opacity-30'}`}>
@@ -18,6 +19,15 @@ export default function Timer() {
         <span className="hidden text-[10px] uppercase tracking-[0.2em] text-zinc-500 sm:block">One thing at a time</span>
       </div>
       <ModeSelector />
+      <section className="mt-6 w-full rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
+        <div className="grid gap-4 sm:grid-cols-4">
+          <label className="text-xs text-zinc-500">Daily goal (hours)<input type="number" min={0.25} max={16} step={0.25} value={dailyGoalMinutes / 60} onChange={e => { const value = Number(e.target.value); if (Number.isFinite(value)) setDailyGoal(value * 60); }} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-zinc-200" /></label>
+          {(['pomodoro', 'shortBreak', 'longBreak'] as const).map(key => <label key={key} className="text-xs text-zinc-500">{key === 'pomodoro' ? 'Study (minutes)' : key === 'shortBreak' ? 'Short break (minutes)' : 'Long break (minutes)'}<input disabled={hasStarted} type="number" min={1} max={180} value={settings[key] / 60} onChange={e => updateSettings({ [key]: Number(e.target.value) * 60 })} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-zinc-200 disabled:opacity-40" /></label>)}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">{[[15, 3], [25, 5], [45, 10], [50, 10]].map(([focus, rest]) => <button key={focus} disabled={hasStarted} onClick={() => updateSettings({ pomodoro: focus * 60, shortBreak: rest * 60 })} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-accent hover:text-accent-soft disabled:opacity-30">{focus} min study / {rest} min rest</button>)}</div>
+        <p className="mt-4 text-xs text-zinc-500">{minutes} of {dailyGoalMinutes} minutes studied today · {Math.round(Math.min(100, minutes / dailyGoalMinutes * 100))}%</p>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-accent transition-all" style={{ width: `${Math.min(100, minutes / dailyGoalMinutes * 100)}%` }} /></div>
+      </section>
       <form className="mt-7 w-full max-w-sm text-center" onSubmit={e => { e.preventDefault(); start(); }}>
         <label htmlFor="focus-intention" className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">{mode !== 'pomodoro' ? 'Your next intention' : hasStarted ? 'Your only priority' : 'What are you focusing on?'}</label>
         {hasStarted && mode === 'pomodoro' ? <p className="mt-3 break-words text-base text-zinc-200">{task}</p> : <input id="focus-intention" value={task} onChange={e => setTask(e.target.value)} disabled={hasStarted} maxLength={160} placeholder="Give this moment a purpose…" aria-describedby="intent-hint" className="mt-2 w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-center text-sm text-zinc-200 outline-none transition-colors placeholder:text-zinc-600 focus:border-accent disabled:opacity-50" />}
@@ -40,6 +50,7 @@ export default function Timer() {
         <div><p className="text-[9px] uppercase tracking-[0.18em] text-zinc-500">Today's focus</p><p className="mt-2 text-lg tabular-nums text-zinc-300">{Math.floor(minutes / 60)}<span className="mr-2 text-xs text-zinc-500">h</span>{minutes % 60}<span className="text-xs text-zinc-500">m</span></p></div>
         <div><p className="text-[9px] uppercase tracking-[0.18em] text-zinc-500">Completed sessions</p><p className="mt-2 text-lg tabular-nums text-zinc-300">{totals.completedSessions}<span className="ml-2 text-xs text-zinc-500">today</span></p></div>
       </div>
+      <section className="mt-8 w-full border-t border-white/[0.06] pt-6"><h2 className="text-sm font-medium text-zinc-200">Study history</h2><p className="mt-2 text-xs text-zinc-500">Only completed study sessions count towards your goal. Breaks and skipped sessions do not.</p>{history.length === 0 ? <p className="mt-6 text-sm text-zinc-600">Your first focused session starts your story.</p> : <div className="mt-4 space-y-2">{history.slice(0, 50).map(session => <div key={session.id} className="flex items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3"><div><p className="text-sm text-zinc-300">{session.task}</p><p className="mt-1 text-[10px] text-zinc-600">{new Date(session.completedAt).toLocaleString()}</p></div><span className="shrink-0 text-xs tabular-nums text-accent-soft">{Math.round(session.focusSeconds / 60)} min</span></div>)}</div>}</section>
     </div>
   </div>;
 }
