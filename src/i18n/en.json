@@ -300,5 +300,11 @@
   "Daily goal": "Daily goal",
   "Change goal": "Change goal",
   "Save goal": "Save goal",
-  "How much will you study today?": "How many hours will you study today?"
+  "How much will you study today?": "How many hours will you study today?",
+  "Timer settings": "Settings",
+  "What will you work on?": "What will you work on?",
+  "For example, read a book": "For example, read a book",
+  "sessionsToday": "{count} today",
+  "No sessions yet": "No sessions yet.",
+  "dailyHoursProgress": "{done} / {goal} hours"
 }

@@ -300,5 +300,11 @@
   "Daily goal": "Kunlik maqsad",
   "Change goal": "O‘zgartirish",
   "Save goal": "Saqlash",
-  "How much will you study today?": "Bugun necha soat o‘qimoqchisiz?"
+  "How much will you study today?": "Bugun necha soat o‘qimoqchisiz?",
+  "Timer settings": "Sozlamalar",
+  "What will you work on?": "Nima ustida ishlaysiz?",
+  "For example, read a book": "Masalan, kitob o‘qish",
+  "sessionsToday": "Bugun {count} ta",
+  "No sessions yet": "Hali mashg‘ulotlar yo‘q.",
+  "dailyHoursProgress": "{done} / {goal} soat"
 }
