@@ -38,7 +38,8 @@ class ProfileSerializer(serializers.ModelSerializer):
     onboardingComplete = serializers.BooleanField(source='onboarding_complete', required=False)
     class Meta:
         model = Profile
-        fields = ['nickname', 'name', 'bio', 'avatar', 'interests', 'socials', 'currentGoal', 'isPublic', 'onboardingComplete', 'focusSeconds']
+        fields = ['nickname', 'name', 'role', 'bio', 'avatar', 'interests', 'socials', 'currentGoal', 'isPublic', 'onboardingComplete', 'focusSeconds']
+        read_only_fields = ['role']
     def get_focusSeconds(self, profile):
         workspace = Workspace.objects.filter(user=profile.user).first()
         if not workspace:
@@ -69,7 +70,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return value
 
 def user_data(user):
-    return {'id': str(user.pk), 'name': user.profile.name, 'email': user.email, 'role': 'STUDENT', 'profile': ProfileSerializer(user.profile).data}
+    return {'id': str(user.pk), 'name': user.profile.name, 'email': user.email, 'role': user.profile.role, 'profile': ProfileSerializer(user.profile).data}
 
 def session_response(user):
     token = RefreshToken.for_user(user)
@@ -93,6 +94,7 @@ def register(request):
     name = str(request.data.get('name', '')).strip()
     password = request.data.get('password', '')
     try:
+        role = serializers.ChoiceField(choices=Profile.Role.choices).run_validation(request.data.get('role', 'STUDENT'))
         serializers.EmailField().run_validation(email)
         serializers.SlugField(max_length=40).run_validation(nickname)
         serializers.CharField(max_length=100).run_validation(name)
@@ -100,7 +102,7 @@ def register(request):
         validate_password(password, candidate)
         with transaction.atomic():
             user = get_user_model().objects.create_user(username=email, email=email, password=password)
-            Profile.objects.create(user=user, name=name, nickname=nickname)
+            Profile.objects.create(user=user, name=name, nickname=nickname, role=role)
             Workspace.objects.create(user=user)
         return session_response(user)
     except (ValidationError, serializers.ValidationError) as error:

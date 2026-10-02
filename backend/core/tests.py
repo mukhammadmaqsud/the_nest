@@ -3,13 +3,24 @@ from rest_framework.test import APIClient
 from .models import Workspace
 
 class AccountTests(TestCase):
-    def register(self, email, nickname):
+    def register(self, email, nickname, role='STUDENT'):
         client = APIClient(enforce_csrf_checks=True)
         csrf = client.get('/api/auth/csrf/').data['csrfToken']
-        response = client.post('/api/auth/register/', {'email': email, 'nickname': nickname, 'name': 'Test Member', 'password': 'Strong-pass!2381'}, format='json', HTTP_X_CSRFTOKEN=csrf)
+        response = client.post('/api/auth/register/', {'email': email, 'nickname': nickname, 'name': 'Test Member', 'password': 'Strong-pass!2381', 'role': role}, format='json', HTTP_X_CSRFTOKEN=csrf)
         self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['user']['role'], role)
         client.credentials(HTTP_AUTHORIZATION='Bearer ' + response.data['accessToken'], HTTP_X_CSRFTOKEN=csrf)
         return client
+
+    def test_role_is_persisted_and_not_changed_by_profile_or_login(self):
+        teacher = self.register('teacher@example.com', 'teacher', 'TEACHER')
+        self.assertEqual(teacher.get('/api/me/').data['role'], 'TEACHER')
+        self.assertEqual(teacher.patch('/api/me/', {'role': 'STUDENT'}, format='json').data['role'], 'TEACHER')
+        login = teacher.post('/api/auth/login/', {'email': 'teacher@example.com', 'password': 'Strong-pass!2381', 'role': 'STUDENT'}, format='json')
+        self.assertEqual(login.data['user']['role'], 'TEACHER')
+        self.assertEqual(teacher.post('/api/auth/refresh/').data['user']['role'], 'TEACHER')
+        invalid = teacher.post('/api/auth/register/', {'email': 'invalid@example.com', 'nickname': 'invalid', 'name': 'Invalid', 'password': 'Strong-pass!2381', 'role': 'ADMIN'}, format='json')
+        self.assertEqual(invalid.status_code, 400)
 
     def test_accounts_are_isolated_and_persistent(self):
         alice = self.register('alice@example.com', 'alice')

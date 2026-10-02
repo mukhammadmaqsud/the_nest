@@ -40,6 +40,7 @@ const STUDENT_NAV_ITEMS: NavItem[] = [
 ];
 
 const TEACHER_NAV_ITEMS: NavItem[] = [
+  { id: 'teacher-profile', label: 'Ustoz profili', icon: UserRound },
   { id: 'teacher-dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'students', label: 'Manage Students', icon: Users },
   { id: 'course-creator', label: 'Course Creator', icon: BookOpenCheck },

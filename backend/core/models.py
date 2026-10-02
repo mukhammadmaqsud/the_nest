@@ -2,7 +2,11 @@ from django.conf import settings
 from django.db import models
 
 class Profile(models.Model):
+    class Role(models.TextChoices):
+        STUDENT = 'STUDENT', 'Student'
+        TEACHER = 'TEACHER', 'Teacher'
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    role = models.CharField(max_length=7, choices=Role.choices, default=Role.STUDENT)
     nickname = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=100)
     bio = models.TextField(max_length=1000, blank=True)

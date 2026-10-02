@@ -29,6 +29,7 @@ const ProtectedRoute = ({ role }: { role: UserRole }) => {
 
 const moduleFromPath = (pathname: string, role: UserRole) => {
   if (role === 'TEACHER') {
+    if (pathname.startsWith('/teacher/profile')) return 'teacher-profile';
     if (pathname.startsWith('/teacher/students')) return 'students';
     if (pathname.startsWith('/teacher/courses')) return 'course-creator';
     return 'teacher-dashboard';
@@ -49,6 +50,7 @@ const pathForModule: Record<string, string> = {
   profile: '/profile',
   'ai-mentor': '/ai-mentor',
   'teacher-dashboard': '/teacher',
+  'teacher-profile': '/teacher/profile',
   students: '/teacher/students',
   'course-creator': '/teacher/courses',
 };
@@ -79,6 +81,8 @@ const App = () => (
       <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name="AI Mentor" /></Workspace>} />
     </Route>
     <Route element={<ProtectedRoute role="TEACHER" />}>
+      <Route path="/teacher/profile" element={<Workspace role="TEACHER"><ProfilePage /></Workspace>} />
+      <Route path="/teacher/u/:nickname" element={<Workspace role="TEACHER"><ProfilePage /></Workspace>} />
       <Route path="/teacher" element={<Workspace role="TEACHER"><TeacherDashboard /></Workspace>} />
       <Route path="/teacher/students" element={<Workspace role="TEACHER"><Placeholder name="Manage Students" /></Workspace>} />
       <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name="Course Creator" /></Workspace>} />

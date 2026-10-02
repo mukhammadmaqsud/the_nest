@@ -5,26 +5,27 @@ import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/';
+const profileForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher/profile' : '/profile';
 
 const AuthPage = () => {
   const navigate = useNavigate();
   const { login, register, isLoading, isAuthenticated, user } = useAuthStore();
   const [mode, setMode] = useState<AuthMode>('login');
-  const role: UserRole = 'STUDENT';
+  const [role, setRole] = useState<UserRole>('STUDENT');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
 
-  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? homeForRole(user.role) : '/profile'} replace />;
+  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? homeForRole(user.role) : profileForRole(user.role)} replace />;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     try {
-      const account = mode === 'login' ? await login({ email, password }) : await register({ name, nickname, email, password });
-      navigate(account.profile.onboardingComplete ? homeForRole(role) : '/profile', { replace: true });
+      const account = mode === 'login' ? await login({ email, password }) : await register({ name, nickname, email, password, role });
+      navigate(account.profile.onboardingComplete ? homeForRole(account.role) : profileForRole(account.role), { replace: true });
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to sign in. Please retry.'); }
   };
 
@@ -57,6 +58,16 @@ const AuthPage = () => {
             </div>
             <form onSubmit={submit} className="mt-7 space-y-4">
               {error && <p role="alert" className="rounded-xl bg-red-400/10 p-3 text-xs text-red-300">{error}</p>}
+              {mode === 'register' && <fieldset>
+                <legend className="mb-2 text-xs text-zinc-500">Men kim sifatida qo‘shilaman?</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border p-3 transition ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-500 hover:bg-white/5'}`}>
+                    <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="sr-only" />
+                    <span className="block text-sm font-medium">{value === 'STUDENT' ? 'O‘quvchi' : 'Ustoz'}</span>
+                    <span className="mt-1 block text-[10px] opacity-70">{value === 'STUDENT' ? 'NestPad, Timer va o‘qish maqsadlari' : 'Ustoz profili va teacher workspace'}</span>
+                  </label>)}
+                </div>
+              </fieldset>}
               {mode === 'register' && <label className="block text-xs text-zinc-500">Nickname<input required pattern="[a-z0-9_-]+" maxLength={40} value={nickname} onChange={event => setNickname(event.target.value.toLowerCase())} placeholder="your_nickname" className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-accent" /></label>}
               {mode === 'register' && <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">Full name</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
               <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">Email</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>

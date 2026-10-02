@@ -3,13 +3,14 @@ import { api, restoreSession, setAccessToken } from '@/lib/api';
 
 export type UserRole = 'STUDENT' | 'TEACHER';
 export interface Profile {
+  role: UserRole;
   nickname: string; name: string; bio: string; avatar: string | null;
   interests: string[]; socials: Record<string, string>; currentGoal: string;
   isPublic: boolean; onboardingComplete: boolean; focusSeconds: number;
 }
 export interface AuthUser { id: string; name: string; email: string; role: UserRole; profile: Profile }
 export interface LoginInput { email: string; password: string }
-export interface RegisterInput extends LoginInput { name: string; nickname: string }
+export interface RegisterInput extends LoginInput { name: string; nickname: string; role: UserRole }
 interface AuthState {
   user: AuthUser | null; isAuthenticated: boolean; accessToken: string | null; isLoading: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
