@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import React from 'react';
 import {
   Bold,
@@ -89,13 +90,13 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
       {/* ── Main formatting row ── */}
       <div
         className="flex items-center justify-center gap-0.5 flex-wrap px-2 py-2"
-        aria-label="Formatting toolbar"
+        aria-label={t("Formatting toolbar")}
       >
         {/* ── Text style ── */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           isActive={editor.isActive('bold')}
-          title="Bold (Ctrl+B)"
+          title={t("Bold (Ctrl+B)")}
         >
           <Bold size={14} strokeWidth={2.2} />
         </ToolbarButton>
@@ -103,7 +104,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           isActive={editor.isActive('italic')}
-          title="Italic (Ctrl+I)"
+          title={t("Italic (Ctrl+I)")}
         >
           <Italic size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -111,7 +112,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           isActive={editor.isActive('underline')}
-          title="Underline (Ctrl+U)"
+          title={t("Underline (Ctrl+U)")}
         >
           <Underline size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -119,7 +120,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleStrike().run()}
           isActive={editor.isActive('strike')}
-          title="Strikethrough"
+          title={t("Strikethrough")}
         >
           <Strikethrough size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -127,7 +128,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHighlight().run()}
           isActive={editor.isActive('highlight')}
-          title="Highlight"
+          title={t("Highlight")}
         >
           <Highlighter size={14} strokeWidth={1.8} />
         </ToolbarButton>
@@ -138,7 +139,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           isActive={editor.isActive('heading', { level: 1 })}
-          title="Heading 1"
+          title={t("Heading 1")}
         >
           <Heading1 size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -146,7 +147,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           isActive={editor.isActive('heading', { level: 2 })}
-          title="Heading 2"
+          title={t("Heading 2")}
         >
           <Heading2 size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -157,7 +158,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           isActive={editor.isActive('bulletList')}
-          title="Bullet list"
+          title={t("Bullet list")}
         >
           <List size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -165,7 +166,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           isActive={editor.isActive('orderedList')}
-          title="Numbered list"
+          title={t("Numbered list")}
         >
           <ListOrdered size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -176,14 +177,14 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           isActive={editor.isActive('blockquote')}
-          title="Blockquote"
+          title={t("Blockquote")}
         >
           <Quote size={14} strokeWidth={1.8} />
         </ToolbarButton>
 
         <ToolbarButton
           onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          title="Horizontal rule"
+          title={t("Horizontal rule")}
         >
           <Minus size={14} strokeWidth={2} />
         </ToolbarButton>
@@ -196,7 +197,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
             onClick={() =>
               editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
             }
-            title="Insert table (3×3)"
+            title={t("Insert table (3×3)")}
           >
             <Table2 size={14} strokeWidth={1.8} />
           </ToolbarButton>

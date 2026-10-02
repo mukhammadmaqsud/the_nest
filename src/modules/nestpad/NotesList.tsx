@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import React, { useState, useRef } from 'react';
 import {
   Plus,
@@ -27,9 +28,9 @@ const NoteRow: React.FC<NoteRowProps> = ({ note, isActive, onSelect, onDelete })
     {isActive && <span aria-hidden="true" className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full bg-accent shadow-[0_0_10px_var(--accent-glow)]" />}
     <button onClick={onSelect} aria-current={isActive ? 'page' : undefined} className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg py-3 pl-4 pr-1 text-left outline-none focus-visible:ring-1 ring-accent">
       <FileText size={14} strokeWidth={1.5} className={`mt-0.5 shrink-0 ${isActive ? 'text-accent-soft' : 'text-zinc-600 group-hover:text-accent-soft'}`} />
-      <span className="min-w-0 flex-1"><span className={`block truncate text-[12px] font-medium ${isActive ? 'text-zinc-200' : 'text-zinc-400 group-hover:text-zinc-200'}`}>{note.title || 'Untitled'}</span><span className="mt-1 block text-[10px] tabular-nums text-zinc-600">{relativeTime(note.updatedAt)}</span></span>
+      <span className="min-w-0 flex-1"><span className={`block truncate text-[12px] font-medium ${isActive ? 'text-zinc-200' : 'text-zinc-400 group-hover:text-zinc-200'}`}>{note.title || t("Untitled")}</span><span className="mt-1 block text-[10px] tabular-nums text-zinc-600">{relativeTime(note.updatedAt)}</span></span>
     </button>
-    <button onClick={onDelete} aria-label={`Delete ${note.title || 'untitled note'}`} title="Delete note" className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-50 transition-all hover:bg-red-400/10 hover:text-red-400 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"><Trash2 size={12} /></button>
+    <button onClick={onDelete} aria-label={t('deleteNamedNote', { name: note.title || t('untitled note') })} title={t("Delete note")} className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-50 transition-all hover:bg-red-400/10 hover:text-red-400 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"><Trash2 size={12} /></button>
   </div>
 );
 // ─── Notebook Section ─────────────────────────────────────────────────────────
@@ -84,7 +85,7 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
 
       >
         {/* Chevron */}
-        <button onClick={onToggle} aria-expanded={isOpen} aria-label={`Toggle ${notebook.title}`} className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-500 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white">
+        <button onClick={onToggle} aria-expanded={isOpen} aria-label={t('toggleNotebook', { name: notebook.title })} className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-500 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white">
           {isOpen
             ? <ChevronDown  size={13} strokeWidth={2} />
             : <ChevronRight size={13} strokeWidth={2} />
@@ -127,21 +128,21 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
           <div className="flex-shrink-0 flex items-center gap-0.5 opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150">
             <button
               onClick={(e) => { e.stopPropagation(); onAddNote(); }}
-              title="New note in this notebook"
+              title={t("New note in this notebook")}
               className="w-5 h-5 flex items-center justify-center rounded text-zinc-600 hover:text-accent hover:bg-accent-muted transition-colors duration-100"
             >
               <Plus size={12} strokeWidth={2.5} />
             </button>
             <button
               onClick={startRename}
-              title="Rename notebook"
+              title={t("Rename notebook")}
               className="w-5 h-5 flex items-center justify-center rounded text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.06] transition-colors duration-100"
             >
               <Pencil size={11} strokeWidth={2} />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); onDeleteNotebook(); }}
-              title="Delete notebook (moves notes to Unfiled)"
+              title={t("Delete notebook (moves notes to Unfiled)")}
               className="w-5 h-5 flex items-center justify-center rounded text-zinc-700 hover:text-red-400 hover:bg-red-400/10 transition-colors duration-100"
             >
               <Trash2 size={11} strokeWidth={2} />
@@ -153,13 +154,13 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
         {isRenaming && (
           <div className="flex-shrink-0 flex items-center gap-0.5">
             <button
-              aria-label="Confirm notebook name" onMouseDown={(e) => e.preventDefault()} onClick={commitRename}
+              aria-label={t("Confirm notebook name")} onMouseDown={(e) => e.preventDefault()} onClick={commitRename}
               className="w-5 h-5 flex items-center justify-center rounded text-emerald-500 hover:bg-emerald-500/10"
             >
               <Check size={11} strokeWidth={2.5} />
             </button>
             <button
-              aria-label="Cancel rename" onMouseDown={(e) => e.preventDefault()} onClick={() => setIsRenaming(false)}
+              aria-label={t("Cancel rename")} onMouseDown={(e) => e.preventDefault()} onClick={() => setIsRenaming(false)}
               className="w-5 h-5 flex items-center justify-center rounded text-zinc-600 hover:bg-white/[0.06]"
             >
               <X size={11} strokeWidth={2} />
@@ -173,7 +174,7 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
         <div className="space-y-0.5 ml-5 border-l border-white/[0.055] pl-2 mt-1 mb-3">
           {notes.length === 0 ? (
             <p className="pl-9 text-[11px] text-zinc-700 py-1.5 italic">
-              No notes yet
+              {t("No notes yet")}
             </p>
           ) : (
             notes.map((note) => (
@@ -214,7 +215,7 @@ const NewNotebookInput: React.FC<NewNotebookInputProps> = ({ onCommit, onCancel 
       <input
         autoFocus
         value={value}
-        placeholder="Notebook name…"
+        placeholder={t("Notebook name…")}
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
@@ -266,14 +267,14 @@ const NotesList: React.FC = () => {
   return (
     <div className="flex flex-col h-full w-full bg-[#0d0d10] border-r border-white/[0.06]">
 
-      <div className="px-5 pt-7"><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">Your personal library</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NestPad<span className="text-accent-soft">.</span></h2></div>{/* ── Header ── */}
+      <div className="px-5 pt-7"><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">{t("Your personal library")}</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NestPad<span className="text-accent-soft">.</span></h2></div>{/* ── Header ── */}
       <div className="flex items-center justify-between px-5 pt-7 pb-5 flex-shrink-0">
         <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest select-none">
-          {totalCount > 0 ? `${totalCount} Note${totalCount === 1 ? '' : 's'}` : 'Notebooks'}
+          {totalCount > 0 ? t('noteCount', { count: totalCount }) : t("Notebooks")}
         </span>
         <button
           onClick={() => setIsCreatingNotebook(true)}
-          title="New notebook"
+          title={t("New notebook")}
           className={[
             'flex items-center gap-1 px-2 h-6 rounded-lg text-[11px] font-medium',
             'bg-accent-muted border border-accent text-accent-soft',
@@ -282,7 +283,7 @@ const NotesList: React.FC = () => {
           ].join(' ')}
         >
           <Plus size={12} strokeWidth={2.5} />
-          Notebook
+          {t("Notebook")}
         </button>
       </div>
 
@@ -304,11 +305,11 @@ const NotesList: React.FC = () => {
         {notebooks.length === 0 && !isCreatingNotebook && (
           <div className="flex flex-col items-center justify-center h-32 gap-1.5 px-4">
             <p className="text-[11px] text-zinc-600 text-center leading-relaxed">
-              No notebooks yet.
+              {t("No notebooks yet.")}
             </p>
             <p className="text-[11px] text-center">
               <span className="text-accent">✦</span>
-              <span className="text-zinc-600"> Hit "+ Notebook" to begin.</span>
+              <span className="text-zinc-600"> {t("Hit \"+ Notebook\" to begin.")}</span>
             </p>
           </div>
         )}
@@ -339,7 +340,7 @@ const NotesList: React.FC = () => {
             type="button"
             onClick={() => setActiveNotebook(null)}
             aria-pressed={activeNotebookId === null}
-            title="Create new notes in Unfiled"
+            title={t("Create new notes in Unfiled")}
             className={`mb-1 flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left transition-colors duration-200 ${
               activeNotebookId === null
                 ? 'bg-[color-mix(in_srgb,var(--accent)_9%,transparent)]'
@@ -348,7 +349,7 @@ const NotesList: React.FC = () => {
           >
               <FileText size={13} strokeWidth={1.8} className="text-zinc-700" />
               <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
-                Unfiled
+                {t("Unfiled")}
               </span>
               <span className="text-[10px] text-zinc-700 ml-auto tabular-nums">
                 {unfiledNotes.length}
@@ -382,7 +383,7 @@ const NotesList: React.FC = () => {
           ].join(' ')}
         >
           <Plus size={13} strokeWidth={2.5} />
-          New Note
+          {t("New Note")}
         </button>
       </div>
     </div>

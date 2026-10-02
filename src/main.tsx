@@ -1,3 +1,4 @@
+import { language } from './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -7,6 +8,7 @@ import './styles/globals.css';
 import { useAuthStore } from './store/useAuthStore';
 
 // Apply accent CSS variables before first render (prevents FOUC)
+document.documentElement.lang = language;
 initTheme();
 void useAuthStore.getState().initialize();
 

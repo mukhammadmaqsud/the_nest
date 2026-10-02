@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -75,7 +76,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
     if (wasRunning && !s.isRunning) return;
     // A skipped focus session never earns focus time or a cycle dot.
     const mode = s.mode === 'pomodoro' ? 'shortBreak' : 'pomodoro';
-    set({ ...idle(mode, s.settings), pomodoroCount: s.mode === 'longBreak' ? 0 : s.pomodoroCount, announcement: 'Session skipped. No focus time added.' });
+    set({ ...idle(mode, s.settings), pomodoroCount: s.mode === 'longBreak' ? 0 : s.pomodoroCount, announcement: t("Session skipped. No focus time added.") });
   },
   tick: () => {
     const s = get();
@@ -101,7 +102,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
         focusSeconds: previous.focusSeconds + s.settings.pomodoro,
         completedSessions: previous.completedSessions + 1,
       } } : s.dailyTotals,
-      announcement: focus ? 'Focus session complete. You earned a break.' : 'Break complete. Ready for your next intention.',
+      announcement: focus ? t("Focus session complete. You earned a break.") : t("Break complete. Ready for your next intention."),
     });
   },
   setMode: (mode) => {

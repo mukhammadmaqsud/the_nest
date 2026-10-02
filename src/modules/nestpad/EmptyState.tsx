@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import React from 'react';
 import { Feather, Plus, MousePointerClick } from 'lucide-react';
 
@@ -39,12 +40,12 @@ const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateNote }) => {
       {/* Copy */}
       <div className="text-center space-y-2 max-w-[280px]">
         <h3 className="text-lg font-semibold text-zinc-200 tracking-tight">
-          {isVoid ? 'Every idea begins here.' : 'Nothing open'}
+          {isVoid ? t("Every idea begins here.") : t("Nothing open")}
         </h3>
         <p className="text-sm text-zinc-500 leading-relaxed">
           {isVoid
-            ? 'Create your first note and start capturing thoughts, ideas, and knowledge — distraction‑free.'
-            : 'Select a note from the list, or create a new one to start writing.'}
+            ? t("Create your first note and start capturing thoughts, ideas, and knowledge — distraction‑free.")
+            : t("Select a note from the list, or create a new one to start writing.")}
         </p>
       </div>
 
@@ -60,7 +61,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateNote }) => {
           ].join(' ')}
         >
           <Plus size={15} strokeWidth={2.5} />
-          Create first note
+          {t("Create first note")}
         </button>
       )}
     </div>

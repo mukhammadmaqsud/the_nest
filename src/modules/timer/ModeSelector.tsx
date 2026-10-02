@@ -1,12 +1,13 @@
+import { t } from '@/i18n';
 import React from 'react';
 import { useTimerStore, type TimerMode } from '@/store/useTimerStore';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const MODES: { id: TimerMode; label: string }[] = [
-  { id: 'pomodoro',   label: 'Pomodoro'    },
-  { id: 'shortBreak', label: 'Short Break' },
-  { id: 'longBreak',  label: 'Long Break'  },
+  { id: 'pomodoro',   label: t("Pomodoro")    },
+  { id: 'shortBreak', label: t("Short Break") },
+  { id: 'longBreak',  label: t("Long Break")  },
 ];
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -18,7 +19,7 @@ const ModeSelector: React.FC = () => {
     <div
       className="flex items-center gap-0.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.06]"
       role="group"
-      aria-label="Timer mode"
+      aria-label={t("Timer mode")}
     >
       {MODES.map(({ id, label }) => {
         const isActive = mode === id;

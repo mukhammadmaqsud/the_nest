@@ -1,13 +1,14 @@
+import { t } from '@/i18n';
 import { Play, Pause, RotateCcw, SkipForward } from 'lucide-react';
 import { useTimerStore } from '@/store/useTimerStore';
 const ghost = 'flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
 export default function Controls() {
   const { isRunning, hasStarted, mode, task, start, pause, reset, skip } = useTimerStore();
   return <div className="flex items-center gap-5">
-    <button className={ghost} onClick={reset} aria-label="Reset current session" title="Reset current session"><RotateCcw size={17} /></button>
+    <button className={ghost} onClick={reset} aria-label={t("Reset current session")} title={t("Reset current session")}><RotateCcw size={17} /></button>
     <button onClick={isRunning ? pause : start} disabled={mode === 'pomodoro' && !task.trim()} aria-describedby="intent-hint" className="flex h-12 min-w-40 items-center justify-center gap-3 rounded-full border border-accent bg-accent-muted px-6 text-sm font-medium text-accent-soft transition-all hover:brightness-125 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
-      {isRunning ? <Pause size={16} /> : <Play size={16} />}{isRunning ? 'Pause' : hasStarted ? 'Resume' : mode === 'pomodoro' ? 'Begin focus' : 'Begin break'}
+      {isRunning ? <Pause size={16} /> : <Play size={16} />}{isRunning ? t("Pause") : hasStarted ? t("Resume") : mode === 'pomodoro' ? t("Begin focus") : t("Begin break")}
     </button>
-    <button className={ghost} onClick={skip} aria-label="Skip session without credit" title="Skip session without credit"><SkipForward size={17} /></button>
+    <button className={ghost} onClick={skip} aria-label={t("Skip session without credit")} title={t("Skip session without credit")}><SkipForward size={17} /></button>
   </div>;
 }

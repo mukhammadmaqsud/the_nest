@@ -1,3 +1,4 @@
+import { t, formatDate } from '@/i18n';
 /**
  * NestPad shared utilities — self-contained, no React dep.
  */
@@ -7,15 +8,15 @@
 export function relativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp;
   const seconds = Math.floor(diff / 1000);
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return t("just now");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return t('minutesAgo', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t('hoursAgo', { count: hours });
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days}d ago`;
-  return new Date(timestamp).toLocaleDateString('en-US', {
+  if (days === 1) return t("Yesterday");
+  if (days < 7) return t('daysAgo', { count: days });
+  return formatDate(timestamp, {
     month: 'short',
     day: 'numeric',
   });

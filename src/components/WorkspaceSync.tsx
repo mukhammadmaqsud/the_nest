@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -20,7 +21,7 @@ const signature = (data: Partial<Data>) => JSON.stringify({ ...data, timer: data
 export default function WorkspaceSync({ children }: { children: ReactNode }) {
   const userId = useAuthStore(s => s.user?.id);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState('Loading your workspace…');
+  const [status, setStatus] = useState(t("Loading your workspace…"));
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -39,12 +40,12 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     };
     const save = async (): Promise<void> => {
       if (running) { await running; return save(); }
-      if (conflicted) throw new Error('Another device changed your workspace. Export local changes before reloading.');
+      if (conflicted) throw new Error(t("Another device changed your workspace. Export local changes before reloading."));
       const data = snapshot();
       const current = signature(data);
       if (current === saved) return;
       retain();
-      setStatus('Saving…');
+      setStatus(t("Saving…"));
       running = (async () => {
         try {
           const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data, revision }) });
@@ -52,10 +53,10 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
           saved = current;
           if (signature(snapshot()) === saved) localStorage.removeItem(cacheKey);
           else retain();
-          if (alive) setStatus('Saved to server');
+          if (alive) setStatus(t("Saved to server"));
         } catch (error) {
           conflicted = error instanceof ApiError && error.status === 409;
-          if (alive) setStatus(conflicted ? 'Conflict with another device. Local changes preserved; export before reloading.' : 'Offline · changes preserved on this device. Retrying…');
+          if (alive) setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : t("Offline · changes preserved on this device. Retrying…"));
           throw error;
         }
       })();
@@ -80,10 +81,10 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         unsubscribeTimer = useTimerStore.subscribe(retain);
         useTimerStore.getState().tick();
         setReady(true);
-        setStatus(conflicted ? 'Conflict with another device. Local changes preserved; export before reloading.' : pending ? 'Restored unsaved local changes' : 'Saved to server');
+        setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : pending ? t("Restored unsaved local changes") : t("Saved to server"));
         setWorkspaceFlush(save);
         interval = setInterval(() => { if (alive && !conflicted) void save().catch(() => {}); }, 1500);
-      } catch (error) { if (alive) setStatus(error instanceof Error ? error.message : 'Unable to load workspace'); }
+      } catch (error) { if (alive) setStatus(error instanceof Error ? error.message : t("Unable to load workspace")); }
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (localStorage.getItem(cacheKey)) { event.preventDefault(); event.returnValue = ''; }
@@ -97,6 +98,6 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'nest-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
   };
-  if (!ready) return <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#09090b] text-zinc-400"><p>{status}</p><button onClick={() => setRetry(v => v + 1)} className="rounded-xl bg-accent-muted px-4 py-2 text-accent-soft">Retry</button></div>;
-  return <><div role="status" className="fixed right-5 top-5 z-50 flex gap-3 text-[10px] text-zinc-500"><span>{status}</span>{status.includes('Conflict') && <button onClick={exportLocal} className="text-accent-soft">Export local changes</button>}</div>{children}</>;
+  if (!ready) return <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#09090b] text-zinc-400"><p>{status}</p><button onClick={() => setRetry(v => v + 1)} className="rounded-xl bg-accent-muted px-4 py-2 text-accent-soft">{t("Retry")}</button></div>;
+  return <><div role="status" className="fixed right-5 top-5 z-50 flex gap-3 text-[10px] text-zinc-500"><span>{status}</span>{status === t("Conflict with another device. Local changes preserved; export before reloading.") && <button onClick={exportLocal} className="text-accent-soft">{t("Export local changes")}</button>}</div>{children}</>;
 }

@@ -8,6 +8,7 @@ globalThis.window = { localStorage: globalThis.localStorage };
 // Exercise the real store without adding a test runner dependency.
 const source = readFileSync(new URL('../src/store/useTimerStore.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
+  .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href))
   .replaceAll("'zustand'", JSON.stringify(import.meta.resolve('zustand')))
   .replaceAll("'zustand/middleware'", JSON.stringify(import.meta.resolve('zustand/middleware')));
 const { useTimerStore: store, localDay, selectTodayFocus } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);

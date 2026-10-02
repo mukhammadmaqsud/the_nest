@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -80,7 +81,7 @@ function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
   }
 
   // Create a "My Notes" notebook to house all orphan notes
-  const defaultNotebook = makeNotebook('My Notes');
+  const defaultNotebook = makeNotebook(t("My Notes"));
   // Back-date the notebook to the oldest note
   defaultNotebook.createdAt = legacyNotes.reduce(
     (min, n) => Math.min(min, n.createdAt ?? Date.now()),
@@ -116,7 +117,7 @@ export const useNestPadStore = create<NestPadState>()(
 
       // ── Notebook ─────────────────────────────────────────────────────────
 
-      createNotebook: (title = 'New Notebook') => {
+      createNotebook: (title = t("New Notebook")) => {
         const notebook = makeNotebook(title);
         set((state) => ({
           notebooks:        [notebook, ...state.notebooks],

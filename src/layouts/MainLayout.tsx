@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t } from '@/i18n';
 import Sidebar from './Sidebar';
 import TimerRuntime from '@/modules/timer/TimerRuntime';
 import MiniTimer from '@/modules/timer/MiniTimer';
@@ -39,7 +40,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
         <header className="flex-shrink-0 h-14 flex items-center px-6 border-b border-white/[0.06] bg-[#0a0a0a]">
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-zinc-500 uppercase tracking-widest">
-              {activeModule.replace('-', ' ')}
+              {{ dashboard: t('Dashboard'), nestpad: 'NestPad', timer: t('Timer'), courses: t('Courses'), 'ai-mentor': t('AI Mentor'), profile: t('Profile'), 'teacher-profile': t('Profile'), 'teacher-dashboard': t('Teacher workspace'), students: t('Manage Students'), 'course-creator': t('Course Creator') }[activeModule] ?? t('Workspace')}
             </span>
           </div>
         </header>

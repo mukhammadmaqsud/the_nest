@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
@@ -14,7 +15,7 @@ const Placeholder = ({ name }: { name: string }) => (
   <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
     <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent bg-accent-muted shadow-[0_0_24px_var(--accent-glow)]"><span className="text-2xl">✦</span></div>
     <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
-    <p className="max-w-sm text-sm text-zinc-500">This module is being prepared as an independent part of The Nest.</p>
+    <p className="max-w-sm text-sm text-zinc-500">{t("This module is being prepared as an independent part of The Nest.")}</p>
   </div>
 );
 
@@ -78,15 +79,15 @@ const App = () => (
       <Route path="/" element={<Workspace role="STUDENT"><Dashboard /></Workspace>} />
       <Route path="/nestpad" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
       <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
-      <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name="Courses" /></Workspace>} />
-      <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name="AI Mentor" /></Workspace>} />
+      <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name={t("Courses")} /></Workspace>} />
+      <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name={t("AI Mentor")} /></Workspace>} />
     </Route>
     <Route element={<ProtectedRoute role="TEACHER" />}>
       <Route path="/teacher/profile" element={<Workspace role="TEACHER"><ProfilePage /></Workspace>} />
       <Route path="/teacher/u/:nickname" element={<Workspace role="TEACHER"><ProfilePage /></Workspace>} />
       <Route path="/teacher" element={<Workspace role="TEACHER"><TeacherDashboard /></Workspace>} />
-      <Route path="/teacher/students" element={<Workspace role="TEACHER"><Placeholder name="Manage Students" /></Workspace>} />
-      <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name="Course Creator" /></Workspace>} />
+      <Route path="/teacher/students" element={<Workspace role="TEACHER"><Placeholder name={t("Manage Students")} /></Workspace>} />
+      <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name={t("Course Creator")} /></Workspace>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
   </Routes>

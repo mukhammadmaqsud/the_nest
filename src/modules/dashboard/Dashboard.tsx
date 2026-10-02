@@ -1,3 +1,4 @@
+import { t, formatDate, formatNumber } from '@/i18n';
 import React from 'react';
 import {
   BookOpen,
@@ -118,17 +119,17 @@ const AccentPicker: React.FC = () => {
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 const RECENT_TASKS = [
-  { label: 'Read Chapter 5 — Data Structures', done: true },
-  { label: 'Complete 2 LeetCode problems', done: true },
-  { label: 'Review notes on Binary Trees', done: false },
-  { label: 'Watch ML lecture — Backprop', done: false },
+  { label: t("Read Chapter 5 — Data Structures"), done: true },
+  { label: t("Complete 2 LeetCode problems"), done: true },
+  { label: t("Review notes on Binary Trees"), done: false },
+  { label: t("Watch ML lecture — Backprop"), done: false },
 ];
 
 const Dashboard: React.FC = () => {
   const now = new Date();
   const hour = now.getHours();
   const greeting =
-    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
 
   return (
     <div className="h-full overflow-y-auto scrollbar-thin p-6">
@@ -138,14 +139,14 @@ const Dashboard: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Sparkles size={14} className="text-accent" />
-            <span className="text-xs text-zinc-500 tracking-widest uppercase">Dashboard</span>
+            <span className="text-xs text-zinc-500 tracking-widest uppercase">{t("Dashboard")}</span>
           </div>
           <h1 className="text-3xl font-bold text-zinc-100 tracking-tight">
-            {greeting}, Scholar{' '}
+            {t('greetingName', { greeting, name: t('Learner') })}{' '}
             <span className="text-accent-soft">✦</span>
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
-            {now.toLocaleDateString('en-US', {
+            {formatDate(now, {
               weekday: 'long',
               month: 'long',
               day: 'numeric',
@@ -155,7 +156,7 @@ const Dashboard: React.FC = () => {
 
         {/* Accent switcher */}
         <div className="flex flex-col items-end gap-1.5">
-          <span className="text-[10px] text-zinc-600 uppercase tracking-widest">Accent</span>
+          <span className="text-[10px] text-zinc-600 uppercase tracking-widest">{t("Accent")}</span>
           <AccentPicker />
         </div>
       </div>
@@ -173,14 +174,14 @@ const Dashboard: React.FC = () => {
             <Flame size={28} className="text-accent" />
           </div>
           <div className="flex-1">
-            <p className="text-xl font-bold text-zinc-100">7-Day Streak 🔥</p>
+            <p className="text-xl font-bold text-zinc-100">{t("7-Day Streak 🔥")}</p>
             <p className="text-sm text-accent-soft mt-0.5">
-              You've studied every day this week. Keep the momentum.
+              {t("You've studied every day this week. Keep the momentum.")}
             </p>
           </div>
           <div className="text-right flex-shrink-0">
-            <p className="text-3xl font-black text-accent">4.2h</p>
-            <p className="text-xs text-zinc-500">focused today</p>
+            <p className="text-3xl font-black text-accent">{formatNumber(4.2)} {t('hoursShort')}</p>
+            <p className="text-xs text-zinc-500">{t("focused today")}</p>
           </div>
         </div>
       </div>
@@ -188,13 +189,13 @@ const Dashboard: React.FC = () => {
       {/* ── Stats Grid ── */}
       <div>
         <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
-          Today's Stats
+          {t("Today's Stats")}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard accent icon={Timer}      label="Focus Time"     value="4h 12m" sub="+18% vs yesterday" />
-          <StatCard       icon={BookOpen}    label="Topics Covered" value="6"      sub="3 new concepts" />
-          <StatCard       icon={TrendingUp}  label="Productivity"   value="87%"    sub="Above your avg" />
-          <StatCard       icon={Clock}       label="Sessions"       value="8"      sub="Avg 31m each" />
+          <StatCard accent icon={Timer}      label={t("Focus Time")}     value={`4 ${t('hoursShort')} 12 ${t('minutesShort')}`} sub={t("+18% vs yesterday")} />
+          <StatCard       icon={BookOpen}    label={t("Topics Covered")} value="6"      sub={t("3 new concepts")} />
+          <StatCard       icon={TrendingUp}  label={t("Productivity")}   value="87%"    sub={t("Above your avg")} />
+          <StatCard       icon={Clock}       label={t("Sessions")}       value="8"      sub={t("Avg 31m each")} />
         </div>
       </div>
 
@@ -203,23 +204,23 @@ const Dashboard: React.FC = () => {
         {/* Quick Actions */}
         <div>
           <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
-            Quick Actions
+            {t("Quick Actions")}
           </h2>
           <div className="space-y-2">
             <QuickAction
               icon={Timer}
-              label="Start Focus Session"
-              description="25 min Pomodoro · Deep work"
+              label={t("Start Focus Session")}
+              description={t("25 min Pomodoro · Deep work")}
             />
             <QuickAction
               icon={NotebookPen}
-              label="Open NestPad"
-              description="Continue your last note"
+              label={t("Open NestPad")}
+              description={t("Continue your last note")}
             />
             <QuickAction
               icon={Bot}
-              label="Ask AI Mentor"
-              description="Get instant explanations"
+              label={t("Ask AI Mentor")}
+              description={t("Get instant explanations")}
             />
           </div>
         </div>
@@ -227,7 +228,7 @@ const Dashboard: React.FC = () => {
         {/* Task List */}
         <div>
           <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
-            Today's Tasks
+            {t("Today's Tasks")}
           </h2>
           <div className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl p-4 space-y-3">
             {RECENT_TASKS.map((task, i) => (

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import React, { useState } from 'react';
 import { PanelLeft } from 'lucide-react';
 import { useNestPadStore } from '@/store/useNestPadStore';
@@ -64,7 +65,7 @@ const NestPad: React.FC = () => {
             <div className="flex-shrink-0 flex items-center px-6 py-2.5 border-t border-white/[0.06] bg-[#0a0a0a]">
               <button
                 onClick={toggleSidebar}
-                title={showSidebar ? 'Hide notes list' : 'Show notes list'}
+                title={showSidebar ? t("Hide notes list") : t("Show notes list")}
                 className="group transition-colors duration-150"
               >
                 <PanelLeft

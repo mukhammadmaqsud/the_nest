@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import React from 'react';
 import { Columns3, Rows3, Trash2, Plus } from 'lucide-react';
 import { type Editor } from '@tiptap/react';
@@ -43,42 +44,42 @@ const TableAction: React.FC<TableActionProps> = ({ onClick, title, children, lab
 const TableToolbar: React.FC<TableToolbarProps> = ({ editor }) => (
   <div
     className="flex flex-wrap items-center justify-center gap-0.5 border-t border-white/[0.06] bg-white/[0.015] px-2 py-2"
-    aria-label="Table editing controls"
+    aria-label={t("Table editing controls")}
   >
     <TableAction
       onClick={() => editor.chain().focus().addRowAfter().run()}
-      title="Add row below"
-      label="Add Row Below"
+      title={t("Add row below")}
+      label={t("Add Row Below")}
     >
       <span className="relative"><Rows3 size={12} /><Plus size={8} className="absolute -bottom-1 -right-1" /></span>
     </TableAction>
     <TableAction
       onClick={() => editor.chain().focus().addColumnAfter().run()}
-      title="Add column right"
-      label="Add Column Right"
+      title={t("Add column right")}
+      label={t("Add Column Right")}
     >
       <span className="relative"><Columns3 size={12} /><Plus size={8} className="absolute -bottom-1 -right-1" /></span>
     </TableAction>
     <TableAction
       onClick={() => editor.chain().focus().deleteColumn().run()}
-      title="Delete active column"
-      label="Delete Column"
+      title={t("Delete active column")}
+      label={t("Delete Column")}
       danger
     >
       <Columns3 size={12} />
     </TableAction>
     <TableAction
       onClick={() => editor.chain().focus().deleteRow().run()}
-      title="Delete active row"
-      label="Delete Row"
+      title={t("Delete active row")}
+      label={t("Delete Row")}
       danger
     >
       <Rows3 size={12} />
     </TableAction>
     <TableAction
       onClick={() => editor.chain().focus().deleteTable().run()}
-      title="Delete table"
-      label="Delete Table"
+      title={t("Delete table")}
+      label={t("Delete Table")}
       danger
     >
       <Trash2 size={12} />

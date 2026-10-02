@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -19,7 +20,7 @@ export interface AccentConfig {
 export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
   violet: {
     key: 'violet',
-    label: 'Deep Violet',
+    label: t("Deep Violet"),
     hex: '#7c3aed',
     dim: '#5b21b6',
     muted: 'rgba(124, 58, 237, 0.15)',
@@ -29,7 +30,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
   },
   blue: {
     key: 'blue',
-    label: 'Electric Blue',
+    label: t("Electric Blue"),
     hex: '#3b82f6',
     dim: '#1d4ed8',
     muted: 'rgba(59, 130, 246, 0.15)',
@@ -39,7 +40,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
   },
   lawngreen: {
     key: 'lawngreen',
-    label: 'Lime Green',
+    label: t("Lime Green"),
     hex: '#84cc16',
     dim: '#4d7c0f',
     muted: 'rgba(132, 204, 22, 0.12)',
@@ -49,7 +50,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
   },
   white: {
     key: 'white',
-    label: 'Arctic White',
+    label: t("Arctic White"),
     hex: '#f4f4f5',
     dim: '#a1a1aa',
     muted: 'rgba(244, 244, 245, 0.08)',
