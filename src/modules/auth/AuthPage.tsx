@@ -36,7 +36,7 @@ const AuthPage = () => {
       <div className="pointer-events-none absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,.4)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.4)_1px,transparent_1px)] [background-size:48px_48px]" />
       <section className="relative grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-white/[0.08] bg-[#0d0d11]/90 shadow-2xl shadow-black/60 backdrop-blur-2xl lg:grid-cols-[1.05fr_0.95fr]">
         <div className="hidden min-h-[640px] flex-col justify-between border-r border-white/[0.06] p-12 lg:flex">
-          <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-white shadow-[0_0_28px_var(--accent-glow)]"><Feather size={19} /></span><span className="text-sm font-semibold tracking-[0.22em]">THE NEST</span></div>
+          <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-[0_0_28px_var(--accent-glow)]"><Feather size={19} /></span><span className="text-sm font-semibold tracking-[0.22em]">THE NEST</span></div>
           <div>
             <p className="mb-5 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.24em] text-accent-soft"><Sparkles size={14} /> {t("Your learning sanctuary")}</p>
             <h1 className="max-w-md text-5xl font-medium leading-[1.08] tracking-[-0.04em] text-white">{t("Focus deeply.")}<br />{t("Learn without noise.")}</h1>
@@ -46,7 +46,7 @@ const AuthPage = () => {
         </div>
         <div className="flex min-h-[640px] items-center p-7 sm:p-12">
           <div className="w-full">
-            <div className="mb-9 lg:hidden"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-white"><Feather size={18} /></span></div>
+            <div className="mb-9 lg:hidden"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Feather size={18} /></span></div>
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent-soft">{t("Welcome to The Nest")}</p>
             <h2 className="mt-3 text-3xl font-medium tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
             <p className="mt-2 text-sm text-zinc-500">{t("Your notes. Your focus. Your own space.")}</p>
@@ -73,7 +73,7 @@ const AuthPage = () => {
               {mode === 'register' && <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Full name")}</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Your name")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
               <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
               <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t("At least 8 characters")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
-              <button type="submit" disabled={isLoading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-[0_0_28px_var(--accent-glow)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">
+              <button type="submit" disabled={isLoading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_28px_var(--accent-glow)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">
                 {isLoading ? t("Preparing your space…") : mode === 'login' ? t("Enter The Nest") : t("Create account")}{!isLoading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />}
               </button>
             </form>

@@ -11,6 +11,12 @@ const config: Config = {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
+        accent: {
+          DEFAULT: 'rgb(var(--accent-rgb) / <alpha-value>)',
+          foreground: 'var(--accent-foreground)',
+          soft: 'var(--accent-text)',
+          muted: 'var(--accent-muted)',
+        },
         // Static fallback tokens — runtime accent is handled via CSS variables
         nest: {
           bg:      '#0a0a0a',

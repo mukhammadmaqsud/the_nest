@@ -18,6 +18,7 @@ jobs:
       - run: node tests/workspace-flush.mjs
       - run: node tests/nestpad-store.mjs
       - run: node tests/workspace-sync.mjs
+      - run: node tests/theme-store.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'

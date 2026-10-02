@@ -9,7 +9,9 @@
 ───────────────────────────────────────────── */
 :root {
   /* Default: Deep Violet */
-  --accent:        210 48 225 / 1;   /* fallback, overwritten by JS */
+  --accent:        #7c3aed;
+  --accent-rgb:    124 58 237;
+  --accent-foreground: #ffffff;
   --accent-hex:    #7c3aed;
   --accent-dim:    #5b21b6;
   --accent-muted:  rgba(124, 58, 237, 0.15);
@@ -51,6 +53,7 @@
   .border-accent      { border-color: var(--accent-border); }
   .text-accent        { color: var(--accent-hex); }
   .text-accent-soft   { color: var(--accent-text); }
+  .text-accent-foreground { color: var(--accent-foreground); }
   .ring-accent        { --tw-ring-color: var(--accent-border); }
   .glow-accent        { box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(0,0,0,0.6); }
   .glow-accent-sm     { box-shadow: 0 0 8px var(--accent-glow); }

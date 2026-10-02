@@ -69,7 +69,7 @@ function ProfileContent() {
       </div>
 
       <section className="relative overflow-hidden rounded-[2rem] border border-[var(--accent-border)] bg-[#111115] shadow-[0_16px_80px_rgba(0,0,0,0.25)]">
-        <div className="relative h-36 overflow-hidden bg-[linear-gradient(110deg,var(--accent-muted),var(--accent),var(--accent-muted))] sm:h-44">
+        <div className="relative h-36 overflow-hidden bg-[linear-gradient(110deg,var(--accent-muted),color-mix(in_srgb,var(--accent)_28%,#111115),var(--accent-muted))] sm:h-44">
           <div className="absolute -right-10 -top-28 h-96 w-96 rounded-full border border-white/15" /><div className="absolute right-16 -top-16 h-72 w-72 rounded-full border border-white/10" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_0%,transparent,rgba(0,0,0,0.4))]" />
           <p className="absolute bottom-5 right-6 flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/60"><Sparkles size={13} />{visible ? t("Small steps. A bigger story.") : t("A private space.")}</p>
@@ -78,7 +78,7 @@ function ProfileContent() {
           {visible && <div className="-mt-12 flex h-24 w-24 items-center justify-center overflow-hidden rounded-[1.75rem] border-[5px] border-[#111115] bg-accent-muted text-4xl font-medium text-accent-soft shadow-[0_0_30px_var(--accent-glow)] sm:-mt-14 sm:h-28 sm:w-28">{avatarUrl ? <img src={avatarUrl} alt={t('Profile avatar')} className="h-full w-full object-cover" /> : profile.name?.slice(0, 1).toUpperCase()}</div>}
           <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div><p className="mb-2 text-xs text-accent-soft">@{profile.nickname ?? nickname}</p>{visible && <h1 className="text-3xl font-medium tracking-tight text-white sm:text-4xl">{profile.name || t("Your next chapter")}</h1>}<p className="mt-3 flex items-center gap-2 text-xs text-zinc-500">{visible ? <><span className="h-1.5 w-1.5 rounded-full bg-accent" />{isTeacher ? t("Ustoz · Sharing knowledge") : t("O‘quvchi · Building a brighter future")}</> : <><LockKeyhole size={13} />{t("This profile is private.")}</>}</p></div>
-            {own && <Link to={isTeacher ? '/teacher' : '/timer'} className="flex w-fit items-center gap-2 rounded-full bg-accent px-5 py-3 text-xs font-semibold text-white shadow-[0_0_24px_var(--accent-glow)] transition-all duration-300 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transform-none">{isTeacher ? t("Teacher workspace") : t("Make time for your goal")}<ArrowUpRight size={15} /></Link>}
+            {own && <Link to={isTeacher ? '/teacher' : '/timer'} className="flex w-fit items-center gap-2 rounded-full bg-accent px-5 py-3 text-xs font-semibold text-accent-foreground shadow-[0_0_24px_var(--accent-glow)] transition-all duration-300 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transform-none">{isTeacher ? t("Teacher workspace") : t("Make time for your goal")}<ArrowUpRight size={15} /></Link>}
           </div>
         </div>
       </section>
@@ -107,7 +107,7 @@ function ProfileContent() {
           {['website', 'telegram', 'instagram', 'github', 'linkedin'].map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(`social.${key}` as TranslationKey)}<input type="url" placeholder="https://…" value={profile.socials?.[key] ?? ''} onChange={e => { const socials = { ...profile.socials }; if (e.target.value) socials[key] = e.target.value; else delete socials[key]; setProfile({ ...profile, socials }); }} className={input} /></label>)}
         </div>
         <label className="mt-7 flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-4"><span><span className="block text-sm text-zinc-200">{t("Public profile")}</span><span className="mt-1 block text-xs text-zinc-500">{t("When private, only your nickname is visible. Notes stay private.")}</span></span><input type="checkbox" checked={profile.isPublic ?? false} onChange={e => setProfile({ ...profile, isPublic: e.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--accent)]" /></label>
-        <div className="mt-7 flex items-center gap-3"><button disabled={busy} className="flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-white shadow-[0_0_24px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-50"><Check size={16} />{busy ? t("Saving…") : t("Save my profile")}</button><button type="button" onClick={cancel} className="rounded-full px-4 py-3 text-sm text-zinc-500 transition hover:text-zinc-200">{t("Cancel")}</button></div>
+        <div className="mt-7 flex items-center gap-3"><button disabled={busy} className="flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-[0_0_24px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-50"><Check size={16} />{busy ? t("Saving…") : t("Save my profile")}</button><button type="button" onClick={cancel} className="rounded-full px-4 py-3 text-sm text-zinc-500 transition hover:text-zinc-200">{t("Cancel")}</button></div>
       </form>}
     </div>
   </div>;

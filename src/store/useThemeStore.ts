@@ -15,6 +15,7 @@ export interface AccentConfig {
   glow: string;
   border: string;
   text: string; // readable variant for dark backgrounds
+  foreground: string; // readable text and icons on solid accent backgrounds
 }
 
 export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
@@ -27,6 +28,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     glow: 'rgba(124, 58, 237, 0.35)',
     border: 'rgba(124, 58, 237, 0.4)',
     text: '#c4b5fd', // violet-300
+    foreground: '#ffffff',
   },
   blue: {
     key: 'blue',
@@ -37,6 +39,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     glow: 'rgba(59, 130, 246, 0.35)',
     border: 'rgba(59, 130, 246, 0.4)',
     text: '#93c5fd', // blue-300
+    foreground: '#09090b',
   },
   lawngreen: {
     key: 'lawngreen',
@@ -47,6 +50,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     glow: 'rgba(132, 204, 22, 0.30)',
     border: 'rgba(132, 204, 22, 0.35)',
     text: '#bef264', // lime-300
+    foreground: '#09090b',
   },
   white: {
     key: 'white',
@@ -57,6 +61,7 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     glow: 'rgba(244, 244, 245, 0.20)',
     border: 'rgba(244, 244, 245, 0.25)',
     text: '#e4e4e7', // zinc-200
+    foreground: '#09090b',
   },
 };
 
@@ -64,6 +69,9 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
 
 function applyAccentToDom(config: AccentConfig): void {
   const root = document.documentElement;
+  root.style.setProperty('--accent', config.hex);
+  root.style.setProperty('--accent-rgb', config.hex.slice(1).match(/.{2}/g)!.map(channel => parseInt(channel, 16)).join(' '));
+  root.style.setProperty('--accent-foreground', config.foreground);
   root.style.setProperty('--accent-hex',    config.hex);
   root.style.setProperty('--accent-dim',    config.dim);
   root.style.setProperty('--accent-muted',  config.muted);
@@ -87,6 +95,7 @@ export const useThemeStore = create<ThemeState>()(
       accent: ACCENT_PRESETS.violet,
 
       setAccent: (key: AccentKey) => {
+        if (!Object.hasOwn(ACCENT_PRESETS, key)) return;
         const config = ACCENT_PRESETS[key];
         applyAccentToDom(config);
         set({ accentKey: key, accent: config });
@@ -94,6 +103,12 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'nest-theme',
+      partialize: state => ({ accentKey: state.accentKey }),
+      merge: (persisted, current) => {
+        const key = (persisted as { accentKey?: AccentKey } | undefined)?.accentKey;
+        const accentKey = key && Object.hasOwn(ACCENT_PRESETS, key) ? key : 'violet';
+        return { ...current, accentKey, accent: ACCENT_PRESETS[accentKey] };
+      },
       onRehydrateStorage: () => (state) => {
         // Re-apply CSS variables after hydration from localStorage
         if (state) {
@@ -107,16 +122,5 @@ export const useThemeStore = create<ThemeState>()(
 // ─── Boot: apply default accent immediately ─────────────────────────────────
 // Called once from main.tsx before React renders
 export function initTheme(): void {
-  const stored = localStorage.getItem('nest-theme');
-  if (stored) {
-    try {
-      const parsed = JSON.parse(stored) as { state?: { accentKey?: AccentKey } };
-      const key = parsed?.state?.accentKey ?? 'violet';
-      applyAccentToDom(ACCENT_PRESETS[key] ?? ACCENT_PRESETS.violet);
-      return;
-    } catch {
-      /* fall through to default */
-    }
-  }
-  applyAccentToDom(ACCENT_PRESETS.violet);
+  applyAccentToDom(useThemeStore.getState().accent);
 }

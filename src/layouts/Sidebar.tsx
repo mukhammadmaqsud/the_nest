@@ -107,7 +107,7 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
         <span
           className={[
             'ml-auto flex-shrink-0 min-w-[18px] h-[18px] flex items-center justify-center',
-            'rounded-full text-[10px] font-bold bg-accent text-white/90',
+            "rounded-full text-[10px] font-bold bg-accent text-accent-foreground",
             collapsed ? 'absolute top-1 right-1 w-3 h-3 min-w-0 text-[8px]' : '',
           ].join(' ')}
         >
@@ -149,8 +149,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         'flex items-center gap-3 px-4 pt-5 pb-4 border-b border-white/[0.06]',
         collapsed ? 'flex-col px-0' : '',
       ].join(' ')}>
-        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-accent flex items-center justify-center glow-accent-sm">
-          <Feather size={16} className="text-white" strokeWidth={2.5} />
+        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center glow-accent-sm">
+          <Feather size={16} strokeWidth={2.5} />
         </div>
         {!collapsed && (
           <div className="overflow-hidden">
