@@ -20,6 +20,13 @@ try {
   s().start(); assert.equal(s().isRunning, false, 'empty intent is rejected');
   s().setTask('Write a chapter'); s().start();
   const deadline = s().deadline;
+  s().setDailyGoal(180);
+  assert.equal(s().dailyGoalMinutes, 180);
+  assert.equal(s().deadline, deadline, 'changing daily goal does not restart the active timer');
+  assert.equal(JSON.parse(storage.get('nest-timer')).state.dailyGoalMinutes, 180, 'daily goal persists');
+  s().setDailyGoal(NaN);
+  assert.equal(s().dailyGoalMinutes, 180, 'invalid daily goal is ignored');
+  s().setDailyGoal(120);
   s().start(); assert.equal(s().deadline, deadline, 'double start cannot reset clock');
   now += 350; s().pause(); assert.equal(s().remainingMs, 1499650);
   now += 5000; s().start(); now += 650; s().tick();

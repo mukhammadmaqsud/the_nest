@@ -296,5 +296,9 @@
   "error.passwordSimilar": "Your password is too similar to your personal details.",
   "error.email": "Enter a valid email address.",
   "At least 8 characters": "At least 8 characters",
-  "Profile avatar": "Profile avatar"
+  "Profile avatar": "Profile avatar",
+  "Daily goal": "Daily goal",
+  "Change goal": "Change goal",
+  "Save goal": "Save goal",
+  "How much will you study today?": "How many hours will you study today?"
 }

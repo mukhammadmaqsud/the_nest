@@ -296,5 +296,9 @@
   "error.passwordSimilar": "Parol shaxsiy ma’lumotlaringizga juda o‘xshash.",
   "error.email": "Elektron pochta manzilini to‘g‘ri kiriting.",
   "At least 8 characters": "Kamida 8 ta belgi",
-  "Profile avatar": "Profil rasmi"
+  "Profile avatar": "Profil rasmi",
+  "Daily goal": "Kunlik maqsad",
+  "Change goal": "O‘zgartirish",
+  "Save goal": "Saqlash",
+  "How much will you study today?": "Bugun necha soat o‘qimoqchisiz?"
 }

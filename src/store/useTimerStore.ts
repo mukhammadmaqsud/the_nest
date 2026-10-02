@@ -54,7 +54,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
   ...idle('pomodoro', defaults), settings: defaults, pomodoroCount: 0,
   task: '', dailyTotals: {}, today: localDay(), announcement: '',
   history: [], dailyGoalMinutes: 120,
-  setDailyGoal: minutes => set({ dailyGoalMinutes: Math.min(960, Math.max(15, Math.round(minutes))) }),
+  setDailyGoal: minutes => { if (Number.isFinite(minutes)) set({ dailyGoalMinutes: Math.min(960, Math.max(15, Math.round(minutes))) }); },
   setTask: (task) => { if (!get().hasStarted) set({ task: task.slice(0, 160) }); },
   start: () => {
     const s = get();
