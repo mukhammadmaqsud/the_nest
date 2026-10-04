@@ -50,7 +50,7 @@ export const ToolbarButton: React.FC<ToolbarButtonProps> = ({
     onClick={onClick} aria-label={title} aria-pressed={isActive} title={title}
     disabled={disabled}
     className={[
-      'flex items-center justify-center w-8 h-8 rounded-lg',
+      'flex shrink-0 items-center justify-center w-8 h-8 rounded-lg',
       'transition-all duration-150 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white',
       isActive
         ? 'bg-accent-muted text-accent-soft shadow-[0_0_12px_var(--accent-muted)] ring-1 ring-inset ring-accent'
@@ -89,7 +89,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
 
       {/* ── Main formatting row ── */}
       <div
-        className="flex items-center justify-center gap-0.5 flex-wrap px-2 py-2"
+        className="flex items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center md:flex-wrap md:overflow-x-visible"
         aria-label={t("Formatting toolbar")}
       >
         {/* ── Text style ── */}

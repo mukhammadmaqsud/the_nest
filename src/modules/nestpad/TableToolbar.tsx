@@ -27,7 +27,7 @@ const TableAction: React.FC<TableActionProps> = ({ onClick, title, children, lab
     onClick={onClick}
     aria-label={title} title={title}
     className={[
-      'flex h-7 items-center gap-1.5 rounded-lg px-2 text-[10px] font-medium',
+      'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[10px] font-medium',
       'cursor-pointer transition-all duration-150 active:scale-95 motion-reduce:transition-none',
       danger
         ? 'text-zinc-500 hover:bg-red-400/10 hover:text-red-300'
@@ -43,7 +43,7 @@ const TableAction: React.FC<TableActionProps> = ({ onClick, title, children, lab
 
 const TableToolbar: React.FC<TableToolbarProps> = ({ editor }) => (
   <div
-    className="flex flex-wrap items-center justify-center gap-0.5 border-t border-white/[0.06] bg-white/[0.015] px-2 py-2"
+    className="flex flex-nowrap items-center justify-start gap-0.5 overflow-x-auto border-t border-white/[0.06] bg-white/[0.015] px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:overflow-x-visible"
     aria-label={t("Table editing controls")}
   >
     <TableAction

@@ -230,13 +230,15 @@ const NewNotebookInput: React.FC<NewNotebookInputProps> = ({ onCommit, onCancel 
 
 // ─── Notes List ──────────────────────────────────────────────────────────────
 
-const NotesList: React.FC = () => {
+const NotesList: React.FC<{ onOpenNote?: () => void; onClose?: () => void }> = ({ onOpenNote, onClose }) => {
   const {
     notebooks, notes, activeNoteId, activeNotebookId,
     createNotebook, renameNotebook,
     createNote, deleteNote, setActiveNote,
     deleteNotebook, setActiveNotebook,
   } = useNestPadStore();
+  const openNote = (id: string) => { setActiveNote(id); onOpenNote?.(); };
+  const newNote = (notebookId?: string | null) => { createNote(notebookId); onOpenNote?.(); };
 
   // Closed-notebook tracking — notebooks not in this set are OPEN by default
   const [closedNotebooks, setClosedNotebooks] = useState<Set<string>>(new Set());
@@ -267,7 +269,7 @@ const NotesList: React.FC = () => {
   return (
     <div className="flex flex-col h-full w-full bg-[#0d0d10] border-r border-white/[0.06]">
 
-      <div className="px-5 pt-7"><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">{t("Your personal library")}</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NestPad<span className="text-accent-soft">.</span></h2></div>{/* ── Header ── */}
+      <div className="flex items-center justify-between px-5 pt-7"><div><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">{t("Your personal library")}</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NestPad<span className="text-accent-soft">.</span></h2></div>{onClose && <button type="button" onClick={onClose} aria-label={t('Hide notes list')} className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 hover:bg-accent-muted md:hidden"><X size={20} /></button>}</div>{/* ── Header ── */}
       <div className="flex items-center justify-between px-5 pt-7 pb-5 flex-shrink-0">
         <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest select-none">
           {totalCount > 0 ? t('noteCount', { count: totalCount }) : t("Notebooks")}
@@ -326,8 +328,8 @@ const NotesList: React.FC = () => {
               setActiveNotebook(notebook.id);
               toggleNotebook(notebook.id);
             }}
-            onAddNote={() => createNote(notebook.id)}
-            onSelect={(noteId) => setActiveNote(noteId)}
+            onAddNote={() => newNote(notebook.id)}
+            onSelect={(noteId) => openNote(noteId)}
             onDelete={(noteId) => deleteNote(noteId)}
             onRename={(title) => renameNotebook(notebook.id, title)}
             onDeleteNotebook={() => deleteNotebook(notebook.id)}
@@ -362,7 +364,7 @@ const NotesList: React.FC = () => {
                   key={note.id}
                   note={note}
                   isActive={note.id === activeNoteId}
-                  onSelect={() => setActiveNote(note.id)}
+                  onSelect={() => openNote(note.id)}
                   onDelete={(e) => { e.stopPropagation(); deleteNote(note.id); }}
                 />
               ))}
@@ -374,7 +376,7 @@ const NotesList: React.FC = () => {
       {/* ── Footer: quick new note ── */}
       <div className="flex-shrink-0 px-3 py-3 border-t border-white/[0.06]">
         <button
-          onClick={() => createNote()}
+          onClick={() => newNote()}
           className={[
             'w-full flex items-center justify-center gap-1.5 py-2 rounded-xl',
             'text-[12px] font-medium',

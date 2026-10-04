@@ -8,7 +8,6 @@ import EmptyState from './EmptyState';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const SIDEBAR_WIDTH = 272; // px
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -23,6 +22,9 @@ const NestPad: React.FC = () => {
   const showSidebar = sidebarOpen || !activeNote;
 
   const toggleSidebar = () => setSidebarOpen((o) => !o);
+  const openNote = () => {
+    if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+  };
 
   return (
     // NestPad manages its own full-bleed layout.
@@ -32,18 +34,17 @@ const NestPad: React.FC = () => {
 
       {/* ── Notes List (inner sidebar) ── */}
       <div
-        className="flex-shrink-0 overflow-hidden transition-all duration-300 ease-in-out motion-reduce:transition-none"
-        style={{ width: showSidebar ? SIDEBAR_WIDTH : 0 }}
+        className={`h-full flex-shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out motion-reduce:transition-none ${showSidebar ? 'w-full md:w-[272px]' : 'w-0'}`}
         aria-hidden={!showSidebar} inert={!showSidebar}
       >
         {/* Keep mounted to preserve scroll position; hidden via width */}
-        <div className="h-full" style={{ width: SIDEBAR_WIDTH }}>
-          <NotesList />
+        <div className="h-full w-full md:w-[272px]">
+          <NotesList onOpenNote={openNote} onClose={activeNote ? () => setSidebarOpen(false) : undefined} />
         </div>
       </div>
 
       {/* ── Editor / Empty State ── */}
-      <div className="flex-1 min-w-0 overflow-hidden">
+      <div className={`flex-1 min-w-0 overflow-hidden ${showSidebar ? 'hidden md:block' : 'block'}`}>
         {activeNote ? (
           <Editor key={activeNote.id}
             note={activeNote}

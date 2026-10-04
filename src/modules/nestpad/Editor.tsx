@@ -97,18 +97,18 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
       <div className="sticky top-0 z-30 flex w-full justify-center px-4 pb-4 pt-2">
         <Toolbar editor={editor} />
       </div>
-      <article className="w-full max-w-4xl pb-40 pl-8 pr-6 pt-10 text-left motion-safe:animate-in md:pl-16 md:pr-12 sm:pt-16">
+      <article className="w-full max-w-4xl pb-24 pl-5 pr-5 pt-8 text-left motion-safe:animate-in md:pb-40 md:pl-16 md:pr-12 sm:pt-16">
         <p className="mb-6 text-[9px] font-medium uppercase tracking-[0.28em] text-accent-soft opacity-70">{t("A space for your thoughts")}</p>
         <textarea ref={titleRef} rows={1} value={title} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
           setTitle(e.target.value); latest.current.title = e.target.value; scheduleSave();
         }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); editor?.commands.focus('start'); } }}
           placeholder={t("Untitled")} spellCheck aria-label={t("Note title")}
-          className="mb-8 block w-full resize-none overflow-hidden border-none bg-transparent py-2 text-left text-[clamp(2.5rem,4.5vw,4rem)] font-medium leading-[1.15] tracking-[-0.045em] text-zinc-100 caret-[var(--accent-hex)] outline-none placeholder:text-zinc-700" />
+          className="nestpad-title mb-8 block w-full resize-none overflow-hidden border-none bg-transparent py-2 text-left text-[clamp(2.5rem,4.5vw,4rem)] font-medium leading-[1.15] tracking-[-0.045em] text-zinc-100 caret-[var(--accent-hex)] outline-none placeholder:text-zinc-700" />
         <div className="mb-10 h-px w-12 bg-accent opacity-40" aria-hidden="true" />
         <EditorContent editor={editor} className="text-left" />
       </article>
     </div>
-    <footer className={`flex shrink-0 items-center justify-between gap-4 border-t border-white/[0.035] px-6 py-3 text-[10px] tracking-wide text-zinc-500 transition-opacity duration-700 motion-reduce:transition-none ${typing ? 'opacity-25' : 'opacity-100'}`}>
+    <footer className={`flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-white/[0.035] px-5 py-3 text-[10px] tracking-wide text-zinc-500 transition-opacity duration-700 motion-reduce:transition-none md:flex-nowrap md:px-6 ${typing ? 'opacity-25' : 'opacity-100'}`}>
       <span className="tabular-nums">{t('words', { count: formatNumber(words) })}<span className="mx-3 text-zinc-700">/</span>{t('readingTime', { count: Math.max(1, Math.ceil(words / 200)) })}</span>
       <span className="flex items-center gap-1.5" role="status">{!saving && <Check size={11} className="text-accent-soft" />}{saving ? t("Saving…") : t("Saved on this device")}</span>
     </footer>

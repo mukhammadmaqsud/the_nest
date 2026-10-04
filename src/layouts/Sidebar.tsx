@@ -138,7 +138,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       className={[
-        'relative flex shrink-0 flex-col h-full',
+        'relative hidden md:flex shrink-0 flex-col h-full',
         'bg-zinc-950 border-r border-white/[0.06]',
         'transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
         collapsed ? 'sidebar-collapsed' : 'sidebar-expanded',

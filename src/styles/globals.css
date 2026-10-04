@@ -35,14 +35,29 @@
     @apply bg-[#0a0a0a] text-zinc-100 font-sans;
     margin: 0;
     padding: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow: hidden;
   }
 
   #root {
-    height: 100vh;
+    height: 100dvh;
     display: flex;
     overflow: hidden;
+  }
+}
+
+/* At least 16px on phones and tablets, including tablet desktop breakpoints.
+   The note title keeps its existing 40px+ responsive typography. */
+input, textarea:not(.nestpad-title), select {
+  font-size: 16px !important;
+}
+
+/* Mobile targets; desktop button dimensions stay unchanged. */
+@media (max-width: 767px) {
+  button, a[href], [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
   }
 }
 

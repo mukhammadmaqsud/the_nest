@@ -6,9 +6,9 @@ import { formatTime } from './formatTime';
 export default function MiniTimer({ onOpen }: { onOpen: () => void }) {
   const { isRunning, timeLeft, mode, task, start, pause } = useTimerStore();
   if (!isRunning) return null;
-  return <aside aria-label={t("Active timer")} className="fixed bottom-6 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-4 rounded-full border border-accent bg-[#141416]/95 py-3 pl-5 pr-3 shadow-[0_12px_50px_#0009] backdrop-blur-xl motion-safe:animate-in sm:right-8">
+  return <aside aria-label={t("Active timer")} className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-4 rounded-full border border-accent bg-[#141416]/95 py-3 pl-5 pr-3 shadow-[0_12px_50px_#0009] backdrop-blur-xl motion-safe:animate-in sm:right-8">
     <span className={`h-2 w-2 shrink-0 rounded-full bg-accent ${isRunning ? 'motion-safe:animate-pulse' : 'opacity-40'}`} />
-    <button onClick={onOpen} className="flex min-w-0 items-center gap-4 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label={t("Open full timer")}>
+    <button onClick={onOpen} className="flex min-h-11 min-w-0 items-center gap-4 md:min-h-0 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label={t("Open full timer")}>
       <span className="min-w-0"><span className="block text-[9px] uppercase tracking-[0.2em] text-zinc-500">{isRunning ? t("In progress") : t("Paused")}</span><span className="block max-w-[130px] truncate text-xs text-zinc-300">{mode === 'pomodoro' ? task : t("Take a breath")}</span></span>
       <span className="font-mono text-xl tabular-nums">{formatTime(timeLeft)}</span><ArrowUpRight size={14} className="text-zinc-500" />
     </button>
