@@ -10,14 +10,23 @@ import Timer from './modules/timer/Timer';
 import ProfilePage from './modules/profile/ProfilePage';
 import WorkspaceSync from './components/WorkspaceSync';
 import { useAuthStore, type UserRole } from './store/useAuthStore';
+import { BookOpen, Bot, Clock3 } from 'lucide-react';
 
-const Placeholder = ({ name }: { name: string }) => (
-  <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent bg-accent-muted shadow-[0_0_24px_var(--accent-glow)]"><span className="text-2xl">✦</span></div>
+const Placeholder = ({ name }: { name: string }) => {
+  const Icon = name === t('AI Mentor') ? Bot : name === t('Courses') || name === t('Course Creator') ? BookOpen : Clock3;
+  return <div key={name} className="motion-stagger flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent-muted text-accent-soft"><Icon size={24} strokeWidth={1.5} /></div>
     <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
-    <p className="max-w-sm text-sm text-zinc-500">{t("This module is being prepared as an independent part of The Nest.")}</p>
-  </div>
-);
+    <p className="flex items-baseline text-sm font-medium text-accent-soft" aria-label={`${t('Coming soon')}…`}>
+      {t('Coming soon')}<span aria-hidden="true" className="ml-0.5 inline-flex w-4 justify-between">
+        <span className="motion-safe:animate-waiting-dot">.</span>
+        <span className="motion-safe:animate-waiting-dot [animation-delay:200ms]">.</span>
+        <span className="motion-safe:animate-waiting-dot [animation-delay:400ms]">.</span>
+      </span>
+    </p>
+    <p className="max-w-sm text-sm leading-6 text-zinc-400">{t('We are working on this feature. It will be introduced in future platform updates.')}</p>
+  </div>;
+};
 
 const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/';
 

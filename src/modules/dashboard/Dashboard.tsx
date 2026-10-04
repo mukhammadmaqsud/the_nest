@@ -16,7 +16,6 @@ import {
   CheckCircle2,
   NotebookPen,
 } from 'lucide-react';
-import { useThemeStore, ACCENT_PRESETS, type AccentKey } from '@/store/useThemeStore';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -40,7 +39,7 @@ interface QuickActionProps {
 const StatCard: React.FC<StatCardProps> = ({ icon: Icon, label, value, sub, accent }) => (
   <div
     className={[
-      'relative rounded-2xl p-5 border transition-all duration-200 hover:scale-[1.02] cursor-default',
+      'relative min-w-0 rounded-2xl p-4 md:p-5 border transition-all duration-200 md:hover:scale-[1.02] cursor-default',
       accent
         ? 'bg-accent-muted border-accent glow-accent-sm'
         : 'bg-zinc-900/60 border-white/[0.06] hover:border-white/10',
@@ -56,7 +55,7 @@ const StatCard: React.FC<StatCardProps> = ({ icon: Icon, label, value, sub, acce
         strokeWidth={1.8}
       />
     </div>
-    <p className="text-2xl font-bold text-zinc-100 tracking-tight">{value}</p>
+    <p className="text-lg sm:text-2xl font-bold text-zinc-100 tracking-tight break-words">{value}</p>
     <p className="text-xs font-medium text-zinc-400 mt-0.5">{label}</p>
     {sub && <p className="text-[10px] text-zinc-600 mt-1">{sub}</p>}
   </div>
@@ -68,7 +67,7 @@ const QuickAction: React.FC<QuickActionProps> = ({ icon: Icon, label, descriptio
   <button
     onClick={onClick}
     className={[
-      'group w-full flex items-center gap-4 rounded-xl p-4',
+      'motion-press group w-full flex items-center gap-4 rounded-xl p-4',
       'bg-zinc-900/40 border border-white/[0.05] hover:border-accent',
       'hover:bg-accent-muted transition-all duration-200 text-left',
     ].join(' ')}
@@ -91,35 +90,6 @@ const QuickAction: React.FC<QuickActionProps> = ({ icon: Icon, label, descriptio
   </button>
 );
 
-// ─── Accent Picker ────────────────────────────────────────────────────────────
-
-const AccentPicker: React.FC = () => {
-  const { accentKey, setAccent } = useThemeStore();
-
-  return (
-    <div className="flex items-center gap-2">
-      {(Object.keys(ACCENT_PRESETS) as AccentKey[]).map((key) => {
-        const preset = ACCENT_PRESETS[key];
-        const isActive = accentKey === key;
-        return (
-          <button
-            key={key}
-            onClick={() => setAccent(key)}
-            title={preset.label}
-            className={[
-              'w-6 h-6 rounded-full border-2 transition-all duration-200',
-              isActive
-                ? 'scale-110 border-white/60'
-                : 'border-transparent hover:scale-105 hover:border-white/30',
-            ].join(' ')}
-            style={{ backgroundColor: preset.hex }}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 const Dashboard: React.FC = () => {
@@ -141,16 +111,16 @@ const Dashboard: React.FC = () => {
     hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-thin p-6">
-    <div className="max-w-5xl mx-auto space-y-8 animate-in">
+    <div className="h-full overflow-y-auto scrollbar-thin px-4 py-5 md:p-6">
+    <div className="motion-stagger max-w-5xl mx-auto space-y-6 md:space-y-8">
       {/* ── Greeting ── */}
       <div className="flex items-end justify-between flex-wrap gap-4">
-        <div>
+        <div className="min-w-0 max-w-full">
           <div className="flex items-center gap-2 mb-1">
             <Sparkles size={14} className="text-accent" />
             <span className="text-xs text-zinc-500 tracking-widest uppercase">{t("Dashboard")}</span>
           </div>
-          <h1 className="text-3xl font-bold text-zinc-100 tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-bold text-zinc-100 tracking-tight break-words">
             {t('greetingName', { greeting, name: user?.name ?? t('Learner') })}{' '}
             <span className="text-accent-soft">✦</span>
           </h1>
@@ -163,33 +133,28 @@ const Dashboard: React.FC = () => {
           </p>
         </div>
 
-        {/* Accent switcher */}
-        <div className="flex flex-col items-end gap-1.5">
-          <span className="text-[10px] text-zinc-600 uppercase tracking-widest">{t("Accent")}</span>
-          <AccentPicker />
-        </div>
       </div>
 
       {/* ── Streak / Focus banner ── */}
-      <div className="relative rounded-2xl overflow-hidden border border-accent bg-accent-muted p-6">
+      <div className="relative rounded-2xl overflow-hidden border border-accent bg-accent-muted theme-surface p-5 md:p-6">
         {/* Ambient glow orb */}
         <div
           className="absolute -top-10 -right-10 w-48 h-48 rounded-full opacity-20 blur-3xl pointer-events-none"
           style={{ background: 'var(--accent-hex)' }}
           aria-hidden
         />
-        <div className="relative flex items-center gap-5 flex-wrap">
-          <div className="w-14 h-14 rounded-2xl bg-accent/25 flex items-center justify-center glow-accent-sm flex-shrink-0">
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4 md:flex md:gap-5 md:flex-wrap">
+          <div className="w-11 h-11 md:w-14 md:h-14 rounded-2xl bg-accent/25 flex items-center justify-center glow-accent-sm flex-shrink-0">
             <Flame size={28} className="text-accent" />
           </div>
-          <div className="flex-1">
-            <p className="text-xl font-bold text-zinc-100">{t('studyStreak', { count: streak })}</p>
-            <p className="text-sm text-accent-soft mt-0.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-base md:text-xl font-bold text-zinc-100">{t('studyStreak', { count: streak })}</p>
+            <p className="text-xs md:text-sm leading-relaxed text-accent-soft mt-1">
               {t('Your progress comes from completed focus sessions.')}
             </p>
           </div>
-          <div className="text-right flex-shrink-0">
-            <p className="text-3xl font-black text-accent">{formatNumber(totals.focusSeconds / 3600, { maximumFractionDigits: 1 })} {t('hoursShort')}</p>
+          <div className="col-span-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-4 md:block md:border-0 md:pt-0 md:text-right flex-shrink-0">
+            <p className="text-2xl md:text-3xl font-black text-accent">{formatNumber(totals.focusSeconds / 3600, { maximumFractionDigits: 1 })} {t('hoursShort')}</p>
             <p className="text-xs text-zinc-500">{t("focused today")}</p>
           </div>
         </div>

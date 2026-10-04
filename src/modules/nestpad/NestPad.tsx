@@ -34,7 +34,7 @@ const NestPad: React.FC = () => {
 
       {/* ── Notes List (inner sidebar) ── */}
       <div
-        className={`h-full flex-shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out motion-reduce:transition-none ${showSidebar ? 'w-full md:w-[272px]' : 'w-0'}`}
+        className={`h-full flex-shrink-0 overflow-hidden transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${showSidebar ? 'w-full md:w-[272px]' : 'w-0'}`}
         aria-hidden={!showSidebar} inert={!showSidebar}
       >
         {/* Keep mounted to preserve scroll position; hidden via width */}

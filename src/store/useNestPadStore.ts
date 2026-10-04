@@ -61,6 +61,7 @@ interface NestPadState {
   updateNote:    (id: string, patch: NotePatch)   => void;
   deleteNote:    (id: string)                     => void;
   setActiveNote: (id: string | null)              => void;
+  addGuide: () => void;
 }
 
 // ─── Migration helper (v0 → v1) ──────────────────────────────────────────────
@@ -114,6 +115,29 @@ export const useNestPadStore = create<NestPadState>()(
       notes:            [],
       activeNotebookId: null,
       activeNoteId:     null,
+
+      addGuide: () => {
+        set(state => {
+          const existing = state.notebooks.find(item => item.id === 'nest-guide-v1');
+          if (existing) return {
+            activeNotebookId: existing.id,
+            activeNoteId: state.notes.find(note => note.notebookId === existing.id)?.id ?? null,
+          };
+          const notebook = { ...makeNotebook(t('guide.notebook')), id: 'nest-guide-v1' };
+          const pages = [
+            { title: t('guide.welcome.title'), paragraphs: [t('guide.welcome.1'), t('guide.welcome.2'), t('guide.welcome.3')] },
+            { title: t('guide.writing.title'), paragraphs: [t('guide.writing.1'), t('guide.writing.2'), t('guide.writing.3')] },
+            { title: t('guide.ideas.title'), paragraphs: [t('guide.ideas.1'), t('guide.ideas.2')] },
+          ].map(page => ({
+            ...makeNote(notebook.id), title: page.title,
+            content: JSON.stringify({ type: 'doc', content: page.paragraphs.map(text => ({ type: 'paragraph', content: [{ type: 'text', text }] })) }),
+          }));
+          return {
+            notebooks: [...state.notebooks, notebook], notes: [...state.notes, ...pages],
+            activeNotebookId: notebook.id, activeNoteId: pages[0].id,
+          };
+        });
+      },
 
       // ── Notebook ─────────────────────────────────────────────────────────
 

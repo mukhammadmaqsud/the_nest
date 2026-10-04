@@ -50,11 +50,11 @@ export const ToolbarButton: React.FC<ToolbarButtonProps> = ({
     onClick={onClick} aria-label={title} aria-pressed={isActive} title={title}
     disabled={disabled}
     className={[
-      'flex shrink-0 items-center justify-center w-8 h-8 rounded-lg',
+      'flex shrink-0 items-center justify-center w-11 h-11 md:w-8 md:h-8 rounded-lg [&>svg]:h-4 [&>svg]:w-4 md:[&>svg]:h-3.5 md:[&>svg]:w-3.5',
       'transition-all duration-150 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white',
       isActive
         ? 'bg-accent-muted text-accent-soft shadow-[0_0_12px_var(--accent-muted)] ring-1 ring-inset ring-accent'
-        : 'text-zinc-500 hover:text-accent-soft hover:bg-accent-muted',
+        : 'text-zinc-400 hover:text-accent-soft hover:bg-accent-muted',
       disabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
     ].join(' ')}
   >
@@ -85,11 +85,11 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
   if (!editor) return null;
 
   return (
-    <div className="flex w-fit max-w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151518]/80 shadow-[0_8px_32px_#0004,inset_0_1px_0_#ffffff05] backdrop-blur-xl">
+    <div className="flex min-w-0 w-full max-w-full flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#151518]/90 shadow-[0_8px_32px_#0004,inset_0_1px_0_#ffffff05] backdrop-blur-xl md:w-fit md:rounded-2xl">
 
       {/* ── Main formatting row ── */}
       <div
-        className="flex items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center md:flex-wrap md:overflow-x-visible"
+        className="flex min-w-0 items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-2 md:py-2 md:justify-center md:flex-wrap md:overflow-x-visible"
         aria-label={t("Formatting toolbar")}
       >
         {/* ── Text style ── */}

@@ -33,4 +33,19 @@ const preserved = s().activeNoteId;
 s().deleteNotebook(notebook);
 assert.equal(s().notes.find(note => note.id === preserved).notebookId, null, 'deleting a notebook preserves its notes');
 assert.ok(JSON.parse(storage.get('nest-pad')).state.notes.some(note => note.id === preserved));
+const originals = s().notes.map(note => JSON.stringify(note));
+s().addGuide();
+assert.equal(s().notebooks.filter(item => item.id === 'nest-guide-v1').length, 1);
+assert.equal(s().notes.filter(note => note.notebookId === 'nest-guide-v1').length, 3);
+for (const note of s().notes.filter(note => note.notebookId === 'nest-guide-v1')) {
+  const doc = JSON.parse(note.content);
+  assert.equal(doc.type, 'doc');
+  assert.ok(doc.content.every(node => node.type === 'paragraph' && node.content[0].type === 'text'));
+}
+const afterGuide = s().notes.length;
+s().addGuide();
+assert.equal(s().notes.length, afterGuide, 'adding the guide repeatedly must not duplicate it');
+assert.ok(originals.every(original => s().notes.some(note => JSON.stringify(note) === original)), 'guides never modify existing notes');
+s().deleteNotebook('nest-guide-v1');
+assert.ok(s().notes.some(note => note.title && note.notebookId === null), 'guide notes behave like ordinary notes');
 console.log('PASS: contextual note creation, unfiled header, explicit notebook and deletion persistence');

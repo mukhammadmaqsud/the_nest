@@ -17,6 +17,7 @@ jobs:
       - run: node tests/api-errors.mjs
       - run: node tests/workspace-flush.mjs
       - run: node tests/nestpad-store.mjs
+      - run: node tests/nestpad-title.mjs
       - run: node tests/workspace-sync.mjs
       - run: node tests/theme-store.mjs
       - run: node tests/bottom-nav.mjs

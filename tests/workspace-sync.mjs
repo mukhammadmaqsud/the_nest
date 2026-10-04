@@ -6,7 +6,8 @@ const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).t
 const storage = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) } });
 globalThis.window = { addEventListener() {}, removeEventListener() {} };
-const pad = { notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null };
+let guideCount = 0;
+const pad = { notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, addGuide() { guideCount++; } };
 const timer = { tick() {}, mode: 'pomodoro', settings: { pomodoro: 1500, shortBreak: 300, longBreak: 900 } };
 const makeStore = state => {
   const listeners = new Set();
@@ -16,13 +17,14 @@ let cleanup;
 let periodicSave;
 let resolvePut;
 let putStarted = false;
+let loadedWorkspace = { data: {}, revision: 0 };
 globalThis.__syncTest = {
   pad: makeStore(pad), timer: makeStore(timer),
   useEffect: effect => { cleanup = effect(); },
   useState: value => [value, () => {}],
   api: async (path, options) => {
     assert.equal(path, '/workspace/');
-    if (!options) return { data: {}, revision: 0 };
+    if (!options) return loadedWorkspace;
     putStarted = true;
     return new Promise(resolve => { resolvePut = resolve; });
   },
@@ -50,6 +52,7 @@ try {
   const { default: WorkspaceSync } = await import(moduleUrl(compiled));
   WorkspaceSync({ children: null });
   await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(guideCount, 1, 'a never-saved workspace gets one guide');
   globalThis.__syncTest.pad.setState({ notes: [{ id: 'a', title: 'Alice private note' }] });
   assert.ok(storage.has('nest-outbox-alice'), 'unsaved edits are retained locally');
   periodicSave();
@@ -61,6 +64,18 @@ try {
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(storage.get('nest-outbox-alice'), retained, 'late response must not clear the old backup or replace it with the new account snapshot');
   assert.ok(!storage.get('nest-outbox-alice').includes('Bob private note'));
+  storage.clear();
+  for (const workspace of [
+    { data: { nestpad: { notes: [], notebooks: [] } }, revision: 1 },
+    { data: { nestpad: { notes: [{ id: 'existing' }], notebooks: [] } }, revision: 0 },
+    { data: {}, revision: 2 },
+  ]) {
+    loadedWorkspace = workspace;
+    WorkspaceSync({ children: null });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(guideCount, 1, 'saved workspaces and existing notes must never be automatically seeded');
+    cleanup();
+  }
 } finally {
   globalThis.setInterval = originalInterval;
   globalThis.clearInterval = originalClear;

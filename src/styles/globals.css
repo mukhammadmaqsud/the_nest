@@ -8,16 +8,24 @@
    via document.documentElement.style.setProperty
 ───────────────────────────────────────────── */
 :root {
-  /* Default: Deep Violet */
-  --accent:        #7c3aed;
-  --accent-rgb:    124 58 237;
-  --accent-foreground: #ffffff;
-  --accent-hex:    #7c3aed;
-  --accent-dim:    #5b21b6;
-  --accent-muted:  rgba(124, 58, 237, 0.15);
-  --accent-glow:   rgba(124, 58, 237, 0.35);
-  --accent-border: rgba(124, 58, 237, 0.4);
-  --accent-text:   #c4b5fd;          /* violet-300 — readable on dark bg */
+  /* Default: LawnGreen */
+  --accent:        #7cfc00;
+  --accent-rgb:    124 252 0;
+  --accent-foreground: #09090b;
+  --accent-hex:    #7cfc00;
+  --accent-secondary: #5eead4;
+  --accent-tertiary: #5eead4;
+  --accent-highlight-muted: transparent;
+  --theme-canvas: #0a0a0a;
+  --theme-chrome: none;
+  --theme-ambient-opacity: 0.3;
+  --accent-secondary-muted: rgba(94, 234, 212, 0.10);
+  --accent-gradient: linear-gradient(120deg, rgba(124, 252, 0, 0.10), rgba(94, 234, 212, 0.12));
+  --accent-dim:    #4d9900;
+  --accent-muted:  rgba(124, 252, 0, 0.10);
+  --accent-glow:   rgba(124, 252, 0, 0.25);
+  --accent-border: rgba(124, 252, 0, 0.32);
+  --accent-text:   #c2ff8a;
 }
 
 @layer base {
@@ -62,6 +70,9 @@ input, textarea:not(.nestpad-title), select {
 }
 
 @layer utilities {
+  .motion-press {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+  }
   /* ── Accent utility classes driven by CSS variables ── */
   .bg-accent          { background-color: var(--accent-hex); }
   .bg-accent-muted    { background-color: var(--accent-muted); }
@@ -72,6 +83,9 @@ input, textarea:not(.nestpad-title), select {
   .ring-accent        { --tw-ring-color: var(--accent-border); }
   .glow-accent        { box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(0,0,0,0.6); }
   .glow-accent-sm     { box-shadow: 0 0 8px var(--accent-glow); }
+  .theme-surface     { background-image: var(--accent-gradient); }
+  .theme-chrome      { background-image: var(--theme-chrome); }
+  .theme-ambient     { background-image: radial-gradient(ellipse at 15% 25%, var(--accent-muted), transparent 60%), radial-gradient(ellipse at 80% 30%, color-mix(in srgb, var(--accent-tertiary) 12%, transparent), transparent 55%), radial-gradient(ellipse at 75% 80%, var(--accent-secondary-muted), transparent 60%), radial-gradient(ellipse at 95% 95%, var(--accent-highlight-muted), transparent 30%); }
 
   /* ── Custom scrollbar ── */
   .scrollbar-thin {
@@ -85,6 +99,24 @@ input, textarea:not(.nestpad-title), select {
   /* ── Sidebar transition ── */
   .sidebar-collapsed { width: 68px; }
   .sidebar-expanded  { width: 240px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-press:active { transform: scale(0.96); }
+  .motion-stagger > * {
+    animation: sectionEnter 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .motion-stagger > :nth-child(2) { animation-delay: 70ms; }
+  .motion-stagger > :nth-child(3) { animation-delay: 120ms; }
+  .motion-stagger > :nth-child(4) { animation-delay: 170ms; }
+  .motion-stagger > :nth-child(n+5) { animation-delay: 210ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-press { transition: none; }
+}
+@keyframes sectionEnter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -154,6 +186,9 @@ input, textarea:not(.nestpad-title), select {
 /* NestPad reading canvas: scoped so editor typography never leaks into the shell. */
 .nestpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
 .nestpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
+@media (max-width: 767px) {
+  .nestpad-prose p { font-size: 16px; line-height: 1.8; margin-bottom: 1em; }
+}
 .nestpad-prose h1, .nestpad-prose h2, .nestpad-prose h3 { letter-spacing: -0.035em; font-weight: 550; margin-top: 1.8em; margin-bottom: 0.7em; }
 .nestpad-prose h1 { font-size: 2rem; }
 .nestpad-prose h2 { font-size: 1.5rem; }

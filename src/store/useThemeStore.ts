@@ -4,12 +4,16 @@ import { persist } from 'zustand/middleware';
 
 // ─── Accent Palette ────────────────────────────────────────────────────────
 
-export type AccentKey = 'violet' | 'blue' | 'lawngreen' | 'white';
+export type AccentKey = 'violet' | 'blue' | 'lawngreen' | 'white' | 'rose' | 'cyberpunk' | 'teal';
 
 export interface AccentConfig {
   key: AccentKey;
   label: string;
   hex: string;
+  secondary: string; // complementary color for ambient backgrounds, never body text
+  tertiary?: string;
+  canvas?: string;
+  highlight?: string;
   dim: string;
   muted: string;
   glow: string;
@@ -19,21 +23,11 @@ export interface AccentConfig {
 }
 
 export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
-  violet: {
-    key: 'violet',
-    label: t("Deep Violet"),
-    hex: '#7c3aed',
-    dim: '#5b21b6',
-    muted: 'rgba(124, 58, 237, 0.15)',
-    glow: 'rgba(124, 58, 237, 0.35)',
-    border: 'rgba(124, 58, 237, 0.4)',
-    text: '#c4b5fd', // violet-300
-    foreground: '#ffffff',
-  },
   blue: {
     key: 'blue',
     label: t("Electric Blue"),
     hex: '#3b82f6',
+    secondary: '#a78bfa',
     dim: '#1d4ed8',
     muted: 'rgba(59, 130, 246, 0.15)',
     glow: 'rgba(59, 130, 246, 0.35)',
@@ -41,21 +35,50 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     text: '#93c5fd', // blue-300
     foreground: '#09090b',
   },
+  violet: {
+    key: 'violet',
+    label: t("Deep Violet"),
+    hex: '#7c3aed',
+    secondary: '#f0abfc',
+    dim: '#5b21b6',
+    muted: 'rgba(124, 58, 237, 0.15)',
+    glow: 'rgba(124, 58, 237, 0.35)',
+    border: 'rgba(124, 58, 237, 0.4)',
+    text: '#c4b5fd', // violet-300
+    foreground: '#ffffff',
+  },
   lawngreen: {
     key: 'lawngreen',
-    label: t("Lime Green"),
-    hex: '#84cc16',
-    dim: '#4d7c0f',
-    muted: 'rgba(132, 204, 22, 0.12)',
-    glow: 'rgba(132, 204, 22, 0.30)',
-    border: 'rgba(132, 204, 22, 0.35)',
-    text: '#bef264', // lime-300
+    label: t('Lawn Green'),
+    hex: '#7cfc00',
+    secondary: '#5eead4',
+    dim: '#4d9900',
+    muted: 'rgba(124, 252, 0, 0.10)',
+    glow: 'rgba(124, 252, 0, 0.25)',
+    border: 'rgba(124, 252, 0, 0.32)',
+    text: '#c2ff8a',
     foreground: '#09090b',
+  },
+  teal: {
+    key: 'teal', label: t('Ocean Teal'), hex: '#2dd4bf', secondary: '#93c5fd', dim: '#0f766e',
+    muted: 'rgba(45, 212, 191, 0.12)', glow: 'rgba(45, 212, 191, 0.3)',
+    border: 'rgba(45, 212, 191, 0.35)', text: '#5eead4', foreground: '#09090b',
+  },
+  rose: {
+    key: 'rose', label: t('Rose Pink'), hex: '#f05b9b', secondary: '#d94fa5', tertiary: '#95396c', canvas: '#100810', dim: '#a42c63',
+    muted: 'rgba(240, 91, 155, 0.12)', glow: 'rgba(240, 91, 155, 0.28)',
+    border: 'rgba(240, 91, 155, 0.35)', text: '#f9a9cc', foreground: '#09090b',
+  },
+  cyberpunk: {
+    key: 'cyberpunk', label: t('Cyberpunk'), hex: '#38bdf8', secondary: '#22d3ee', tertiary: '#8b5cf6', highlight: '#f472b6', canvas: '#080e20', dim: '#0369a1',
+    muted: 'rgba(56, 189, 248, 0.16)', glow: 'rgba(56, 189, 248, 0.38)',
+    border: 'rgba(56, 189, 248, 0.42)', text: '#a5e4ff', foreground: '#09090b',
   },
   white: {
     key: 'white',
     label: t("Arctic White"),
     hex: '#f4f4f5',
+    secondary: '#cbd5e1',
     dim: '#a1a1aa',
     muted: 'rgba(244, 244, 245, 0.08)',
     glow: 'rgba(244, 244, 245, 0.20)',
@@ -70,6 +93,18 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
 function applyAccentToDom(config: AccentConfig): void {
   const root = document.documentElement;
   root.style.setProperty('--accent', config.hex);
+  root.style.setProperty('--accent-secondary', config.secondary);
+  const tertiary = config.tertiary ?? config.secondary;
+  const neon = config.key === 'cyberpunk' || config.key === 'rose';
+  root.style.setProperty('--accent-tertiary', tertiary);
+  root.style.setProperty('--accent-highlight-muted', config.highlight ? `color-mix(in srgb, ${config.highlight} 4%, transparent)` : 'transparent');
+  root.style.setProperty('--theme-canvas', config.canvas ?? '#0a0a0a');
+  root.style.setProperty('--theme-ambient-opacity', config.key === 'cyberpunk' ? '0.75' : config.key === 'rose' ? '0.5' : '0.3');
+  root.style.setProperty('--theme-chrome', neon
+    ? `linear-gradient(115deg, color-mix(in srgb, ${config.hex} 8%, transparent), color-mix(in srgb, ${tertiary} 6%, transparent), color-mix(in srgb, ${config.secondary} 8%, transparent))`
+    : 'none');
+  root.style.setProperty('--accent-secondary-muted', `color-mix(in srgb, ${config.secondary} 10%, transparent)`);
+  root.style.setProperty('--accent-gradient', `linear-gradient(120deg, ${config.muted}, color-mix(in srgb, ${tertiary} ${neon ? 22 : 12}%, #111115), color-mix(in srgb, ${config.secondary} ${neon ? 18 : 12}%, #111115))`);
   root.style.setProperty('--accent-rgb', config.hex.slice(1).match(/.{2}/g)!.map(channel => parseInt(channel, 16)).join(' '));
   root.style.setProperty('--accent-foreground', config.foreground);
   root.style.setProperty('--accent-hex',    config.hex);
@@ -91,8 +126,8 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      accentKey: 'violet',
-      accent: ACCENT_PRESETS.violet,
+      accentKey: 'lawngreen',
+      accent: ACCENT_PRESETS.lawngreen,
 
       setAccent: (key: AccentKey) => {
         if (!Object.hasOwn(ACCENT_PRESETS, key)) return;
@@ -105,8 +140,9 @@ export const useThemeStore = create<ThemeState>()(
       name: 'nest-theme',
       partialize: state => ({ accentKey: state.accentKey }),
       merge: (persisted, current) => {
-        const key = (persisted as { accentKey?: AccentKey } | undefined)?.accentKey;
-        const accentKey = key && Object.hasOwn(ACCENT_PRESETS, key) ? key : 'violet';
+        const previousKey = (persisted as { accentKey?: string } | undefined)?.accentKey;
+        const key = (previousKey === 'amber' ? 'cyberpunk' : previousKey) as AccentKey | undefined;
+        const accentKey = key && Object.hasOwn(ACCENT_PRESETS, key) ? key : 'lawngreen';
         return { ...current, accentKey, accent: ACCENT_PRESETS[accentKey] };
       },
       onRehydrateStorage: () => (state) => {

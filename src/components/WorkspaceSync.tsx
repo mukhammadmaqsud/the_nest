@@ -84,6 +84,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         saved = pending ? signature(response.data) : signature(snapshot());
         unsubscribePad = useNestPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
+        // Only a never-saved workspace gets introductory notes automatically.
+        // Deleting the guide is respected on subsequent loads.
+        if (!pending && revision === 0 && !data.nestpad) useNestPadStore.getState().addGuide();
         useTimerStore.getState().tick();
         setLoadedUserId(userId ?? null);
         setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : pending ? t("Restored unsaved local changes") : t("Saved to server"));
@@ -105,5 +108,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'nest-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
   };
   if (!userId || loadedUserId !== userId) return <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#09090b] text-zinc-400"><p>{status}</p><button onClick={() => setRetry(v => v + 1)} className="rounded-xl bg-accent-muted px-4 py-2 text-accent-soft">{t("Retry")}</button></div>;
-  return <><div role="status" className="fixed right-5 top-5 z-50 flex gap-3 text-[10px] text-zinc-500"><span>{status}</span>{status === t("Conflict with another device. Local changes preserved; export before reloading.") && <button onClick={exportLocal} className="text-accent-soft">{t("Export local changes")}</button>}</div>{children}</>;
+  const conflict = status === t("Conflict with another device. Local changes preserved; export before reloading.");
+  const offline = status === t("Offline · changes preserved on this device. Retrying…");
+  return <>{(conflict || offline) && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl"><span className="min-w-0 flex-1">{status}</span>{conflict && <button onClick={exportLocal} className="rounded-lg bg-white/10 px-3 py-2 text-amber-100">{t("Export local changes")}</button>}</div>}{children}</>;
 }

@@ -16,15 +16,15 @@ export default function Timer() {
   const showSettings = settingsOpen && !isRunning;
   const showHistory = historyOpen && !isRunning;
   const modeLabel = mode === 'pomodoro' ? t('Pomodoro') : mode === 'shortBreak' ? t('Short Break') : t('Long Break');
-  return <div className="relative isolate h-full overflow-y-auto bg-[#09090b] motion-safe:animate-in">
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_45%,var(--accent-muted),transparent_65%)] opacity-30" />
+  return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 theme-ambient opacity-[var(--theme-ambient-opacity)]" />
     <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-5 py-6 sm:px-10">
       <header className="flex w-full items-center justify-between gap-4">
         <h1 className="text-lg font-medium text-zinc-300">{t('Timer')}</h1>
         <button onClick={() => setSettingsOpen(value => !value)} disabled={isRunning} title={isRunning ? t('Pause your session to open settings') : t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft disabled:opacity-30"><Settings2 size={16} />{t('Timer settings')}</button>
       </header>
       <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
-      <section className="rounded-3xl border border-[var(--accent-border)] bg-[linear-gradient(135deg,var(--accent-muted),rgba(255,255,255,0.02))] p-5 sm:p-6">
+      <section className="rounded-3xl border border-[var(--accent-border)] theme-surface p-5 sm:p-6">
         <div className="mb-5 flex items-center justify-between"><div><h2 className="text-sm font-medium text-zinc-200">{t("Design your rhythm")}</h2><p className="mt-1 text-xs text-zinc-500">{t("A study routine that works for you.")}</p></div><button onClick={() => setSettingsOpen(false)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-medium text-accent-foreground transition hover:brightness-110"><Check size={13} />{t("Done")}</button></div>
         <div className="mb-5 flex justify-center"><ModeSelector /></div>
         <div className="grid gap-4 sm:grid-cols-3">
