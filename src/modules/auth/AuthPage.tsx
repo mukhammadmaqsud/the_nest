@@ -1,11 +1,12 @@
 import { t } from '@/i18n';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Feather, GraduationCap, LockKeyhole, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, GraduationCap, LockKeyhole, Mail, Sparkles } from 'lucide-react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore, type UserRole } from '@/store/useAuthStore';
+import Logo from '@/components/ui/Logo';
 
 type AuthMode = 'login' | 'register';
-const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/';
+const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
 const profileForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher/profile' : '/profile';
 
 const AuthPage = () => {
@@ -36,7 +37,7 @@ const AuthPage = () => {
       <div className="pointer-events-none absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,.4)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.4)_1px,transparent_1px)] [background-size:48px_48px]" />
       <section className="relative grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-white/[0.08] bg-[#0d0d11]/90 shadow-2xl shadow-black/60 backdrop-blur-2xl motion-safe:animate-page-enter lg:grid-cols-[1.05fr_0.95fr]">
         <div className="hidden min-h-[640px] flex-col justify-between border-r border-white/[0.06] p-12 lg:flex">
-          <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-[0_0_28px_var(--accent-glow)]"><Feather size={19} /></span><span className="text-sm font-semibold tracking-[0.22em]">THE NEST</span></div>
+          <Logo iconClassName="h-10 w-10" />
           <div>
             <p className="mb-5 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.24em] text-accent-soft"><Sparkles size={14} /> {t("Your learning sanctuary")}</p>
             <h1 className="max-w-md text-5xl font-medium leading-[1.08] tracking-[-0.04em] text-white">{t("Focus deeply.")}<br />{t("Learn without noise.")}</h1>
@@ -46,7 +47,7 @@ const AuthPage = () => {
         </div>
         <div className="flex min-h-[640px] items-center p-7 sm:p-12">
           <div className="w-full">
-            <div className="mb-9 lg:hidden"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Feather size={18} /></span></div>
+            <Logo iconClassName="h-10 w-10" className="mb-9 lg:hidden" />
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent-soft">{t("Welcome to The Nest")}</p>
             <h2 className="mt-3 text-3xl font-medium tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
             <p className="mt-2 text-sm text-zinc-500">{t("Your notes. Your focus. Your own space.")}</p>

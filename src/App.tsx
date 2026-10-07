@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
+import LandingPage from './modules/landing/LandingPage';
 import NestPad from './modules/nestpad/NestPad';
 import Dashboard from './modules/dashboard/Dashboard';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
@@ -28,7 +29,7 @@ const Placeholder = ({ name }: { name: string }) => {
   </div>;
 };
 
-const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/';
+const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
 
 const ProtectedRoute = ({ role }: { role: UserRole }) => {
   const { user, isAuthenticated, isLoading } = useAuthStore();
@@ -54,7 +55,7 @@ const moduleFromPath = (pathname: string, role: UserRole) => {
 };
 
 const pathForModule: Record<string, string> = {
-  dashboard: '/',
+  dashboard: '/app',
   nestpad: '/nestpad',
   timer: '/timer',
   courses: '/courses',
@@ -81,11 +82,12 @@ const RoleAwareFallback = () => {
 
 const App = () => (
   <Routes>
+    <Route path="/" element={<LandingPage />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route element={<ProtectedRoute role="STUDENT" />}>
       <Route path="/profile" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
       <Route path="/u/:nickname" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
-      <Route path="/" element={<Workspace role="STUDENT"><Dashboard /></Workspace>} />
+      <Route path="/app" element={<Workspace role="STUDENT"><Dashboard /></Workspace>} />
       <Route path="/nestpad" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
       <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
       <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name={t("Courses")} /></Workspace>} />

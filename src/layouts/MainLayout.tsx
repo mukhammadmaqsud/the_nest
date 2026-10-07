@@ -17,7 +17,7 @@ interface MainLayoutProps {
 const routeOrder = (path: string) => {
   const paths = path.startsWith('/teacher')
     ? ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']
-    : ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile'];
+    : ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile'];
   return paths.indexOf(path);
 };
 

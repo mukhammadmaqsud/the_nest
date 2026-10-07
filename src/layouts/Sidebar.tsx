@@ -9,12 +9,12 @@ import {
   BookOpenCheck,
   ChevronLeft,
   ChevronRight,
-  Feather,
   Clock3,
   Users,
 } from 'lucide-react';
 import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 import { useNavigate } from 'react-router-dom';
+import Logo from '@/components/ui/Logo';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -130,25 +130,18 @@ const Sidebar: React.FC<SidebarProps> = ({
     >
       {/* ── Logo / Wordmark ── */}
       <div className={[
-        'flex items-center gap-3 px-4 pt-5 pb-4 border-b border-white/[0.06]',
+        'flex items-center gap-2 px-4 py-4 border-b border-white/[0.06]',
         collapsed ? 'flex-col px-0' : '',
       ].join(' ')}>
-        {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground glow-accent-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
-          <Feather size={16} strokeWidth={2.5} className="transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none" />
+        {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
+          <Logo showText={false} iconClassName="h-6 w-6" className="transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none" />
           <ChevronRight size={19} className="absolute opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
-        </button> : <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center glow-accent-sm">
-          <Feather size={16} strokeWidth={2.5} />
-        </div>}
-        {!collapsed && (
-          <div className="overflow-hidden">
-            <p className="text-sm font-bold tracking-widest text-zinc-100 leading-none">
-              THE NEST
-            </p>
-            <p className="text-[10px] text-zinc-500 tracking-wider mt-0.5">
+        </button> : <div className="min-w-0">
+            <Logo iconClassName="h-6 w-6" />
+            <p className="pl-8 whitespace-nowrap text-[9px] leading-4 text-zinc-500 mt-0.5">
               {t("Focus · Learn · Grow")}
             </p>
-          </div>
-        )}
+          </div>}
         {!collapsed && <button onClick={onToggle} title={t('Collapse sidebar')} aria-label={t('Collapse sidebar')} aria-expanded={true} className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-all duration-300 hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><ChevronLeft size={15} /></button>}
       </div>
 

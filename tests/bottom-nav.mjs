@@ -6,21 +6,26 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
 const source = readFileSync(new URL('../src/layouts/BottomNav.tsx', import.meta.url), 'utf8');
+const logoSource = readFileSync(new URL('../src/components/ui/Logo.tsx', import.meta.url), 'utf8');
+const logoCompiled = ts.transpileModule(logoSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
+  .replaceAll('"react/jsx-runtime"', JSON.stringify(import.meta.resolve('react/jsx-runtime')));
+const logoUrl = `data:text/javascript;base64,${Buffer.from(logoCompiled).toString('base64')}`;
 let compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 for (const [key, value] of Object.entries({
   'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   'lucide-react': import.meta.resolve('lucide-react'),
   'react-router-dom': import.meta.resolve('react-router-dom'),
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
+  '@/components/ui/Logo': logoUrl,
 })) compiled = compiled.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
 const { default: BottomNav } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 for (const [role, path, destinations] of [
-  ['STUDENT', '/', ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/nestpad', ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/timer', ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/courses', ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/ai-mentor', ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/profile', ['/', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/app', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/nestpad', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/timer', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/courses', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/ai-mentor', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/profile', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
   ['TEACHER', '/teacher', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']],
   ['TEACHER', '/teacher/courses', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']],
 ]) {
