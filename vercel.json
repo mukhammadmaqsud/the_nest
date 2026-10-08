@@ -8,6 +8,9 @@
       "source": "/media/:path*",
       "destination": "https://the-nest-4ghc.onrender.com/media/:path*"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/:path((?!api/|media/|assets/).*)",
+      "destination": "/index.html"
+    }
   ]
 }
