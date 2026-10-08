@@ -40,9 +40,10 @@ Automatic deployment needs a server and deployment credentials; none are configu
 
 ## Vercel + Render + Neon
 
-The repository includes `vercel.json` for React Router fallback and `render.yaml`
-for the Django web service. In Vercel, set `VITE_API_URL` to the public Render URL
-without a trailing slash. In Render, set `DATABASE_URL` to Neon's pooled connection
+The repository includes `vercel.json` for React Router fallback, a same-origin API/media
+proxy to Render, and `render.yaml` for the Django web service. On the production Vercel
+project, leave `VITE_API_URL` empty so browser cookies use the same frontend origin.
+In Render, set `DATABASE_URL` to Neon's pooled connection
 string and configure `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and
 `CSRF_TRUSTED_ORIGINS` for the deployed hostnames. Use comma-separated values when
 more than one frontend hostname is needed. Never commit real environment values.

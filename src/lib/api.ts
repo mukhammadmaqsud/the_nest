@@ -1,6 +1,9 @@
 import { t, type TranslationKey } from '@/i18n';
 
-const apiBaseUrl = ((import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_API_URL ?? '').replace(/\/$/, '');
+const configuredApiBaseUrl = ((import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_API_URL ?? '').replace(/\/$/, '');
+const productionFrontendOrigin = 'https://the-nest-flax.vercel.app';
+const usesSameOriginProxy = typeof window !== 'undefined' && window.location?.origin === productionFrontendOrigin;
+const apiBaseUrl = usesSameOriginProxy ? '' : configuredApiBaseUrl;
 const apiUrl = (path: string) => `${apiBaseUrl}/api${path}`;
 
 let accessToken: string | null = null;
