@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { api, restoreSession, setAccessToken, setSessionExpiredHandler, setAccessTokenHandler } from '@/lib/api';
+import { api, ApiError, restoreSession, setAccessToken, setSessionExpiredHandler, setAccessTokenHandler } from '@/lib/api';
 
 export type UserRole = 'STUDENT' | 'TEACHER';
 export interface Profile {
@@ -20,6 +20,23 @@ interface AuthState {
 }
 type Session = { user: AuthUser; accessToken: string };
 let initializing: Promise<void> | null = null;
+const restoreRetryDelays = [0, 750, 2_000];
+const wait = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
+
+async function restorePersistedSession(): Promise<Session> {
+  let lastError: unknown;
+  for (const delay of restoreRetryDelays) {
+    if (delay) await wait(delay);
+    try { return await restoreSession() as Session; }
+    catch (error) {
+      lastError = error;
+      // A 401 means the persistent refresh cookie is absent or expired. Network
+      // and server errors may simply be a sleeping Render instance, so retry.
+      if (error instanceof ApiError && error.status === 401) throw error;
+    }
+  }
+  throw lastError;
+}
 
 export const useAuthStore = create<AuthState>((set) => {
   setAccessTokenHandler(accessToken => set({ accessToken }));
@@ -40,10 +57,10 @@ export const useAuthStore = create<AuthState>((set) => {
     initialize: () => {
       if (!initializing) initializing = (async () => {
         try {
-          const session = await restoreSession() as Session;
+          const session = await restorePersistedSession();
           set({ ...session, isAuthenticated: true });
         } catch { setAccessToken(null); set({ user: null, accessToken: null, isAuthenticated: false }); }
-        finally { set({ isLoading: false }); }
+        finally { set({ isLoading: false }); initializing = null; }
       })();
       return initializing;
     },

@@ -1,8 +1,21 @@
 from django.test import TestCase
+from django.conf import settings
+from datetime import timedelta
 from rest_framework.test import APIClient
 from .models import Workspace
 
 class AccountTests(TestCase):
+    def test_auth_session_persists_for_thirty_days(self):
+        client = APIClient(enforce_csrf_checks=True)
+        csrf = client.get('/api/auth/csrf/').data['csrfToken']
+        response = client.post('/api/auth/register/', {'email': 'persistent@example.com', 'nickname': 'persistent', 'name': 'Persistent Member', 'password': 'Strong-pass!2381', 'role': 'STUDENT'}, format='json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'], timedelta(days=7))
+        self.assertEqual(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'], timedelta(days=30))
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 2_592_000)
+        self.assertFalse(settings.SESSION_EXPIRE_AT_BROWSER_CLOSE)
+        self.assertEqual(int(response.cookies['nest_refresh']['max-age']), 2_592_000)
+
     def test_invalid_workspace_does_not_replace_saved_data(self):
         client = self.register('validation@example.com', 'validation')
         valid = {'nestpad': {'notes': [], 'notebooks': []}, 'timer': {'dailyGoalMinutes': 180}}
