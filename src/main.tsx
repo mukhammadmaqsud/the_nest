@@ -2,6 +2,7 @@ import { language } from './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { initTheme } from './store/useThemeStore';
 import App from './App.tsx';
 import './styles/globals.css';
@@ -20,5 +21,6 @@ createRoot(rootEl).render(
     <BrowserRouter>
       <App />
     </BrowserRouter>
+    <Analytics />
   </StrictMode>,
 );
