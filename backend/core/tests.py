@@ -1,10 +1,28 @@
+import json
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.conf import settings
 from datetime import timedelta
 from rest_framework.test import APIClient
 from .models import Workspace, WorkspaceArchive
+from .workspace_validation import validate_workspace
 
 class AccountTests(TestCase):
+    def test_new_user_receives_structured_documentation(self):
+        user = get_user_model().objects.create_user(username='onboarding@example.com', email='onboarding@example.com', password='Strong-pass!2381')
+        workspace = Workspace.objects.get(user=user)
+        validate_workspace(workspace.data)
+        pad = workspace.data['nestpad']
+        self.assertEqual([folder['title'] for folder in pad['notebooks']], ['Platforma bilan tanishuv', 'Bizning hamjamiyat 🌐'])
+        self.assertEqual([note['title'] for note in pad['notes']], ['Xush kelibsiz! 👋', 'Mobil qurilmalarda foydalanish 📱', 'Kompyuterda foydalanish 💻', "The Nest oilasiga qo'shiling 🤝"])
+        self.assertEqual([note['notebookId'] for note in pad['notes']].count(pad['notebooks'][0]['id']), 3)
+        self.assertEqual([note['notebookId'] for note in pad['notes']].count(pad['notebooks'][1]['id']), 1)
+        welcome = json.loads(pad['notes'][0]['content'])
+        self.assertEqual(welcome['type'], 'doc')
+        self.assertEqual(welcome['content'][0]['content'][0]['marks'], [{'type': 'bold'}])
+        self.assertIn('The Nest platformasiga xush kelibsiz.', welcome['content'][0]['content'][0]['text'])
+        self.assertEqual(pad['activeNoteId'], pad['notes'][0]['id'])
+
     def test_soft_delete_manager_hides_and_restores_workspace(self):
         client = self.register('soft@example.com', 'soft')
         workspace = Workspace.objects.get(user__email='soft@example.com')
@@ -32,7 +50,7 @@ class AccountTests(TestCase):
         self.assertEqual(client.put('/api/workspace/', {'revision': 1, 'data': emptied}, format='json').status_code, 200)
         archived = WorkspaceArchive.objects.filter(workspace__user__email='archive@example.com')
         self.assertEqual(set(archived.values_list('kind', flat=True)), {'NOTE', 'NOTEBOOK', 'TIMER_SESSION', 'TIMER_TASK', 'DAILY_TOTAL'})
-        self.assertEqual(archived.get(kind='NOTE').payload['content'], 'Important')
+        self.assertEqual(archived.get(kind='NOTE', object_id='note-1').payload['content'], 'Important')
 
     def test_auth_session_persists_for_thirty_days(self):
         client = APIClient(enforce_csrf_checks=True)
@@ -98,7 +116,10 @@ class AccountTests(TestCase):
         data = {'nestpad': {'notes': [{'id': 'a', 'title': 'Private note'}], 'notebooks': []}, 'timer': {'history': [{'id': 's', 'focusSeconds': 900}]}}
         saved = alice.put('/api/workspace/', {'revision': 0, 'data': data}, format='json')
         self.assertEqual(saved.status_code, 200)
-        self.assertEqual(bob.get('/api/workspace/').data['data'], {})
+        bob_data = bob.get('/api/workspace/').data['data']
+        self.assertEqual(len(bob_data['nestpad']['notebooks']), 2)
+        self.assertEqual(len(bob_data['nestpad']['notes']), 4)
+        self.assertNotIn('Private note', [note['title'] for note in bob_data['nestpad']['notes']])
         self.assertEqual(alice.get('/api/workspace/').data['data'], data)
         self.assertEqual(alice.put('/api/workspace/', {'revision': 0, 'data': {}}, format='json').status_code, 409)
         self.assertEqual(bob.get('/api/profiles/alice/').data, {'nickname': 'alice', 'isPublic': False})

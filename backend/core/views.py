@@ -109,7 +109,6 @@ def register(request):
         with transaction.atomic():
             user = get_user_model().objects.create_user(username=email, email=email, password=password)
             Profile.objects.create(user=user, name=name, nickname=nickname, role=role)
-            Workspace.objects.create(user=user)
         return session_response(user)
     except (ValidationError, serializers.ValidationError) as error:
         return Response({'detail': str(error)}, status=400)
