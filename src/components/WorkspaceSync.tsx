@@ -10,7 +10,7 @@ function snapshot() {
   const pad = useNestPadStore.getState();
   const t = useTimerStore.getState();
   return {
-    nestpad: { notes: pad.notes, notebooks: pad.notebooks, activeNoteId: pad.activeNoteId, activeNotebookId: pad.activeNotebookId },
+    nestpad: { onboardingVersion: pad.onboardingVersion, notes: pad.notes, notebooks: pad.notebooks, activeNoteId: pad.activeNoteId, activeNotebookId: pad.activeNotebookId },
     timer: { mode: t.mode, isRunning: t.isRunning, hasStarted: t.hasStarted, task: t.task, settings: t.settings, remainingMs: t.remainingMs, deadline: t.deadline, timeLeft: t.timeLeft, pomodoroCount: t.pomodoroCount, dailyTotals: t.dailyTotals, history: t.history, dailyGoalMinutes: t.dailyGoalMinutes },
   };
 }
@@ -73,12 +73,18 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         if (!alive) return;
         revision = response.revision;
         const pendingText = localStorage.getItem(cacheKey);
-        const pending: Payload | null = pendingText ? JSON.parse(pendingText) : null;
+        let pending: Payload | null = pendingText ? JSON.parse(pendingText) : null;
+        const serverOnboardingVersion = response.data.nestpad?.onboardingVersion ?? 0;
+        const pendingOnboardingVersion = pending?.data.nestpad?.onboardingVersion ?? 0;
+        if (pending && serverOnboardingVersion > pendingOnboardingVersion) {
+          localStorage.removeItem(cacheKey);
+          pending = null;
+        }
         const data = pending?.data ?? response.data;
         conflicted = Boolean(pending && pending.revision !== revision && signature(pending.data) !== signature(response.data));
         useNestPadStore.persist.setOptions({ name: `nest-pad-${userId}` });
         useTimerStore.persist.setOptions({ name: `nest-timer-${userId}` });
-        useNestPadStore.setState({ notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.nestpad });
+        useNestPadStore.setState({ onboardingVersion: 0, notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.nestpad });
         const settings = { pomodoro: 1500, shortBreak: 300, longBreak: 900 };
         useTimerStore.setState({ mode: 'pomodoro', settings, task: '', isRunning: false, hasStarted: false, deadline: null, remainingMs: 1500000, timeLeft: 1500, pomodoroCount: 0, dailyTotals: {}, history: [], dailyGoalMinutes: 120, today: localDay(), announcement: '', ...data.timer });
         saved = pending ? signature(response.data) : signature(snapshot());

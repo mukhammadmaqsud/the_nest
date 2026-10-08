@@ -120,6 +120,7 @@ def build_onboarding_workspace_v1():
 
     return {
         'nestpad': {
+            'onboardingVersion': 1,
             'notebooks': folders,
             'notes': notes,
             'activeNotebookId': platform_folder_id,

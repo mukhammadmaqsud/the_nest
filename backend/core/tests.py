@@ -15,6 +15,7 @@ class AccountTests(TestCase):
         workspace = Workspace.objects.get(user=user)
         validate_workspace(workspace.data)
         pad = workspace.data['nestpad']
+        self.assertEqual(pad['onboardingVersion'], 1)
         self.assertEqual([folder['title'] for folder in pad['notebooks']], ['Platforma bilan tanishuv'])
         self.assertEqual([note['title'] for note in pad['notes']], ['Xush kelibsiz! 👋', 'Mobil qurilmalarda foydalanish 📱', 'Kompyuterda foydalanish 💻', "The Nest oilasiga qo'shiling 🤝"])
         self.assertEqual([note['notebookId'] for note in pad['notes']].count(pad['notebooks'][0]['id']), 3)

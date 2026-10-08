@@ -45,6 +45,7 @@ function makeNote(notebookId: string | null): Note {
 // (functions are excluded from persistence automatically by Zustand)
 
 interface NestPadState {
+  onboardingVersion: number;
   notebooks:         Notebook[];
   notes:             Note[];
   activeNotebookId:  string | null;   // context for "new note" default target
@@ -78,7 +79,7 @@ function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
 
   if (legacyNotes.length === 0) {
     // Brand-new install — start clean
-    return { notebooks: [], notes: [], activeNoteId: null, activeNotebookId: null };
+    return { onboardingVersion: 0, notebooks: [], notes: [], activeNoteId: null, activeNotebookId: null };
   }
 
   // Create a "My Notes" notebook to house all orphan notes
@@ -99,6 +100,7 @@ function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
   }));
 
   return {
+    onboardingVersion: 0,
     notebooks:        [defaultNotebook],
     notes:            migratedNotes,
     activeNoteId:     old.activeNoteId ?? null,
@@ -111,6 +113,7 @@ function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
 export const useNestPadStore = create<NestPadState>()(
   persist(
     (set) => ({
+      onboardingVersion: 0,
       notebooks:        [],
       notes:            [],
       activeNotebookId: null,

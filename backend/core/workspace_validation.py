@@ -22,7 +22,9 @@ def validate_workspace(data):
     obj(data, ['nestpad', 'timer'])
     pad = data.get('nestpad', {})
     timer = data.get('timer', {})
-    obj(pad, ['notes', 'notebooks', 'activeNoteId', 'activeNotebookId'])
+    obj(pad, ['notes', 'notebooks', 'activeNoteId', 'activeNotebookId', 'onboardingVersion'])
+    if 'onboardingVersion' in pad:
+        number(pad['onboardingVersion'], 0, 1000, integer=True)
     obj(timer, ['mode', 'isRunning', 'hasStarted', 'task', 'settings', 'remainingMs', 'deadline', 'timeLeft', 'pomodoroCount', 'dailyTotals', 'history', 'dailyGoalMinutes'])
     for key in ['activeNoteId', 'activeNotebookId']:
         if pad.get(key) is not None:
