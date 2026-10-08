@@ -1,4 +1,6 @@
 import json
+from importlib import import_module
+from django.apps import apps as django_apps
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.conf import settings
@@ -13,15 +15,41 @@ class AccountTests(TestCase):
         workspace = Workspace.objects.get(user=user)
         validate_workspace(workspace.data)
         pad = workspace.data['nestpad']
-        self.assertEqual([folder['title'] for folder in pad['notebooks']], ['Platforma bilan tanishuv', 'Bizning hamjamiyat 🌐'])
+        self.assertEqual([folder['title'] for folder in pad['notebooks']], ['Platforma bilan tanishuv'])
         self.assertEqual([note['title'] for note in pad['notes']], ['Xush kelibsiz! 👋', 'Mobil qurilmalarda foydalanish 📱', 'Kompyuterda foydalanish 💻', "The Nest oilasiga qo'shiling 🤝"])
         self.assertEqual([note['notebookId'] for note in pad['notes']].count(pad['notebooks'][0]['id']), 3)
-        self.assertEqual([note['notebookId'] for note in pad['notes']].count(pad['notebooks'][1]['id']), 1)
+        self.assertIsNone(pad['notes'][3]['notebookId'])
         welcome = json.loads(pad['notes'][0]['content'])
         self.assertEqual(welcome['type'], 'doc')
         self.assertEqual(welcome['content'][0]['content'][0]['marks'], [{'type': 'bold'}])
         self.assertIn('The Nest platformasiga xush kelibsiz.', welcome['content'][0]['content'][0]['text'])
         self.assertEqual(pad['activeNoteId'], pad['notes'][0]['id'])
+        community = json.loads(pad['notes'][3]['content'])
+        links = [item['content'][0]['content'][-1]['marks'][0]['attrs']['href'] for item in community['content'][2]['content']]
+        self.assertEqual(links, ['https://t.me/thenest_uz', 'https://instagram.com/thenest_uz', 'https://github.com/mukhammadmaqsud/the_nest', 'https://t.me/mukhammadmaqsud'])
+
+    def test_onboarding_reset_archives_existing_notes_for_all_users(self):
+        user = get_user_model().objects.create_user(username='existing@example.com', email='existing@example.com', password='Strong-pass!2381')
+        workspace = Workspace.objects.get(user=user)
+        workspace.data = {
+            'nestpad': {
+                'notebooks': [{'id': 'old-book', 'title': 'Old notebook', 'createdAt': 1}],
+                'notes': [{'id': 'old-note', 'title': 'Old note', 'content': 'Do not lose me', 'notebookId': 'old-book', 'createdAt': 1, 'updatedAt': 1}],
+            },
+            'timer': {'dailyGoalMinutes': 180},
+        }
+        workspace.revision = 7
+        workspace.save()
+
+        migration = import_module('core.migrations.0004_reset_nestpad_onboarding')
+        migration.reset_nestpad_onboarding(django_apps, None)
+
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.revision, 8)
+        self.assertEqual(workspace.data['timer'], {'dailyGoalMinutes': 180})
+        self.assertEqual(len(workspace.data['nestpad']['notebooks']), 1)
+        self.assertIsNone(workspace.data['nestpad']['notes'][3]['notebookId'])
+        self.assertEqual(WorkspaceArchive.objects.get(workspace=workspace, object_id='old-note').payload['content'], 'Do not lose me')
 
     def test_soft_delete_manager_hides_and_restores_workspace(self):
         client = self.register('soft@example.com', 'soft')
@@ -117,7 +145,7 @@ class AccountTests(TestCase):
         saved = alice.put('/api/workspace/', {'revision': 0, 'data': data}, format='json')
         self.assertEqual(saved.status_code, 200)
         bob_data = bob.get('/api/workspace/').data['data']
-        self.assertEqual(len(bob_data['nestpad']['notebooks']), 2)
+        self.assertEqual(len(bob_data['nestpad']['notebooks']), 1)
         self.assertEqual(len(bob_data['nestpad']['notes']), 4)
         self.assertNotIn('Private note', [note['title'] for note in bob_data['nestpad']['notes']])
         self.assertEqual(alice.get('/api/workspace/').data['data'], data)

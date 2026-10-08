@@ -27,15 +27,13 @@ def _link(href='#'):
     return {'type': 'link', 'attrs': {'href': href, 'target': '_blank', 'rel': 'noopener noreferrer nofollow', 'class': None}}
 
 
-def build_onboarding_workspace():
-    """Return the NestPad snapshot placed in every newly-created workspace."""
+def build_onboarding_workspace_v1():
+    """Return the frozen v1 NestPad documentation snapshot."""
     now = int(timezone.now().timestamp() * 1000)
     platform_folder_id = str(uuid.uuid4())
-    community_folder_id = str(uuid.uuid4())
 
     folders = [
         {'id': platform_folder_id, 'title': 'Platforma bilan tanishuv', 'createdAt': now},
-        {'id': community_folder_id, 'title': 'Bizning hamjamiyat 🌐', 'createdAt': now},
     ]
 
     notes = [
@@ -106,14 +104,15 @@ def build_onboarding_workspace():
                 {
                     'type': 'bulletList',
                     'content': [
-                        _bullet(_text('✈️ Telegram kanali:', 'bold'), _text(' '), _text('The Nest Community', _link())),
-                        _bullet(_text('📸 Instagram:', 'bold'), _text(' '), _text('@thenest.uz', _link())),
-                        _bullet(_text('💻 GitHub:', 'bold'), _text(' '), _text('The Nest Open Source', _link())),
+                        _bullet(_text('✈️ Telegram kanali:', 'bold'), _text(' '), _text('The Nest Community', _link('https://t.me/thenest_uz'))),
+                        _bullet(_text('📸 Instagram:', 'bold'), _text(' '), _text('@thenest_uz', _link('https://instagram.com/thenest_uz'))),
+                        _bullet(_text('💻 GitHub:', 'bold'), _text(' '), _text('The Nest Open Source', _link('https://github.com/mukhammadmaqsud/the_nest'))),
+                        _bullet(_text("🪶 Asoschining blogi:", 'bold'), _text(' '), _text('Muhammadmaqsud', _link('https://t.me/mukhammadmaqsud'))),
                     ],
                 },
                 _paragraph(_text("Taklif va mulohazalaringiz bo'lsa, hamjamiyatimiz orqali bizga yozing. Sizning fikringiz biz uchun muhim!", 'italic')),
             ),
-            'notebookId': community_folder_id,
+            'notebookId': None,
             'createdAt': now,
             'updatedAt': now,
         },
