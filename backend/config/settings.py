@@ -5,6 +5,7 @@ from datetime import timedelta
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+IS_RENDER = os.getenv('RENDER', '').lower() == 'true' or bool(os.getenv('RENDER_EXTERNAL_HOSTNAME'))
 DEBUG = os.getenv('DJANGO_DEBUG', '1') == '1'
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'local-development-only-change-before-deployment')
 if not DEBUG and SECRET_KEY.startswith('local-'):
@@ -21,6 +22,8 @@ FRONTEND_ORIGINS = [
 
 
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 INSTALLED_APPS = ['django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.staticfiles', 'corsheaders', 'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'core']
 MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.common.CommonMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
 ROOT_URLCONF = 'config.urls'
@@ -64,13 +67,13 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 CORS_ALLOWED_ORIGINS = list(dict.fromkeys(FRONTEND_ORIGINS + env_list('CORS_ALLOWED_ORIGINS')))
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(FRONTEND_ORIGINS + env_list('CSRF_TRUSTED_ORIGINS')))
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
-COOKIE_SAMESITE = os.getenv('COOKIE_SAMESITE', 'None' if not DEBUG else 'Lax')
+SESSION_COOKIE_SECURE = IS_RENDER or not DEBUG
+CSRF_COOKIE_SECURE = IS_RENDER or not DEBUG
+COOKIE_SAMESITE = os.getenv('COOKIE_SAMESITE', 'None' if IS_RENDER or not DEBUG else 'Lax')
 SESSION_COOKIE_SAMESITE = COOKIE_SAMESITE
 CSRF_COOKIE_SAMESITE = COOKIE_SAMESITE
 CSRF_COOKIE_HTTPONLY = False
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-SECURE_SSL_REDIRECT = not DEBUG
-SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000')) if not DEBUG else 0
+SECURE_SSL_REDIRECT = IS_RENDER or not DEBUG
+SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000')) if IS_RENDER or not DEBUG else 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
