@@ -17,6 +17,7 @@ __pycache__/
 *.sqlite3
 .env
 backend/media/
+backend/staticfiles/
 
 # Editor directories and files
 .vscode/*

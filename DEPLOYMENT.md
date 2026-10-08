@@ -38,6 +38,21 @@ Compose migrations run automatically; back up before deploying schema changes.
 CI runs frontend build/lint, timer regression tests, and Django authentication/isolation tests.
 Automatic deployment needs a server and deployment credentials; none are configured yet.
 
+## Vercel + Render + Neon
+
+The repository includes `vercel.json` for React Router fallback and `render.yaml`
+for the Django web service. In Vercel, set `VITE_API_URL` to the public Render URL
+without a trailing slash. In Render, set `DATABASE_URL` to Neon's pooled connection
+string and configure `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and
+`CSRF_TRUSTED_ORIGINS` for the deployed hostnames. Use comma-separated values when
+more than one frontend hostname is needed. Never commit real environment values.
+
+When the raw `*.vercel.app` and `*.onrender.com` domains are used, keep
+`COOKIE_SAMESITE=None`; HTTPS is required. With `thenest.uz` and an API hostname such
+as `api.thenest.uz`, `COOKIE_SAMESITE=Lax` is preferred. Render's filesystem is
+ephemeral, so uploaded avatars need object storage before production use; Neon safely
+stores database records but not media files.
+
 ## Current behavior and limits
 
 - Auth uses short-lived JWT access tokens in memory and rotated HttpOnly refresh cookies.

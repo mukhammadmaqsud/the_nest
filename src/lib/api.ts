@@ -1,5 +1,8 @@
 import { t, type TranslationKey } from '@/i18n';
 
+const apiBaseUrl = ((import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_API_URL ?? '').replace(/\/$/, '');
+const apiUrl = (path: string) => `${apiBaseUrl}/api${path}`;
+
 let accessToken: string | null = null;
 let accountId: string | null = null;
 let authGeneration = 0;
@@ -58,7 +61,7 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   const requestGeneration = authGeneration;
   const method = options.method ?? 'GET';
   if (method !== 'GET' && !csrfToken) {
-    const response = await request('/api/auth/csrf/', { credentials: 'same-origin' });
+    const response = await request(apiUrl('/auth/csrf/'), { credentials: 'include' });
     if (!response.ok) throw new ApiError(t('error.csrf'), response.status);
     csrfToken = (await response.json()).csrfToken;
   }
@@ -66,7 +69,7 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (accessToken && !path.startsWith('/auth/')) headers.set('Authorization', `Bearer ${accessToken}`);
   if (csrfToken) headers.set('X-CSRFToken', csrfToken);
-  const response = await request(`/api${path}`, { ...options, headers, credentials: 'same-origin' });
+  const response = await request(apiUrl(path), { ...options, headers, credentials: 'include' });
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
     if (!accountId) throw new ApiError(t('error.expired'), 401);
     try { await restoreSession(); }

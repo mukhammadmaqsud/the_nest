@@ -76,7 +76,7 @@ def user_data(user):
 def session_response(user):
     token = RefreshToken.for_user(user)
     response = Response({'user': user_data(user), 'accessToken': str(token.access_token)})
-    response.set_cookie('nest_refresh', str(token), httponly=True, secure=not settings.DEBUG, samesite='Lax', max_age=604800, path='/api/auth/')
+    response.set_cookie('nest_refresh', str(token), httponly=True, secure=not settings.DEBUG, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=604800, path='/api/auth/')
     return response
 
 @api_view(['GET'])
