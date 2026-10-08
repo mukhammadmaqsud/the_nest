@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useNestPadStore } from '@/store/useNestPadStore';
 import { useTimerStore, localDay } from '@/store/useTimerStore';
 import { setWorkspaceFlush, flushPendingEditor } from '@/lib/workspaceFlush';
+import LoadingScreen from '@/components/ui/LoadingScreen';
 
 function snapshot() {
   const pad = useNestPadStore.getState();
@@ -22,6 +23,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
   const userId = useAuthStore(s => s.user?.id);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [status, setStatus] = useState(t("Loading your workspace…"));
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -98,7 +100,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : pending ? t("Restored unsaved local changes") : t("Saved to server"));
         setWorkspaceFlush(save);
         interval = setInterval(() => { if (alive && !conflicted) void save().catch(() => {}); }, 1500);
-      } catch (error) { if (alive) setStatus(error instanceof Error ? error.message : t("Unable to load workspace")); }
+      } catch (error) {
+        if (alive) setLoadError(error instanceof Error ? error.message : t("Unable to load workspace"));
+      }
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       flushPendingEditor();
@@ -113,7 +117,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'nest-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
   };
-  if (!userId || loadedUserId !== userId) return <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#09090b] text-zinc-400"><p>{status}</p><button onClick={() => setRetry(v => v + 1)} className="rounded-xl bg-accent-muted px-4 py-2 text-accent-soft">{t("Retry")}</button></div>;
+  if (!userId || loadedUserId !== userId) return <LoadingScreen message={loadError ?? t("Loading your workspace…")} onRetry={loadError ? () => { setLoadError(null); setRetry(value => value + 1); } : undefined} />;
   const conflict = status === t("Conflict with another device. Local changes preserved; export before reloading.");
   const offline = status === t("Offline · changes preserved on this device. Retrying…");
   return <>{(conflict || offline) && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl"><span className="min-w-0 flex-1">{status}</span>{conflict && <button onClick={exportLocal} className="rounded-lg bg-white/10 px-3 py-2 text-amber-100">{t("Export local changes")}</button>}</div>}{children}</>;

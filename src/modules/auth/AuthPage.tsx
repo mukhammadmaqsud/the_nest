@@ -4,6 +4,7 @@ import { ArrowRight, GraduationCap, LockKeyhole, Mail, Sparkles } from 'lucide-r
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 import Logo from '@/components/ui/Logo';
+import LoadingScreen from '@/components/ui/LoadingScreen';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
@@ -21,6 +22,7 @@ const AuthPage = () => {
   const [error, setError] = useState('');
 
   if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? homeForRole(user.role) : profileForRole(user.role)} replace />;
+  if (isLoading) return <LoadingScreen />;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

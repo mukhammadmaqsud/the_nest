@@ -10,6 +10,7 @@ import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import Timer from './modules/timer/Timer';
 import ProfilePage from './modules/profile/ProfilePage';
 import WorkspaceSync from './components/WorkspaceSync';
+import LoadingScreen from './components/ui/LoadingScreen';
 import { useAuthStore, type UserRole } from './store/useAuthStore';
 import { BookOpen, Bot, Clock3 } from 'lucide-react';
 
@@ -33,7 +34,7 @@ const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app
 
 const ProtectedRoute = ({ role }: { role: UserRole }) => {
   const { user, isAuthenticated, isLoading } = useAuthStore();
-  if (isLoading) return <div className="flex min-h-screen items-center justify-center bg-[#08080a]"><div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-[var(--accent)]" /></div>;
+  if (isLoading) return <LoadingScreen />;
   if (!isAuthenticated || !user) return <Navigate to="/auth" replace />;
   if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
   return <Outlet />;
@@ -76,7 +77,7 @@ const Workspace = ({ role, children }: { role: UserRole; children: ReactNode }) 
 
 const RoleAwareFallback = () => {
   const { user, isAuthenticated, isLoading } = useAuthStore();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingScreen />;
   return <Navigate to={isAuthenticated ? homeForRole(user?.role) : '/auth'} replace />;
 };
 
