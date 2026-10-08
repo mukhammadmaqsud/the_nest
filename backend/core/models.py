@@ -1,11 +1,60 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
-class Profile(models.Model):
+
+class SoftDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        active = self.filter(is_deleted=False)
+        count = active.update(is_deleted=True, deleted_at=timezone.now())
+        return count, {self.model._meta.label: count}
+
+    def restore(self):
+        return self.update(is_deleted=False, deleted_at=None)
+
+    def hard_delete(self):
+        return super().delete()
+
+
+class SoftDeleteManager(models.Manager.from_queryset(SoftDeleteQuerySet)):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+
+    def all_with_deleted(self):
+        return super().get_queryset()
+
+
+class SoftDeleteModel(models.Model):
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = SoftDeleteManager()
+
+    class Meta:
+        abstract = True
+
+    def delete(self, using=None, keep_parents=False):
+        if self.is_deleted:
+            return 0, {self._meta.label: 0}
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(using=using, update_fields=['is_deleted', 'deleted_at'])
+        return 1, {self._meta.label: 1}
+
+    def restore(self, using=None):
+        self.is_deleted = False
+        self.deleted_at = None
+        self.save(using=using, update_fields=['is_deleted', 'deleted_at'])
+
+    def hard_delete(self, using=None, keep_parents=False):
+        return super().delete(using=using, keep_parents=keep_parents)
+
+
+class Profile(SoftDeleteModel):
     class Role(models.TextChoices):
         STUDENT = 'STUDENT', 'Student'
         TEACHER = 'TEACHER', 'Teacher'
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     role = models.CharField(max_length=7, choices=Role.choices, default=Role.STUDENT)
     nickname = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=100)
@@ -17,8 +66,58 @@ class Profile(models.Model):
     is_public = models.BooleanField(default=False)
     onboarding_complete = models.BooleanField(default=False)
 
-class Workspace(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+class Workspace(SoftDeleteModel):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     data = models.JSONField(default=dict)
     revision = models.PositiveIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def archive_removed_content(self, next_data):
+        previous_pad = self.data.get('nestpad', {})
+        next_pad = next_data.get('nestpad', {})
+        previous_timer = self.data.get('timer', {})
+        next_timer = next_data.get('timer', {})
+        archived = []
+
+        def archive_removed(kind, previous_items, next_items):
+            next_ids = {item.get('id') for item in next_items}
+            for index, item in enumerate(previous_items):
+                item_id = item.get('id') or f'revision-{self.revision}-{index}'
+                if item_id not in next_ids:
+                    archived.append(WorkspaceArchive(workspace=self, kind=kind, object_id=str(item_id), payload=item, source_revision=self.revision))
+
+        archive_removed(WorkspaceArchive.Kind.NOTE, previous_pad.get('notes', []), next_pad.get('notes', []))
+        archive_removed(WorkspaceArchive.Kind.NOTEBOOK, previous_pad.get('notebooks', []), next_pad.get('notebooks', []))
+        archive_removed(WorkspaceArchive.Kind.TIMER_SESSION, previous_timer.get('history', []), next_timer.get('history', []))
+
+        previous_task = previous_timer.get('task')
+        if previous_task and previous_task != next_timer.get('task'):
+            archived.append(WorkspaceArchive(workspace=self, kind=WorkspaceArchive.Kind.TIMER_TASK, object_id=f'task-{self.revision}', payload={'task': previous_task}, source_revision=self.revision))
+
+        next_days = set(next_timer.get('dailyTotals', {}))
+        for day, total in previous_timer.get('dailyTotals', {}).items():
+            if day not in next_days:
+                archived.append(WorkspaceArchive(workspace=self, kind=WorkspaceArchive.Kind.DAILY_TOTAL, object_id=day, payload=total, source_revision=self.revision))
+
+        if archived:
+            WorkspaceArchive.objects.bulk_create(archived)
+
+
+class WorkspaceArchive(SoftDeleteModel):
+    class Kind(models.TextChoices):
+        NOTE = 'NOTE', 'Note'
+        NOTEBOOK = 'NOTEBOOK', 'Notebook'
+        TIMER_SESSION = 'TIMER_SESSION', 'Timer session'
+        TIMER_TASK = 'TIMER_TASK', 'Timer task'
+        DAILY_TOTAL = 'DAILY_TOTAL', 'Daily total'
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT, related_name='archive')
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    object_id = models.CharField(max_length=200)
+    payload = models.JSONField()
+    source_revision = models.PositiveIntegerField()
+    archived_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['workspace', 'kind', 'object_id'])]
+        ordering = ['-archived_at']

@@ -52,7 +52,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return file
     def validate_nickname(self, value):
         value = value.lower()
-        if Profile.objects.filter(nickname=value).exclude(pk=self.instance.pk).exists():
+        if Profile.objects.all_with_deleted().filter(nickname=value).exclude(pk=self.instance.pk).exists():
             raise serializers.ValidationError('Nickname is already taken.')
         return value
     def validate_interests(self, value):
@@ -71,7 +71,8 @@ class ProfileSerializer(serializers.ModelSerializer):
         return value
 
 def user_data(user):
-    return {'id': str(user.pk), 'name': user.profile.name, 'email': user.email, 'role': user.profile.role, 'profile': ProfileSerializer(user.profile).data}
+    profile = Profile.objects.get(user=user)
+    return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'profile': ProfileSerializer(profile).data}
 
 def session_response(user):
     token = RefreshToken.for_user(user)
@@ -171,13 +172,17 @@ def public_profile(request, nickname):
         return Response({'nickname': profile.nickname, 'isPublic': False})
     return Response(ProfileSerializer(profile).data)
 
-@api_view(['GET', 'PUT'])
+@api_view(['GET', 'PUT', 'DELETE'])
 def workspace(request):
     if request.method == 'PUT' and not isinstance(request.data, dict):
         return Response({'detail': 'Invalid workspace structure.'}, status=400)
     with transaction.atomic():
-        item, _ = Workspace.objects.get_or_create(user=request.user)
-        item = Workspace.objects.select_for_update().get(pk=item.pk)
+        item = Workspace.objects.select_for_update().filter(user=request.user).first()
+        if not item:
+            return Response({'detail': 'Workspace does not exist.'}, status=404)
+        if request.method == 'DELETE':
+            item.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
         if request.method == 'PUT':
             if request.data.get('revision') != item.revision:
                 return Response({'detail': 'Workspace changed on another device. Reload to continue.', 'revision': item.revision}, status=409)
@@ -185,6 +190,7 @@ def workspace(request):
             if not isinstance(data, dict) or len(json.dumps(data)) > 10 * 1024 * 1024:
                 return Response({'detail': 'Invalid or oversized workspace.'}, status=400)
             validate_workspace(data)
+            item.archive_removed_content(data)
             item.data = data
             item.revision += 1
             item.save()

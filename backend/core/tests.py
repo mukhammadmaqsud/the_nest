@@ -2,9 +2,38 @@ from django.test import TestCase
 from django.conf import settings
 from datetime import timedelta
 from rest_framework.test import APIClient
-from .models import Workspace
+from .models import Workspace, WorkspaceArchive
 
 class AccountTests(TestCase):
+    def test_soft_delete_manager_hides_and_restores_workspace(self):
+        client = self.register('soft@example.com', 'soft')
+        workspace = Workspace.objects.get(user__email='soft@example.com')
+        response = client.delete('/api/workspace/')
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())
+        deleted = Workspace.objects.all_with_deleted().get(pk=workspace.pk)
+        self.assertTrue(deleted.is_deleted)
+        self.assertIsNotNone(deleted.deleted_at)
+        self.assertEqual(client.get('/api/workspace/').status_code, 404)
+        deleted.restore()
+        self.assertTrue(Workspace.objects.filter(pk=workspace.pk).exists())
+        count, _ = Workspace.objects.filter(pk=workspace.pk).delete()
+        self.assertEqual(count, 1)
+        self.assertFalse(Workspace.objects.filter(pk=workspace.pk).exists())
+
+    def test_removed_workspace_items_are_archived(self):
+        client = self.register('archive@example.com', 'archive')
+        initial = {
+            'nestpad': {'notes': [{'id': 'note-1', 'title': 'Keep me', 'content': 'Important'}], 'notebooks': [{'id': 'book-1', 'title': 'Book'}]},
+            'timer': {'task': 'Study algebra', 'history': [{'id': 'session-1', 'task': 'Study algebra', 'focusSeconds': 900}], 'dailyTotals': {'2026-10-08': {'focusSeconds': 900, 'completedSessions': 1}}},
+        }
+        self.assertEqual(client.put('/api/workspace/', {'revision': 0, 'data': initial}, format='json').status_code, 200)
+        emptied = {'nestpad': {'notes': [], 'notebooks': []}, 'timer': {'task': '', 'history': [], 'dailyTotals': {}}}
+        self.assertEqual(client.put('/api/workspace/', {'revision': 1, 'data': emptied}, format='json').status_code, 200)
+        archived = WorkspaceArchive.objects.filter(workspace__user__email='archive@example.com')
+        self.assertEqual(set(archived.values_list('kind', flat=True)), {'NOTE', 'NOTEBOOK', 'TIMER_SESSION', 'TIMER_TASK', 'DAILY_TOTAL'})
+        self.assertEqual(archived.get(kind='NOTE').payload['content'], 'Important')
+
     def test_auth_session_persists_for_thirty_days(self):
         client = APIClient(enforce_csrf_checks=True)
         csrf = client.get('/api/auth/csrf/').data['csrfToken']
