@@ -33,6 +33,10 @@ for (const [key, preset] of Object.entries(ACCENT_PRESETS)) {
   assert.ok(properties.get('--accent-gradient').includes(preset.secondary));
   assert.match(properties.get('--accent-rgb'), /^\d+ \d+ \d+$/);
 }
+store.getState().setAccent('rose');
+assert.equal(properties.get('--accent-gradient'), 'linear-gradient(120deg, rgba(240, 91, 155, 0.12), color-mix(in srgb, #95396c 22%, #111115), color-mix(in srgb, #d94fa5 18%, #111115))', 'original pink surface gradient is restored');
+assert.equal(properties.get('--theme-chrome'), 'linear-gradient(115deg, color-mix(in srgb, #f05b9b 8%, transparent), color-mix(in srgb, #95396c 6%, transparent), color-mix(in srgb, #d94fa5 8%, transparent))', 'original pink chrome is restored');
+store.getState().setAccent('white');
 initTheme();
 const reloaded = await load('reload');
 assert.equal(reloaded.useThemeStore.getState().accentKey, 'white');

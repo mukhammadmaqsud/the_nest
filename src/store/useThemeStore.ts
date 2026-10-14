@@ -89,7 +89,7 @@ function applyAccentToDom(config: AccentConfig): void {
   root.style.setProperty('--accent', config.hex);
   root.style.setProperty('--accent-secondary', config.secondary);
   const tertiary = config.tertiary ?? config.secondary;
-  const neon = config.key === 'cyberpunk';
+  const neon = config.key === 'cyberpunk' || config.key === 'rose';
   root.dataset.theme = config.key;
   root.style.setProperty('--accent-tertiary', tertiary);
   root.style.setProperty('--accent-highlight-muted', config.highlight ? `color-mix(in srgb, ${config.highlight} 4%, transparent)` : 'transparent');
