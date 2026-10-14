@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 
 // ─── Accent Palette ────────────────────────────────────────────────────────
 
-export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'lawngreen' | 'white' | 'rose' | 'cyberpunk' | 'teal';
+export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'white' | 'rose' | 'cyberpunk' | 'teal';
 
 export interface AccentConfig {
   key: AccentKey;
@@ -52,18 +52,6 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     border: 'rgba(124, 58, 237, 0.4)',
     text: '#c4b5fd', // violet-300
     foreground: '#ffffff',
-  },
-  lawngreen: {
-    key: 'lawngreen',
-    label: t('Lawn Green'),
-    hex: '#7cfc00',
-    secondary: '#5eead4',
-    dim: '#4d9900',
-    muted: 'rgba(124, 252, 0, 0.10)',
-    glow: 'rgba(124, 252, 0, 0.25)',
-    border: 'rgba(124, 252, 0, 0.32)',
-    text: '#c2ff8a',
-    foreground: '#09090b',
   },
   teal: {
     key: 'teal', label: t('Ocean Teal'), hex: '#2dd4bf', secondary: '#93c5fd', dim: '#0f766e',
