@@ -1,4 +1,4 @@
-# The Nest: local development and deployment
+# AnorDesk: local development and deployment
 
 ## Local Windows development
 
@@ -26,7 +26,7 @@ they are not automatically assigned to an account.
 ## Server preparation
 
 Docker Compose uses PostgreSQL, Django/Gunicorn, and Nginx. Create a `.env` with
-`POSTGRES_PASSWORD`, a random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
+`POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_USER`, a random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
 `CSRF_TRUSTED_ORIGINS` matching your HTTPS domain. Then run `docker compose up -d --build`.
 Production refresh cookies require HTTPS. Put an HTTPS reverse proxy in front of port
 8080 and restrict direct access to that port. Configure Nginx to forward the actual
@@ -49,8 +49,8 @@ string and configure `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and
 more than one frontend hostname is needed. Never commit real environment values.
 
 When the raw `*.vercel.app` and `*.onrender.com` domains are used, keep
-`COOKIE_SAMESITE=None`; HTTPS is required. With `thenest.uz` and an API hostname such
-as `api.thenest.uz`, `COOKIE_SAMESITE=Lax` is preferred. Render's filesystem is
+`COOKIE_SAMESITE=None`; HTTPS is required. With `anordesk.example` and an API hostname such
+as `api.anordesk.example`, `COOKIE_SAMESITE=Lax` is preferred. Render's filesystem is
 ephemeral, so uploaded avatars need object storage before production use; Neon safely
 stores database records but not media files.
 
@@ -69,3 +69,5 @@ stores database records but not media files.
 - Workspace storage currently uses a versioned JSON document per user (10 MB maximum),
   not individual note endpoints. This provides atomic saves, but very large workspaces
   and simultaneous device editing need a later per-note sync design.
+
+New Compose databases default to `anordesk`. With an existing PostgreSQL volume, keep its original database/user names in `POSTGRES_DB` and `POSTGRES_USER`; changing environment names does not rename a stored database.

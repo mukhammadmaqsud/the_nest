@@ -40,7 +40,7 @@ class GoogleAuthTests(TestCase):
         claims = {'sub': 'google-user-123', 'email': 'student@gmail.com', 'email_verified': True, 'name': 'Student'}
         result = self.complete(self.begin('TEACHER'), claims)
         self.assertIn('google=success', result.url)
-        self.assertIn('nest_refresh', result.cookies)
+        self.assertIn('anordesk_refresh', result.cookies)
         self.assertEqual(self.client.post('/api/auth/refresh/').status_code, 200)
         identity = GoogleIdentity.objects.get(subject=claims['sub'])
         self.assertEqual(identity.user.profile.role, 'TEACHER')
@@ -136,5 +136,5 @@ class GoogleAuthTests(TestCase):
         self.client.credentials()
         csrf = self.client.get('/api/auth/csrf/').data['csrfToken']
         self.client.credentials(HTTP_X_CSRFTOKEN=csrf)
-        self.client.cookies['nest_refresh'] = old_session.cookies['nest_refresh'].value
+        self.client.cookies['anordesk_refresh'] = old_session.cookies['anordesk_refresh'].value
         self.assertEqual(self.client.post('/api/auth/refresh/').status_code, 401)

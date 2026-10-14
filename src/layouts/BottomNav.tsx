@@ -12,7 +12,7 @@ export default function BottomNav({ role }: { role?: UserRole }) {
     { to: '/teacher/profile', label: t('Profile'), icon: UserRound },
   ] : [
     { to: '/app', label: t('Dashboard'), icon: House, end: true },
-    { to: '/nestpad', label: 'NestPad', icon: NotebookPen },
+    { to: '/norpad', label: 'NorPad', icon: NotebookPen },
     { to: '/timer', label: t('Timer'), icon: Timer },
     { to: '/courses', label: t('Courses'), icon: BookOpen, upcoming: true },
     { to: '/ai-mentor', label: t('AI Mentor'), icon: Bot, upcoming: true },

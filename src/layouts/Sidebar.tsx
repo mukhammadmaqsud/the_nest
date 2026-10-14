@@ -36,7 +36,7 @@ interface SidebarProps {
 
 const STUDENT_NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: t("Dashboard"), icon: LayoutDashboard },
-  { id: 'nestpad',    label: 'NestPad',    icon: NotebookPen },
+  { id: 'norpad',    label: 'NorPad',    icon: NotebookPen },
   { id: 'timer',      label: t("Timer"),      icon: Timer },
   { id: 'courses', label: t("Courses"), icon: BookOpen, upcoming: true },
   { id: 'ai-mentor', label: t("AI Mentor"), icon: Bot, upcoming: true },
@@ -130,17 +130,15 @@ const Sidebar: React.FC<SidebarProps> = ({
     >
       {/* ── Logo / Wordmark ── */}
       <div className={[
-        'flex items-center gap-2 px-4 py-4 border-b border-white/[0.06]',
+        'flex items-center gap-2 px-4 py-4 border-b border-[var(--accent-border)] bg-accent-muted',
         collapsed ? 'flex-col px-0' : '',
       ].join(' ')}>
-        {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
-          <Logo showText={false} iconClassName="h-6 w-6" className="transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none" />
+        {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
+          <Logo showText={false} iconClassName="h-10 w-10" className="transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none" />
           <ChevronRight size={19} className="absolute opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
         </button> : <div className="min-w-0">
-            <Logo iconClassName="h-6 w-6" />
-            <p className="pl-8 whitespace-nowrap text-[9px] leading-4 text-zinc-500 mt-0.5">
-              {t("Focus · Learn · Grow")}
-            </p>
+            <Logo iconClassName="h-10 w-10" />
+
           </div>}
         {!collapsed && <button onClick={onToggle} title={t('Collapse sidebar')} aria-label={t('Collapse sidebar')} aria-expanded={true} className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-all duration-300 hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><ChevronLeft size={15} /></button>}
       </div>
@@ -170,7 +168,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500 transition hover:text-accent-soft">{t("Account")}</button>
             <div className={`flex items-center gap-2 rounded-xl border px-2 py-2.5 transition-all duration-300 ${activeModule.includes('profile') ? 'border-accent bg-accent-muted' : 'border-transparent hover:border-[var(--accent-border)] hover:bg-accent-muted'}`}>
               <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 ring-accent" aria-label={t("Open your profile")}>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent bg-accent-muted text-xs font-semibold uppercase text-accent-soft">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent bg-accent-muted text-xs font-semibold uppercase text-accent-soft">
                 {user.profile.avatar ? <img src={user.profile.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name.slice(0, 1)}
               </span>
               <span className="min-w-0 flex-1">

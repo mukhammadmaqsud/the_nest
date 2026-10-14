@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import React, { useState } from 'react';
 import { PanelLeft } from 'lucide-react';
-import { useNestPadStore } from '@/store/useNestPadStore';
+import { useNorPadStore } from '@/store/useNorPadStore';
 import NotesList  from './NotesList';
 import Editor     from './Editor';
 import EmptyState from './EmptyState';
@@ -11,8 +11,8 @@ import EmptyState from './EmptyState';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-const NestPad: React.FC = () => {
-  const { notes, activeNoteId, createNote } = useNestPadStore();
+const NorPad: React.FC = () => {
+  const { notes, activeNoteId, createNote } = useNorPadStore();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const activeNote = notes.find((n) => n.id === activeNoteId) ?? null;
@@ -27,7 +27,7 @@ const NestPad: React.FC = () => {
   };
 
   return (
-    // NestPad manages its own full-bleed layout.
+    // NorPad manages its own full-bleed layout.
     // The parent (MainLayout content area) is overflow-hidden with no padding
     // so we can fill edge-to-edge.
     <div className="flex h-full overflow-hidden">
@@ -86,6 +86,6 @@ const NestPad: React.FC = () => {
   );
 };
 
-export default NestPad;
+export default NorPad;
 
 

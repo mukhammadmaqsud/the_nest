@@ -20,12 +20,12 @@ for (const [key, value] of Object.entries({
 })) compiled = compiled.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
 const { default: BottomNav } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 for (const [role, path, destinations] of [
-  ['STUDENT', '/app', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/nestpad', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/timer', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/courses', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/ai-mentor', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/profile', ['/app', '/nestpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/app', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/norpad', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/timer', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/courses', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/ai-mentor', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
+  ['STUDENT', '/profile', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
   ['TEACHER', '/teacher', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']],
   ['TEACHER', '/teacher/courses', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']],
 ]) {

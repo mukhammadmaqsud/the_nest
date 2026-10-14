@@ -15,6 +15,7 @@ from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware
 from functools import wraps
 from .models import Profile, Workspace
+from .workspace_schema import canonical_workspace, legacy_workspace, LEGACY_REFRESH_COOKIE
 from .workspace_validation import validate_workspace
 
 class AuthThrottle(AnonRateThrottle):
@@ -79,7 +80,7 @@ def session_response(user, provider='password'):
     token['provider'] = provider
     response = Response({'user': user_data(user), 'accessToken': str(token.access_token)})
     refresh_max_age = int(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].total_seconds())
-    response.set_cookie('nest_refresh', str(token), httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=refresh_max_age, path='/api/auth/')
+    response.set_cookie('anordesk_refresh', str(token), httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=refresh_max_age, path='/api/auth/')
     return response
 
 @api_view(['GET'])
@@ -139,7 +140,7 @@ def login(request):
 @require_csrf
 def refresh(request):
     try:
-        token = RefreshToken(request.COOKIES.get('nest_refresh', ''))
+        token = RefreshToken(request.COOKIES.get('anordesk_refresh') or request.COOKIES.get(LEGACY_REFRESH_COOKIE, ''))
         user = get_user_model().objects.get(pk=token['user_id'], is_active=True)
         if settings.GOOGLE_AUTH_ONLY and (token.get('provider') != 'google' or not hasattr(user, 'google_identity')):
             return Response({'detail': 'Please sign in with Google.'}, status=401)
@@ -154,11 +155,12 @@ def refresh(request):
 @require_csrf
 def logout(request):
     try:
-        RefreshToken(request.COOKIES.get('nest_refresh', '')).blacklist()
+        RefreshToken(request.COOKIES.get('anordesk_refresh') or request.COOKIES.get(LEGACY_REFRESH_COOKIE, '')).blacklist()
     except TokenError:
         pass
     response = Response(status=204)
-    response.delete_cookie('nest_refresh', path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
+    response.delete_cookie(LEGACY_REFRESH_COOKIE, path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
+    response.delete_cookie('anordesk_refresh', path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
     return response
 
 @api_view(['GET', 'PATCH'])
@@ -195,9 +197,13 @@ def workspace(request):
             data = request.data.get('data')
             if not isinstance(data, dict) or len(json.dumps(data)) > 10 * 1024 * 1024:
                 return Response({'detail': 'Invalid or oversized workspace.'}, status=400)
+            data = canonical_workspace(data)
             validate_workspace(data)
             item.archive_removed_content(data)
             item.data = data
             item.revision += 1
             item.save()
-        return Response({'data': item.data, 'revision': item.revision})
+        data = canonical_workspace(item.data)
+        if request.headers.get('X-Workspace-Schema') != 'norpad-v1':
+            data = legacy_workspace(data)
+        return Response({'data': data, 'revision': item.revision})

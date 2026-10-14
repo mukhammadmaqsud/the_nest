@@ -12,6 +12,7 @@ const base = {
   'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   'react-router-dom': import.meta.resolve('react-router-dom'),
   'lucide-react': import.meta.resolve('lucide-react'),
+  '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
 };
 function compile(path, imports = {}) {
@@ -29,7 +30,7 @@ const imports = {
 for (const [path, name] of Object.entries({
   './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard',
-  './modules/nestpad/NestPad': 'nestpad', './modules/timer/Timer': 'timer',
+  './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
 })) imports[path] = stub(name);
 const { default: App } = await import(compile('../src/App.tsx', imports));

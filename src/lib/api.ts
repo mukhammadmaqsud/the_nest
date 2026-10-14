@@ -1,8 +1,7 @@
 import { t, type TranslationKey } from '@/i18n';
 
 const configuredApiBaseUrl = ((import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_API_URL ?? '').replace(/\/$/, '');
-const productionFrontendOrigin = 'https://the-nest-flax.vercel.app';
-const usesSameOriginProxy = typeof window !== 'undefined' && window.location?.origin === productionFrontendOrigin;
+const usesSameOriginProxy = typeof window !== 'undefined' && window.location?.hostname?.endsWith('.vercel.app');
 const apiBaseUrl = usesSameOriginProxy ? '' : configuredApiBaseUrl;
 const apiUrl = (path: string) => `${apiBaseUrl}/api${path}`;
 
@@ -73,6 +72,7 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
     csrfToken = (await response.json()).csrfToken;
   }
   const headers = new Headers(options.headers);
+  if (path === '/workspace/') headers.set('X-Workspace-Schema', 'norpad-v1');
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (accessToken && !path.startsWith('/auth/')) headers.set('Authorization', `Bearer ${accessToken}`);
   if (csrfToken) headers.set('X-CSRFToken', csrfToken);

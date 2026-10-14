@@ -1,4 +1,4 @@
-name: Verify The Nest
+name: Verify AnorDesk
 on: [push, pull_request]
 jobs:
   verify:
@@ -14,10 +14,11 @@ jobs:
       - run: npm run lint
       - run: node tests/timer-store.mjs
       - run: node tests/i18n.mjs
+      - run: node tests/brand-migration.mjs
       - run: node tests/api-errors.mjs
       - run: node tests/workspace-flush.mjs
-      - run: node tests/nestpad-store.mjs
-      - run: node tests/nestpad-title.mjs
+      - run: node tests/norpad-store.mjs
+      - run: node tests/norpad-title.mjs
       - run: node tests/workspace-sync.mjs
       - run: node tests/workspace-merge.mjs
       - run: node tests/workspace-devices.mjs

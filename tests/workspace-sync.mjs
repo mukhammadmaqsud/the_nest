@@ -30,10 +30,11 @@ globalThis.__syncTest = {
   },
 };
 const react = moduleUrl('export const useEffect = globalThis.__syncTest.useEffect; export const useState = globalThis.__syncTest.useState;');
-const stores = moduleUrl('export const useNestPadStore = globalThis.__syncTest.pad; export const useTimerStore = globalThis.__syncTest.timer; export const localDay = () => "2026-10-02"; export const useAuthStore = select => select({ user: { id: "alice" } });');
+const stores = moduleUrl('export const useNorPadStore = globalThis.__syncTest.pad; export const useTimerStore = globalThis.__syncTest.timer; export const localDay = () => "2026-10-02"; export const useAuthStore = select => select({ user: { id: "alice" } });');
 const apiModule = moduleUrl('export const api = globalThis.__syncTest.api; export class ApiError extends Error {}');
 let compiled = ts.transpileModule(readFileSync(new URL('../src/components/WorkspaceSync.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const replacements = {
+  '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/lib/workspaceMerge': new URL('../src/lib/workspaceMerge.ts', import.meta.url).href,
   '@/components/GoogleDriveBackup': moduleUrl('export function GoogleDriveRuntime() { return null; }'),
   '@/components/ui/LoadingScreen': moduleUrl('export default function LoadingScreen() { return null; }'),
@@ -43,7 +44,7 @@ const replacements = {
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
   '@/lib/workspaceFlush': new URL('../src/lib/workspaceFlush.ts', import.meta.url).href,
   '@/store/useAuthStore': stores,
-  '@/store/useNestPadStore': stores,
+  '@/store/useNorPadStore': stores,
   '@/store/useTimerStore': stores,
 };
 for (const [key, value] of Object.entries(replacements)) compiled = compiled.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
@@ -57,20 +58,20 @@ try {
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(guideCount, 1, 'a never-saved workspace gets one guide');
   globalThis.__syncTest.pad.setState({ notes: [{ id: 'a', title: 'Alice private note' }] });
-  assert.ok(storage.has('nest-outbox-alice'), 'unsaved edits are retained locally');
+  assert.ok(storage.has('anordesk-outbox-alice'), 'unsaved edits are retained locally');
   periodicSave();
   assert.equal(putStarted, true);
-  const retained = storage.get('nest-outbox-alice');
+  const retained = storage.get('anordesk-outbox-alice');
   cleanup();
   globalThis.__syncTest.pad.setState({ notes: [{ id: 'b', title: 'Bob private note' }] });
   resolvePut({ revision: 1 });
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(storage.get('nest-outbox-alice'), retained, 'late response must not clear the old backup or replace it with the new account snapshot');
-  assert.ok(!storage.get('nest-outbox-alice').includes('Bob private note'));
+  assert.equal(storage.get('anordesk-outbox-alice'), retained, 'late response must not clear the old backup or replace it with the new account snapshot');
+  assert.ok(!storage.get('anordesk-outbox-alice').includes('Bob private note'));
   storage.clear();
   for (const workspace of [
-    { data: { nestpad: { notes: [], notebooks: [] } }, revision: 1 },
-    { data: { nestpad: { notes: [{ id: 'existing' }], notebooks: [] } }, revision: 0 },
+    { data: { norpad: { notes: [], notebooks: [] } }, revision: 1 },
+    { data: { norpad: { notes: [{ id: 'existing' }], notebooks: [] } }, revision: 0 },
     { data: {}, revision: 2 },
   ]) {
     loadedWorkspace = workspace;

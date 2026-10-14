@@ -73,8 +73,9 @@ class Workspace(SoftDeleteModel):
     updated_at = models.DateTimeField(auto_now=True)
 
     def archive_removed_content(self, next_data):
-        previous_pad = self.data.get('nestpad', {})
-        next_pad = next_data.get('nestpad', {})
+        from .workspace_schema import canonical_workspace
+        previous_pad = canonical_workspace(self.data).get('norpad', {})
+        next_pad = next_data.get('norpad', {})
         previous_timer = self.data.get('timer', {})
         next_timer = next_data.get('timer', {})
         archived = []

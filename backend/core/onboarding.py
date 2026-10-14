@@ -27,8 +27,8 @@ def _link(href='#'):
     return {'type': 'link', 'attrs': {'href': href, 'target': '_blank', 'rel': 'noopener noreferrer nofollow', 'class': None}}
 
 
-def build_onboarding_workspace_v1():
-    """Return the frozen v1 NestPad documentation snapshot."""
+def build_onboarding_workspace():
+    """Return the frozen v1 NorPad documentation snapshot."""
     now = int(timezone.now().timestamp() * 1000)
     platform_folder_id = str(uuid.uuid4())
 
@@ -104,9 +104,6 @@ def build_onboarding_workspace_v1():
                 {
                     'type': 'bulletList',
                     'content': [
-                        _bullet(_text('✈️ Telegram kanali:', 'bold'), _text(' '), _text('AnorDesk Community', _link('https://t.me/thenest_uz'))),
-                        _bullet(_text('📸 Instagram:', 'bold'), _text(' '), _text('@thenest_uz', _link('https://instagram.com/thenest_uz'))),
-                        _bullet(_text('💻 GitHub:', 'bold'), _text(' '), _text('AnorDesk Open Source', _link('https://github.com/mukhammadmaqsud/the_nest'))),
                         _bullet(_text("🪶 Asoschining blogi:", 'bold'), _text(' '), _text('Muhammadmaqsud', _link('https://t.me/mukhammadmaqsud'))),
                     ],
                 },
@@ -119,7 +116,7 @@ def build_onboarding_workspace_v1():
     ]
 
     return {
-        'nestpad': {
+        'norpad': {
             'onboardingVersion': 1,
             'notebooks': folders,
             'notes': notes,
@@ -127,3 +124,9 @@ def build_onboarding_workspace_v1():
             'activeNoteId': notes[0]['id'],
         }
     }
+
+
+def build_onboarding_workspace_v1():
+    """Historical migrations require the original wire shape."""
+    from .workspace_schema import legacy_workspace
+    return legacy_workspace(build_onboarding_workspace())

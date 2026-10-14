@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, GraduationCap, LockKeyhole, Mail, Sparkles } from 'lucide-react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, GraduationCap, LockKeyhole, Mail, Sparkles } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 import { api } from '@/lib/api';
 import Logo from '@/components/ui/Logo';
@@ -45,22 +45,23 @@ const AuthPage = () => {
   };
 
   return (
-    <main className="relative grid h-[100dvh] min-h-[100dvh] w-full flex-1 items-center justify-items-center overflow-y-auto bg-[#08080a] px-5 py-10 text-zinc-100">
+    <main className="relative grid h-[100dvh] min-h-[100dvh] w-full flex-1 brand-pomegranate items-center justify-items-center overflow-y-auto bg-[#08080a] px-5 py-10 text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_15%,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_42%)]" />
       <div className="pointer-events-none absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,.4)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.4)_1px,transparent_1px)] [background-size:48px_48px]" />
+      <Link to="/" className="absolute left-5 top-5 z-10 flex min-h-11 items-center gap-2 rounded-full border border-rose-300/15 bg-rose-950/30 px-4 py-2 text-sm text-rose-200 transition hover:bg-rose-900/40 sm:left-8 sm:top-7"><ArrowLeft size={16} />{t('Back to home')}</Link>
       <section className="relative grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-white/[0.08] bg-[#0d0d11]/90 shadow-2xl shadow-black/60 backdrop-blur-2xl motion-safe:animate-page-enter lg:grid-cols-[1.05fr_0.95fr]">
         <div className="hidden min-h-[640px] flex-col justify-between border-r border-white/[0.06] p-12 lg:flex">
-          <Logo iconClassName="h-10 w-10" />
+          <Logo iconClassName="h-12 w-12" />
           <div>
             <p className="mb-5 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.24em] text-accent-soft"><Sparkles size={14} /> {t("Your learning sanctuary")}</p>
             <h1 className="max-w-md text-5xl font-medium leading-[1.08] tracking-[-0.04em] text-white">{t("Focus deeply.")}<br />{t("Learn without noise.")}</h1>
             <p className="mt-6 max-w-sm text-sm leading-7 text-zinc-500">{t("One calm workspace for notes, focused sessions, courses, and meaningful progress.")}</p>
           </div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-700">{t("Focus · Learn · Grow")}</p>
+          <div aria-hidden="true" className="h-px w-16 bg-gradient-to-r from-rose-400/50 to-transparent" />
         </div>
         <div className="flex min-h-[640px] items-center p-7 sm:p-12">
           <div className="w-full">
-            <Logo iconClassName="h-10 w-10" className="mb-9 lg:hidden" />
+            <Logo iconClassName="h-12 w-12" className="mb-9 lg:hidden" />
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent-soft">{t("Welcome to AnorDesk")}</p>
             <h2 className="mt-3 text-3xl font-medium tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
             <p className="mt-2 text-sm text-zinc-500">{t("Your notes. Your focus. Your own space.")}</p>

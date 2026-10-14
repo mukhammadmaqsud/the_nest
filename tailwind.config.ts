@@ -18,7 +18,7 @@ const config: Config = {
           muted: 'var(--accent-muted)',
         },
         // Static fallback tokens — runtime accent is handled via CSS variables
-        nest: {
+        anordesk: {
           bg:      '#0a0a0a',
           surface: '#111111',
           border:  'rgba(255,255,255,0.06)',

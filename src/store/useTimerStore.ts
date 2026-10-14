@@ -117,7 +117,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
     set({ settings, ...idle(s.mode, settings) });
   },
 }), {
-  name: 'nest-timer',
+  name: 'anordesk-timer',
   partialize: ({ settings, dailyTotals, task, mode, timeLeft, isRunning, hasStarted, deadline, remainingMs, pomodoroCount, history, dailyGoalMinutes }) => ({
     settings, dailyTotals, task, mode, timeLeft, isRunning, hasStarted, deadline, remainingMs, pomodoroCount,
     history, dailyGoalMinutes,

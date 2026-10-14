@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import timedelta
 
 import dj_database_url
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 IS_RENDER = os.getenv('RENDER', '').lower() == 'true' or bool(os.getenv('RENDER_EXTERNAL_HOSTNAME'))
@@ -86,3 +87,5 @@ GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
 GOOGLE_FRONTEND_URL = os.getenv('GOOGLE_FRONTEND_URL', 'https://the-nest-flax.vercel.app').rstrip('/')
 GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/api/auth/google/callback/')
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '1') == '1' and bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+
+CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema')

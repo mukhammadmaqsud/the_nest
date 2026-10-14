@@ -1,8 +1,9 @@
+import { readBrandStorage, migrateWorkspaceData, isLegacyWorkspace, toLegacyWorkspace } from '@/lib/brandMigration';
 import { t } from '@/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useNestPadStore } from '@/store/useNestPadStore';
+import { useNorPadStore } from '@/store/useNorPadStore';
 import { useTimerStore, localDay } from '@/store/useTimerStore';
 import { setWorkspaceFlush, flushPendingEditor } from '@/lib/workspaceFlush';
 import { mergeWorkspace, stableSerialize } from '@/lib/workspaceMerge';
@@ -10,10 +11,10 @@ import { GoogleDriveRuntime } from '@/components/GoogleDriveBackup';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 
 function snapshot() {
-  const pad = useNestPadStore.getState();
+  const pad = useNorPadStore.getState();
   const t = useTimerStore.getState();
   return {
-    nestpad: { onboardingVersion: pad.onboardingVersion, notes: pad.notes, notebooks: pad.notebooks, activeNoteId: pad.activeNoteId, activeNotebookId: pad.activeNotebookId },
+    norpad: { onboardingVersion: pad.onboardingVersion, notes: pad.notes, notebooks: pad.notebooks, activeNoteId: pad.activeNoteId, activeNotebookId: pad.activeNotebookId },
     timer: { mode: t.mode, isRunning: t.isRunning, hasStarted: t.hasStarted, task: t.task, settings: t.settings, remainingMs: t.remainingMs, deadline: t.deadline, timeLeft: t.timeLeft, pomodoroCount: t.pomodoroCount, dailyTotals: t.dailyTotals, history: t.history, dailyGoalMinutes: t.dailyGoalMinutes },
   };
 }
@@ -22,12 +23,13 @@ type Payload = { data: Partial<Data>; revision: number };
 type Outbox = Payload & { base?: Partial<Data> };
 const signature = (data: Partial<Data>) => stableSerialize({
   ...data,
-  nestpad: data.nestpad ? { ...data.nestpad, activeNoteId: null, activeNotebookId: null } : undefined,
+  norpad: data.norpad ? { ...data.norpad, activeNoteId: null, activeNotebookId: null } : undefined,
   timer: data.timer ? { ...data.timer, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined,
 });
-function normalize(data: Partial<Data>): Data {
+function normalize(raw: Partial<Data>): Data {
+  const data = migrateWorkspaceData(raw) as Partial<Data>;
   return {
-    nestpad: { onboardingVersion: 0, notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.nestpad },
+    norpad: { onboardingVersion: 0, notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.norpad },
     timer: { mode: 'pomodoro', settings: { pomodoro: 1500, shortBreak: 300, longBreak: 900 }, task: '', isRunning: false, hasStarted: false, deadline: null, remainingMs: 1500000, timeLeft: 1500, pomodoroCount: 0, dailyTotals: {}, history: [], dailyGoalMinutes: 120, ...data.timer },
   };
 }
@@ -43,23 +45,26 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     let applying = false;
     let ready = false;
     let revision = 0;
+    let legacyServer = false;
     let base = normalize({});
     let running: Promise<void> | null = null;
     let interval: ReturnType<typeof setInterval> | undefined;
     let unsubscribePad = () => {};
     let unsubscribeTimer = () => {};
-    const cacheKey = `nest-outbox-${userId}`;
+    const cacheKey = `anordesk-outbox-${userId}`;
     const retain = () => {
       if (!alive || applying || !ready) return;
       const data = snapshot();
-      if (signature(data) !== signature(base)) localStorage.setItem(cacheKey, JSON.stringify({ data, revision, base }));
-      else localStorage.removeItem(cacheKey);
+      try {
+        if (signature(data) !== signature(base)) localStorage.setItem(cacheKey, JSON.stringify({ data, revision, base }));
+        else localStorage.removeItem(cacheKey);
+      } catch { setStatus(t('Offline backup storage is full. Keep this page open until changes sync.')); }
     };
     const apply = (data: Partial<Data>) => {
       applying = true;
       const normalized = normalize(data);
       try {
-        useNestPadStore.setState(normalized.nestpad);
+        useNorPadStore.setState(normalized.norpad);
         useTimerStore.setState({ ...normalized.timer, today: localDay(), announcement: '' });
       } finally { applying = false; }
     };
@@ -67,6 +72,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       if (!alive) return;
       flushPendingEditor();
       const merged = mergeWorkspace<Data>(base, snapshot(), normalize(response.data), t('Recovered copy'));
+      legacyServer = isLegacyWorkspace(response.data);
       base = normalize(response.data);
       revision = response.revision;
       apply(merged);
@@ -90,8 +96,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
             if (signature(data) === signature(base)) { retain(); setStatus(''); return; }
             retain();
             try {
-              const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data, revision }) });
+              const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data: legacyServer ? toLegacyWorkspace(data) : data, revision }) });
               if (!alive) return;
+              legacyServer = isLegacyWorkspace(response.data);
               base = normalize(response.data);
               revision = response.revision;
               retain();
@@ -116,19 +123,20 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       try {
         const response = await api<Payload>('/workspace/');
         if (!alive) return;
+        legacyServer = isLegacyWorkspace(response.data);
         base = normalize(response.data);
         revision = response.revision;
         let pending: Outbox | null = null;
-        try { const raw = localStorage.getItem(cacheKey); pending = raw ? JSON.parse(raw) : null; }
+        try { const raw = readBrandStorage(cacheKey); pending = raw ? JSON.parse(raw) : null; }
         catch { setStatus(t('Unable to restore local backup. Server data is available.')); }
         const data = pending ? mergeWorkspace<Data>(pending.base ?? (pending.revision === revision ? base : {}), pending.data, base, t('Recovered copy')) : base;
-        useNestPadStore.persist.setOptions({ name: `nest-pad-${userId}` });
-        useTimerStore.persist.setOptions({ name: `nest-timer-${userId}` });
+        useNorPadStore.persist.setOptions({ name: `anordesk-pad-${userId}` });
+        useTimerStore.persist.setOptions({ name: `anordesk-timer-${userId}` });
         apply(data);
         ready = true;
-        unsubscribePad = useNestPadStore.subscribe(retain);
+        unsubscribePad = useNorPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
-        if (!pending && revision === 0 && !response.data.nestpad) useNestPadStore.getState().addGuide();
+        if (!pending && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
         useTimerStore.getState().tick();
         retain();
         setLoadedUserId(userId);

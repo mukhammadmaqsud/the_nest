@@ -5,7 +5,7 @@ export interface LogoProps {
   layout?: 'horizontal' | 'vertical';
 }
 
-export default function Logo({ showText = true, className = '', iconClassName = 'h-8 w-8', layout = 'horizontal' }: LogoProps) {
+export default function Logo({ showText = true, className = '', iconClassName = 'h-10 w-10', layout = 'horizontal' }: LogoProps) {
   return <span role="img" aria-label="AnorDesk" className={`inline-flex shrink-0 items-center gap-2 ${layout === 'vertical' ? 'flex-col' : ''} ${className}`}>
     <svg viewBox="0 0 48 50" fill="none" aria-hidden="true" focusable="false" className={`shrink-0 text-white ${iconClassName}`}>
       <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -14,6 +14,6 @@ export default function Logo({ showText = true, className = '', iconClassName = 
         <path d="M24 16v12m0 0-10 6m10-6 10 6" />
       </g>
     </svg>
-    {showText && <span className="whitespace-nowrap font-sans text-xs font-semibold tracking-wide text-zinc-100">AnorDesk</span>}
+    {showText && <span className="whitespace-nowrap font-sans text-lg font-semibold tracking-tight text-zinc-100">AnorDesk</span>}
   </span>;
 }

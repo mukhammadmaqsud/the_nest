@@ -21,7 +21,7 @@ export default function LandingPage() {
     viewport: { root: scrollRoot, once: true, amount: 0.15 },
     transition: { duration: reducedMotion ? 0 : 0.6, delay: reducedMotion ? 0 : delay, ease: 'easeOut' as const },
   });
-  return <div ref={scrollRoot} style={brand} className="h-[100dvh] w-full overflow-y-auto scroll-smooth bg-[#080909] text-zinc-100 selection:bg-[#be123c]/20 motion-reduce:scroll-auto">
+  return <div ref={scrollRoot} style={brand} className="brand-pomegranate h-[100dvh] w-full overflow-y-auto scroll-smooth bg-[#080909] text-zinc-100 selection:bg-[#be123c]/20 motion-reduce:scroll-auto">
     <a href="#landing-main" className="sr-only z-50 rounded-lg bg-[#be123c] p-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('landing.skip')}</a>
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#080909]/85 backdrop-blur-xl">
       <nav aria-label={t('landing.navigation')} className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
@@ -48,7 +48,7 @@ export default function LandingPage() {
           <motion.div {...reveal(0)} className="relative mx-auto mt-16 max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#101212] text-left shadow-[0_24px_100px_#0008] sm:rounded-3xl" aria-label={t('landing.preview')}>
             <div className="flex h-12 items-center justify-between border-b border-white/[0.06] px-5"><Logo iconClassName="h-5 w-5" /><span className="text-[10px] text-zinc-500">{t('landing.preview')}</span></div>
             <div className="grid sm:grid-cols-[1.2fr_1fr]">
-              <div className="border-b border-white/[0.06] p-6 sm:border-b-0 sm:border-r sm:p-10"><p className="flex items-center gap-2 text-xs text-zinc-500"><NotebookPen size={14} />NestPad</p><h2 className="mt-6 text-2xl font-medium tracking-tight sm:text-3xl">{t('landing.previewTitle')}</h2><p className="mt-4 max-w-sm text-sm leading-7 text-zinc-400">{t('landing.previewBody')}</p><div className="mt-7 space-y-3" aria-hidden>{['w-full', 'w-5/6', 'w-3/5'].map(width => <div key={width} className={`h-1.5 rounded-full bg-white/[0.06] ${width}`} />)}</div><p className="mt-7 flex items-center gap-2 text-xs text-[#fda4af]"><span className="h-1 w-5 rounded-full bg-[#be123c]" />{t('landing.previewGoal')}</p></div>
+              <div className="border-b border-white/[0.06] p-6 sm:border-b-0 sm:border-r sm:p-10"><p className="flex items-center gap-2 text-xs text-zinc-500"><NotebookPen size={14} />NorPad</p><h2 className="mt-6 text-2xl font-medium tracking-tight sm:text-3xl">{t('landing.previewTitle')}</h2><p className="mt-4 max-w-sm text-sm leading-7 text-zinc-400">{t('landing.previewBody')}</p><div className="mt-7 space-y-3" aria-hidden>{['w-full', 'w-5/6', 'w-3/5'].map(width => <div key={width} className={`h-1.5 rounded-full bg-white/[0.06] ${width}`} />)}</div><p className="mt-7 flex items-center gap-2 text-xs text-[#fda4af]"><span className="h-1 w-5 rounded-full bg-[#be123c]" />{t('landing.previewGoal')}</p></div>
               <div className="flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,0.05),transparent_70%)] p-7"><p className="mb-5 flex items-center gap-2 text-xs text-zinc-500"><Timer size={14} />{t('landing.focusTimer')}</p><div className="relative flex h-40 w-40 items-center justify-center rounded-full border-2 border-[#be123c]/80 shadow-[0_0_30px_rgba(190,18,60,0.08)]"><div aria-hidden className="absolute inset-2 rounded-full border border-white/5" /><span className="font-mono text-4xl tracking-tight text-zinc-100">25:00</span></div><p className="mt-5 text-xs text-zinc-500">{t('landing.oneThing')}</p></div>
             </div>
           </motion.div>
@@ -59,7 +59,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">{t('landing.features')}</p><h2 className="mt-4 max-w-xl text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.featuresTitle')}</h2></motion.div>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             {[
-              { icon: NotebookPen, title: 'NestPad', description: t('landing.notesDescription'), tags: [t('landing.notebooks'), t('landing.formatting'), t('landing.autosave')], upcoming: false },
+              { icon: NotebookPen, title: 'NorPad', description: t('landing.notesDescription'), tags: [t('landing.notebooks'), t('landing.formatting'), t('landing.autosave')], upcoming: false },
               { icon: Timer, title: t('landing.focusTimer'), description: t('landing.timerDescription'), tags: ['Pomodoro', t('Daily goal'), t('Study history')], upcoming: false },
               { icon: Users, title: 'Rooms', description: t('landing.roomsDescription'), tags: [t('landing.sharedInterests'), t('landing.collaboration')], upcoming: true },
               { icon: ShoppingBag, title: t('landing.marketplace'), description: t('landing.marketDescription'), tags: [t('landing.buyCourses'), t('landing.sellCourses')], upcoming: true },
@@ -84,7 +84,7 @@ export default function LandingPage() {
           <motion.h2 {...reveal(0.08)} className="mt-8 text-3xl font-medium tracking-tight sm:text-5xl">{t('landing.ecosystemTitle')}</motion.h2>
           <motion.p {...reveal(0.16)} className="mx-auto mt-7 max-w-3xl text-base leading-8 text-zinc-400 sm:text-lg sm:leading-9">{t('landing.ecosystemBody')}</motion.p>
           <motion.div {...reveal(0.2)} className="relative mx-auto mt-12 grid max-w-xl grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-3xl border border-white/[0.08] bg-white/[0.02] p-5 backdrop-blur-xl sm:gap-8 sm:p-8">
-            <span className="flex flex-col items-center gap-3 text-xs text-zinc-300 sm:text-sm"><NotebookPen size={22} className="text-[#fda4af]" />NestPad</span>
+            <span className="flex flex-col items-center gap-3 text-xs text-zinc-300 sm:text-sm"><NotebookPen size={22} className="text-[#fda4af]" />NorPad</span>
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#be123c]/20 bg-[#be123c]/5 shadow-[0_0_35px_rgba(190,18,60,0.1)]"><Logo showText={false} iconClassName="h-9 w-9" /></span>
             <span className="flex flex-col items-center gap-3 text-center text-xs text-zinc-300 sm:text-sm"><Timer size={22} className="text-[#fda4af]" />{t('landing.focusTimer')}</span>
           </motion.div>

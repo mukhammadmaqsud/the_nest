@@ -3,7 +3,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTimerStore, selectTodayFocus, localDay } from '@/store/useTimerStore';
-import { useNestPadStore } from '@/store/useNestPadStore';
+import { useNorPadStore } from '@/store/useNorPadStore';
 import {
   BookOpen,
   Timer,
@@ -97,7 +97,7 @@ const Dashboard: React.FC = () => {
   const user = useAuthStore(state => state.user);
   const totals = useTimerStore(selectTodayFocus);
   const { dailyTotals, history, dailyGoalMinutes, settings } = useTimerStore();
-  const notes = useNestPadStore(state => state.notes);
+  const notes = useNorPadStore(state => state.notes);
   const minutes = Math.floor(totals.focusSeconds / 60);
   const completion = Math.min(100, Math.round(minutes / dailyGoalMinutes * 100));
   const recentTasks = history.slice(0, 4).map(session => ({ label: session.task, done: true }));
@@ -167,7 +167,7 @@ const Dashboard: React.FC = () => {
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard accent icon={Timer}      label={t("Focus Time")}     value={`${Math.floor(minutes / 60)} ${t('hoursShort')} ${minutes % 60} ${t('minutesShort')}`} sub={t("focused today")} />
-          <StatCard       icon={BookOpen}    label={t('Your notes')} value={formatNumber(notes.length)} sub="NestPad" />
+          <StatCard       icon={BookOpen}    label={t('Your notes')} value={formatNumber(notes.length)} sub="NorPad" />
           <StatCard       icon={TrendingUp}  label={t('Daily goal')} value={`${completion}%`} sub={t('minutes', { count: dailyGoalMinutes })} />
           <StatCard       icon={Clock}       label={t("Sessions")}       value={formatNumber(totals.completedSessions)} sub={t('today')} />
         </div>
@@ -189,9 +189,9 @@ const Dashboard: React.FC = () => {
             />
             <QuickAction
               icon={NotebookPen}
-              label={t("Open NestPad")}
+              label={t("Open NorPad")}
               description={t("Continue your last note")}
-              onClick={() => navigate('/nestpad')}
+              onClick={() => navigate('/norpad')}
             />
             <QuickAction
               icon={Bot}

@@ -9,7 +9,7 @@ globalThis.ResizeObserver = class {
   observe() {}
   disconnect() { disconnected = true; }
 };
-const source = readFileSync(new URL('../src/modules/nestpad/titleSize.ts', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../src/modules/norpad/titleSize.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
 const { resizeTitle, observeTitleSize } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 let measurements = 0;

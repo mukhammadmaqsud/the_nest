@@ -8,7 +8,7 @@ import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
 import Typography from '@tiptap/extension-typography';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
-import { useNestPadStore, type Note } from '@/store/useNestPadStore';
+import { useNorPadStore, type Note } from '@/store/useNorPadStore';
 import { wordCount, parseLegacyContent } from './utils';
 import Toolbar from './Toolbar';
 import { registerEditorFlush } from '@/lib/workspaceFlush';
@@ -19,8 +19,8 @@ interface EditorProps { note: Note; sidebarOpen: boolean; onToggleSidebar: () =>
 // The parent keys this component by note.id. Each document owns its editor and
 // pending save, so switching documents flushes the old document before disposal.
 export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorProps) {
-  const updateNote = useNestPadStore(s => s.updateNote);
-  const notebook = useNestPadStore(s => s.notebooks.find(n => n.id === note.notebookId)?.title ?? t("Unfiled"));
+  const updateNote = useNorPadStore(s => s.updateNote);
+  const notebook = useNorPadStore(s => s.notebooks.find(n => n.id === note.notebookId)?.title ?? t("Unfiled"));
   const [title, setTitle] = useState(note.title);
   const [words, setWords] = useState(0);
   const [typing, setTyping] = useState(false);
@@ -53,7 +53,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
       Table.configure({ resizable: true, cellMinWidth: 40 }), TableRow, TableHeader, TableCell, Typography],
     content: parseLegacyContent(note.content),
     shouldRerenderOnTransaction: false,
-    editorProps: { attributes: { class: 'tiptap nestpad-prose', spellcheck: 'true', 'aria-label': t("Note content") } },
+    editorProps: { attributes: { class: 'tiptap norpad-prose', spellcheck: 'true', 'aria-label': t("Note content") } },
     onCreate: ({ editor: ed }) => setWords(wordCount(ed.getText())),
     onUpdate: ({ editor: ed }) => {
       latest.current.content = JSON.stringify(ed.getJSON());
@@ -119,7 +119,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
           setTitle(e.target.value); latest.current.title = e.target.value; scheduleSave();
         }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); editor?.commands.focus('start'); } }}
           placeholder={t("Untitled")} spellCheck aria-label={t("Note title")}
-          className="nestpad-title mb-5 block min-h-11 w-full resize-none overflow-hidden border-none bg-transparent py-1 text-left text-[28px] font-medium leading-[1.25] tracking-[-0.035em] text-zinc-100 caret-[var(--accent-hex)] outline-none placeholder:text-zinc-700 md:mb-8 md:py-2 md:text-[clamp(2.5rem,4.5vw,4rem)] md:leading-[1.15]" />
+          className="norpad-title mb-5 block min-h-11 w-full resize-none overflow-hidden border-none bg-transparent py-1 text-left text-[28px] font-medium leading-[1.25] tracking-[-0.035em] text-zinc-100 caret-[var(--accent-hex)] outline-none placeholder:text-zinc-700 md:mb-8 md:py-2 md:text-[clamp(2.5rem,4.5vw,4rem)] md:leading-[1.15]" />
         <div className="mb-5 h-px w-12 bg-accent opacity-40 md:mb-10" aria-hidden="true" />
         <EditorContent editor={editor} className="text-left" />
       </article>

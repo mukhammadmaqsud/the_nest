@@ -56,7 +56,7 @@
 
 /* At least 16px on phones and tablets, including tablet desktop breakpoints.
    The note title keeps its existing 40px+ responsive typography. */
-input, textarea:not(.nestpad-title), select {
+input, textarea:not(.norpad-title), select {
   font-size: 16px !important;
 }
 
@@ -183,22 +183,22 @@ input, textarea:not(.nestpad-title), select {
 /* ── Placeholder ── */
 .tiptap p.is-editor-empty:first-child::before { color: #3f3f46; content: attr(data-placeholder); float: left; height: 0; pointer-events: none; }
 
-/* NestPad reading canvas: scoped so editor typography never leaks into the shell. */
-.nestpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
-.nestpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
+/* NorPad reading canvas: scoped so editor typography never leaks into the shell. */
+.norpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
+.norpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
 @media (max-width: 767px) {
-  .nestpad-prose p { font-size: 16px; line-height: 1.8; margin-bottom: 1em; }
+  .norpad-prose p { font-size: 16px; line-height: 1.8; margin-bottom: 1em; }
 }
-.nestpad-prose h1, .nestpad-prose h2, .nestpad-prose h3 { letter-spacing: -0.035em; font-weight: 550; margin-top: 1.8em; margin-bottom: 0.7em; }
-.nestpad-prose h1 { font-size: 2rem; }
-.nestpad-prose h2 { font-size: 1.5rem; }
-.nestpad-prose li { font-size: 17px; line-height: 1.9; }
-.nestpad-prose li p { margin-bottom: 0.35em; }
-.nestpad-prose blockquote { border-color: var(--accent-border); padding: 0.25rem 1.5rem; margin: 1.75rem 0; }
-.nestpad-prose blockquote p { color: var(--accent-text); font-family: Georgia, serif; font-size: 20px; }
-.nestpad-prose ::selection { background: var(--accent-muted); }
-.nestpad-prose pre { padding: 1.25rem; border-radius: 14px; }
-.nestpad-prose p.is-editor-empty:first-child::before { color: #52525b; }
+.norpad-prose h1, .norpad-prose h2, .norpad-prose h3 { letter-spacing: -0.035em; font-weight: 550; margin-top: 1.8em; margin-bottom: 0.7em; }
+.norpad-prose h1 { font-size: 2rem; }
+.norpad-prose h2 { font-size: 1.5rem; }
+.norpad-prose li { font-size: 17px; line-height: 1.9; }
+.norpad-prose li p { margin-bottom: 0.35em; }
+.norpad-prose blockquote { border-color: var(--accent-border); padding: 0.25rem 1.5rem; margin: 1.75rem 0; }
+.norpad-prose blockquote p { color: var(--accent-text); font-family: Georgia, serif; font-size: 20px; }
+.norpad-prose ::selection { background: var(--accent-muted); }
+.norpad-prose pre { padding: 1.25rem; border-radius: 14px; }
+.norpad-prose p.is-editor-empty:first-child::before { color: #52525b; }
 
 @keyframes loading-track {
   0% { transform: translateX(-100%); }
@@ -206,4 +206,43 @@ input, textarea:not(.nestpad-title), select {
 }
 @media (prefers-reduced-motion: no-preference) {
   .motion-safe\:animate-loading-track { animation: loading-track 1.8s ease-in-out infinite; }
+}
+
+/* Public pages keep the brand palette regardless of personal workspace settings. */
+.brand-pomegranate {
+  --accent: #be123c;
+  --accent-hex: #be123c;
+  --accent-rgb: 190 18 60;
+  --accent-foreground: #ffffff;
+  --accent-text: #fda4af;
+  --accent-muted: rgba(190, 18, 60, 0.12);
+  --accent-border: rgba(190, 18, 60, 0.4);
+  --accent-glow: rgba(190, 18, 60, 0.28);
+  --accent-secondary: #fb7185;
+  --accent-tertiary: #fb7185;
+  --theme-canvas: #0c080b;
+}
+[data-theme='cyberpunk'] .theme-workspace {
+  background-image: linear-gradient(rgba(34, 211, 238, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(232, 121, 249, .035) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+[data-theme='cyberpunk'] .theme-chrome {
+  box-shadow: inset 0 -1px 0 rgba(34, 211, 238, .25), 0 0 22px rgba(232, 121, 249, .06);
+}
+[data-theme='cyberpunk'] .theme-chrome::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 18px;
+  width: 42px;
+  height: 3px;
+  background: #22d3ee;
+  box-shadow: -48px 0 0 #e879f9, -96px 0 0 #facc15;
+  pointer-events: none;
+}
+[data-theme='rose'] .theme-workspace {
+  background-image: radial-gradient(ellipse at 10% 10%, rgba(249,168,212,.07), transparent 55%), radial-gradient(ellipse at 90% 85%, rgba(196,181,253,.06), transparent 55%);
+}
+[data-theme='rose'] .theme-chrome {
+  box-shadow: inset 0 -1px 0 rgba(249, 168, 212, .08);
 }

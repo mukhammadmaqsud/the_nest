@@ -45,7 +45,7 @@ function mergeItems(base: unknown, local: unknown, remote: unknown, recoverNotes
 }
 export function mergeWorkspace<T>(base: Partial<T>, local: Partial<T>, remote: Partial<T>, recoveryLabel = 'Recovered copy'): Partial<T> {
   const b = object(base), l = object(local), r = object(remote);
-  const bp = object(b.nestpad), lp = object(l.nestpad), rp = object(r.nestpad);
+  const bp = object(b.norpad), lp = object(l.norpad), rp = object(r.norpad);
   const notebooks = mergeItems(bp.notebooks, lp.notebooks, rp.notebooks);
   const notebookIds = new Set(notebooks.map(item => item.id));
   const notes = mergeItems(bp.notes, lp.notes, rp.notes, true, recoveryLabel).map(note => ({ ...note, notebookId: notebookIds.has(note.notebookId as string) ? note.notebookId : null }));
@@ -78,5 +78,5 @@ export function mergeWorkspace<T>(base: Partial<T>, local: Partial<T>, remote: P
   const localActive = items(lp.notes).find(note => note.id === lp.activeNoteId);
   const recoveredActive = localActive ? recoveryId(localActive) : null;
   const activeNoteId = recoveredActive && notes.some(note => note.id === recoveredActive) ? recoveredActive : notes.some(note => note.id === lp.activeNoteId) ? lp.activeNoteId : null;
-  return { nestpad: { ...object(mergeValue(bp, lp, rp)), notebooks, notes, onboardingVersion: Math.max(Number(lp.onboardingVersion) || 0, Number(rp.onboardingVersion) || 0), activeNoteId, activeNotebookId: notebookIds.has(lp.activeNotebookId as string) ? lp.activeNotebookId : null }, timer } as unknown as Partial<T>;
+  return { norpad: { ...object(mergeValue(bp, lp, rp)), notebooks, notes, onboardingVersion: Math.max(Number(lp.onboardingVersion) || 0, Number(rp.onboardingVersion) || 0), activeNoteId, activeNotebookId: notebookIds.has(lp.activeNotebookId as string) ? lp.activeNotebookId : null }, timer } as unknown as Partial<T>;
 }

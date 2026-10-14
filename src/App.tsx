@@ -1,10 +1,11 @@
+import { legacyPadRoute } from '@/lib/brandMigration';
 import { t } from '@/i18n';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
 import LandingPage from './modules/landing/LandingPage';
-import NestPad from './modules/nestpad/NestPad';
+import NorPad from './modules/norpad/NorPad';
 import Dashboard from './modules/dashboard/Dashboard';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import Timer from './modules/timer/Timer';
@@ -47,7 +48,7 @@ const moduleFromPath = (pathname: string, role: UserRole) => {
     if (pathname.startsWith('/teacher/courses')) return 'course-creator';
     return 'teacher-dashboard';
   }
-  if (pathname.startsWith('/nestpad')) return 'nestpad';
+  if (pathname.startsWith('/norpad')) return 'norpad';
   if (pathname.startsWith('/timer')) return 'timer';
   if (pathname.startsWith('/courses')) return 'courses';
   if (pathname.startsWith('/ai-mentor')) return 'ai-mentor';
@@ -57,7 +58,7 @@ const moduleFromPath = (pathname: string, role: UserRole) => {
 
 const pathForModule: Record<string, string> = {
   dashboard: '/app',
-  nestpad: '/nestpad',
+  norpad: '/norpad',
   timer: '/timer',
   courses: '/courses',
   profile: '/profile',
@@ -84,12 +85,13 @@ const RoleAwareFallback = () => {
 const App = () => (
   <Routes>
     <Route path="/" element={<LandingPage />} />
+    <Route path={legacyPadRoute} element={<Navigate to="/norpad" replace />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route element={<ProtectedRoute role="STUDENT" />}>
       <Route path="/profile" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
       <Route path="/u/:nickname" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
       <Route path="/app" element={<Workspace role="STUDENT"><Dashboard /></Workspace>} />
-      <Route path="/nestpad" element={<Workspace role="STUDENT"><NestPad /></Workspace>} />
+      <Route path="/norpad" element={<Workspace role="STUDENT"><NorPad /></Workspace>} />
       <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
       <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name={t("Courses")} /></Workspace>} />
       <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name={t("AI Mentor")} /></Workspace>} />

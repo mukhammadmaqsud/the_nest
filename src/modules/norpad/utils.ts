@@ -1,6 +1,6 @@
 import { t, formatDate } from '@/i18n';
 /**
- * NestPad shared utilities — self-contained, no React dep.
+ * NorPad shared utilities — self-contained, no React dep.
  */
 
 // ─── Time ─────────────────────────────────────────────────────────────────────

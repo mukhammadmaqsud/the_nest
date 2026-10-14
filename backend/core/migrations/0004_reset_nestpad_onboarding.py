@@ -4,7 +4,8 @@ from django.db import migrations
 from django.utils import timezone
 
 
-def reset_nestpad_onboarding(apps, schema_editor):
+def reset_norpad_onboarding(apps, schema_editor):
+    from core.workspace_schema import LEGACY_PAD_KEY
     from core.onboarding import build_onboarding_workspace_v1
 
     Workspace = apps.get_model('core', 'Workspace')
@@ -12,11 +13,11 @@ def reset_nestpad_onboarding(apps, schema_editor):
 
     for workspace in Workspace.objects.filter(is_deleted=False).iterator(chunk_size=100):
         data = dict(workspace.data or {})
-        nestpad = data.get('nestpad') if isinstance(data.get('nestpad'), dict) else {}
+        norpad = data.get(LEGACY_PAD_KEY) if isinstance(data.get(LEGACY_PAD_KEY), dict) else {}
         archived = []
 
         for kind, key in [('NOTE', 'notes'), ('NOTEBOOK', 'notebooks')]:
-            entries = nestpad.get(key, [])
+            entries = norpad.get(key, [])
             if not isinstance(entries, list):
                 continue
             for index, entry in enumerate(entries):
@@ -33,7 +34,7 @@ def reset_nestpad_onboarding(apps, schema_editor):
         if archived:
             WorkspaceArchive.objects.bulk_create(archived, batch_size=100)
 
-        data['nestpad'] = build_onboarding_workspace_v1()['nestpad']
+        data[LEGACY_PAD_KEY] = build_onboarding_workspace_v1()[LEGACY_PAD_KEY]
         workspace.data = data
         workspace.revision += 1
         workspace.updated_at = timezone.now()
@@ -47,5 +48,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(reset_nestpad_onboarding, migrations.RunPython.noop),
+        migrations.RunPython(reset_norpad_onboarding, migrations.RunPython.noop),
     ]

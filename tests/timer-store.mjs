@@ -23,7 +23,7 @@ try {
   s().setDailyGoal(180);
   assert.equal(s().dailyGoalMinutes, 180);
   assert.equal(s().deadline, deadline, 'changing daily goal does not restart the active timer');
-  assert.equal(JSON.parse(storage.get('nest-timer')).state.dailyGoalMinutes, 180, 'daily goal persists');
+  assert.equal(JSON.parse(storage.get('anordesk-timer')).state.dailyGoalMinutes, 180, 'daily goal persists');
   s().setDailyGoal(NaN);
   assert.equal(s().dailyGoalMinutes, 180, 'invalid daily goal is ignored');
   s().setDailyGoal(120);
@@ -53,7 +53,7 @@ try {
   now = new Date(2026, 8, 28, 1).getTime(); s().tick();
   assert.equal(s().dailyTotals[completionDay].completedSessions, 5, 'late tick credits deadline day');
   assert.equal(selectTodayFocus(s()).completedSessions, 0, 'today resets at local midnight');
-  const saved = JSON.parse(storage.get('nest-timer')).state;
+  const saved = JSON.parse(storage.get('anordesk-timer')).state;
   assert.equal(saved.dailyTotals[completionDay].completedSessions, 5);
   assert.equal(saved.isRunning, false, 'idle session state persists');
   s().updateSettings({ pomodoro: NaN, shortBreak: -1, longBreak: Infinity });
@@ -88,7 +88,7 @@ try {
   assert.equal(rest.getState().mode, 'shortBreak');
   assert.equal(rest.getState().isRunning, true);
   assert.equal(rest.getState().timeLeft, 59);
-  storage.set('nest-timer', JSON.stringify({ state: { settings: { pomodoro: 1800 }, task: 'Legacy task' }, version: 0 }));
+  storage.set('anordesk-timer', JSON.stringify({ state: { settings: { pomodoro: 1800 }, task: 'Legacy task' }, version: 0 }));
   const legacy = await reload('legacy');
   assert.equal(legacy.getState().timeLeft, 1800);
   assert.equal(legacy.getState().isRunning, false);

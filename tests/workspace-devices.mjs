@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { migrateWorkspaceData, toLegacyWorkspace, isLegacyWorkspace } from '../src/lib/brandMigration.ts';
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const clone = value => JSON.parse(JSON.stringify(value));
 const storage = new Map();
@@ -12,8 +13,10 @@ const makeStore = state => {
   return { getState: () => state, setState: patch => { Object.assign(state, patch); for (const fn of listeners) fn(); }, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); }, persist: { setOptions() {} } };
 };
 const n = (id, content) => ({ id, title: id, content, notebookId: null, createdAt: 1, updatedAt: 1 });
-let remote = { data: { nestpad: { notes: [n('a', 'original'), n('b', 'original')], notebooks: [], onboardingVersion: 1 } }, revision: 1 };
+let remote = { data: { norpad: { notes: [n('a', 'original'), n('b', 'original')], notebooks: [], onboardingVersion: 1 } }, revision: 1 };
 let offline = false;
+let legacyWire = false;
+const respond = value => clone(legacyWire ? { ...value, data: toLegacyWorkspace(value.data) } : value);
 let periodic, cleanup;
 const pad = makeStore({ addGuide() {}, notes: [n('previous-account', 'Previous account private text')], notebooks: [] });
 const timer = makeStore({ tick() {} });
@@ -22,22 +25,25 @@ globalThis.__devices = { pad, timer, ApiError,
   useEffect: effect => { cleanup = effect(); }, useState: value => [value, () => {}],
   api: async (_, options) => {
     if (offline) throw new ApiError(0);
-    if (!options) return clone(remote);
+    if (!options) return respond(remote);
     const submitted = JSON.parse(options.body);
+    if (legacyWire) assert.ok(isLegacyWorkspace(submitted.data), 'new frontend uses the supported wire format during a backend rollout');
+    submitted.data = migrateWorkspaceData(submitted.data);
     if (submitted.revision !== remote.revision) throw new ApiError(409);
     remote = { data: submitted.data, revision: remote.revision + 1 };
-    return clone(remote);
+    return respond(remote);
   },
 };
 const hooks = url('export const useEffect = globalThis.__devices.useEffect; export const useState = globalThis.__devices.useState;');
-const stores = url('export const useNestPadStore = globalThis.__devices.pad; export const useTimerStore = globalThis.__devices.timer; export const localDay = () => "2026-10-14"; export const useAuthStore = select => select({user: {id: "alice"}});');
+const stores = url('export const useNorPadStore = globalThis.__devices.pad; export const useTimerStore = globalThis.__devices.timer; export const localDay = () => "2026-10-14"; export const useAuthStore = select => select({user: {id: "alice"}});');
 const replacements = {
   'react': hooks, 'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   '@/lib/api': url('export const api = globalThis.__devices.api; export const ApiError = globalThis.__devices.ApiError;'),
+  '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/lib/workspaceMerge': new URL('../src/lib/workspaceMerge.ts', import.meta.url).href,
   '@/lib/workspaceFlush': new URL('../src/lib/workspaceFlush.ts', import.meta.url).href,
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
-  '@/store/useAuthStore': stores, '@/store/useNestPadStore': stores, '@/store/useTimerStore': stores,
+  '@/store/useAuthStore': stores, '@/store/useNorPadStore': stores, '@/store/useTimerStore': stores,
   '@/components/ui/LoadingScreen': url('export default function LoadingScreen(){ return null; }'),
   '@/components/GoogleDriveBackup': url('export function GoogleDriveRuntime(){ return null; }'),
 };
@@ -50,31 +56,44 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 try {
   const { default: WorkspaceSync } = await import(url(compiled));
   WorkspaceSync({ children: null }); cleanup(); await settle();
-  assert.equal(storage.has('nest-outbox-alice'), false, 'cleanup before account data loads must never cache the previous account under the next account');
+  assert.equal(storage.has('anordesk-outbox-alice'), false, 'cleanup before account data loads must never cache the previous account under the next account');
   WorkspaceSync({ children: null }); await settle();
   assert.equal(pad.getState().notes[0].content, 'original');
-  remote.data.nestpad.notes[0].content = 'phone edit'; remote.revision++;
+  remote.data.norpad.notes[0].content = 'phone edit'; remote.revision++;
   for (let i = 0; i < 3; i++) { periodic(); await settle(); }
   assert.equal(pad.getState().notes[0].content, 'phone edit', 'a clean desktop automatically receives phone changes');
   pad.setState({ notes: pad.getState().notes.map(note => note.id === 'b' ? { ...note, content: 'desktop edit' } : note) });
-  remote.data.nestpad.notes.push(n('c', 'phone new note')); remote.revision++;
+  remote.data.norpad.notes.push(n('c', 'phone new note')); remote.revision++;
   periodic(); await settle();
-  assert.equal(remote.data.nestpad.notes.find(note => note.id === 'b').content, 'desktop edit');
-  assert.equal(remote.data.nestpad.notes.find(note => note.id === 'c').content, 'phone new note', 'a 409 automatically merges and retries');
+  assert.equal(remote.data.norpad.notes.find(note => note.id === 'b').content, 'desktop edit');
+  assert.equal(remote.data.norpad.notes.find(note => note.id === 'c').content, 'phone new note', 'a 409 automatically merges and retries');
   pad.setState({ notes: pad.getState().notes.map(note => note.id === 'a' ? { ...note, content: 'desktop simultaneous' } : note) });
-  remote.data.nestpad.notes.find(note => note.id === 'a').content = 'phone simultaneous'; remote.revision++;
+  remote.data.norpad.notes.find(note => note.id === 'a').content = 'phone simultaneous'; remote.revision++;
   periodic(); await settle();
-  assert.ok(remote.data.nestpad.notes.some(note => note.content === 'desktop simultaneous'));
-  assert.ok(remote.data.nestpad.notes.some(note => note.content === 'phone simultaneous'));
-  assert.equal(storage.has('nest-outbox-alice'), false, 'successful merge clears the saved outbox');
+  assert.ok(remote.data.norpad.notes.some(note => note.content === 'desktop simultaneous'));
+  assert.ok(remote.data.norpad.notes.some(note => note.content === 'phone simultaneous'));
+  assert.equal(storage.has('anordesk-outbox-alice'), false, 'successful merge clears the saved outbox');
   offline = true;
   pad.setState({ notes: [...pad.getState().notes, n('offline', 'offline text')] });
   periodic(); await settle();
-  assert.ok(storage.get('nest-outbox-alice').includes('offline text'));
+  assert.ok(storage.get('anordesk-outbox-alice').includes('offline text'));
   offline = false;
   events.get('online')(); await settle();
-  assert.ok(remote.data.nestpad.notes.some(note => note.id === 'offline'), 'coming online automatically uploads retained edits');
-  assert.equal(storage.has('nest-outbox-alice'), false);
+  assert.ok(remote.data.norpad.notes.some(note => note.id === 'offline'), 'coming online automatically uploads retained edits');
+  assert.equal(storage.has('anordesk-outbox-alice'), false);
+  cleanup();
+  storage.clear();
+  legacyWire = true;
+  remote = {data:{norpad:{notes:[n('rollout','Existing server notes')],notebooks:[]}},revision:10};
+  WorkspaceSync({children:null}); await settle();
+  assert.equal(pad.getState().notes[0].content,'Existing server notes','old backend snapshots remain visible during rollout');
+  pad.setState({notes:[...pad.getState().notes,n('rollout-new','New frontend edit')]});
+  periodic(); await settle();
+  assert.ok(remote.data.norpad.notes.some(note=>note.id==='rollout-new'));
+  legacyWire = false;
+  remote.data.norpad.notes.push(n('upgraded','Backend upgraded')); remote.revision++;
+  for(let i=0;i<3;i++){periodic();await settle();}
+  assert.ok(pad.getState().notes.some(note=>note.id==='upgraded'));
   cleanup();
 } finally {
   globalThis.setInterval = oldInterval; globalThis.clearInterval = oldClear;

@@ -44,7 +44,7 @@ function makeNote(notebookId: string | null): Note {
 // ─── Persisted State Shape ───────────────────────────────────────────────────
 // (functions are excluded from persistence automatically by Zustand)
 
-interface NestPadState {
+interface NorPadState {
   onboardingVersion: number;
   notebooks:         Notebook[];
   notes:             Note[];
@@ -74,7 +74,7 @@ type LegacyPersistedState = {
   activeNotebookId?: string | null;
 };
 
-function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
+function migrateFromV0(old: LegacyPersistedState): Partial<NorPadState> {
   const legacyNotes = old.notes ?? [];
 
   if (legacyNotes.length === 0) {
@@ -110,7 +110,7 @@ function migrateFromV0(old: LegacyPersistedState): Partial<NestPadState> {
 
 // ─── Store ───────────────────────────────────────────────────────────────────
 
-export const useNestPadStore = create<NestPadState>()(
+export const useNorPadStore = create<NorPadState>()(
   persist(
     (set) => ({
       onboardingVersion: 0,
@@ -121,12 +121,12 @@ export const useNestPadStore = create<NestPadState>()(
 
       addGuide: () => {
         set(state => {
-          const existing = state.notebooks.find(item => item.id === 'nest-guide-v1');
+          const existing = state.notebooks.find(item => item.id === 'norpad-guide-v1');
           if (existing) return {
             activeNotebookId: existing.id,
             activeNoteId: state.notes.find(note => note.notebookId === existing.id)?.id ?? null,
           };
-          const notebook = { ...makeNotebook(t('guide.notebook')), id: 'nest-guide-v1' };
+          const notebook = { ...makeNotebook(t('guide.notebook')), id: 'norpad-guide-v1' };
           const pages = [
             { title: t('guide.welcome.title'), paragraphs: [t('guide.welcome.1'), t('guide.welcome.2'), t('guide.welcome.3')] },
             { title: t('guide.writing.title'), paragraphs: [t('guide.writing.1'), t('guide.writing.2'), t('guide.writing.3')] },
@@ -235,13 +235,13 @@ export const useNestPadStore = create<NestPadState>()(
       },
     }),
     {
-      name:    'nest-pad',
+      name:    'anordesk-pad',
       version: 1,           // bumped from implicit 0 (Phase 2)
       migrate: (persistedState, fromVersion) => {
         if (fromVersion === 0) {
           return migrateFromV0(persistedState as LegacyPersistedState);
         }
-        return persistedState as Partial<NestPadState>;
+        return persistedState as Partial<NorPadState>;
       },
     }
   )

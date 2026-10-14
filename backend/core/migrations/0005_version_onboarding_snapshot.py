@@ -5,14 +5,15 @@ from django.utils import timezone
 
 
 def version_onboarding_snapshot(apps, schema_editor):
+    from core.workspace_schema import LEGACY_PAD_KEY
     Workspace = apps.get_model('core', 'Workspace')
 
     for workspace in Workspace.objects.filter(is_deleted=False).iterator(chunk_size=100):
         data = dict(workspace.data or {})
-        nestpad = data.get('nestpad')
-        if not isinstance(nestpad, dict) or nestpad.get('onboardingVersion', 0) >= 1:
+        norpad = data.get(LEGACY_PAD_KEY)
+        if not isinstance(norpad, dict) or norpad.get('onboardingVersion', 0) >= 1:
             continue
-        data['nestpad'] = {**nestpad, 'onboardingVersion': 1}
+        data[LEGACY_PAD_KEY] = {**norpad, 'onboardingVersion': 1}
         workspace.data = data
         workspace.revision += 1
         workspace.updated_at = timezone.now()

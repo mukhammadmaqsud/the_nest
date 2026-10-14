@@ -11,7 +11,7 @@ import {
   Check,
   X,
 } from 'lucide-react';
-import { useNestPadStore, type Note, type Notebook } from '@/store/useNestPadStore';
+import { useNorPadStore, type Note, type Notebook } from '@/store/useNorPadStore';
 import { relativeTime } from './utils';
 
 // ─── Note Row ────────────────────────────────────────────────────────────────
@@ -236,7 +236,7 @@ const NotesList: React.FC<{ onOpenNote?: () => void; onClose?: () => void }> = (
     createNotebook, renameNotebook,
     createNote, deleteNote, setActiveNote,
     deleteNotebook, setActiveNotebook,
-  } = useNestPadStore();
+  } = useNorPadStore();
   const openNote = (id: string) => { setActiveNote(id); onOpenNote?.(); };
   const newNote = (notebookId?: string | null) => { createNote(notebookId); onOpenNote?.(); };
 
@@ -269,7 +269,7 @@ const NotesList: React.FC<{ onOpenNote?: () => void; onClose?: () => void }> = (
   return (
     <div className="flex flex-col h-full w-full bg-[#0d0d10] border-r border-white/[0.06]">
 
-      <div className="flex items-center justify-between px-5 pt-7"><div><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">{t("Your personal library")}</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NestPad<span className="text-accent-soft">.</span></h2></div>{onClose && <button type="button" onClick={onClose} aria-label={t('Hide notes list')} className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 hover:bg-accent-muted md:hidden"><X size={20} /></button>}</div>{/* ── Header ── */}
+      <div className="flex items-center justify-between px-5 pt-7"><div><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">{t("Your personal library")}</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NorPad<span className="text-accent-soft">.</span></h2></div>{onClose && <button type="button" onClick={onClose} aria-label={t('Hide notes list')} className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 hover:bg-accent-muted md:hidden"><X size={20} /></button>}</div>{/* ── Header ── */}
       <div className="flex items-center justify-between px-5 pt-7 pb-5 flex-shrink-0">
         <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest select-none">
           {totalCount > 0 ? t('noteCount', { count: totalCount }) : t("Notebooks")}

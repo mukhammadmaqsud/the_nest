@@ -13,6 +13,7 @@ for (const key of Object.keys(uz)) {
 }
 const source = readFileSync(new URL('../src/i18n/index.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
+  .replaceAll("'../lib/brandMigration.ts'", JSON.stringify(new URL('../src/lib/brandMigration.ts', import.meta.url).href))
   .replaceAll("'./uz.json'", JSON.stringify(new URL('../src/i18n/uz.json', import.meta.url).href))
   .replaceAll("'./en.json'", JSON.stringify(new URL('../src/i18n/en.json', import.meta.url).href));
 for (const language of ['uz', 'en']) {

@@ -19,8 +19,8 @@ def validate_workspace(data):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high or (integer and not isinstance(value, int)):
             fail()
 
-    obj(data, ['nestpad', 'timer'])
-    pad = data.get('nestpad', {})
+    obj(data, ['norpad', 'timer'])
+    pad = data.get('norpad', {})
     timer = data.get('timer', {})
     obj(pad, ['notes', 'notebooks', 'activeNoteId', 'activeNotebookId', 'onboardingVersion'])
     if 'onboardingVersion' in pad:
