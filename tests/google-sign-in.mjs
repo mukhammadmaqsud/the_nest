@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { googleStartUrl, googleCallbackError } from '../src/lib/googleSignIn.ts';
+assert.equal(googleStartUrl('STUDENT'),'/api/auth/google/start/?role=STUDENT');
+assert.equal(googleStartUrl('TEACHER'),'/api/auth/google/start/?role=TEACHER');
+assert.equal(googleCallbackError('?google=success'),null,'callback query alone does not authenticate anyone');
+assert.equal(googleCallbackError('?google_error=cancelled'),'Google sign-in was cancelled.');
+assert.equal(googleCallbackError('?google_error=configuration'),'Google sign-in is currently unavailable.');
+assert.equal(googleCallbackError('?google_error=verification'),'Google sign-in was not completed. Please try again.');
+assert.equal(googleCallbackError('?google_error=%3Cscript%3E'),'Google sign-in was not completed. Please try again.','raw OAuth error input is never displayed');
+console.log('PASS: same-origin Google redirects, role selection, callback error mapping and untrusted query input');

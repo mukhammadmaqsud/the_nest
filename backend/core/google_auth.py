@@ -18,7 +18,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .models import GoogleIdentity, Profile
-from .views import AuthThrottle, session_response
+from .views import AuthBootstrapThrottle, AuthThrottle, session_response
 
 COOKIE = 'anordesk_google_state'
 
@@ -35,6 +35,7 @@ class TimedRequest(Request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthBootstrapThrottle])
 def config(request):
     return Response({'enabled': enabled(), 'googleOnly': settings.GOOGLE_AUTH_ONLY})
 

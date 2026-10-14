@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from .google_auth import COOKIE
 from .models import GoogleIdentity, Profile, Workspace
-from .views import session_response
+from .views import AuthBootstrapThrottle, session_response
 
 
 @override_settings(GOOGLE_CLIENT_ID='test-client', GOOGLE_CLIENT_SECRET='test-secret', GOOGLE_AUTH_ONLY=True,
@@ -141,3 +141,12 @@ class GoogleAuthTests(TestCase):
                 self.assertIn('google_error', result.url)
             self.assertEqual(GoogleIdentity.objects.count(), 1)
         transport.assert_called_with('https://www.googleapis.com/oauth2/v1/certs', method='GET')
+
+    def test_read_only_bootstrap_requests_have_a_separate_bounded_rate(self):
+        cache.clear()
+        with patch.dict(AuthBootstrapThrottle.THROTTLE_RATES, {'bootstrap': '2/hour'}):
+            self.assertEqual(self.client.get('/api/auth/csrf/').status_code, 200)
+            self.assertEqual(self.client.get('/api/auth/google/config/').status_code, 200)
+            self.assertEqual(self.client.get('/api/auth/google/config/').status_code, 429)
+            self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 302,
+                             'bootstrap traffic cannot consume the separate login-attempt quota')

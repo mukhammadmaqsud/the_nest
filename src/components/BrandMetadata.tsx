@@ -1,0 +1,19 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { t } from '@/i18n';
+import { updateBrandMetadata } from '@/lib/branding';
+import { ACCENT_PRESETS, useThemeStore } from '@/store/useThemeStore';
+
+export default function BrandMetadata() {
+  const { pathname } = useLocation();
+  const accent = useThemeStore(state => state.accent);
+  const palette = pathname === '/' || pathname === '/auth' ? ACCENT_PRESETS.pomegranate : accent;
+  const title = pathname === '/' ? undefined : pathname === '/auth' ? t('Sign in')
+    : pathname === '/norpad' ? 'NorPad' : pathname === '/timer' ? t('Timer')
+    : pathname.includes('profile') || pathname.startsWith('/u/') ? t('Profile')
+    : pathname === '/courses' ? t('Courses') : pathname === '/ai-mentor' ? t('AI Mentor')
+    : pathname === '/teacher/students' ? t('Manage Students') : pathname === '/teacher/courses' ? t('Course Creator')
+    : pathname.startsWith('/teacher') ? t('Teacher workspace') : t('Workspace');
+  useEffect(() => { updateBrandMetadata(palette.hex, palette.foreground, title); }, [palette.hex, palette.foreground, title]);
+  return null;
+}

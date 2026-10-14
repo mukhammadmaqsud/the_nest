@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 
 // ─── Accent Palette ────────────────────────────────────────────────────────
 
-export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'white' | 'rose' | 'cyberpunk' | 'lawngreen';
+export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'white' | 'rose' | 'cyberpunk' | 'lawngreen' | 'teal';
 
 export interface AccentConfig {
   key: AccentKey;
@@ -21,6 +21,8 @@ export interface AccentConfig {
   text: string; // readable variant for dark backgrounds
   foreground: string; // readable text and icons on solid accent backgrounds
 }
+
+export const WORKSPACE_THEME_KEYS = ['blue', 'violet', 'lawngreen', 'teal', 'rose', 'cyberpunk', 'white'] as const satisfies readonly AccentKey[];
 
 export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
   pomegranate: {
@@ -57,6 +59,11 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     key: 'lawngreen', label: t('Lawn Green'), hex: '#7cfc00', secondary: '#bef264', dim: '#4d7c0f',
     muted: 'rgba(124, 252, 0, 0.10)', glow: 'rgba(124, 252, 0, 0.28)',
     border: 'rgba(124, 252, 0, 0.32)', text: '#d9f99d', foreground: '#09090b',
+  },
+  teal: {
+    key: 'teal', label: t('Ocean Blue'), hex: '#0ea5e9', secondary: '#2dd4bf', dim: '#0369a1',
+    muted: 'rgba(14, 165, 233, 0.12)', glow: 'rgba(14, 165, 233, 0.3)',
+    border: 'rgba(14, 165, 233, 0.35)', text: '#7dd3fc', foreground: '#09090b',
   },
   rose: {
     key: 'rose', label: t('Rose Pink'), hex: '#f05b9b', secondary: '#d94fa5', tertiary: '#95396c', canvas: '#100810', dim: '#a42c63',
@@ -136,7 +143,7 @@ export const useThemeStore = create<ThemeState>()(
       partialize: state => ({ accentKey: state.accentKey }),
       merge: (persisted, current) => {
         const previousKey = (persisted as { accentKey?: string } | undefined)?.accentKey;
-        const key = (previousKey === 'amber' ? 'cyberpunk' : previousKey === 'teal' ? 'lawngreen' : previousKey) as AccentKey | undefined;
+        const key = (previousKey === 'amber' ? 'cyberpunk' : previousKey) as AccentKey | undefined;
         const accentKey = key && Object.hasOwn(ACCENT_PRESETS, key) ? key : 'pomegranate';
         return { ...current, accentKey, accent: ACCENT_PRESETS[accentKey] };
       },

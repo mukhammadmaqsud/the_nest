@@ -18,6 +18,10 @@ from .models import Profile, Workspace
 from .workspace_schema import canonical_workspace, legacy_workspace, LEGACY_REFRESH_COOKIE
 from .workspace_validation import validate_workspace
 
+class AuthBootstrapThrottle(AnonRateThrottle):
+    scope = 'bootstrap'
+
+
 class AuthThrottle(AnonRateThrottle):
     scope = 'auth'
 
@@ -85,6 +89,7 @@ def session_response(user, provider='password'):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthBootstrapThrottle])
 def csrf(request):
     return Response({'csrfToken': get_token(request)})
 

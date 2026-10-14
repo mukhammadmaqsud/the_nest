@@ -1,3 +1,5 @@
+import GoogleSignInButton from '@/components/GoogleSignInButton';
+import { googleCallbackError } from '@/lib/googleSignIn';
 import { t } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, GraduationCap, LockKeyhole, Mail, Sparkles } from 'lucide-react';
@@ -20,7 +22,7 @@ const AuthPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
-  const [error, setError] = useState(() => new URLSearchParams(window.location.search).has('google_error') ? t('Google sign-in was not completed. Please try again.') : '');
+  const [error, setError] = useState(() => { const key = googleCallbackError(window.location.search); return key ? t(key) : ''; });
   const [google, setGoogle] = useState<{ enabled: boolean; googleOnly: boolean } | null>(null);
   const [configError, setConfigError] = useState(false);
   const [configRetry, setConfigRetry] = useState(0);
@@ -34,6 +36,9 @@ const AuthPage = () => {
 
   if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? homeForRole(user.role) : profileForRole(user.role)} replace />;
   if (isLoading) return <LoadingScreen />;
+
+  const callbackSucceeded = new URLSearchParams(window.location.search).get('google') === 'success';
+  const visibleError = error || (callbackSucceeded ? t('Your Google session could not be restored. Please sign in again.') : '');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,15 +71,14 @@ const AuthPage = () => {
             <h2 className="mt-3 text-3xl font-medium tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
             <p className="mt-2 text-sm text-zinc-500">{t("Your notes. Your focus. Your own space.")}</p>
             <div className="mt-7 space-y-4">
+              {!google && !configError && <p role="status" className="text-sm text-zinc-400">{t('Preparing sign-in…')}</p>}
               {google?.enabled && <>
-                <fieldset><legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend><div className="grid grid-cols-2 gap-2">{(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400'}`}><input type="radio" name="google-role" checked={role === value} onChange={() => setRole(value)} className="sr-only" />{value === 'STUDENT' ? t('Student') : t('Teacher')}</label>)}</div></fieldset>
-                <a href={`/api/auth/google/start/?role=${role}`} className="flex min-h-12 items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-200">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.6h3.3c1.9-1.8 2.9-4.3 2.9-7.5Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.6c-.9.6-2 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3v2.7A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.4H3a10 10 0 0 0 0 9.2l3.4-2.7Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-9 5.4l3.4 2.7A6 6 0 0 1 12 6Z"/></svg>{t('Continue with Google')}
-                </a>
+                <fieldset><legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend><div className="grid grid-cols-2 gap-2">{(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-accent ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400'}`}><input type="radio" name="google-role" checked={role === value} onChange={() => setRole(value)} className="sr-only" />{value === 'STUDENT' ? t('Student') : t('Teacher')}</label>)}</div></fieldset>
+                <GoogleSignInButton role={role} />
                 <p className="text-xs leading-6 text-zinc-500">{t('Sign in securely with Google. Your notes and focus sessions sync across your devices.')}</p>
               </>}
               {configError && <div role="alert" className="text-sm text-rose-200">{t('Unable to load sign-in options.')} <button onClick={() => { setConfigError(false); setConfigRetry(value => value + 1); }} className="underline">{t('Retry')}</button></div>}
-              {error && google?.googleOnly && <p role="alert" className="rounded-xl bg-red-400/10 p-3 text-xs text-red-300">{error}</p>}
+              {visibleError && <p role="alert" className="rounded-xl bg-red-400/10 p-3 text-xs text-red-300">{visibleError}</p>}
             </div>
             {google && !google.googleOnly && <><div className="mt-8 grid grid-cols-2 gap-2 rounded-xl border border-white/[0.06] bg-black/20 p-1.5">
               {(['login', 'register'] as const).map((item) => (
@@ -84,7 +88,6 @@ const AuthPage = () => {
               ))}
             </div>
             <form onSubmit={submit} className="mt-7 space-y-4">
-              {error && <p role="alert" className="rounded-xl bg-red-400/10 p-3 text-xs text-red-300">{error}</p>}
               {mode === 'register' && <fieldset>
                 <legend className="mb-2 text-xs text-zinc-500">{t('Join as')}</legend>
                 <div className="grid grid-cols-2 gap-2">

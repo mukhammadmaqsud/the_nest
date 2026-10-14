@@ -13,7 +13,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
   .replaceAll("'zustand'", JSON.stringify(import.meta.resolve('zustand')))
   .replaceAll("'zustand/middleware'", JSON.stringify(import.meta.resolve('zustand/middleware')));
 const load = id => import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}#${id}`);
-const { useThemeStore: store, ACCENT_PRESETS, initTheme } = await load('initial');
+const { useThemeStore: store, ACCENT_PRESETS, WORKSPACE_THEME_KEYS, initTheme } = await load('initial');
 assert.equal(store.getState().accent, ACCENT_PRESETS.white, 'old cached palette must hydrate the current contrast tokens');
 assert.equal(properties.get('--accent-foreground'), '#09090b');
 const luminance = hex => hex.slice(1).match(/.{2}/g).map(channel => {
@@ -41,8 +41,9 @@ initTheme();
 const reloaded = await load('reload');
 assert.equal(reloaded.useThemeStore.getState().accentKey, 'white');
 assert.equal(properties.get('--accent-foreground'), '#09090b');
-assert.equal(Object.keys(ACCENT_PRESETS).length, 7);
-assert.deepEqual(Object.keys(ACCENT_PRESETS), ['pomegranate', 'blue', 'violet', 'lawngreen', 'rose', 'cyberpunk', 'white']);
+assert.deepEqual([...WORKSPACE_THEME_KEYS], ['blue', 'violet', 'lawngreen', 'teal', 'rose', 'cyberpunk', 'white'], 'exactly seven personal themes are available separately from brand defaults');
+assert.equal(Object.keys(ACCENT_PRESETS).length, 8);
+assert.deepEqual(Object.keys(ACCENT_PRESETS), ['pomegranate', 'blue', 'violet', 'lawngreen', 'teal', 'rose', 'cyberpunk', 'white']);
 assert.equal(ACCENT_PRESETS.rose.hex, '#f05b9b');
 assert.equal(ACCENT_PRESETS.cyberpunk.hex, '#facc15');
 assert.ok(!properties.get('--theme-chrome').includes(ACCENT_PRESETS.cyberpunk.tertiary), 'returning to White clears neon chrome');
@@ -62,8 +63,8 @@ const fresh = await load('new-device');
 assert.equal(fresh.useThemeStore.getState().accentKey, 'pomegranate', 'new devices default to Pomegranate');
 storage.set('anordesk-theme', JSON.stringify({ state: { accentKey: 'teal' }, version: 0 }));
 const rebranded = await load('old-default');
-assert.equal(rebranded.useThemeStore.getState().accentKey, 'lawngreen', 'removed ocean selection migrates to LawnGreen');
-assert.equal(properties.get('--accent'), '#7cfc00');
+assert.equal(rebranded.useThemeStore.getState().accentKey, 'teal', 'Ocean selection is preserved now that it is available again');
+assert.equal(properties.get('--accent'), '#0ea5e9');
 storage.set('anordesk-theme', JSON.stringify({ state: { accentKey: 'violet' }, version: 0 }));
 const selected = await load('selected-violet');
 assert.equal(selected.useThemeStore.getState().accentKey, 'violet', 'existing choices are preserved');

@@ -1,7 +1,7 @@
 import { Check, Heart, Zap } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { t } from '@/i18n';
-import { ACCENT_PRESETS, useThemeStore } from '@/store/useThemeStore';
+import { ACCENT_PRESETS, WORKSPACE_THEME_KEYS, useThemeStore } from '@/store/useThemeStore';
 
 export default function ThemeSettings() {
   const { accentKey, setAccent } = useThemeStore();
@@ -9,7 +9,7 @@ export default function ThemeSettings() {
     <h2 className="text-lg font-medium text-zinc-100">{t('Appearance')}</h2>
     <p className="mt-1 text-sm leading-6 text-zinc-400">{t('Choose a color that feels like you.')}</p>
     <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {Object.values(ACCENT_PRESETS).map(theme => <button key={theme.key} type="button" onClick={() => setAccent(theme.key)} aria-pressed={accentKey === theme.key}
+      {WORKSPACE_THEME_KEYS.map(key => ACCENT_PRESETS[key]).map(theme => <button key={theme.key} type="button" onClick={() => setAccent(theme.key)} aria-pressed={accentKey === theme.key}
         style={{ '--preview': theme.hex, '--preview-secondary': theme.secondary, '--preview-tertiary': theme.tertiary ?? theme.secondary, '--preview-muted': theme.muted, '--preview-border': theme.border } as CSSProperties}
         className={`motion-press relative overflow-hidden rounded-xl border bg-[#111115] p-3 text-left transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft motion-reduce:transition-none ${accentKey === theme.key ? 'border-[var(--preview)] shadow-[0_0_20px_var(--preview-muted)]' : 'border-white/10 hover:border-[var(--preview-border)]'}`}>
         <span aria-hidden className="mb-3 flex h-16 items-center gap-2 rounded-lg bg-[linear-gradient(120deg,var(--preview-muted),color-mix(in_srgb,var(--preview-tertiary)_22%,transparent),color-mix(in_srgb,var(--preview-secondary)_18%,transparent))] px-3 shadow-[inset_0_0_16px_var(--preview-muted)]">
@@ -21,6 +21,7 @@ export default function ThemeSettings() {
         <span className="block text-xs font-medium text-zinc-200">{theme.label}</span>
       </button>)}
     </div>
+    <button type="button" onClick={() => setAccent('pomegranate')} aria-pressed={accentKey === 'pomegranate'} className="mt-4 min-h-11 rounded-lg px-3 py-2 text-xs text-accent-soft transition hover:bg-accent-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft">{t('Reset to AnorDesk colors')}</button>
     <p className="mt-4 text-xs text-zinc-500">{t('Your theme is remembered on this device.')}</p>
   </section>;
 }

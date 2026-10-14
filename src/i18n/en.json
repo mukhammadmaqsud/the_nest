@@ -405,5 +405,12 @@
   "The server is waking up. Please wait a moment…": "The server is waking up. Please wait a moment…",
   "Google sign-in was not completed. Please try again.": "Google sign-in was not completed. Please try again.",
   "Continue with Google": "Continue with Google",
-  "Unable to load sign-in options.": "Unable to load sign-in options."
+  "Unable to load sign-in options.": "Unable to load sign-in options.",
+  "Ocean Blue": "Ocean Blue",
+  "Reset to AnorDesk colors": "Reset to AnorDesk colors",
+  "Google sign-in was cancelled.": "Google sign-in was cancelled.",
+  "Google sign-in is currently unavailable.": "Google sign-in is currently unavailable.",
+  "Redirecting to Google…": "Redirecting to Google…",
+  "Your Google session could not be restored. Please sign in again.": "Your Google session could not be restored. Please sign in again.",
+  "Preparing sign-in…": "Preparing sign-in…"
 }

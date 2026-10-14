@@ -1,3 +1,4 @@
+import BrandMetadata from './components/BrandMetadata';
 import { legacyPadRoute } from '@/lib/brandMigration';
 import { t } from '@/i18n';
 import type { ReactNode } from 'react';
@@ -83,6 +84,8 @@ const RoleAwareFallback = () => {
 };
 
 const App = () => (
+  <>
+  <BrandMetadata />
   <Routes>
     <Route path="/" element={<LandingPage />} />
     <Route path={legacyPadRoute} element={<Navigate to="/norpad" replace />} />
@@ -105,6 +108,7 @@ const App = () => (
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
   </Routes>
+  </>
 );
 
 export default App;

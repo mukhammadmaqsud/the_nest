@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 const source = readFileSync(new URL('../src/layouts/BottomNav.tsx', import.meta.url), 'utf8');
 const logoSource = readFileSync(new URL('../src/components/ui/Logo.tsx', import.meta.url), 'utf8');
 const logoCompiled = ts.transpileModule(logoSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
+  .replaceAll("'@/lib/branding'", JSON.stringify(new URL('../src/lib/branding.ts', import.meta.url).href))
   .replaceAll('"react/jsx-runtime"', JSON.stringify(import.meta.resolve('react/jsx-runtime')));
 const logoUrl = `data:text/javascript;base64,${Buffer.from(logoCompiled).toString('base64')}`;
 let compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
