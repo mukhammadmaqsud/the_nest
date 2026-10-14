@@ -74,8 +74,9 @@ def user_data(user):
     profile = Profile.objects.get(user=user)
     return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'profile': ProfileSerializer(profile).data}
 
-def session_response(user):
+def session_response(user, provider='password'):
     token = RefreshToken.for_user(user)
+    token['provider'] = provider
     response = Response({'user': user_data(user), 'accessToken': str(token.access_token)})
     refresh_max_age = int(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].total_seconds())
     response.set_cookie('nest_refresh', str(token), httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=refresh_max_age, path='/api/auth/')
@@ -92,6 +93,8 @@ def csrf(request):
 @throttle_classes([AuthThrottle])
 @require_csrf
 def register(request):
+    if settings.GOOGLE_AUTH_ONLY:
+        return Response({'detail': 'Please sign in with Google.'}, status=403)
     if not isinstance(request.data, dict):
         return Response({'detail': 'Invalid registration details.'}, status=400)
     email = str(request.data.get('email', '')).strip().lower()
@@ -121,6 +124,8 @@ def register(request):
 @throttle_classes([AuthThrottle])
 @require_csrf
 def login(request):
+    if settings.GOOGLE_AUTH_ONLY:
+        return Response({'detail': 'Please sign in with Google.'}, status=403)
     if not isinstance(request.data, dict) or not isinstance(request.data.get('password', ''), str):
         return Response({'detail': 'Invalid login details.'}, status=400)
     user = authenticate(username=str(request.data.get('email', '')).strip().lower(), password=request.data.get('password', ''))
@@ -136,8 +141,10 @@ def refresh(request):
     try:
         token = RefreshToken(request.COOKIES.get('nest_refresh', ''))
         user = get_user_model().objects.get(pk=token['user_id'], is_active=True)
+        if settings.GOOGLE_AUTH_ONLY and (token.get('provider') != 'google' or not hasattr(user, 'google_identity')):
+            return Response({'detail': 'Please sign in with Google.'}, status=401)
         token.blacklist()
-        return session_response(user)
+        return session_response(user, provider=token.get('provider', 'password'))
     except (TokenError, get_user_model().DoesNotExist):
         return Response({'detail': 'Please sign in again.'}, status=401)
 

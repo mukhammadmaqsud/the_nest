@@ -5,6 +5,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useNestPadStore } from '@/store/useNestPadStore';
 import { useTimerStore, localDay } from '@/store/useTimerStore';
 import { setWorkspaceFlush, flushPendingEditor } from '@/lib/workspaceFlush';
+import { mergeWorkspace, stableSerialize } from '@/lib/workspaceMerge';
+import { GoogleDriveRuntime } from '@/components/GoogleDriveBackup';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 
 function snapshot() {
@@ -17,53 +19,94 @@ function snapshot() {
 }
 type Data = ReturnType<typeof snapshot>;
 type Payload = { data: Partial<Data>; revision: number };
-const signature = (data: Partial<Data>) => JSON.stringify({ ...data, timer: data.timer ? { ...data.timer, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined });
-
+type Outbox = Payload & { base?: Partial<Data> };
+const signature = (data: Partial<Data>) => stableSerialize({
+  ...data,
+  nestpad: data.nestpad ? { ...data.nestpad, activeNoteId: null, activeNotebookId: null } : undefined,
+  timer: data.timer ? { ...data.timer, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined,
+});
+function normalize(data: Partial<Data>): Data {
+  return {
+    nestpad: { onboardingVersion: 0, notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.nestpad },
+    timer: { mode: 'pomodoro', settings: { pomodoro: 1500, shortBreak: 300, longBreak: 900 }, task: '', isRunning: false, hasStarted: false, deadline: null, remainingMs: 1500000, timeLeft: 1500, pomodoroCount: 0, dailyTotals: {}, history: [], dailyGoalMinutes: 120, ...data.timer },
+  };
+}
 export default function WorkspaceSync({ children }: { children: ReactNode }) {
   const userId = useAuthStore(s => s.user?.id);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
-  const [status, setStatus] = useState(t("Loading your workspace…"));
+  const [status, setStatus] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-
   useEffect(() => {
+    if (!userId) return;
     let alive = true;
+    let applying = false;
+    let ready = false;
     let revision = 0;
-    let saved = '';
+    let base = normalize({});
     let running: Promise<void> | null = null;
-    let conflicted = false;
-    let interval: ReturnType<typeof setInterval>;
+    let interval: ReturnType<typeof setInterval> | undefined;
     let unsubscribePad = () => {};
     let unsubscribeTimer = () => {};
     const cacheKey = `nest-outbox-${userId}`;
     const retain = () => {
-      if (!alive) return;
+      if (!alive || applying || !ready) return;
       const data = snapshot();
-      if (signature(data) !== saved) localStorage.setItem(cacheKey, JSON.stringify({ data, revision }));
+      if (signature(data) !== signature(base)) localStorage.setItem(cacheKey, JSON.stringify({ data, revision, base }));
+      else localStorage.removeItem(cacheKey);
     };
-    const save = async (): Promise<void> => {
-      if (!alive) return;
-      if (running) { await running; return save(); }
+    const apply = (data: Partial<Data>) => {
+      applying = true;
+      const normalized = normalize(data);
+      try {
+        useNestPadStore.setState(normalized.nestpad);
+        useTimerStore.setState({ ...normalized.timer, today: localDay(), announcement: '' });
+      } finally { applying = false; }
+    };
+    const acceptRemote = (response: Payload) => {
       if (!alive) return;
       flushPendingEditor();
-      if (conflicted) throw new Error(t("Another device changed your workspace. Export local changes before reloading."));
-      const data = snapshot();
-      const current = signature(data);
-      if (current === saved) return;
+      const merged = mergeWorkspace<Data>(base, snapshot(), normalize(response.data), t('Recovered copy'));
+      base = normalize(response.data);
+      revision = response.revision;
+      apply(merged);
       retain();
-      setStatus(t("Saving…"));
+    };
+    const sync = async (pull = false): Promise<void> => {
+      if (!alive) return;
+      if (running) { await running; return sync(pull); }
       running = (async () => {
         try {
-          const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data, revision }) });
-          if (!alive) return;
-          revision = response.revision;
-          saved = current;
-          if (signature(snapshot()) === saved) localStorage.removeItem(cacheKey);
-          else retain();
-          if (alive) setStatus(t("Saved to server"));
+          flushPendingEditor();
+          if (pull) {
+            const response = await api<Payload>('/workspace/');
+            if (!alive) return;
+            if (response.revision !== revision) acceptRemote(response);
+          }
+          // Bound contention retries; the next interval retries without discarding edits.
+          for (let attempt = 0; alive && attempt < 3; attempt++) {
+            flushPendingEditor();
+            const data = snapshot();
+            if (signature(data) === signature(base)) { retain(); setStatus(''); return; }
+            retain();
+            try {
+              const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data, revision }) });
+              if (!alive) return;
+              base = normalize(response.data);
+              revision = response.revision;
+              retain();
+              setStatus('');
+              return;
+            } catch (error) {
+              if (!(error instanceof ApiError) || error.status !== 409) throw error;
+              const remote = await api<Payload>('/workspace/');
+              if (!alive) return;
+              acceptRemote(remote);
+            }
+          }
+          if (alive) setStatus(t('Syncing changes from your other device…'));
         } catch (error) {
-          conflicted = error instanceof ApiError && error.status === 409;
-          if (alive) setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : t("Offline · changes preserved on this device. Retrying…"));
+          if (alive) setStatus(t('Offline · changes preserved on this device. Retrying…'));
           throw error;
         }
       })();
@@ -73,52 +116,53 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       try {
         const response = await api<Payload>('/workspace/');
         if (!alive) return;
+        base = normalize(response.data);
         revision = response.revision;
-        const pendingText = localStorage.getItem(cacheKey);
-        let pending: Payload | null = pendingText ? JSON.parse(pendingText) : null;
-        const serverOnboardingVersion = response.data.nestpad?.onboardingVersion ?? 0;
-        const pendingOnboardingVersion = pending?.data.nestpad?.onboardingVersion ?? 0;
-        if (pending && serverOnboardingVersion > pendingOnboardingVersion) {
-          localStorage.removeItem(cacheKey);
-          pending = null;
-        }
-        const data = pending?.data ?? response.data;
-        conflicted = Boolean(pending && pending.revision !== revision && signature(pending.data) !== signature(response.data));
+        let pending: Outbox | null = null;
+        try { const raw = localStorage.getItem(cacheKey); pending = raw ? JSON.parse(raw) : null; }
+        catch { setStatus(t('Unable to restore local backup. Server data is available.')); }
+        const data = pending ? mergeWorkspace<Data>(pending.base ?? (pending.revision === revision ? base : {}), pending.data, base, t('Recovered copy')) : base;
         useNestPadStore.persist.setOptions({ name: `nest-pad-${userId}` });
         useTimerStore.persist.setOptions({ name: `nest-timer-${userId}` });
-        useNestPadStore.setState({ onboardingVersion: 0, notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.nestpad });
-        const settings = { pomodoro: 1500, shortBreak: 300, longBreak: 900 };
-        useTimerStore.setState({ mode: 'pomodoro', settings, task: '', isRunning: false, hasStarted: false, deadline: null, remainingMs: 1500000, timeLeft: 1500, pomodoroCount: 0, dailyTotals: {}, history: [], dailyGoalMinutes: 120, today: localDay(), announcement: '', ...data.timer });
-        saved = pending ? signature(response.data) : signature(snapshot());
+        apply(data);
+        ready = true;
         unsubscribePad = useNestPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
-        // Only a never-saved workspace gets introductory notes automatically.
-        // Deleting the guide is respected on subsequent loads.
-        if (!pending && revision === 0 && !data.nestpad) useNestPadStore.getState().addGuide();
+        if (!pending && revision === 0 && !response.data.nestpad) useNestPadStore.getState().addGuide();
         useTimerStore.getState().tick();
-        setLoadedUserId(userId ?? null);
-        setStatus(conflicted ? t("Conflict with another device. Local changes preserved; export before reloading.") : pending ? t("Restored unsaved local changes") : t("Saved to server"));
-        setWorkspaceFlush(save);
-        interval = setInterval(() => { if (alive && !conflicted) void save().catch(() => {}); }, 1500);
+        retain();
+        setLoadedUserId(userId);
+        setLoadError(null);
+        setWorkspaceFlush(() => sync());
+        let ticks = 0;
+        interval = setInterval(() => { if (alive) void sync(++ticks % 3 === 0).catch(() => {}); }, 1500);
       } catch (error) {
-        if (alive) setLoadError(error instanceof Error ? error.message : t("Unable to load workspace"));
+        if (alive) setLoadError(error instanceof Error ? error.message : t('Unable to load workspace'));
       }
     };
+    const wake = () => { if (alive && ready) void sync(true).catch(() => {}); };
     const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!ready) return;
       flushPendingEditor();
       if (localStorage.getItem(cacheKey)) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('online', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
     void load();
-    return () => { alive = false; setWorkspaceFlush(null); clearInterval(interval); unsubscribePad(); unsubscribeTimer(); window.removeEventListener('beforeunload', beforeUnload); };
+    return () => {
+      if (ready) { flushPendingEditor(); retain(); }
+      alive = false;
+      setWorkspaceFlush(null);
+      clearInterval(interval);
+      unsubscribePad(); unsubscribeTimer();
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('online', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('pageshow', wake);
+    };
   }, [userId, retry]);
-
-  const exportLocal = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'anordesk-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
-  };
-  if (!userId || loadedUserId !== userId) return <LoadingScreen message={loadError ?? t("Loading your workspace…")} onRetry={loadError ? () => { setLoadError(null); setRetry(value => value + 1); } : undefined} />;
-  const conflict = status === t("Conflict with another device. Local changes preserved; export before reloading.");
-  const offline = status === t("Offline · changes preserved on this device. Retrying…");
-  return <>{(conflict || offline) && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl"><span className="min-w-0 flex-1">{status}</span>{conflict && <button onClick={exportLocal} className="rounded-lg bg-white/10 px-3 py-2 text-amber-100">{t("Export local changes")}</button>}</div>}{children}</>;
+  if (!userId || loadedUserId !== userId) return <LoadingScreen message={loadError ?? t('Loading your workspace…')} onRetry={loadError ? () => { setLoadError(null); setRetry(value => value + 1); } : undefined} />;
+  return <><GoogleDriveRuntime userId={userId} />{status && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-lg rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl">{status}</div>}{children}</>;
 }

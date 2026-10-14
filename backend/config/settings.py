@@ -50,7 +50,7 @@ if not DATABASE_URL and os.getenv('POSTGRES_HOST'):
         }
     }
 AUTH_PASSWORD_VALIDATORS = [{'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'}, {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'}, {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'}, {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'}]
-REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework_simplejwt.authentication.JWTAuthentication'], 'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'], 'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle'], 'DEFAULT_THROTTLE_RATES': {'anon': '60/hour', 'auth': '20/hour'}}
+REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['core.authentication.AccountAuthentication'], 'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'], 'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle'], 'DEFAULT_THROTTLE_RATES': {'anon': '60/hour', 'auth': '20/hour'}}
 SIMPLE_JWT = {'ACCESS_TOKEN_LIFETIME': timedelta(days=7), 'REFRESH_TOKEN_LIFETIME': timedelta(days=30), 'ROTATE_REFRESH_TOKENS': True, 'BLACKLIST_AFTER_ROTATION': True}
 TIME_ZONE = 'UTC'
 USE_TZ = True
@@ -79,3 +79,10 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = IS_RENDER or not DEBUG
 SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000')) if IS_RENDER or not DEBUG else 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Google OAuth is activated only when deployment credentials are configured.
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
+GOOGLE_FRONTEND_URL = os.getenv('GOOGLE_FRONTEND_URL', 'https://the-nest-flax.vercel.app').rstrip('/')
+GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/api/auth/google/callback/')
+GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '1') == '1' and bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)

@@ -62,6 +62,18 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
     },
   });
 
+  // Server polling can update an already-open document without remounting it.
+  // WorkspaceSync flushes pending typing before applying a remote snapshot.
+  useLayoutEffect(() => {
+    if (!editor || saveTimer.current !== null) return;
+    if (note.title !== latest.current.title) setTitle(note.title);
+    if (note.content !== latest.current.content) {
+      editor.commands.setContent(parseLegacyContent(note.content), { emitUpdate: false });
+      setWords(wordCount(editor.getText()));
+    }
+    latest.current = { title: note.title, content: note.content };
+  }, [editor, note.title, note.content]);
+
   useEffect(() => {
     const unregisterFlush = registerEditorFlush(flush);
     const onHidden = () => { if (document.visibilityState === 'hidden') flush(); };

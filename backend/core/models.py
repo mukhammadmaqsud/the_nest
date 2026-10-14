@@ -121,3 +121,13 @@ class WorkspaceArchive(SoftDeleteModel):
     class Meta:
         indexes = [models.Index(fields=['workspace', 'kind', 'object_id'])]
         ordering = ['-archived_at']
+
+
+class GoogleIdentity(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='google_identity')
+    subject = models.CharField(max_length=255, unique=True)
+    # OAuth refresh credentials are encrypted; never exposed to clients or logs.
+    encrypted_refresh_token = models.TextField(blank=True)
+    drive_file_id = models.CharField(max_length=255, blank=True)
+    drive_revision = models.PositiveIntegerField(null=True, blank=True)
+    drive_backed_up_at = models.DateTimeField(null=True, blank=True)

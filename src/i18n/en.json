@@ -395,5 +395,21 @@
   "landing.ecosystemNav": "Ecosystem",
   "landing.viewEcosystem": "Explore the ecosystem",
   "landing.ecosystemTitle": "An Expanding Ecosystem",
-  "landing.ecosystemBody": "AnorDesk is more than a tool. It is a shared learning space that keeps growing. Today, we help you find your focus. Tomorrow, we connect you with like-minded people around the world."
+  "landing.ecosystemBody": "AnorDesk is more than a tool. It is a shared learning space that keeps growing. Today, we help you find your focus. Tomorrow, we connect you with like-minded people around the world.",
+  "Recovered copy": "Recovered copy",
+  "Syncing changes from your other device…": "Syncing changes from your other device…",
+  "Unable to restore local backup. Server data is available.": "Unable to restore local backup. Server data is available.",
+  "error.timeout": "The server took too long to respond. Please try again.",
+  "The server is waking up. Please wait a moment…": "The server is waking up. Please wait a moment…",
+  "Google sign-in was not completed. Please try again.": "Google sign-in was not completed. Please try again.",
+  "Continue with Google": "Continue with Google",
+  "Sign in securely with Google. Allow Drive access to keep a private backup of your notes.": "Sign in securely with Google. Allow Drive access to keep a private backup of your notes.",
+  "Unable to load sign-in options.": "Unable to load sign-in options.",
+  "Your workspace syncs across devices. A private copy is backed up to Google Drive every minute.": "Your workspace syncs across devices. A private copy is backed up to Google Drive every minute.",
+  "Drive backup needs attention. Your notes remain saved on AnorDesk.": "Drive backup needs attention. Your notes remain saved on AnorDesk.",
+  "Last backup": "Last backup",
+  "Preparing your Drive backup…": "Preparing your Drive backup…",
+  "Allow Google Drive access to enable backups.": "Allow Google Drive access to enable backups.",
+  "Back up now": "Back up now",
+  "Connect Google Drive": "Connect Google Drive"
 }

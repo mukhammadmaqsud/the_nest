@@ -1,3 +1,7 @@
+# AnorDesk
+
+Google kirishi, Google Drive zaxirasi va telefon–kompyuter sinxronlash sozlamalari: [yo‘riqnoma](docs/google-setup.md).
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

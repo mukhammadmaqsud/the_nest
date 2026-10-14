@@ -97,7 +97,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
     const previous = s.dailyTotals[day] ?? { focusSeconds: 0, completedSessions: 0 };
     // One atomic transition stops the clock and credits completion exactly once.
     set({ ...idle(mode, s.settings), pomodoroCount: count,
-      history: focus ? [{ id: crypto.randomUUID(), task: s.task, focusSeconds: s.settings.pomodoro, completedAt: s.deadline }, ...s.history] : s.history,
+      history: focus ? [{ id: `focus-${s.deadline}`, task: s.task, focusSeconds: s.settings.pomodoro, completedAt: s.deadline }, ...s.history] : s.history,
       dailyTotals: focus ? { ...s.dailyTotals, [day]: {
         focusSeconds: previous.focusSeconds + s.settings.pomodoro,
         completedSessions: previous.completedSessions + 1,

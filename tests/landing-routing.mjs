@@ -27,7 +27,7 @@ const imports = {
   './store/useAuthStore': moduleUrl('export const useAuthStore = () => globalThis.__landingAuth;'),
 };
 for (const [path, name] of Object.entries({
-  './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
+  './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard',
   './modules/nestpad/NestPad': 'nestpad', './modules/timer/Timer': 'timer',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',

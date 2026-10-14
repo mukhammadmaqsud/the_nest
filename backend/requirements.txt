@@ -7,3 +7,5 @@ gunicorn==26.2.0
 Pillow==12.3.0
 psycopg2-binary==2.9.11
 whitenoise==6.12.0
+google-auth[requests]==2.40.3
+cryptography==46.0.3

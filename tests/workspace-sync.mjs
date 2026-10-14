@@ -34,6 +34,9 @@ const stores = moduleUrl('export const useNestPadStore = globalThis.__syncTest.p
 const apiModule = moduleUrl('export const api = globalThis.__syncTest.api; export class ApiError extends Error {}');
 let compiled = ts.transpileModule(readFileSync(new URL('../src/components/WorkspaceSync.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const replacements = {
+  '@/lib/workspaceMerge': new URL('../src/lib/workspaceMerge.ts', import.meta.url).href,
+  '@/components/GoogleDriveBackup': moduleUrl('export function GoogleDriveRuntime() { return null; }'),
+  '@/components/ui/LoadingScreen': moduleUrl('export default function LoadingScreen() { return null; }'),
   'react': react,
   'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   '@/lib/api': apiModule,

@@ -395,5 +395,21 @@
   "landing.ecosystemNav": "Ekotizim",
   "landing.viewEcosystem": "Ekotizim bilan tanishish",
   "landing.ecosystemTitle": "Kengayayotgan Ekotizim",
-  "landing.ecosystemBody": "AnorDesk shunchaki vosita emas, bu doimiy rivojlanib boruvchi yagona ta’lim makoni. Bugun sizni diqqatni jamlashga o‘rgatsak, ertaga butun dunyo bo‘ylab hamfikrlar bilan bog‘laymiz."
+  "landing.ecosystemBody": "AnorDesk shunchaki vosita emas, bu doimiy rivojlanib boruvchi yagona ta’lim makoni. Bugun sizni diqqatni jamlashga o‘rgatsak, ertaga butun dunyo bo‘ylab hamfikrlar bilan bog‘laymiz.",
+  "Recovered copy": "Tiklangan nusxa",
+  "Syncing changes from your other device…": "Boshqa qurilmangizdagi o‘zgarishlar sinxronlanmoqda…",
+  "Unable to restore local backup. Server data is available.": "Mahalliy zaxirani tiklab bo‘lmadi. Serverdagi yozuvlar mavjud.",
+  "error.timeout": "Server javobi kechikdi. Iltimos, qayta urinib ko‘ring.",
+  "The server is waking up. Please wait a moment…": "Server ishga tushmoqda. Iltimos, biroz kuting…",
+  "Google sign-in was not completed. Please try again.": "Google orqali kirish yakunlanmadi. Qayta urinib ko‘ring.",
+  "Continue with Google": "Google orqali davom etish",
+  "Sign in securely with Google. Allow Drive access to keep a private backup of your notes.": "Google akkauntingiz orqali xavfsiz kiring. Yozuvlaringizning shaxsiy zaxirasi uchun Drive ruxsatini bering.",
+  "Unable to load sign-in options.": "Kirish usullarini yuklab bo‘lmadi.",
+  "Your workspace syncs across devices. A private copy is backed up to Google Drive every minute.": "Yozuvlaringiz qurilmalar orasida sinxronlanadi. Shaxsiy zaxira nusxasi har daqiqada Google Drive’da saqlanadi.",
+  "Drive backup needs attention. Your notes remain saved on AnorDesk.": "Drive zaxirasini tekshirish kerak. Yozuvlaringiz AnorDesk’da saqlangan.",
+  "Last backup": "Oxirgi zaxira",
+  "Preparing your Drive backup…": "Drive zaxirasi tayyorlanmoqda…",
+  "Allow Google Drive access to enable backups.": "Zaxira nusxalar uchun Google Drive’ga ruxsat bering.",
+  "Back up now": "Hozir zaxiralash",
+  "Connect Google Drive": "Google Drive’ni ulash"
 }

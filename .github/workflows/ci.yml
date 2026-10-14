@@ -19,6 +19,8 @@ jobs:
       - run: node tests/nestpad-store.mjs
       - run: node tests/nestpad-title.mjs
       - run: node tests/workspace-sync.mjs
+      - run: node tests/workspace-merge.mjs
+      - run: node tests/workspace-devices.mjs
       - run: node tests/theme-store.mjs
       - run: node tests/bottom-nav.mjs
       - run: node tests/landing-routing.mjs

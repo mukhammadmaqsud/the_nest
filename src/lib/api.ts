@@ -56,8 +56,12 @@ function responseMessage(error: unknown, status: number): string {
 }
 
 async function request(url: string, options: RequestInit): Promise<Response> {
-  try { return await fetch(url, options); }
-  catch { throw new ApiError(t('error.network'), 0); }
+  try {
+    const timeout = AbortSignal.timeout(url.endsWith('/drive/backup/') ? 30_000 : 20_000);
+    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    return await fetch(url, { ...options, signal });
+  }
+  catch (error) { throw new ApiError(t(error instanceof Error && error.name === 'TimeoutError' ? 'error.timeout' : 'error.network'), 0); }
 }
 
 export async function api<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
