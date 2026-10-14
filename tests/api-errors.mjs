@@ -7,6 +7,28 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href));
 const { api, ApiError, setAccessToken, restoreSession, setSessionExpiredHandler, setAccessTokenHandler } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const originalFetch = globalThis.fetch;
+const originalWindow = globalThis.window;
+// Exercise actual API calls with a stale production build variable on all hosts.
+for (const [hostname, dev, expected] of [
+  ['anordesk.uz', false, '/api/auth/google/config/'],
+  ['www.anordesk.uz', false, '/api/auth/google/config/'],
+  ['the-nest-flax.vercel.app', false, '/api/auth/google/config/'],
+  ['localhost', true, 'https://old.example/api/auth/google/config/'],
+]) {
+  globalThis.window = { location: { hostname } };
+  const variant = compiled.replace('import.meta.env', JSON.stringify({ DEV: dev, VITE_API_URL: 'https://old.example/' }));
+  const module = await import(`data:text/javascript;base64,${Buffer.from(variant + `\n// ${hostname}`).toString('base64')}`);
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, expected);
+    assert.equal(options.credentials, 'include');
+    return new Response(JSON.stringify({ enabled: true, googleOnly: true }));
+  };
+  assert.equal((await module.api('/auth/google/config/')).enabled, true);
+}
+globalThis.fetch = originalFetch;
+if (originalWindow === undefined) delete globalThis.window;
+else globalThis.window = originalWindow;
+
 try {
   for (const [status, payload, expected] of [
     [401, { detail: 'Email or password is incorrect.' }, 'Elektron pochta yoki parol noto‘g‘ri.'],

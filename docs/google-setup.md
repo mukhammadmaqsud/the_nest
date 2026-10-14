@@ -12,7 +12,7 @@ Google faqat foydalanuvchini tasdiqlaydi. NorPad yozuvlari, papkalar va Focus Ti
 6. **Authorized redirect URIs** ga aynan shu manzilni kiriting:
 
    ```text
-   https://the-nest-flax.vercel.app/api/auth/google/callback/
+   https://anordesk.uz/api/auth/google/callback/
    ```
 
    Lokal tekshirish uchun qo‘shimcha:
@@ -21,7 +21,7 @@ Google faqat foydalanuvchini tasdiqlaydi. NorPad yozuvlari, papkalar va Focus Ti
    http://localhost:5173/api/auth/google/callback/
    ```
 
-   Oxiridagi `/` ham muhim. Server authorization-code oqimida JavaScript origin talab qilinmaydi; maydonni to‘ldirsangiz origin `https://the-nest-flax.vercel.app` bo‘ladi.
+   Oxiridagi `/` ham muhim. Server authorization-code oqimida JavaScript origin talab qilinmaydi; maydonni to‘ldirsangiz origin `https://anordesk.uz` bo‘ladi.
 7. Client ID va Client secretni oling. **Secretni chatga, GitHub’ga yoki frontend `VITE_*` o‘zgaruvchisiga kiritmang.**
 
 ## Render’da sozlash
@@ -33,8 +33,8 @@ Render → xizmat → **Environment** da OAuth uchun quyidagi to‘rtta o‘zgar
 | --- | --- |
 | `GOOGLE_CLIENT_ID` | Google yaratgan Client ID |
 | `GOOGLE_CLIENT_SECRET` | Google yaratgan maxfiy Client secret |
-| `GOOGLE_FRONTEND_URL` | `https://the-nest-flax.vercel.app` |
-| `GOOGLE_REDIRECT_URI` | `https://the-nest-flax.vercel.app/api/auth/google/callback/` |
+| `GOOGLE_FRONTEND_URL` | `https://anordesk.uz` |
+| `GOOGLE_REDIRECT_URI` | `https://anordesk.uz/api/auth/google/callback/` |
 
 Credentiallar to‘liq bo‘lsa, Google-only rejim standart ravishda yoqiladi. `GOOGLE_AUTH_ONLY=1` bu rejimni aniq belgilashi mumkin; Google login konfiguratsiyasi bo‘lmasa avvalgi kirish saqlanadi.
 
@@ -72,3 +72,9 @@ Saqlang va backendni qayta deploy qiling. Build `python manage.py migrate` ni ba
 Lokal sozlashda `.venv` orqali requirementsni o‘rnating va `python backend/manage.py migrate` ni bajaring. Backend processga yuqoridagi OAuth o‘zgaruvchilarini env orqali bering; lokal frontend URL `http://localhost:5173` va callback shu originli bo‘lsin. Vite localhost:5173, Django 127.0.0.1:8000 orqali ishlaydi. SQLite lokal smoke tekshiruv uchun ishlashi mumkin; PostgreSQL integratsiya testlarida `DATABASE_URL`ni vaqtinchalik test bazasiga yo‘naltiring.
 
 Tekshiruvlar: `python backend/manage.py test`, `npm run build`, `npm run lint` va har bir `tests/*.mjs` skriptini `node` bilan ishga tushirish.
+
+## Domen almashtirilganda
+
+Vercel production build eski `VITE_API_URL` qiymatini ishlatmaydi: barcha API va Google start so‘rovlari joriy domenning `/api/` proxysi orqali ketadi. `vercel.json` rewrite’lari custom domenda ham ishlashi kerak.
+
+Render’da oldindan saqlangan env qiymatlari koddagi defaultlarni bosib ketadi. `GOOGLE_FRONTEND_URL=https://anordesk.uz` va `GOOGLE_REDIRECT_URI=https://anordesk.uz/api/auth/google/callback/` qilib yangilang, Google Cloud OAuth Client’dagi Authorized redirect URIs ro‘yxatiga ham aynan shu callbackni qo‘shing. Backend qayta deploy qilinsin. `www` orqali kirishlarni Vercel’da `anordesk.uz`ga yo‘naltiring, shunda OAuth state va refresh cookie bir domenda qoladi.

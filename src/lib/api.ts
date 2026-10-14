@@ -1,8 +1,10 @@
 import { t, type TranslationKey } from '@/i18n';
 
-const configuredApiBaseUrl = ((import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_API_URL ?? '').replace(/\/$/, '');
-const usesSameOriginProxy = typeof window !== 'undefined' && window.location?.hostname?.endsWith('.vercel.app');
-const apiBaseUrl = usesSameOriginProxy ? '' : configuredApiBaseUrl;
+// Vercel rewrites /api on every production domain, including custom domains.
+// Keep auth cookies and Google OAuth on the same origin. A direct backend URL
+// is only a development override; stale build variables must not bypass this proxy.
+const environment = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env;
+const apiBaseUrl = environment?.DEV ? (environment.VITE_API_URL ?? '').replace(/\/$/, '') : '';
 const apiUrl = (path: string) => `${apiBaseUrl}/api${path}`;
 
 let accessToken: string | null = null;

@@ -19,6 +19,8 @@ FRONTEND_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
     'https://the-nest-flax.vercel.app',
+    'https://anordesk.uz',
+    'https://www.anordesk.uz',
 ]
 
 
@@ -84,7 +86,7 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 # Google OAuth is activated only when deployment credentials are configured.
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
 GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
-GOOGLE_FRONTEND_URL = os.getenv('GOOGLE_FRONTEND_URL', 'https://the-nest-flax.vercel.app').rstrip('/')
+GOOGLE_FRONTEND_URL = os.getenv('GOOGLE_FRONTEND_URL', 'https://anordesk.uz').rstrip('/')
 GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/api/auth/google/callback/')
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '1') == '1' and bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
 
