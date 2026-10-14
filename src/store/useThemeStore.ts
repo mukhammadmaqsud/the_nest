@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 
 // ─── Accent Palette ────────────────────────────────────────────────────────
 
-export type AccentKey = 'violet' | 'blue' | 'lawngreen' | 'white' | 'rose' | 'cyberpunk' | 'teal';
+export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'lawngreen' | 'white' | 'rose' | 'cyberpunk' | 'teal';
 
 export interface AccentConfig {
   key: AccentKey;
@@ -23,6 +23,12 @@ export interface AccentConfig {
 }
 
 export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
+  pomegranate: {
+    key: 'pomegranate', label: t('Pomegranate'),
+    hex: '#be123c', secondary: '#fb7185', dim: '#881337',
+    muted: 'rgba(190, 18, 60, 0.12)', glow: 'rgba(190, 18, 60, 0.28)',
+    border: 'rgba(190, 18, 60, 0.4)', text: '#fda4af', foreground: '#ffffff',
+  },
   blue: {
     key: 'blue',
     label: t("Electric Blue"),
@@ -126,8 +132,8 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      accentKey: 'lawngreen',
-      accent: ACCENT_PRESETS.lawngreen,
+      accentKey: 'pomegranate',
+      accent: ACCENT_PRESETS.pomegranate,
 
       setAccent: (key: AccentKey) => {
         if (!Object.hasOwn(ACCENT_PRESETS, key)) return;
@@ -141,8 +147,8 @@ export const useThemeStore = create<ThemeState>()(
       partialize: state => ({ accentKey: state.accentKey }),
       merge: (persisted, current) => {
         const previousKey = (persisted as { accentKey?: string } | undefined)?.accentKey;
-        const key = (previousKey === 'amber' ? 'cyberpunk' : previousKey) as AccentKey | undefined;
-        const accentKey = key && Object.hasOwn(ACCENT_PRESETS, key) ? key : 'lawngreen';
+        const key = (previousKey === 'amber' ? 'cyberpunk' : previousKey === 'lawngreen' ? 'pomegranate' : previousKey) as AccentKey | undefined;
+        const accentKey = key && Object.hasOwn(ACCENT_PRESETS, key) ? key : 'pomegranate';
         return { ...current, accentKey, accent: ACCENT_PRESETS[accentKey] };
       },
       onRehydrateStorage: () => (state) => {

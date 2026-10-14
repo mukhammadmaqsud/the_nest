@@ -3,29 +3,29 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────
-   THE NEST — CSS Variable Accent System
+   AnorDesk — CSS Variable Accent System
    Variables are toggled at runtime by Zustand
    via document.documentElement.style.setProperty
 ───────────────────────────────────────────── */
 :root {
-  /* Default: LawnGreen */
-  --accent:        #7cfc00;
-  --accent-rgb:    124 252 0;
-  --accent-foreground: #09090b;
-  --accent-hex:    #7cfc00;
-  --accent-secondary: #5eead4;
-  --accent-tertiary: #5eead4;
+  /* Default: Pomegranate */
+  --accent:        #be123c;
+  --accent-rgb:    190 18 60;
+  --accent-foreground: #ffffff;
+  --accent-hex:    #be123c;
+  --accent-secondary: #fb7185;
+  --accent-tertiary: #fb7185;
   --accent-highlight-muted: transparent;
   --theme-canvas: #0a0a0a;
   --theme-chrome: none;
   --theme-ambient-opacity: 0.3;
-  --accent-secondary-muted: rgba(94, 234, 212, 0.10);
-  --accent-gradient: linear-gradient(120deg, rgba(124, 252, 0, 0.10), rgba(94, 234, 212, 0.12));
-  --accent-dim:    #4d9900;
-  --accent-muted:  rgba(124, 252, 0, 0.10);
-  --accent-glow:   rgba(124, 252, 0, 0.25);
-  --accent-border: rgba(124, 252, 0, 0.32);
-  --accent-text:   #c2ff8a;
+  --accent-secondary-muted: rgba(251, 113, 133, 0.12);
+  --accent-gradient: linear-gradient(120deg, rgba(190, 18, 60, 0.12), rgba(251, 113, 133, 0.12));
+  --accent-dim:    #881337;
+  --accent-muted:  rgba(190, 18, 60, 0.12);
+  --accent-glow:   rgba(190, 18, 60, 0.28);
+  --accent-border: rgba(190, 18, 60, 0.4);
+  --accent-text:   #fda4af;
 }
 
 @layer base {

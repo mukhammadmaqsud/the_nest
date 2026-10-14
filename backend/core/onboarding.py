@@ -41,8 +41,8 @@ def build_onboarding_workspace_v1():
             'id': str(uuid.uuid4()),
             'title': 'Xush kelibsiz! 👋',
             'content': _document(
-                _paragraph(_text('Hurmatli foydalanuvchi, The Nest platformasiga xush kelibsiz.', 'bold')),
-                _paragraph(_text("The Nest — bu sizning ilmiy izlanishlaringiz, dars tayyorlashingiz va maqsadlaringiz sari chalg'imasdan harakat qilishingiz uchun yaratilgan yagona sokin ish maydoni.")),
+                _paragraph(_text('Hurmatli foydalanuvchi, AnorDesk platformasiga xush kelibsiz.', 'bold')),
+                _paragraph(_text("AnorDesk — bu sizning ilmiy izlanishlaringiz, dars tayyorlashingiz va maqsadlaringiz sari chalg'imasdan harakat qilishingiz uchun yaratilgan yagona sokin ish maydoni.")),
                 _paragraph(_text('Asosiy imkoniyatlarimiz:', 'bold')),
                 {
                     'type': 'bulletList',
@@ -62,7 +62,7 @@ def build_onboarding_workspace_v1():
             'title': 'Mobil qurilmalarda foydalanish 📱',
             'content': _document(
                 _paragraph(_text('Smartfoningizda samarali ishlash tartibi:', 'bold')),
-                _paragraph(_text('The Nest mobil qurilmalar uchun to\'liq moslashtirilgan. ')),
+                _paragraph(_text('AnorDesk mobil qurilmalar uchun to\'liq moslashtirilgan. ')),
                 {
                     'type': 'bulletList',
                     'content': [
@@ -81,7 +81,7 @@ def build_onboarding_workspace_v1():
             'title': 'Kompyuterda foydalanish 💻',
             'content': _document(
                 _paragraph(_text('Katta ekranda ishlashning afzalliklari:', 'bold')),
-                _paragraph(_text("Kompyuterda The Nest o'zining to'liq salohiyatini ochib beradi.")),
+                _paragraph(_text("Kompyuterda AnorDesk o'zining to'liq salohiyatini ochib beradi.")),
                 {
                     'type': 'bulletList',
                     'content': [
@@ -97,16 +97,16 @@ def build_onboarding_workspace_v1():
         },
         {
             'id': str(uuid.uuid4()),
-            'title': "The Nest oilasiga qo'shiling 🤝",
+            'title': "AnorDesk oilasiga qo'shiling 🤝",
             'content': _document(
                 _paragraph(_text('Biz birgalikda kuchlimiz.', 'bold')),
-                _paragraph(_text("The Nest shunchaki dastur emas, u o'z ustida ishlashdan to'xtamaydigan yoshlar hamjamiyatidir. Platformamizni yanada rivojlantirish uchun rasmiy sahifalarimizga obuna bo'ling:")),
+                _paragraph(_text("AnorDesk shunchaki dastur emas, u o'z ustida ishlashdan to'xtamaydigan yoshlar hamjamiyatidir. Platformamizni yanada rivojlantirish uchun rasmiy sahifalarimizga obuna bo'ling:")),
                 {
                     'type': 'bulletList',
                     'content': [
-                        _bullet(_text('✈️ Telegram kanali:', 'bold'), _text(' '), _text('The Nest Community', _link('https://t.me/thenest_uz'))),
+                        _bullet(_text('✈️ Telegram kanali:', 'bold'), _text(' '), _text('AnorDesk Community', _link('https://t.me/thenest_uz'))),
                         _bullet(_text('📸 Instagram:', 'bold'), _text(' '), _text('@thenest_uz', _link('https://instagram.com/thenest_uz'))),
-                        _bullet(_text('💻 GitHub:', 'bold'), _text(' '), _text('The Nest Open Source', _link('https://github.com/mukhammadmaqsud/the_nest'))),
+                        _bullet(_text('💻 GitHub:', 'bold'), _text(' '), _text('AnorDesk Open Source', _link('https://github.com/mukhammadmaqsud/the_nest'))),
                         _bullet(_text("🪶 Asoschining blogi:", 'bold'), _text(' '), _text('Muhammadmaqsud', _link('https://t.me/mukhammadmaqsud'))),
                     ],
                 },

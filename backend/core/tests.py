@@ -17,13 +17,13 @@ class AccountTests(TestCase):
         pad = workspace.data['nestpad']
         self.assertEqual(pad['onboardingVersion'], 1)
         self.assertEqual([folder['title'] for folder in pad['notebooks']], ['Platforma bilan tanishuv'])
-        self.assertEqual([note['title'] for note in pad['notes']], ['Xush kelibsiz! 👋', 'Mobil qurilmalarda foydalanish 📱', 'Kompyuterda foydalanish 💻', "The Nest oilasiga qo'shiling 🤝"])
+        self.assertEqual([note['title'] for note in pad['notes']], ['Xush kelibsiz! 👋', 'Mobil qurilmalarda foydalanish 📱', 'Kompyuterda foydalanish 💻', "AnorDesk oilasiga qo'shiling 🤝"])
         self.assertEqual([note['notebookId'] for note in pad['notes']].count(pad['notebooks'][0]['id']), 3)
         self.assertIsNone(pad['notes'][3]['notebookId'])
         welcome = json.loads(pad['notes'][0]['content'])
         self.assertEqual(welcome['type'], 'doc')
         self.assertEqual(welcome['content'][0]['content'][0]['marks'], [{'type': 'bold'}])
-        self.assertIn('The Nest platformasiga xush kelibsiz.', welcome['content'][0]['content'][0]['text'])
+        self.assertIn('AnorDesk platformasiga xush kelibsiz.', welcome['content'][0]['content'][0]['text'])
         self.assertEqual(pad['activeNoteId'], pad['notes'][0]['id'])
         community = json.loads(pad['notes'][3]['content'])
         links = [item['content'][0]['content'][-1]['marks'][0]['attrs']['href'] for item in community['content'][2]['content']]

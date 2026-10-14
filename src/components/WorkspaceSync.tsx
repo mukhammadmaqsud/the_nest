@@ -115,7 +115,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
 
   const exportLocal = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'nest-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'anordesk-workspace-backup.json'; anchor.click(); URL.revokeObjectURL(url);
   };
   if (!userId || loadedUserId !== userId) return <LoadingScreen message={loadError ?? t("Loading your workspace…")} onRetry={loadError ? () => { setLoadError(null); setRetry(value => value + 1); } : undefined} />;
   const conflict = status === t("Conflict with another device. Local changes preserved; export before reloading.");

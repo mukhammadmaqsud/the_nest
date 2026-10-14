@@ -1,4 +1,5 @@
 {
+  "Pomegranate": "Anor",
   "Dashboard": "Bosh sahifa",
   "Timer": "Timer",
   "Courses": "Kurslar",
@@ -21,7 +22,7 @@
   "Focus deeply.": "Diqqat bilan o‘rganing.",
   "Learn without noise.": "Chalg‘imasdan rivojlaning.",
   "One calm workspace for notes, focused sessions, courses, and meaningful progress.": "Yozuvlar, diqqat mashg‘ulotlari, kurslar va rivojlanish uchun yagona sokin maskan.",
-  "Welcome to The Nest": "The Nest’ga xush kelibsiz",
+  "Welcome to AnorDesk": "AnorDesk’ga xush kelibsiz",
   "Return to your space": "Maskaningizga qayting",
   "Create your space": "O‘z maskaningizni yarating",
   "Your notes. Your focus. Your own space.": "Yozuvlaringiz. Diqqatingiz. O‘z maskaningiz.",
@@ -35,7 +36,7 @@
   "Email": "Elektron pochta",
   "Password": "Parol",
   "Preparing your space…": "Maskaningiz tayyorlanmoqda…",
-  "Enter The Nest": "The Nest’ga kirish",
+  "Enter AnorDesk": "AnorDesk’ga kirish",
   "Create account": "Hisob ochish",
   "New here? Create an account": "Yangi foydalanuvchimisiz? Hisob oching",
   "Already have an account? Sign in": "Hisobingiz bormi? Kiring",
@@ -212,7 +213,7 @@
   "Offline · changes preserved on this device. Retrying…": "Ulanish yo‘q · o‘zgarishlar qurilmada saqlangan. Qayta ulanmoqda…",
   "Retry": "Qayta urinish",
   "Export local changes": "Mahalliy nusxani yuklab olish",
-  "This module is being prepared as an independent part of The Nest.": "Bu bo‘lim The Nest’ning mustaqil qismi sifatida tayyorlanmoqda.",
+  "This module is being prepared as an independent part of AnorDesk.": "Bu bo‘lim AnorDesk’ning mustaqil qismi sifatida tayyorlanmoqda.",
   "Deep Violet": "Binafsha",
   "Electric Blue": "Moviy",
   "Lime Green": "Yashil",
@@ -367,7 +368,7 @@
   "landing.timerDescription": "O‘qish va tanaffus vaqtini o‘zingiz tanlang. Pomodoro, kunlik maqsad va mashg‘ulotlar tarixi — diqqatni jamlash uchun.",
   "landing.aiTitle": "AI yordamchisi",
   "landing.aiDescription": "O‘rganishda ko‘maklashadigan AI yordamchisi ustida ishlamoqdamiz. Tayyor bo‘lgach, foydalanishingiz uchun ochiladi.",
-  "landing.finalTitle": "The Nest bilan ishlashni boshlang.",
+  "landing.finalTitle": "AnorDesk bilan ishlashni boshlang.",
   "landing.finalBody": "Hisobingizni yarating. Bir fikrni yozing. Bir mashg‘ulotni boshlang.",
   "landing.rights": "Barcha huquqlar himoyalangan.",
   "landing.about": "Platforma haqida",
@@ -391,9 +392,9 @@
   "landing.community": "Talabalar tashabbusi",
   "landing.communityTitle": "Talabalar tomonidan. Talabalar ehtiyoji uchun.",
   "landing.communityBody": "Ushbu platforma o‘ziga qulay, shovqinsiz va samarali muhit yaratishni xohlagan o‘quvchilar tomonidan, talabalar ehtiyoji asosida yaratilmoqda.",
-  "landing.communityNote": "The Nest hamjamiyatga tayangan tashabbusdir. Yo‘nalishimiz — kundalik o‘rganishdagi haqiqiy ehtiyojlar: diqqatni jamlash, bilimlarni tartiblash va birga rivojlanish.",
+  "landing.communityNote": "AnorDesk hamjamiyatga tayangan tashabbusdir. Yo‘nalishimiz — kundalik o‘rganishdagi haqiqiy ehtiyojlar: diqqatni jamlash, bilimlarni tartiblash va birga rivojlanish.",
   "landing.ecosystemNav": "Ekotizim",
   "landing.viewEcosystem": "Ekotizim bilan tanishish",
   "landing.ecosystemTitle": "Kengayayotgan Ekotizim",
-  "landing.ecosystemBody": "The Nest shunchaki vosita emas, bu doimiy rivojlanib boruvchi yagona ta’lim makoni. Bugun sizni diqqatni jamlashga o‘rgatsak, ertaga butun dunyo bo‘ylab hamfikrlar bilan bog‘laymiz."
+  "landing.ecosystemBody": "AnorDesk shunchaki vosita emas, bu doimiy rivojlanib boruvchi yagona ta’lim makoni. Bugun sizni diqqatni jamlashga o‘rgatsak, ertaga butun dunyo bo‘ylab hamfikrlar bilan bog‘laymiz."
 }
