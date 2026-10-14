@@ -1,4 +1,5 @@
 {
+  "Sign in securely with Google. Your notes and focus sessions sync across your devices.": "Sign in securely with Google. Your notes and focus sessions sync across your devices.",
   "Offline backup storage is full. Keep this page open until changes sync.": "Offline backup storage is full. Keep this page open until changes sync.",
   "Lawn Green": "LawnGreen",
   "Back to home": "Back to home",
@@ -404,13 +405,5 @@
   "The server is waking up. Please wait a moment…": "The server is waking up. Please wait a moment…",
   "Google sign-in was not completed. Please try again.": "Google sign-in was not completed. Please try again.",
   "Continue with Google": "Continue with Google",
-  "Sign in securely with Google. Allow Drive access to keep a private backup of your notes.": "Sign in securely with Google. Allow Drive access to keep a private backup of your notes.",
-  "Unable to load sign-in options.": "Unable to load sign-in options.",
-  "Your workspace syncs across devices. A private copy is backed up to Google Drive every minute.": "Your workspace syncs across devices. A private copy is backed up to Google Drive every minute.",
-  "Drive backup needs attention. Your notes remain saved on AnorDesk.": "Drive backup needs attention. Your notes remain saved on AnorDesk.",
-  "Last backup": "Last backup",
-  "Preparing your Drive backup…": "Preparing your Drive backup…",
-  "Allow Google Drive access to enable backups.": "Allow Google Drive access to enable backups.",
-  "Back up now": "Back up now",
-  "Connect Google Drive": "Connect Google Drive"
+  "Unable to load sign-in options.": "Unable to load sign-in options."
 }

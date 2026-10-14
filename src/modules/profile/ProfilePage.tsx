@@ -6,7 +6,6 @@ import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
 import AccountActions from './AccountActions';
-import GoogleDriveBackup from '@/components/GoogleDriveBackup';
 import ThemeSettings from './ThemeSettings';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
@@ -118,7 +117,6 @@ function ProfileContent() {
         <label className="mt-7 flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-4"><span><span className="block text-sm text-zinc-200">{t("Public profile")}</span><span className="mt-1 block text-xs text-zinc-500">{t("When private, only your nickname is visible. Notes stay private.")}</span></span><input type="checkbox" checked={profile.isPublic ?? false} onChange={e => setProfile({ ...profile, isPublic: e.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--accent)]" /></label>
         <div className="mt-7 flex items-center gap-3"><button disabled={busy} className="flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-[0_0_24px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-50"><Check size={16} />{busy ? t("Saving…") : t("Save my profile")}</button><button type="button" disabled={busy} onClick={cancel} className="rounded-full px-4 py-3 text-sm text-zinc-500 transition hover:text-zinc-200">{t("Cancel")}</button></div>
       </form>
-      <GoogleDriveBackup />
       <AccountActions />
       </div>}
     </div>

@@ -1,17 +1,15 @@
-"""Google OIDC login and private Drive app-data backups."""
+"""Google OIDC sign-in using PKCE, signed state and verified ID tokens."""
 import base64
 import hashlib
 import secrets
 from urllib.parse import urlencode
 
 import requests
-from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.db import transaction, IntegrityError
 from django.http import HttpResponseRedirect
-from django.utils import timezone
 from google.auth.transport.requests import Request
 from google.auth.exceptions import GoogleAuthError
 from google.oauth2 import id_token
@@ -19,20 +17,14 @@ from rest_framework.decorators import api_view, permission_classes, throttle_cla
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .models import GoogleIdentity, Profile, Workspace
-from .views import AuthThrottle, require_csrf, session_response
+from .models import GoogleIdentity, Profile
+from .views import AuthThrottle, session_response
 
-DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 COOKIE = 'anordesk_google_state'
 
 
 def enabled():
     return bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)
-
-
-def cipher():
-    key = hashlib.sha256(('anordesk-google-refresh:' + settings.SECRET_KEY).encode()).digest()
-    return Fernet(base64.urlsafe_b64encode(key))
 
 
 class TimedRequest(Request):
@@ -61,8 +53,8 @@ def start(request):
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
     query = urlencode({
         'client_id': settings.GOOGLE_CLIENT_ID, 'redirect_uri': settings.GOOGLE_REDIRECT_URI,
-        'response_type': 'code', 'scope': f'openid email profile {DRIVE_SCOPE}',
-        'access_type': 'offline', 'prompt': 'consent select_account',
+        'response_type': 'code', 'scope': 'openid email profile',
+        'prompt': 'select_account',
         'state': state, 'nonce': nonce, 'code_challenge': challenge, 'code_challenge_method': 'S256',
     })
     response = HttpResponseRedirect(f'https://accounts.google.com/o/oauth2/v2/auth?{query}')
@@ -126,9 +118,6 @@ def callback(request):
         if not secrets.compare_digest(str(claims.get('nonce', '')), str(state['nonce'])):
             raise ValueError('nonce')
         identity = resolve_identity(claims, state['role'])
-        if DRIVE_SCOPE in tokens.get('scope', '').split() and tokens.get('refresh_token'):
-            identity.encrypted_refresh_token = cipher().encrypt(tokens['refresh_token'].encode()).decode()
-            identity.save(update_fields=['encrypted_refresh_token'])
         session = session_response(identity.user, provider='google')
         response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success')
         response.cookies.update(session.cookies)
@@ -136,67 +125,3 @@ def callback(request):
         return response
     except (ValueError, KeyError, signing.BadSignature, requests.RequestException, GoogleAuthError, IntegrityError):
         return finish_error('verification')
-
-
-@api_view(['GET'])
-def drive_status(request):
-    identity = GoogleIdentity.objects.filter(user=request.user).first()
-    return Response({
-        'enabled': enabled(),
-        'connected': bool(identity and identity.encrypted_refresh_token),
-        'revision': identity.drive_revision if identity else None,
-        'backedUpAt': identity.drive_backed_up_at.isoformat() if identity and identity.drive_backed_up_at else None,
-    })
-
-
-@api_view(['POST'])
-@require_csrf
-def drive_backup(request):
-    # Serialize backups for one account so an older snapshot cannot replace a newer one.
-    with transaction.atomic():
-        identity = GoogleIdentity.objects.select_for_update().filter(user=request.user).first()
-        if not identity or not identity.encrypted_refresh_token:
-            return Response({'detail': 'Connect Google Drive first.'}, status=409)
-        workspace = Workspace.objects.get(user=request.user)
-        if identity.drive_revision == workspace.revision:
-            return Response({'revision': identity.drive_revision, 'backedUpAt': identity.drive_backed_up_at.isoformat()})
-        try:
-            refresh_token = cipher().decrypt(identity.encrypted_refresh_token.encode()).decode()
-            token_response = requests.post('https://oauth2.googleapis.com/token', data={
-                'client_id': settings.GOOGLE_CLIENT_ID, 'client_secret': settings.GOOGLE_CLIENT_SECRET,
-                'grant_type': 'refresh_token', 'refresh_token': refresh_token,
-            }, timeout=5)
-            if token_response.status_code == 400 and token_response.json().get('error') == 'invalid_grant':
-                identity.encrypted_refresh_token = ''
-                identity.save(update_fields=['encrypted_refresh_token'])
-                return Response({'detail': 'Reconnect Google Drive.'}, status=409)
-            token_response.raise_for_status()
-            headers = {'Authorization': f"Bearer {token_response.json()['access_token']}"}
-            if not identity.drive_file_id:
-                listing = requests.get('https://www.googleapis.com/drive/v3/files', headers=headers, params={
-                    'spaces': 'appDataFolder', 'q': "name = 'anordesk-workspace.json' and trashed = false", 'fields': 'files(id)', 'pageSize': 1,
-                }, timeout=5)
-                listing.raise_for_status()
-                files = listing.json().get('files', [])
-                if files:
-                    identity.drive_file_id = files[0]['id']
-                else:
-                    created = requests.post('https://www.googleapis.com/drive/v3/files', headers=headers,
-                                            json={'name': 'anordesk-workspace.json', 'parents': ['appDataFolder']}, timeout=5)
-                    created.raise_for_status()
-                    identity.drive_file_id = created.json()['id']
-            upload = requests.patch(f'https://www.googleapis.com/upload/drive/v3/files/{identity.drive_file_id}',
-                                    params={'uploadType': 'media'}, headers={**headers, 'Content-Type': 'application/json'},
-                                    json={'format': 'anordesk-workspace-v1', 'revision': workspace.revision, 'data': workspace.data}, timeout=5)
-            if upload.status_code == 404:
-                identity.drive_file_id = ''
-                identity.drive_revision = None
-                identity.save(update_fields=['drive_file_id', 'drive_revision'])
-                return Response({'detail': 'Backup file was removed. Retry backup.'}, status=503)
-            upload.raise_for_status()
-            identity.drive_revision = workspace.revision
-            identity.drive_backed_up_at = timezone.now()
-            identity.save(update_fields=['drive_file_id', 'drive_revision', 'drive_backed_up_at'])
-            return Response({'revision': identity.drive_revision, 'backedUpAt': identity.drive_backed_up_at.isoformat()})
-        except (requests.RequestException, InvalidToken, KeyError, ValueError):
-            return Response({'detail': 'Google Drive backup is unavailable. Your server data is safe.'}, status=503)

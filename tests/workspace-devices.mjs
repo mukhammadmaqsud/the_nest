@@ -7,6 +7,8 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const storage = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) } });
 const events = new Map();
+const documentEvents = new Map();
+globalThis.document = { visibilityState: 'visible', addEventListener:(name,fn)=>documentEvents.set(name,fn), removeEventListener:name=>documentEvents.delete(name) };
 globalThis.window = { addEventListener: (name, fn) => events.set(name, fn), removeEventListener: name => events.delete(name) };
 const makeStore = state => {
   const listeners = new Set();
@@ -14,6 +16,7 @@ const makeStore = state => {
 };
 const n = (id, content) => ({ id, title: id, content, notebookId: null, createdAt: 1, updatedAt: 1 });
 let remote = { data: { norpad: { notes: [n('a', 'original'), n('b', 'original')], notebooks: [], onboardingVersion: 1 } }, revision: 1 };
+let reads = 0;
 let offline = false;
 let legacyWire = false;
 const respond = value => clone(legacyWire ? { ...value, data: toLegacyWorkspace(value.data) } : value);
@@ -25,7 +28,7 @@ globalThis.__devices = { pad, timer, ApiError,
   useEffect: effect => { cleanup = effect(); }, useState: value => [value, () => {}],
   api: async (_, options) => {
     if (offline) throw new ApiError(0);
-    if (!options) return respond(remote);
+    if (!options) { reads++; return respond(remote); }
     const submitted = JSON.parse(options.body);
     if (legacyWire) assert.ok(isLegacyWorkspace(submitted.data), 'new frontend uses the supported wire format during a backend rollout');
     submitted.data = migrateWorkspaceData(submitted.data);
@@ -45,7 +48,6 @@ const replacements = {
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
   '@/store/useAuthStore': stores, '@/store/useNorPadStore': stores, '@/store/useTimerStore': stores,
   '@/components/ui/LoadingScreen': url('export default function LoadingScreen(){ return null; }'),
-  '@/components/GoogleDriveBackup': url('export function GoogleDriveRuntime(){ return null; }'),
 };
 let compiled = ts.transpileModule(readFileSync(new URL('../src/components/WorkspaceSync.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 for (const [key, value] of Object.entries(replacements)) compiled = compiled.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
@@ -81,6 +83,23 @@ try {
   events.get('online')(); await settle();
   assert.ok(remote.data.norpad.notes.some(note => note.id === 'offline'), 'coming online automatically uploads retained edits');
   assert.equal(storage.has('anordesk-outbox-alice'), false);
+  remote.data.timer = { ...remote.data.timer, task: 'Phone focus task', history: [{id:'focus-phone',task:'Phone focus task',focusSeconds:1500,completedAt:Date.UTC(2026,9,14,12)}], dailyTotals: {'2026-10-14': {focusSeconds:1500,completedSessions:1}} };
+  remote.revision++;
+  const readsBeforeHidden = reads;
+  document.visibilityState = 'hidden'; documentEvents.get('visibilitychange')(); await settle();
+  assert.equal(reads, readsBeforeHidden, 'hiding the tab does not start a remote request');
+  document.visibilityState = 'visible'; documentEvents.get('visibilitychange')(); await settle();
+  assert.equal(timer.getState().task, 'Phone focus task', 'returning to a tab immediately fetches the phone timer task');
+  assert.equal(timer.getState().history[0].id, 'focus-phone');
+  assert.equal(timer.getState().dailyTotals['2026-10-14'].focusSeconds, 1500);
+  pad.setState({notebooks:[...pad.getState().notebooks,{id:'desktop-folder',title:'Desktop folder',createdAt:1}]});
+  remote.data.norpad.notebooks.push({id:'phone-folder',title:'Phone folder',createdAt:1}); remote.revision++;
+  events.get('focus')(); await settle();
+  assert.deepEqual(new Set(remote.data.norpad.notebooks.map(book=>book.id)),new Set(['desktop-folder','phone-folder']),'concurrent folders are both preserved');
+  timer.setState({task:'Desktop focus task',dailyGoalMinutes:240});
+  periodic(); await settle();
+  assert.equal(remote.data.timer.task,'Desktop focus task');
+  assert.equal(remote.data.timer.dailyGoalMinutes,240);
   cleanup();
   storage.clear();
   legacyWire = true;
@@ -98,5 +117,6 @@ try {
 } finally {
   globalThis.setInterval = oldInterval; globalThis.clearInterval = oldClear;
   delete globalThis.__devices;
+  delete globalThis.document;
 }
-console.log('PASS: background phone-to-desktop updates, conflict retry, both simultaneous versions and offline reconnection');
+console.log('PASS: background phone-to-desktop updates, conflict retry, both simultaneous versions, offline reconnection, folders and timer visibility/focus sync');

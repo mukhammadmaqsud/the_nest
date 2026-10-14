@@ -1,4 +1,5 @@
 {
+  "Sign in securely with Google. Your notes and focus sessions sync across your devices.": "Google akkauntingiz orqali xavfsiz kiring. Yozuvlar va diqqat mashg‘ulotlari qurilmalaringiz orasida sinxronlanadi.",
   "Offline backup storage is full. Keep this page open until changes sync.": "Mahalliy zaxira xotirasi to‘lgan. O‘zgarishlar sinxronlanguncha bu sahifani ochiq qoldiring.",
   "Lawn Green": "LawnGreen",
   "Back to home": "Bosh sahifaga qaytish",
@@ -404,13 +405,5 @@
   "The server is waking up. Please wait a moment…": "Server ishga tushmoqda. Iltimos, biroz kuting…",
   "Google sign-in was not completed. Please try again.": "Google orqali kirish yakunlanmadi. Qayta urinib ko‘ring.",
   "Continue with Google": "Google orqali davom etish",
-  "Sign in securely with Google. Allow Drive access to keep a private backup of your notes.": "Google akkauntingiz orqali xavfsiz kiring. Yozuvlaringizning shaxsiy zaxirasi uchun Drive ruxsatini bering.",
-  "Unable to load sign-in options.": "Kirish usullarini yuklab bo‘lmadi.",
-  "Your workspace syncs across devices. A private copy is backed up to Google Drive every minute.": "Yozuvlaringiz qurilmalar orasida sinxronlanadi. Shaxsiy zaxira nusxasi har daqiqada Google Drive’da saqlanadi.",
-  "Drive backup needs attention. Your notes remain saved on AnorDesk.": "Drive zaxirasini tekshirish kerak. Yozuvlaringiz AnorDesk’da saqlangan.",
-  "Last backup": "Oxirgi zaxira",
-  "Preparing your Drive backup…": "Drive zaxirasi tayyorlanmoqda…",
-  "Allow Google Drive access to enable backups.": "Zaxira nusxalar uchun Google Drive’ga ruxsat bering.",
-  "Back up now": "Hozir zaxiralash",
-  "Connect Google Drive": "Google Drive’ni ulash"
+  "Unable to load sign-in options.": "Kirish usullarini yuklab bo‘lmadi."
 }

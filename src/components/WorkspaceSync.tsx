@@ -7,7 +7,6 @@ import { useNorPadStore } from '@/store/useNorPadStore';
 import { useTimerStore, localDay } from '@/store/useTimerStore';
 import { setWorkspaceFlush, flushPendingEditor } from '@/lib/workspaceFlush';
 import { mergeWorkspace, stableSerialize } from '@/lib/workspaceMerge';
-import { GoogleDriveRuntime } from '@/components/GoogleDriveBackup';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 
 function snapshot() {
@@ -149,6 +148,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       }
     };
     const wake = () => { if (alive && ready) void sync(true).catch(() => {}); };
+    const visibilityChanged = () => { if (document.visibilityState === 'visible') wake(); };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!ready) return;
       flushPendingEditor();
@@ -158,6 +158,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     window.addEventListener('online', wake);
     window.addEventListener('focus', wake);
     window.addEventListener('pageshow', wake);
+    document.addEventListener('visibilitychange', visibilityChanged);
     void load();
     return () => {
       if (ready) { flushPendingEditor(); retain(); }
@@ -169,8 +170,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       window.removeEventListener('online', wake);
       window.removeEventListener('focus', wake);
       window.removeEventListener('pageshow', wake);
+      document.removeEventListener('visibilitychange', visibilityChanged);
     };
   }, [userId, retry]);
   if (!userId || loadedUserId !== userId) return <LoadingScreen message={loadError ?? t('Loading your workspace…')} onRetry={loadError ? () => { setLoadError(null); setRetry(value => value + 1); } : undefined} />;
-  return <><GoogleDriveRuntime userId={userId} />{status && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-lg rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl">{status}</div>}{children}</>;
+  return <>{status && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-lg rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl">{status}</div>}{children}</>;
 }

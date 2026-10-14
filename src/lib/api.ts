@@ -56,7 +56,7 @@ function responseMessage(error: unknown, status: number): string {
 
 async function request(url: string, options: RequestInit): Promise<Response> {
   try {
-    const timeout = AbortSignal.timeout(url.endsWith('/drive/backup/') ? 30_000 : 20_000);
+    const timeout = AbortSignal.timeout(20_000);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     return await fetch(url, { ...options, signal });
   }

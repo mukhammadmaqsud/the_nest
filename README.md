@@ -1,6 +1,6 @@
 # AnorDesk
 
-Google kirishi, Google Drive zaxirasi va telefon–kompyuter sinxronlash sozlamalari: [yo‘riqnoma](docs/google-setup.md).
+Google kirishi va telefon–kompyuter sinxronlash sozlamalari: [yo‘riqnoma](docs/google-setup.md).
 
 # React + TypeScript + Vite
 

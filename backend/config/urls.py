@@ -7,8 +7,6 @@ urlpatterns = [
     path('api/auth/google/config/', google_auth.config),
     path('api/auth/google/start/', google_auth.start),
     path('api/auth/google/callback/', google_auth.callback),
-    path('api/drive/status/', google_auth.drive_status),
-    path('api/drive/backup/', google_auth.drive_backup),
     path('api/auth/csrf/', views.csrf),
     path('api/auth/register/', views.register),
     path('api/auth/login/', views.login),

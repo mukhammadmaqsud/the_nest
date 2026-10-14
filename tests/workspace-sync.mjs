@@ -5,6 +5,7 @@ import ts from 'typescript';
 const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const storage = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) } });
+globalThis.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
 globalThis.window = { addEventListener() {}, removeEventListener() {} };
 let guideCount = 0;
 const pad = { notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, addGuide() { guideCount++; } };
@@ -36,7 +37,6 @@ let compiled = ts.transpileModule(readFileSync(new URL('../src/components/Worksp
 const replacements = {
   '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/lib/workspaceMerge': new URL('../src/lib/workspaceMerge.ts', import.meta.url).href,
-  '@/components/GoogleDriveBackup': moduleUrl('export function GoogleDriveRuntime() { return null; }'),
   '@/components/ui/LoadingScreen': moduleUrl('export default function LoadingScreen() { return null; }'),
   'react': react,
   'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
