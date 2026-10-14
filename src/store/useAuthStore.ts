@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { create } from 'zustand';
 import { api, ApiError, restoreSession, setAccessToken, setSessionExpiredHandler, setAccessTokenHandler } from '@/lib/api';
 
@@ -12,7 +13,7 @@ export interface AuthUser { id: string; name: string; email: string; role: UserR
 export interface LoginInput { email: string; password: string }
 export interface RegisterInput extends LoginInput { name: string; nickname: string; role: UserRole }
 interface AuthState {
-  user: AuthUser | null; isAuthenticated: boolean; accessToken: string | null; isLoading: boolean;
+  user: AuthUser | null; isAuthenticated: boolean; accessToken: string | null; isLoading: boolean; isInitializing: boolean; sessionError: string | null;
   login: (input: LoginInput) => Promise<AuthUser>;
   register: (input: RegisterInput) => Promise<AuthUser>;
   logout: () => Promise<void>; initialize: () => Promise<void>;
@@ -20,6 +21,7 @@ interface AuthState {
 }
 type Session = { user: AuthUser; accessToken: string };
 let initializing: Promise<void> | null = null;
+let sessionRevision = 0;
 const restoreRetryDelays = [0, 750, 2_000];
 const wait = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
 
@@ -40,9 +42,13 @@ async function restorePersistedSession(): Promise<Session> {
 
 export const useAuthStore = create<AuthState>((set) => {
   setAccessTokenHandler(accessToken => set({ accessToken }));
-  setSessionExpiredHandler(() => set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false }));
+  setSessionExpiredHandler(() => {
+    sessionRevision++;
+    set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
+  });
   const authenticate = async (path: string, input: LoginInput) => {
-    set({ isLoading: true });
+    sessionRevision++;
+    set({ isLoading: true, isInitializing: false, sessionError: null });
     try {
       const session = await api<Session>(path, { method: 'POST', body: JSON.stringify(input) });
       setAccessToken(session.accessToken, session.user.id);
@@ -51,23 +57,39 @@ export const useAuthStore = create<AuthState>((set) => {
     } finally { set({ isLoading: false }); }
   };
   return {
-    user: null, isAuthenticated: false, accessToken: null, isLoading: true,
+    user: null, isAuthenticated: false, accessToken: null, isLoading: true, isInitializing: true, sessionError: null,
     login: input => authenticate('/auth/login/', input),
     register: input => authenticate('/auth/register/', input),
     initialize: () => {
-      if (!initializing) initializing = (async () => {
-        try {
-          const session = await restorePersistedSession();
-          set({ ...session, isAuthenticated: true });
-        } catch { setAccessToken(null); set({ user: null, accessToken: null, isAuthenticated: false }); }
-        finally { set({ isLoading: false }); initializing = null; }
-      })();
+      if (!initializing) {
+        const revision = sessionRevision;
+        set({ isLoading: true, isInitializing: true, sessionError: null });
+        initializing = (async () => {
+          try {
+            const session = await restorePersistedSession();
+            if (revision === sessionRevision) set({ ...session, isAuthenticated: true });
+          } catch (error) {
+            if (revision !== sessionRevision) return;
+            if (error instanceof ApiError && error.status === 401) {
+              setAccessToken(null);
+              set({ user: null, accessToken: null, isAuthenticated: false });
+            } else {
+              // A sleeping backend or offline connection does not mean logout.
+              set({ sessionError: t('Unable to restore your session. Check your connection and retry.') });
+            }
+          } finally {
+            if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });
+            initializing = null;
+          }
+        })();
+      }
       return initializing;
     },
     logout: async () => {
       await api('/auth/logout/', { method: 'POST' });
+      sessionRevision++;
       setAccessToken(null);
-      set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+      set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
     },
     updateProfile: async data => {
       const user = await api<AuthUser>('/me/', { method: 'PATCH', body: data instanceof FormData ? data : JSON.stringify(data) });

@@ -150,3 +150,14 @@ class GoogleAuthTests(TestCase):
             self.assertEqual(self.client.get('/api/auth/google/config/').status_code, 429)
             self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 302,
                              'bootstrap traffic cannot consume the separate login-attempt quota')
+
+    def test_repeated_session_restore_does_not_exhaust_general_anonymous_limit(self):
+        claims = {'sub': 'returning-user', 'email': 'returning@gmail.com', 'email_verified': True}
+        self.complete(self.begin(), claims)
+        cache.clear()
+        with patch.dict(AuthBootstrapThrottle.THROTTLE_RATES, {'anon': '1/hour', 'bootstrap': '10/hour'}):
+            for _ in range(3):
+                self.assertEqual(self.client.post('/api/auth/refresh/').status_code, 200,
+                                 'reopening the app should use the session bootstrap budget')
+            self.assertEqual(self.client.post('/api/auth/logout/').status_code, 204)
+            self.assertEqual(self.client.post('/api/auth/refresh/').status_code, 401)

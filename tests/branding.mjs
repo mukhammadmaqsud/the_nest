@@ -4,7 +4,7 @@ const icons=[];
 const makeIcon=()=>{const attrs=new Map();return {getAttribute:key=>attrs.get(key)??null,setAttribute:(key,value)=>attrs.set(key,value)};};
 const themeColor={content:''};
 globalThis.document={title:'',querySelector:selector=>selector.startsWith('link')?icons[0]??null:themeColor,createElement:makeIcon,head:{appendChild:el=>icons.push(el)}};
-for(const [color,ink] of [['#be123c','#ffffff'],['#3b82f6','#09090b'],['#7c3aed','#ffffff'],['#7cfc00','#09090b'],['#0ea5e9','#09090b'],['#f05b9b','#09090b'],['#facc15','#09090b'],['#f4f4f5','#09090b']]){
+for(const [color,ink] of [['#be123c','#ffffff'],['#3b82f6','#09090b'],['#7c3aed','#ffffff'],['#7cfc00','#09090b'],['#f05b9b','#09090b'],['#facc15','#09090b'],['#f4f4f5','#09090b']]){
  updateBrandMetadata(color,ink,'NorPad');
  assert.equal(document.title,`NorPad · ${BRAND_NAME}`);
  assert.equal(themeColor.content,color);

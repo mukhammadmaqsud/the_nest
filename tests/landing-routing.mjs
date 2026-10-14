@@ -37,32 +37,38 @@ for (const [path, name] of Object.entries({
 const { default: App } = await import(compile('../src/App.tsx', imports));
 const render = path => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(App)));
 try {
-  for (const state of [
-    { isLoading: true, isAuthenticated: false, user: null },
-    { isLoading: false, isAuthenticated: false, user: null },
-    { isLoading: false, isAuthenticated: true, user: { role: 'STUDENT' } },
-  ]) {
-    globalThis.__landingAuth = state;
-    const html = render('/');
-    assert.ok(html.includes('id="landing-main"'), 'root is public even during session restoration');
-    assert.ok(!html.includes('data-test="dashboard"'));
-    assert.ok(html.includes('href="/auth"'));
-    assert.ok(html.includes('id="features"'));
-    for (const section of ['home', 'rooms', 'ecosystem', 'about']) {
-      assert.ok(html.includes(`id="${section}"`));
-    }
-    const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-    for (const label of ['Home', 'Features', 'Rooms', 'Ekotizim']) assert.ok(navigation.includes(`>${label}</a>`));
-    for (const target of [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
-    assert.ok(!/roadmap|<ol[ >]/i.test(html), 'public landing does not expose an ordered roadmap');
-    assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
+  globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
+  const html = render('/');
+  assert.ok(html.includes('id="landing-main"'), 'root shows landing only after confirming an anonymous session');
+  assert.ok(!html.includes('data-test="dashboard"'));
+  assert.ok(html.includes('href="/auth"'));
+  assert.ok(html.includes('id="features"'));
+  for (const section of ['home', 'rooms', 'ecosystem', 'about']) {
+    assert.ok(html.includes(`id="${section}"`));
   }
+  const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+  for (const label of ['Home', 'Features', 'Rooms', 'Ekotizim']) assert.ok(navigation.includes(`>${label}</a>`));
+  for (const target of [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
+  assert.ok(!/roadmap|<ol[ >]/i.test(html), 'public landing does not expose an ordered roadmap');
+  assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
+
+  for (const path of ['/', '/auth', '/app', '/teacher']) {
+    globalThis.__landingAuth = { isLoading: true, isInitializing: true, isAuthenticated: false, user: null };
+    assert.ok(render(path).includes('data-test="loading"'), `${path}: wait for cookie restoration before rendering`);
+    globalThis.__landingAuth = { isLoading: false, sessionError: 'offline', isAuthenticated: false, user: null };
+    assert.ok(render(path).includes('data-test="loading"'), `${path}: transient failures must not show the landing or login`);
+  }
+  for (const role of ['STUDENT', 'TEACHER']) {
+    globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role, profile: { onboardingComplete: true } } };
+    assert.ok(!render('/').includes('id="landing-main"'), `${role}: returning users must not see landing`);
+  }
+  globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'STUDENT', profile: { onboardingComplete: true } } };
   assert.ok(render('/app').includes('data-test="dashboard"'));
   assert.ok(render('/auth').includes('data-test="auth"'));
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'anonymous users cannot render the workspace');
-  globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'TEACHER' } };
+  globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'TEACHER', profile: { onboardingComplete: true } } };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'student dashboard remains role-protected');
   assert.ok(render('/teacher').includes('data-test="teacher"'));
 } finally { delete globalThis.__landingAuth; }
-console.log('PASS: public landing, auth links, protected /app and teacher routing');
+console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');

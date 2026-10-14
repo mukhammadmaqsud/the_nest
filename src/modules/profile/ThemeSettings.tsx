@@ -21,7 +21,6 @@ export default function ThemeSettings() {
         <span className="block text-xs font-medium text-zinc-200">{theme.label}</span>
       </button>)}
     </div>
-    <button type="button" onClick={() => setAccent('pomegranate')} aria-pressed={accentKey === 'pomegranate'} className="mt-4 min-h-11 rounded-lg px-3 py-2 text-xs text-accent-soft transition hover:bg-accent-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft">{t('Reset to AnorDesk colors')}</button>
     <p className="mt-4 text-xs text-zinc-500">{t('Your theme is remembered on this device.')}</p>
   </section>;
 }

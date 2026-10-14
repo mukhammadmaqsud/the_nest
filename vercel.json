@@ -9,7 +9,7 @@
       "destination": "https://the-nest-4ghc.onrender.com/media/$1"
     },
     {
-      "source": "/:path((?!api/|media/|assets/).*)",
+      "source": "/:path((?!api/|media/|assets/|manifest[.]webmanifest$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
       "destination": "/index.html"
     }
   ]

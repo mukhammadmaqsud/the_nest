@@ -406,11 +406,10 @@
   "Google sign-in was not completed. Please try again.": "Google orqali kirish yakunlanmadi. Qayta urinib ko‘ring.",
   "Continue with Google": "Google orqali davom etish",
   "Unable to load sign-in options.": "Kirish usullarini yuklab bo‘lmadi.",
-  "Ocean Blue": "Okean moviy",
-  "Reset to AnorDesk colors": "AnorDesk ranglariga qaytish",
   "Google sign-in was cancelled.": "Google orqali kirish bekor qilindi.",
   "Google sign-in is currently unavailable.": "Google orqali kirish hozircha ishlamayapti.",
   "Redirecting to Google…": "Google sahifasiga o‘tilmoqda…",
   "Your Google session could not be restored. Please sign in again.": "Google sessiyasini tiklab bo‘lmadi. Iltimos, qayta kiring.",
-  "Preparing sign-in…": "Kirish tayyorlanmoqda…"
+  "Preparing sign-in…": "Kirish tayyorlanmoqda…",
+  "Unable to restore your session. Check your connection and retry.": "Sessiyani tiklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring."
 }

@@ -34,11 +34,29 @@ const Placeholder = ({ name }: { name: string }) => {
 
 const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
 
+const SessionGate = ({ children }: { children: ReactNode }) => {
+  const { isInitializing, sessionError, initialize } = useAuthStore();
+  if (isInitializing) return <LoadingScreen />;
+  if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} />;
+  return children;
+};
+
+const EntryPage = () => {
+  const { user, isAuthenticated } = useAuthStore();
+  if (!isAuthenticated || !user) return <LandingPage />;
+  const destination = user.profile.onboardingComplete ? homeForRole(user.role)
+    : user.role === 'TEACHER' ? '/teacher/profile' : '/profile';
+  return <Navigate to={destination} replace />;
+};
+
 const ProtectedRoute = ({ role }: { role: UserRole }) => {
+  const { pathname } = useLocation();
   const { user, isAuthenticated, isLoading } = useAuthStore();
   if (isLoading) return <LoadingScreen />;
   if (!isAuthenticated || !user) return <Navigate to="/auth" replace />;
   if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
+  const profilePath = role === 'TEACHER' ? '/teacher/profile' : '/profile';
+  if (!user.profile.onboardingComplete && pathname !== profilePath) return <Navigate to={profilePath} replace />;
   return <Outlet />;
 };
 
@@ -86,8 +104,8 @@ const RoleAwareFallback = () => {
 const App = () => (
   <>
   <BrandMetadata />
-  <Routes>
-    <Route path="/" element={<LandingPage />} />
+  <SessionGate><Routes>
+    <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<Navigate to="/norpad" replace />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route element={<ProtectedRoute role="STUDENT" />}>
@@ -107,7 +125,7 @@ const App = () => (
       <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name={t("Course Creator")} /></Workspace>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
-  </Routes>
+  </Routes></SessionGate>
   </>
 );
 

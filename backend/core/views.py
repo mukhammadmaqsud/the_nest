@@ -142,6 +142,7 @@ def login(request):
 @csrf_protect
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthBootstrapThrottle])
 @require_csrf
 def refresh(request):
     try:
@@ -157,6 +158,7 @@ def refresh(request):
 @csrf_protect
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthBootstrapThrottle])
 @require_csrf
 def logout(request):
     try:

@@ -78,3 +78,11 @@ Tekshiruvlar: `python backend/manage.py test`, `npm run build`, `npm run lint` v
 Vercel production build eski `VITE_API_URL` qiymatini ishlatmaydi: barcha API va Google start so‘rovlari joriy domenning `/api/` proxysi orqali ketadi. `vercel.json` rewrite’lari custom domenda ham ishlashi kerak.
 
 Render’da oldindan saqlangan env qiymatlari koddagi defaultlarni bosib ketadi. `GOOGLE_FRONTEND_URL=https://anordesk.uz` va `GOOGLE_REDIRECT_URI=https://anordesk.uz/api/auth/google/callback/` qilib yangilang, Google Cloud OAuth Client’dagi Authorized redirect URIs ro‘yxatiga ham aynan shu callbackni qo‘shing. Backend qayta deploy qilinsin. `www` orqali kirishlarni Vercel’da `anordesk.uz`ga yo‘naltiring, shunda OAuth state va refresh cookie bir domenda qoladi.
+
+## Hisobga kirgandan keyin saytni qayta ochish
+
+`/` sahifasi avval HttpOnly refresh cookie orqali sessiyani tiklaydi. Kirgan foydalanuvchi o‘z roliga mos ish maydoniga o‘tadi; profil hali to‘ldirilmagan bo‘lsa, profil sahifasi ochiladi. Sessiya yo‘q yoki muddati tugagan bo‘lsa landing ko‘rinadi. Internet/server vaqtincha ishlamasa, bu hisobdan chiqish deb qabul qilinmaydi: qayta urinish tugmasi chiqadi.
+
+Web app manifest’da `start_url=/app` va `display=standalone` belgilangan. Telefon va kompyuterda o‘rnatilgan ilova shu kirish nuqtasidan foydalanuvchining roliga mos yo‘naltiriladi. Manifest va ikonalar Vercel SPA rewrite’idan chiqarilgan. Eski bosh sahifa shortcutlari ham `/` dagi sessiya tekshiruvidan foydalanadi. Bu o‘zgarish offline autentifikatsiya yoki service worker cache’ini qo‘shmaydi.
+
+Refresh cookie 30 kun amal qiladi va muvaffaqiyatli sessiya tiklashda yangilanadi. Cookie’lar domen bo‘yicha saqlanadi: eski Vercel domenidan yangi `anordesk.uz`ga birinchi o‘tishda yangi domenda hisobga kirish kerak; tokenlar localStorage’da saqlanmaydi. CSRF/config, refresh va logout cheklovi `bootstrap` guruhiga kiradi, Google start/callback hamda login/register uchun `auth` cheklovi alohida qoladi.
