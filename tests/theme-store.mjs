@@ -39,7 +39,7 @@ assert.equal(reloaded.useThemeStore.getState().accentKey, 'white');
 assert.equal(properties.get('--accent-foreground'), '#09090b');
 assert.equal(Object.keys(ACCENT_PRESETS).length, 7);
 assert.deepEqual(Object.keys(ACCENT_PRESETS), ['pomegranate', 'blue', 'violet', 'lawngreen', 'rose', 'cyberpunk', 'white']);
-assert.equal(ACCENT_PRESETS.rose.hex, '#f9a8d4');
+assert.equal(ACCENT_PRESETS.rose.hex, '#f05b9b');
 assert.equal(ACCENT_PRESETS.cyberpunk.hex, '#facc15');
 assert.ok(!properties.get('--theme-chrome').includes(ACCENT_PRESETS.cyberpunk.tertiary), 'returning to White clears neon chrome');
 assert.equal(properties.get('--theme-ambient-opacity'), '0.3');

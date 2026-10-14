@@ -59,9 +59,9 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     border: 'rgba(124, 252, 0, 0.32)', text: '#d9f99d', foreground: '#09090b',
   },
   rose: {
-    key: 'rose', label: t('Rose Pink'), hex: '#f9a8d4', secondary: '#fbcfe8', tertiary: '#c4b5fd', canvas: '#170e17', dim: '#db2777',
-    muted: 'rgba(249, 168, 212, 0.10)', glow: 'rgba(249, 168, 212, 0.20)',
-    border: 'rgba(249, 168, 212, 0.28)', text: '#fce7f3', foreground: '#09090b',
+    key: 'rose', label: t('Rose Pink'), hex: '#f05b9b', secondary: '#d94fa5', tertiary: '#95396c', canvas: '#100810', dim: '#a42c63',
+    muted: 'rgba(240, 91, 155, 0.12)', glow: 'rgba(240, 91, 155, 0.28)',
+    border: 'rgba(240, 91, 155, 0.35)', text: '#f9a9cc', foreground: '#09090b',
   },
   cyberpunk: {
     key: 'cyberpunk', label: t('Cyberpunk'), hex: '#facc15', secondary: '#22d3ee', tertiary: '#e879f9', highlight: '#22d3ee', canvas: '#080b16', dim: '#a16207',
@@ -94,7 +94,7 @@ function applyAccentToDom(config: AccentConfig): void {
   root.style.setProperty('--accent-tertiary', tertiary);
   root.style.setProperty('--accent-highlight-muted', config.highlight ? `color-mix(in srgb, ${config.highlight} 4%, transparent)` : 'transparent');
   root.style.setProperty('--theme-canvas', config.canvas ?? '#0a0a0a');
-  root.style.setProperty('--theme-ambient-opacity', config.key === 'cyberpunk' ? '0.75' : config.key === 'rose' ? '0.4' : '0.3');
+  root.style.setProperty('--theme-ambient-opacity', config.key === 'cyberpunk' ? '0.75' : config.key === 'rose' ? '0.5' : '0.3');
   root.style.setProperty('--theme-chrome', neon
     ? `linear-gradient(115deg, color-mix(in srgb, ${config.hex} 8%, transparent), color-mix(in srgb, ${tertiary} 6%, transparent), color-mix(in srgb, ${config.secondary} 8%, transparent))`
     : `linear-gradient(115deg, ${config.muted}, color-mix(in srgb, ${config.secondary} 5%, transparent))`);

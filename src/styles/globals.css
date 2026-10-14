@@ -241,8 +241,8 @@ input, textarea:not(.norpad-title), select {
   pointer-events: none;
 }
 [data-theme='rose'] .theme-workspace {
-  background-image: radial-gradient(ellipse at 10% 10%, rgba(249,168,212,.07), transparent 55%), radial-gradient(ellipse at 90% 85%, rgba(196,181,253,.06), transparent 55%);
+  background-image: radial-gradient(ellipse at 10% 10%, rgba(240,91,155,.10), transparent 55%), radial-gradient(ellipse at 90% 85%, rgba(217,79,165,.08), transparent 55%);
 }
 [data-theme='rose'] .theme-chrome {
-  box-shadow: inset 0 -1px 0 rgba(249, 168, 212, .08);
+  box-shadow: inset 0 -1px 0 rgba(240, 91, 155, .18);
 }
