@@ -87,6 +87,12 @@ input, textarea:not(.norpad-title), select {
   .theme-chrome      { background-image: var(--theme-chrome); }
   .theme-ambient     { background-image: radial-gradient(ellipse at 15% 25%, var(--accent-muted), transparent 60%), radial-gradient(ellipse at 80% 30%, color-mix(in srgb, var(--accent-tertiary) 12%, transparent), transparent 55%), radial-gradient(ellipse at 75% 80%, var(--accent-secondary-muted), transparent 60%), radial-gradient(ellipse at 95% 95%, var(--accent-highlight-muted), transparent 30%); }
 
+  /* Fade the profile glow before its bounded layer ends. */
+  .profile-ambient {
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  }
+
   /* ── Custom scrollbar ── */
   .scrollbar-thin {
     scrollbar-width: thin;
