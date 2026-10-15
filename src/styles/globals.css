@@ -71,7 +71,7 @@ input, textarea:not(.norpad-title), select {
 
 @layer utilities {
   .motion-press {
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+    transition: transform 120ms ease-out, background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
   }
   /* ── Accent utility classes driven by CSS variables ── */
   .bg-accent          { background-color: var(--accent-hex); }
@@ -102,21 +102,10 @@ input, textarea:not(.norpad-title), select {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .motion-press:active { transform: scale(0.96); }
-  .motion-stagger > * {
-    animation: sectionEnter 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  .motion-stagger > :nth-child(2) { animation-delay: 70ms; }
-  .motion-stagger > :nth-child(3) { animation-delay: 120ms; }
-  .motion-stagger > :nth-child(4) { animation-delay: 170ms; }
-  .motion-stagger > :nth-child(n+5) { animation-delay: 210ms; }
+  .motion-press:active { transform: scale(0.985); }
 }
 @media (prefers-reduced-motion: reduce) {
   .motion-press { transition: none; }
-}
-@keyframes sectionEnter {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ═══════════════════════════════════════════════════════════════

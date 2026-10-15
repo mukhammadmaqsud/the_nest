@@ -38,7 +38,7 @@ interface QuickActionProps {
 const StatCard: React.FC<StatCardProps> = ({ icon: Icon, label, value, sub, accent }) => (
   <div
     className={[
-      'relative min-w-0 rounded-2xl p-4 md:p-5 border transition-all duration-200 md:hover:scale-[1.02] cursor-default',
+      'relative min-w-0 rounded-2xl p-4 md:p-5 border transition-colors duration-200 cursor-default',
       accent
         ? 'bg-accent-muted border-accent glow-accent-sm'
         : 'bg-zinc-900/60 border-white/[0.06] hover:border-white/10',
@@ -111,7 +111,7 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-thin px-4 py-5 md:p-6">
-    <div className="motion-stagger max-w-5xl mx-auto space-y-5 md:space-y-8">
+    <div className="max-w-5xl mx-auto space-y-5 md:space-y-8">
       {/* ── Greeting ── */}
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div className="min-w-0 max-w-full">

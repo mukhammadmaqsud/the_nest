@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import React from 'react';
 import {
-  LayoutDashboard,
+  House,
   NotebookPen,
   Timer,
   BookOpen,
@@ -35,7 +35,7 @@ interface SidebarProps {
 // ─── Nav Config ─────────────────────────────────────────────────────────────
 
 const STUDENT_NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: t("Dashboard"), icon: LayoutDashboard },
+  { id: 'dashboard', label: t("Dashboard"), icon: House },
   { id: 'norpad',    label: 'NorPad',    icon: NotebookPen },
   { id: 'timer',      label: t("Timer"),      icon: Timer },
   { id: 'courses', label: t("Courses"), icon: BookOpen, upcoming: true },
@@ -43,7 +43,7 @@ const STUDENT_NAV_ITEMS: NavItem[] = [
 ];
 
 const TEACHER_NAV_ITEMS: NavItem[] = [
-  { id: 'teacher-dashboard', label: t("Dashboard"), icon: LayoutDashboard },
+  { id: 'teacher-dashboard', label: t("Dashboard"), icon: House },
   { id: 'students', label: t("Manage Students"), icon: Users, upcoming: true },
   { id: 'course-creator', label: t("Course Creator"), icon: BookOpenCheck, upcoming: true },
 ];
@@ -89,7 +89,7 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
         'flex-shrink-0 w-5 h-5 transition-transform duration-200',
         isActive ? 'text-accent' : 'group-hover:scale-110',
       ].join(' ')}>
-        <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+        <Icon size={21} strokeWidth={isActive ? 2 : 1.7} />
       </span>
 
       {/* Label */}
@@ -124,7 +124,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       className={[
         'relative hidden md:flex shrink-0 flex-col h-full',
         'bg-zinc-950 theme-chrome border-r border-white/[0.06]',
-        'transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        'transition-[width] duration-200 ease-out motion-reduce:transition-none',
         collapsed ? 'sidebar-collapsed' : 'sidebar-expanded',
       ].join(' ')}
     >

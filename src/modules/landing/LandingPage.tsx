@@ -16,10 +16,10 @@ export default function LandingPage() {
   const reducedMotion = useReducedMotion();
   // The app body doesn't scroll; observe this page's own scroll viewport.
   const reveal = (delay = 0) => ({
-    initial: reducedMotion ? false as const : { opacity: 0, y: 20 },
-    whileInView: { opacity: 1, y: 0 },
+    initial: reducedMotion ? false as const : { opacity: 0.72 },
+    whileInView: { opacity: 1 },
     viewport: { root: scrollRoot, once: true, amount: 0.15 },
-    transition: { duration: reducedMotion ? 0 : 0.6, delay: reducedMotion ? 0 : delay, ease: 'easeOut' as const },
+    transition: { duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(delay, 0.08), ease: 'easeOut' as const },
   });
   return <div ref={scrollRoot} style={brand} className="brand-pomegranate h-[100dvh] w-full overflow-y-auto scroll-smooth bg-[#080909] text-zinc-100 selection:bg-[#be123c]/20 motion-reduce:scroll-auto">
     <a href="#landing-main" className="sr-only z-50 rounded-lg bg-[#be123c] p-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('landing.skip')}</a>

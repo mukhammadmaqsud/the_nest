@@ -19,11 +19,11 @@ export default function Timer() {
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 theme-ambient opacity-[var(--theme-ambient-opacity)]" />
     <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-4 py-3 sm:px-10 sm:py-6">
-      <header className="flex w-full items-center justify-end gap-4 sm:justify-between">
-        <h1 className="sr-only sm:not-sr-only sm:text-lg sm:font-medium sm:text-zinc-300">{t('Timer')}</h1>
+      <header className="flex w-full items-center justify-between gap-4">
+        <h1 className="text-lg font-medium text-zinc-200">{t('Timer')}</h1>
         <button onClick={() => setSettingsOpen(value => !value)} disabled={isRunning} title={isRunning ? t('Pause your session to open settings') : t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft disabled:opacity-30"><Settings2 size={16} />{t('Timer settings')}</button>
       </header>
-      <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
+      <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
       <section className="rounded-3xl border border-[var(--accent-border)] theme-surface p-5 sm:p-6">
         <div className="mb-5 flex items-center justify-between"><div><h2 className="text-sm font-medium text-zinc-200">{t("Design your rhythm")}</h2><p className="mt-1 text-xs text-zinc-500">{t("A study routine that works for you.")}</p></div><button onClick={() => setSettingsOpen(false)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-medium text-accent-foreground transition hover:brightness-110"><Check size={13} />{t("Done")}</button></div>
         <div className="mb-5 flex justify-center"><ModeSelector /></div>
@@ -56,7 +56,7 @@ export default function Timer() {
       </div>
       <section className="w-full max-w-md border-t border-white/[0.06] pt-4">
         <button onClick={() => setHistoryOpen(value => !value)} disabled={isRunning} aria-expanded={showHistory} aria-controls="focus-history" className="flex w-full items-center justify-between gap-3 rounded-lg py-2 text-sm text-zinc-400 transition-colors hover:text-accent-soft disabled:opacity-30"><span>{t('Study history')}</span><span className="flex items-center gap-2 text-zinc-500">{t('sessionsToday', { count: totals.completedSessions })}<ChevronDown size={15} className={showHistory ? 'rotate-180 transition-transform' : 'transition-transform'} /></span></button>
-        <div id="focus-history" inert={!showHistory} className={`grid transition-[grid-template-rows,opacity] duration-300 motion-reduce:transition-none ${showHistory ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
+        <div id="focus-history" inert={!showHistory} className={`grid transition-[grid-template-rows,opacity] duration-200 motion-reduce:transition-none ${showHistory ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
           <p className="mt-3 text-sm leading-6 text-zinc-500">{t('Only completed study sessions count towards your goal. Breaks and skipped sessions do not.')}</p>
           {history.length === 0 ? <p className="py-5 text-sm text-zinc-500">{t('No sessions yet')}</p> : <ul className="mt-4 space-y-2 pb-4">{history.slice(0, 50).map(session => <li key={session.id} className="flex items-center justify-between gap-4 rounded-xl bg-white/[0.025] px-4 py-3"><div className="min-w-0"><p className="break-words text-sm text-zinc-300">{session.task}</p><p className="mt-1 text-xs text-zinc-500">{formatDate(session.completedAt, { dateStyle: 'medium', timeStyle: 'short' })}</p></div><span className="shrink-0 text-sm tabular-nums text-accent-soft">{t('minutes', { count: Math.round(session.focusSeconds / 60) })}</span></li>)}</ul>}
         </div></div>

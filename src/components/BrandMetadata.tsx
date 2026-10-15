@@ -14,6 +14,6 @@ export default function BrandMetadata() {
     : pathname === '/courses' ? t('Courses') : pathname === '/ai-mentor' ? t('AI Mentor')
     : pathname === '/teacher/students' ? t('Manage Students') : pathname === '/teacher/courses' ? t('Course Creator')
     : pathname.startsWith('/teacher') ? t('Teacher workspace') : t('Workspace');
-  useEffect(() => { updateBrandMetadata(palette.hex, palette.foreground, title); }, [palette.hex, palette.foreground, title]);
+  useEffect(() => { updateBrandMetadata(palette.hex, title); }, [palette.hex, title]);
   return null;
 }

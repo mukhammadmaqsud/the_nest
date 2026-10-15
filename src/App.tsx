@@ -18,7 +18,7 @@ import { BookOpen, Bot, Clock3 } from 'lucide-react';
 
 const Placeholder = ({ name }: { name: string }) => {
   const Icon = name === t('AI Mentor') ? Bot : name === t('Courses') || name === t('Course Creator') ? BookOpen : Clock3;
-  return <div key={name} className="motion-stagger flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+  return <div key={name} className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent-muted text-accent-soft"><Icon size={24} strokeWidth={1.5} /></div>
     <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
     <p className="flex items-baseline text-sm font-medium text-accent-soft" aria-label={`${t('Coming soon')}…`}>

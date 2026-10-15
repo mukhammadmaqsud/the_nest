@@ -113,7 +113,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
       <div className="sticky top-0 z-30 flex w-full justify-center px-3 pb-2 pt-1 md:px-4 md:pb-4 md:pt-2">
         <Toolbar editor={editor} />
       </div>
-      <article className="w-full max-w-4xl pb-16 pl-5 pr-5 pt-5 text-left motion-safe:animate-in md:pb-40 md:pl-16 md:pr-12 md:pt-16">
+      <article className="w-full max-w-4xl pb-16 pl-5 pr-5 pt-5 text-left md:pb-40 md:pl-16 md:pr-12 md:pt-16">
         <p className="mb-6 hidden text-[9px] font-medium uppercase tracking-[0.28em] text-accent-soft opacity-70 md:block">{t("A space for your thoughts")}</p>
         <textarea ref={titleRef} rows={1} value={title} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
           setTitle(e.target.value); latest.current.title = e.target.value; scheduleSave();

@@ -64,12 +64,12 @@ function ProfileContent() {
 
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] theme-ambient" />
-    <div className="motion-stagger mx-auto max-w-4xl px-4 py-5 sm:px-8 sm:py-8">
+    <div className="mx-auto max-w-4xl px-4 py-5 sm:px-8 sm:py-8">
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="sr-only sm:not-sr-only sm:text-lg sm:font-medium sm:text-zinc-100">{editing ? t('Settings') : t('Profile')}</h1>
-        {own && <div className="grid w-full grid-cols-2 rounded-xl border border-white/10 bg-white/[0.025] p-1 sm:flex sm:w-auto sm:rounded-full" role="group" aria-label={t('Profile navigation')}>
-          <button type="button" disabled={busy} onClick={cancel} aria-pressed={!editing} className={`motion-press rounded-lg px-3 py-2 text-sm transition-colors sm:rounded-full sm:text-xs ${!editing ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400'}`}>{t('Profile')}</button>
-          <button type="button" disabled={busy} onClick={() => { if (!editing) { setProfile(user.profile); setEditing(true); setMessage(''); } }} aria-pressed={editing} className={`motion-press flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors sm:rounded-full sm:text-xs ${editing ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400'}`}><Settings2 size={14} />{t('Settings')}</button>
+        <h1 className="text-base font-medium text-zinc-100 sm:text-lg">{editing ? t('Settings') : t('Profile')}</h1>
+        {own && <div className="flex shrink-0 rounded-full border border-white/10 bg-white/[0.025] p-1" role="group" aria-label={t('Profile navigation')}>
+          <button type="button" disabled={busy} onClick={cancel} aria-pressed={!editing} className={`motion-press rounded-full px-3 py-2 text-xs transition-colors ${!editing ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400'}`}>{t('Profile')}</button>
+          <button type="button" disabled={busy} onClick={() => { if (!editing) { setProfile(user.profile); setEditing(true); setMessage(''); } }} aria-pressed={editing} className={`motion-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs transition-colors ${editing ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400'}`}><Settings2 size={14} />{t('Settings')}</button>
         </div>}
       </div>
 
@@ -93,7 +93,7 @@ function ProfileContent() {
 
       {visible && !editing && <>
         {!isTeacher && <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-          {[{ icon: Clock3, label: t("Focus Time"), value: formatNumber(focusSeconds / 3600, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: t("hoursShort") }, ...(own ? [{ icon: Trophy, label: t("Sessions"), value: String(history.length), unit: t("All time") }, { icon: Target, label: t("Daily goal"), value: formatNumber(dailyGoal / 60), unit: t("hoursShort") }] : [])].map(({ icon: Icon, label, value, unit }) => <article key={label} className="group rounded-2xl border border-white/[0.08] bg-white/[0.025] min-w-0 p-3 sm:p-5 transition-all duration-500 md:hover:-translate-y-1 hover:shadow-[0_8px_32px_var(--accent-muted)] motion-reduce:transform-none"><p className="flex flex-col gap-2 text-[11px] leading-4 text-accent-soft sm:flex-row sm:items-center"><Icon size={15} className="shrink-0" />{label}</p><p className="mt-3 text-2xl font-medium tracking-tight text-white">{value}<span className="mt-1 block text-[11px] font-normal leading-4 tracking-normal text-zinc-400">{unit}</span></p></article>)}
+          {[{ icon: Clock3, label: t("Focus Time"), value: formatNumber(focusSeconds / 3600, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: t("hoursShort") }, ...(own ? [{ icon: Trophy, label: t("Sessions"), value: String(history.length), unit: t("All time") }, { icon: Target, label: t("Daily goal"), value: formatNumber(dailyGoal / 60), unit: t("hoursShort") }] : [])].map(({ icon: Icon, label, value, unit }) => <article key={label} className="group rounded-2xl border border-white/[0.08] bg-white/[0.025] min-w-0 p-3 sm:p-5 transition-shadow duration-200 hover:shadow-[0_8px_32px_var(--accent-muted)] motion-reduce:transform-none"><p className="flex flex-col gap-2 text-[11px] leading-4 text-accent-soft sm:flex-row sm:items-center"><Icon size={15} className="shrink-0" />{label}</p><p className="mt-3 text-2xl font-medium tracking-tight text-white">{value}<span className="mt-1 block text-[11px] font-normal leading-4 tracking-normal text-zinc-400">{unit}</span></p></article>)}
         </div>}
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
           <div className={panel}><h2 className="text-base font-medium text-accent-soft">{t("A little about me")}</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-400">{profile.bio || (own ? t("Your story belongs here. Add a few words about who you are and what makes you curious.") : t("Still writing their story."))}</p><div className="mt-6 flex flex-wrap gap-2">{interests.map((interest, index) => <span key={`${interest}-${index}`} className="max-w-full break-words rounded-full border border-[var(--accent-border)] bg-accent-muted px-3 py-1.5 text-xs text-accent-soft">{interest}</span>)}</div></div>
@@ -102,7 +102,7 @@ function ProfileContent() {
         {Object.keys(profile.socials ?? {}).length > 0 && <div className="mt-5 flex flex-wrap gap-3">{Object.entries(profile.socials ?? {}).map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.025] px-4 py-2.5 text-xs capitalize text-zinc-400 transition-all duration-300 hover:border-accent hover:bg-accent-muted hover:text-accent-soft"><Globe size={13} />{t(`social.${label}` as TranslationKey)}<ArrowUpRight size={12} /></a>)}</div>}
       </>}
 
-      {own && editing && <div className="space-y-5 motion-stagger">
+      {own && editing && <div className="space-y-5 motion-safe:animate-in">
       <ThemeSettings />
       <form onSubmit={save} className={panel}>
         <div className="mb-7 flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[0.2em] text-accent-soft">{t("Make yourself at home")}</p><h2 className="mt-2 text-xl font-medium text-white">{user.profile.onboardingComplete ? t("Edit your profile") : t("Your first chapter")}</h2></div><button type="button" disabled={busy} onClick={cancel} aria-label={t("Close profile editor")} className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white"><X size={18} /></button></div>
