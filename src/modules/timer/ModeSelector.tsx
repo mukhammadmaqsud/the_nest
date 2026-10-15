@@ -17,7 +17,7 @@ const ModeSelector: React.FC = () => {
 
   return (
     <div
-      className="flex items-center gap-0.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.06]"
+      className="grid w-full grid-cols-3 items-center gap-0.5 p-1 md:flex md:w-auto rounded-xl bg-white/[0.04] border border-white/[0.06]"
       role="group"
       aria-label={t("Timer mode")}
     >
@@ -30,7 +30,7 @@ const ModeSelector: React.FC = () => {
             aria-pressed={isActive}
             onClick={() => setMode(id)}
             className={[
-              'px-3 py-2 rounded-lg text-[13px] font-medium',
+              'min-w-0 px-2 py-2 rounded-lg text-xs font-medium sm:px-3 sm:text-[13px]',
               'transition-all duration-200 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none',
               isActive
                 ? 'bg-accent-muted text-accent-soft'

@@ -411,5 +411,7 @@
   "Redirecting to Google…": "Redirecting to Google…",
   "Your Google session could not be restored. Please sign in again.": "Your Google session could not be restored. Please sign in again.",
   "Preparing sign-in…": "Preparing sign-in…",
-  "Unable to restore your session. Check your connection and retry.": "Unable to restore your session. Check your connection and retry."
+  "Unable to restore your session. Check your connection and retry.": "Unable to restore your session. Check your connection and retry.",
+  "notebookActions": "Actions for {name}",
+  "All time": "All time"
 }

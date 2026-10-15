@@ -12,7 +12,6 @@ import {
   Flame,
   Clock,
   ArrowRight,
-  Sparkles,
   CheckCircle2,
   NotebookPen,
 } from 'lucide-react';
@@ -46,7 +45,7 @@ const StatCard: React.FC<StatCardProps> = ({ icon: Icon, label, value, sub, acce
     ].join(' ')}
   >
     <div className={[
-      'w-10 h-10 rounded-xl flex items-center justify-center mb-4',
+      'w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center mb-3 md:mb-4',
       accent ? 'bg-accent/20' : 'bg-white/5',
     ].join(' ')}>
       <Icon
@@ -112,17 +111,13 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto scrollbar-thin px-4 py-5 md:p-6">
-    <div className="motion-stagger max-w-5xl mx-auto space-y-6 md:space-y-8">
+    <div className="motion-stagger max-w-5xl mx-auto space-y-5 md:space-y-8">
       {/* ── Greeting ── */}
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div className="min-w-0 max-w-full">
-          <div className="flex items-center gap-2 mb-1">
-            <Sparkles size={14} className="text-accent" />
-            <span className="text-xs text-zinc-500 tracking-widest uppercase">{t("Dashboard")}</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-zinc-100 tracking-tight break-words">
-            {t('greetingName', { greeting, name: user?.name ?? t('Learner') })}{' '}
-            <span className="text-accent-soft">✦</span>
+          <p className="text-sm text-zinc-500">{greeting}</p>
+          <h1 className="mt-1 text-2xl md:text-3xl font-semibold text-zinc-100 tracking-tight break-words">
+            {user?.name.trim() || t('Learner')}
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
             {formatDate(now, {
@@ -136,14 +131,14 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* ── Streak / Focus banner ── */}
-      <div className="relative rounded-2xl overflow-hidden border border-accent bg-accent-muted theme-surface p-5 md:p-6">
+      <div className="relative rounded-2xl overflow-hidden border border-accent bg-accent-muted theme-surface p-4 md:p-6">
         {/* Ambient glow orb */}
         <div
           className="absolute -top-10 -right-10 w-48 h-48 rounded-full opacity-20 blur-3xl pointer-events-none"
           style={{ background: 'var(--accent-hex)' }}
           aria-hidden
         />
-        <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4 md:flex md:gap-5 md:flex-wrap">
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 md:flex md:gap-5 md:flex-wrap">
           <div className="w-11 h-11 md:w-14 md:h-14 rounded-2xl bg-accent/25 flex items-center justify-center glow-accent-sm flex-shrink-0">
             <Flame size={28} className="text-accent" />
           </div>
@@ -153,7 +148,7 @@ const Dashboard: React.FC = () => {
               {t('Your progress comes from completed focus sessions.')}
             </p>
           </div>
-          <div className="col-span-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-4 md:block md:border-0 md:pt-0 md:text-right flex-shrink-0">
+          <div className="col-span-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-3 md:block md:border-0 md:pt-0 md:text-right flex-shrink-0">
             <p className="text-2xl md:text-3xl font-black text-accent">{formatNumber(totals.focusSeconds / 3600, { maximumFractionDigits: 1 })} {t('hoursShort')}</p>
             <p className="text-xs text-zinc-500">{t("focused today")}</p>
           </div>
@@ -223,7 +218,7 @@ const Dashboard: React.FC = () => {
                 />
                 <span
                   className={[
-                    'text-sm',
+                    'min-w-0 break-words text-sm',
                     task.done ? 'text-zinc-500 line-through' : 'text-zinc-300',
                   ].join(' ')}
                 >

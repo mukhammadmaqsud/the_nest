@@ -18,9 +18,9 @@ export default function Timer() {
   const modeLabel = mode === 'pomodoro' ? t('Pomodoro') : mode === 'shortBreak' ? t('Short Break') : t('Long Break');
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 theme-ambient opacity-[var(--theme-ambient-opacity)]" />
-    <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-5 py-6 sm:px-10">
-      <header className="flex w-full items-center justify-between gap-4">
-        <h1 className="text-lg font-medium text-zinc-300">{t('Timer')}</h1>
+    <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-4 py-3 sm:px-10 sm:py-6">
+      <header className="flex w-full items-center justify-end gap-4 sm:justify-between">
+        <h1 className="sr-only sm:not-sr-only sm:text-lg sm:font-medium sm:text-zinc-300">{t('Timer')}</h1>
         <button onClick={() => setSettingsOpen(value => !value)} disabled={isRunning} title={isRunning ? t('Pause your session to open settings') : t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft disabled:opacity-30"><Settings2 size={16} />{t('Timer settings')}</button>
       </header>
       <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
@@ -35,14 +35,14 @@ export default function Timer() {
       </section>
       </div></div>
 
-      <div className="flex w-full flex-1 flex-col items-center justify-center py-8 sm:py-10">
+      <div className="flex w-full flex-1 flex-col items-center justify-center py-4 sm:py-10">
         <form className="w-full max-w-sm text-center" onSubmit={event => { event.preventDefault(); start(); }}>
           {mode === 'pomodoro' ? <>
             <label htmlFor="focus-intention" className="text-base text-zinc-400">{t('What will you work on?')}</label>
             {hasStarted ? <p className="mt-3 break-words text-lg font-medium text-zinc-100">{task}</p> : <input id="focus-intention" value={task} onChange={event => setTask(event.target.value)} maxLength={160} placeholder={t('For example, read a book')} aria-describedby="intent-hint" className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.025] px-5 py-3.5 text-center text-base text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-accent" />}
           </> : <p className="text-base text-zinc-400">{t('Take a breath')}</p>}
         </form>
-        <div className="relative my-6 aspect-square w-full max-w-[320px] sm:max-w-[360px]" key={mode}>
+        <div className="relative my-4 aspect-square w-full max-w-[min(18rem,38svh)] sm:my-6 sm:max-w-[360px]" key={mode}>
           <ProgressRing progress={timeLeft / settings[mode]} isRunning={isRunning} />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4">
             <p className="text-sm font-medium text-accent-soft">{modeLabel}</p>
@@ -52,7 +52,7 @@ export default function Timer() {
         <Controls />
         <p id="intent-hint" className="sr-only">{mode === 'pomodoro' && !task.trim() ? t('Name your intention to begin.') : ''}</p>
         <p role="status" aria-live="polite" className={announcement ? 'mt-4 max-w-sm text-center text-sm text-zinc-400' : 'sr-only'}>{announcement}</p>
-        <div className="mt-7 w-full max-w-md"><DailyGoal /></div>
+        <div className="mt-5 w-full max-w-md sm:mt-7"><DailyGoal /></div>
       </div>
       <section className="w-full max-w-md border-t border-white/[0.06] pt-4">
         <button onClick={() => setHistoryOpen(value => !value)} disabled={isRunning} aria-expanded={showHistory} aria-controls="focus-history" className="flex w-full items-center justify-between gap-3 rounded-lg py-2 text-sm text-zinc-400 transition-colors hover:text-accent-soft disabled:opacity-30"><span>{t('Study history')}</span><span className="flex items-center gap-2 text-zinc-500">{t('sessionsToday', { count: totals.completedSessions })}<ChevronDown size={15} className={showHistory ? 'rotate-180 transition-transform' : 'transition-transform'} /></span></button>

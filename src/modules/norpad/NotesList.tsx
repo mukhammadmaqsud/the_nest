@@ -10,6 +10,7 @@ import {
   Pencil,
   Check,
   X,
+  MoreHorizontal,
 } from 'lucide-react';
 import { useNorPadStore, type Note, type Notebook } from '@/store/useNorPadStore';
 import { relativeTime } from './utils';
@@ -28,7 +29,7 @@ const NoteRow: React.FC<NoteRowProps> = ({ note, isActive, onSelect, onDelete })
     {isActive && <span aria-hidden="true" className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full bg-accent shadow-[0_0_10px_var(--accent-glow)]" />}
     <button onClick={onSelect} aria-current={isActive ? 'page' : undefined} className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg py-3 pl-4 pr-1 text-left outline-none focus-visible:ring-1 ring-accent">
       <FileText size={14} strokeWidth={1.5} className={`mt-0.5 shrink-0 ${isActive ? 'text-accent-soft' : 'text-zinc-600 group-hover:text-accent-soft'}`} />
-      <span className="min-w-0 flex-1"><span className={`block truncate text-[12px] font-medium ${isActive ? 'text-zinc-200' : 'text-zinc-400 group-hover:text-zinc-200'}`}>{note.title || t("Untitled")}</span><span className="mt-1 block text-[10px] tabular-nums text-zinc-600">{relativeTime(note.updatedAt)}</span></span>
+      <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-medium md:text-[12px] ${isActive ? 'text-zinc-200' : 'text-zinc-400 group-hover:text-zinc-200'}`}>{note.title || t("Untitled")}</span><span className="mt-1 block text-[10px] tabular-nums text-zinc-600">{relativeTime(note.updatedAt)}</span></span>
     </button>
     <button onClick={onDelete} aria-label={t('deleteNamedNote', { name: note.title || t('untitled note') })} title={t("Delete note")} className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-50 transition-all hover:bg-red-400/10 hover:text-red-400 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"><Trash2 size={12} /></button>
   </div>
@@ -125,7 +126,7 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
 
         {/* Action buttons — visible on hover */}
         {!isRenaming && (
-          <div className="flex-shrink-0 flex items-center gap-0.5 opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150">
+          <div className="hidden shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 md:flex md:group-hover:opacity-100 md:group-focus-within:opacity-100">
             <button
               onClick={(e) => { e.stopPropagation(); onAddNote(); }}
               title={t("New note in this notebook")}
@@ -149,6 +150,17 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
             </button>
           </div>
         )}
+
+        {!isRenaming && <details name="notebook-actions" className="relative shrink-0 md:hidden"
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
+          onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+          <summary aria-label={t('notebookActions', { name: notebook.title })} className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft [&::-webkit-details-marker]:hidden"><MoreHorizontal size={19} /></summary>
+          <div className="absolute right-0 top-full z-40 mt-1 w-56 rounded-xl border border-white/10 bg-[#19191e] p-1 shadow-xl">
+            <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onAddNote(); }} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-200 hover:bg-white/5"><Plus size={16} className="shrink-0" />{t('New note in this notebook')}</button>
+            <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); startRename(event); }} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-200 hover:bg-white/5"><Pencil size={16} className="shrink-0" />{t('Rename notebook')}</button>
+            <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDeleteNotebook(); }} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-red-300 hover:bg-red-400/10"><Trash2 size={16} className="shrink-0" />{t('Delete notebook (moves notes to Unfiled)')}</button>
+          </div>
+        </details>}
 
         {/* Rename confirm/cancel */}
         {isRenaming && (
@@ -222,7 +234,7 @@ const NewNotebookInput: React.FC<NewNotebookInputProps> = ({ onCommit, onCancel 
           if (e.key === 'Enter')  { e.preventDefault(); commit(); }
           if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
         }}
-        className="flex-1 bg-zinc-800 border border-accent rounded px-2 py-0.5 text-[12px] text-zinc-200 placeholder:text-zinc-600 outline-none"
+        className="min-w-0 flex-1 bg-zinc-800 border border-accent rounded px-2 py-0.5 text-[12px] text-zinc-200 placeholder:text-zinc-600 outline-none"
       />
     </div>
   );
@@ -269,8 +281,8 @@ const NotesList: React.FC<{ onOpenNote?: () => void; onClose?: () => void }> = (
   return (
     <div className="flex flex-col h-full w-full bg-[#0d0d10] border-r border-white/[0.06]">
 
-      <div className="flex items-center justify-between px-5 pt-7"><div><p className="text-[9px] uppercase tracking-[0.28em] text-accent-soft">{t("Your personal library")}</p><h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-200">NorPad<span className="text-accent-soft">.</span></h2></div>{onClose && <button type="button" onClick={onClose} aria-label={t('Hide notes list')} className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 hover:bg-accent-muted md:hidden"><X size={20} /></button>}</div>{/* ── Header ── */}
-      <div className="flex items-center justify-between px-5 pt-7 pb-5 flex-shrink-0">
+      <div className="flex items-center justify-between px-4 pt-4 md:px-5 md:pt-7"><div><p className="hidden text-[9px] uppercase tracking-[0.28em] text-accent-soft md:block">{t("Your personal library")}</p><h2 className="text-xl font-medium tracking-tight text-zinc-200 md:mt-2">NorPad<span className="text-accent-soft">.</span></h2></div>{onClose && <button type="button" onClick={onClose} aria-label={t('Hide notes list')} className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 hover:bg-accent-muted md:hidden"><X size={20} /></button>}</div>{/* ── Header ── */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-3 flex-shrink-0 md:px-5 md:pt-7 md:pb-5">
         <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest select-none">
           {totalCount > 0 ? t('noteCount', { count: totalCount }) : t("Notebooks")}
         </span>

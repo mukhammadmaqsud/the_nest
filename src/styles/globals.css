@@ -200,14 +200,6 @@ input, textarea:not(.norpad-title), select {
 .norpad-prose pre { padding: 1.25rem; border-radius: 14px; }
 .norpad-prose p.is-editor-empty:first-child::before { color: #52525b; }
 
-@keyframes loading-track {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .motion-safe\:animate-loading-track { animation: loading-track 1.8s ease-in-out infinite; }
-}
-
 /* Public pages keep the brand palette regardless of personal workspace settings. */
 .brand-pomegranate {
   --accent: #be123c;
