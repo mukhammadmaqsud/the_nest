@@ -127,3 +127,21 @@ class WorkspaceArchive(SoftDeleteModel):
 class GoogleIdentity(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='google_identity')
     subject = models.CharField(max_length=255, unique=True)
+
+
+class TimestampedModel(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Organization(TimestampedModel):
+    """Ownership anchor for future centers; no tenant/billing behavior yet."""
+
+    name = models.CharField(max_length=160)
+    slug = models.SlugField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name

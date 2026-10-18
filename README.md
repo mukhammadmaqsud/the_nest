@@ -2,6 +2,8 @@
 
 Google kirishi va telefon–kompyuter sinxronlash sozlamalari: [yo‘riqnoma](docs/google-setup.md).
 
+MVP modellar, Marketplace/Workspace ajratilishi va keyingi API/React chegaralari: [arxitektura](docs/mvp-architecture.md).
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

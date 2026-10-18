@@ -32,4 +32,5 @@ jobs:
         with:
           python-version: '3.14'
       - run: pip install -r backend/requirements.txt
-      - run: python backend/manage.py test core
+      - run: python manage.py test
+        working-directory: backend
