@@ -31,6 +31,33 @@
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Keep document text selectable, including nested rich-text formatting. */
+  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description),
+  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description) * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Embedded controls are still UI, even inside a selectable document. */
+  :where(button, [role="button"], [contenteditable="false"]),
+  :where(button, [role="button"], [contenteditable="false"]) * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Contain overscroll at the app shell; page/editor scrollers stay native. */
+  html, body, #root {
+    overscroll-behavior: none;
   }
 
   html {

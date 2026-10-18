@@ -107,6 +107,8 @@ Keyingi ekranlar mavjud `src/lib/api.ts` orqali Google/JWT/CSRF transportidan fo
 
 Har domenning API DTO/so‘rovlari o‘z `api.ts` faylida, component/local holati shu modulda saqlanadi. UI’dagi yashirilgan tugma xavfsizlik tekshiruvi emas. Public katalog DTO’si va ruxsatli lesson DTO’si alohida.
 
+Mobil interfeys matni tasodifan tanlanmasligi uchun global `user-select: none` ishlatiladi. Input, textarea va NorPad muharririda matn tanlash saqlanadi. Kurs tavsifi ekranini yaratganda o‘qiladigan matn konteyneriga `course-description` klassini qo‘ying: uning formatlangan matnini tanlash va nusxalash mumkin, ichidagi tugmalar esa UI sifatida qoladi.
+
 ## Stage 2 uchun tayyor chegaralar
 
 `Organization` va nullable Course.organization markazga tegishlilikni keyin qo‘shish imkonini beradi. Lekin FK’ning o‘zi tenant isolation emas: Stage 2’da membership, rollar va organization bo‘yicha scope qoidalari alohida joriy qilinadi. Classes, subscriptions, class news/discussions, voice rooms, PDF reading progress va AI hozir yaratilmagan; ular User/Organization/Course bilan yangi bog‘lanishlar orqali ulanadi. Qo‘shimcha migratsiyalar bo‘ladi, mavjud xarid, chat va yozuv jadvallarini buzib qayta tuzish maqsad qilinmaydi.
