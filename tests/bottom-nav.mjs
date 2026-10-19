@@ -24,7 +24,7 @@ const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', 
   '@/components/ui/Logo': compile('../src/components/ui/Logo.tsx'),
   '@/store/useAuthStore': `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`,
 }));
-const studentRoutes = ['/app', '/app/workspace', '/app/norpad', '/app/timer', '/app/messenger', '/app/marketplace'];
+const studentRoutes = ['/app', '/app/norpad', '/app/timer', '/app/workspace', '/app/messenger', '/app/marketplace'];
 const teacherRoutes = ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger'];
 for (const [role, path] of [
   ...[...studentRoutes, '/profile'].map(path => ['STUDENT', path]),
@@ -49,7 +49,7 @@ for (const [role, path] of [
   assert.deepEqual(role === 'STUDENT' ? mobileLabels : mobileLabels.slice(0, -1), role === 'STUDENT' ? desktopLabels.slice(0, 4) : desktopLabels, 'quick access labels share the desktop definition');
   if (role === 'STUDENT') {
     assert.ok(homeLink.includes('Bosh sahifa'));
-    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'Workspace', 'NorPad', 'Timer', 'Messenger', 'Marketplace'], 'exact sidebar order');
+    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'NorPad', 'Timer', 'Workspace', 'Messenger', 'Marketplace'], 'exact sidebar order');
     assert.ok(html.includes('aria-haspopup="dialog"'), 'remaining pages are reachable through the mobile menu');
     const overflow = html.slice(bar.length);
     assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/profile'], 'overflow contains only pages absent from the bottom bar');

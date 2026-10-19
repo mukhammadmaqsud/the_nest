@@ -14,9 +14,9 @@ export interface WorkspaceNavItem {
 
 const studentItems: WorkspaceNavItem[] = [
   { id: 'dashboard', to: '/app', label: t('Dashboard'), icon: House, end: true },
-  { id: 'workspace', to: '/app/workspace', label: t('Workspace'), icon: LayoutGrid },
   { id: 'norpad', to: '/app/norpad', label: 'NorPad', icon: NotebookPen },
   { id: 'timer', to: '/app/timer', label: t('Timer'), icon: Timer },
+  { id: 'workspace', to: '/app/workspace', label: t('Workspace'), icon: LayoutGrid },
   { id: 'messenger', to: '/app/messenger', label: t('Messenger'), icon: MessageCircle },
   { id: 'marketplace', to: '/app/marketplace', label: t('Marketplace'), icon: Store },
 ];
