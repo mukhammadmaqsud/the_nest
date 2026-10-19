@@ -32,7 +32,8 @@ for (const [role, path] of [
 ]) {
   const destinations = role === 'STUDENT' ? studentRoutes.slice(0, 4) : [...teacherRoutes, '/teacher/profile'];
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(BottomNav, { role })));
-  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), destinations);
+  const bar = html.slice(0, html.indexOf('</nav>') + 6);
+  assert.deepEqual([...bar.matchAll(/href="([^"]+)"/g)].map(match => match[1]), destinations);
   const homeLink = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/)[0];
   assert.ok(homeLink.includes('lucide-house'), 'home navigation uses a house icon');
   globalThis.__navAuth = { user: { name: 'Member', role, profile: { avatar: null } } };
@@ -43,21 +44,24 @@ for (const [role, path] of [
   assert.deepEqual(glyph(homeLink), glyph(sidebarHome), 'desktop and mobile home icon paths match');
   const desktopNav = sidebar.split('<nav')[1].split('</nav>')[0];
   assert.ok(desktopNav.includes('Messenger'), 'Messenger is available in desktop navigation');
-  const mobileLabels = [...html.matchAll(/<a\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
+  const mobileLabels = [...bar.matchAll(/<a\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
   const desktopLabels = [...desktopNav.matchAll(/<button\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(role === 'STUDENT' ? mobileLabels : mobileLabels.slice(0, -1), role === 'STUDENT' ? desktopLabels.slice(0, 4) : desktopLabels, 'quick access labels share the desktop definition');
   if (role === 'STUDENT') {
     assert.ok(homeLink.includes('Bosh sahifa'));
     assert.deepEqual(desktopLabels, ['Bosh sahifa', 'Workspace', 'NorPad', 'Timer', 'Messenger', 'Marketplace'], 'exact sidebar order');
     assert.ok(html.includes('aria-haspopup="dialog"'), 'remaining pages are reachable through the mobile menu');
+    const overflow = html.slice(bar.length);
+    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/profile'], 'overflow contains only pages absent from the bottom bar');
+    assert.ok(overflow.includes('popover="auto"'), 'overflow is a light-dismiss popover');
     assert.ok(!desktopNav.includes('Kutilmoqda'), 'student tools have no stale upcoming badges');
     assert.ok(!desktopNav.includes('AI') && !desktopNav.includes('Kurslar'), 'personal content belongs in Workspace');
   }
 
-  const activeCount = (html.match(/aria-current="page"/g) ?? []).length;
+  const activeCount = (bar.match(/aria-current="page"/g) ?? []).length;
   assert.equal(activeCount, destinations.includes(path) ? 1 : 0, `${path}: Home must not remain active on a nested page`);
   if (activeCount) {
-    const active = [...html.matchAll(/<a\b[^>]*>/g)].find(match => match[0].includes('aria-current="page"'))[0];
+    const active = [...bar.matchAll(/<a\b[^>]*>/g)].find(match => match[0].includes('aria-current="page"'))[0];
     assert.ok(active.includes(`href="${path}"`), `${path}: active destination is correct`);
   }
 }
