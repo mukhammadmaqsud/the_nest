@@ -1,21 +1,13 @@
-import { BookOpen, Bot, Clock3, House, NotebookPen, Timer, UserRound, Users } from 'lucide-react';
+import { Clock3, UserRound } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { t } from '@/i18n';
 import type { UserRole } from '@/store/useAuthStore';
+import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavigation';
 
 export default function BottomNav({ role }: { role?: UserRole }) {
-  const items = role === 'TEACHER' ? [
-    { to: '/teacher', label: t('Dashboard'), icon: House, end: true },
-    { to: '/teacher/students', label: t('Manage Students'), icon: Users, upcoming: true },
-    { to: '/teacher/courses', label: t('Courses'), icon: BookOpen, upcoming: true },
-    { to: '/teacher/profile', label: t('Profile'), icon: UserRound },
-  ] : [
-    { to: '/app', label: t('Dashboard'), icon: House, end: true },
-    { to: '/norpad', label: 'NorPad', icon: NotebookPen },
-    { to: '/timer', label: t('Timer'), icon: Timer },
-    { to: '/courses', label: t('Courses'), icon: BookOpen, upcoming: true },
-    { to: '/ai-mentor', label: t('AI Mentor'), icon: Bot, upcoming: true },
-    { to: '/profile', label: t('Profile'), icon: UserRound },
+  const items: readonly WorkspaceNavItem[] = [
+    ...workspaceNavigation(role),
+    { id: 'profile', to: role === 'TEACHER' ? '/teacher/profile' : '/profile', label: t('Profile'), icon: UserRound },
   ];
 
   return <nav aria-label={t('Mobile navigation')} className="fixed bottom-0 left-0 right-0 z-50 flex border-t border-white/[0.08] bg-[#101014]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">

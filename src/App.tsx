@@ -1,5 +1,6 @@
 import BrandMetadata from './components/BrandMetadata';
 import { legacyPadRoute } from '@/lib/brandMigration';
+import { workspaceNavigation } from '@/lib/workspaceNavigation';
 import { t } from '@/i18n';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -7,7 +8,8 @@ import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
 import LandingPage from './modules/landing/LandingPage';
 import NorPad from './modules/norpad/NorPad';
-import Dashboard from './modules/dashboard/Dashboard';
+import WorkspaceHome from './modules/workspace/WorkspaceHome';
+import MessengerPage from './modules/messenger/MessengerPage';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import Timer from './modules/timer/Timer';
 import ProfilePage from './modules/profile/ProfilePage';
@@ -17,7 +19,7 @@ import { useAuthStore, type UserRole } from './store/useAuthStore';
 import { BookOpen, Bot, Clock3 } from 'lucide-react';
 
 const Placeholder = ({ name }: { name: string }) => {
-  const Icon = name === t('AI Mentor') ? Bot : name === t('Courses') || name === t('Course Creator') ? BookOpen : Clock3;
+  const Icon = name === t('AI Mentor') ? Bot : name === t('My Courses') || name === t('Course Creator') ? BookOpen : Clock3;
   return <div key={name} className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent-muted text-accent-soft"><Icon size={24} strokeWidth={1.5} /></div>
     <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
@@ -61,38 +63,23 @@ const ProtectedRoute = ({ role }: { role: UserRole }) => {
 };
 
 const moduleFromPath = (pathname: string, role: UserRole) => {
+  const item = workspaceNavigation(role).find(item => item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`));
+  if (item) return item.id;
   if (role === 'TEACHER') {
-    if (pathname.startsWith('/teacher/profile')) return 'teacher-profile';
-    if (pathname.startsWith('/teacher/students')) return 'students';
-    if (pathname.startsWith('/teacher/courses')) return 'course-creator';
+    if (pathname.startsWith('/teacher/profile') || pathname.startsWith('/teacher/u/')) return 'teacher-profile';
     return 'teacher-dashboard';
   }
-  if (pathname.startsWith('/norpad')) return 'norpad';
-  if (pathname.startsWith('/timer')) return 'timer';
   if (pathname.startsWith('/courses')) return 'courses';
   if (pathname.startsWith('/ai-mentor')) return 'ai-mentor';
   if (pathname.startsWith('/profile') || pathname.startsWith('/u/')) return 'profile';
   return 'dashboard';
 };
 
-const pathForModule: Record<string, string> = {
-  dashboard: '/app',
-  norpad: '/norpad',
-  timer: '/timer',
-  courses: '/courses',
-  profile: '/profile',
-  'ai-mentor': '/ai-mentor',
-  'teacher-dashboard': '/teacher',
-  'teacher-profile': '/teacher/profile',
-  students: '/teacher/students',
-  'course-creator': '/teacher/courses',
-};
-
 const Workspace = ({ role, children }: { role: UserRole; children: ReactNode }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const activeModule = moduleFromPath(location.pathname, role);
-  return <WorkspaceSync><MainLayout activeModule={activeModule} onNavigate={(id) => navigate(pathForModule[id] ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+  return <WorkspaceSync><MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
 };
 
 const RoleAwareFallback = () => {
@@ -111,10 +98,11 @@ const App = () => (
     <Route element={<ProtectedRoute role="STUDENT" />}>
       <Route path="/profile" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
       <Route path="/u/:nickname" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
-      <Route path="/app" element={<Workspace role="STUDENT"><Dashboard /></Workspace>} />
+      <Route path="/app" element={<Workspace role="STUDENT"><WorkspaceHome /></Workspace>} />
       <Route path="/norpad" element={<Workspace role="STUDENT"><NorPad /></Workspace>} />
       <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
-      <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name={t("Courses")} /></Workspace>} />
+      <Route path="/messenger" element={<Workspace role="STUDENT"><MessengerPage /></Workspace>} />
+      <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name={t("My Courses")} /></Workspace>} />
       <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name={t("AI Mentor")} /></Workspace>} />
     </Route>
     <Route element={<ProtectedRoute role="TEACHER" />}>
@@ -123,6 +111,7 @@ const App = () => (
       <Route path="/teacher" element={<Workspace role="TEACHER"><TeacherDashboard /></Workspace>} />
       <Route path="/teacher/students" element={<Workspace role="TEACHER"><Placeholder name={t("Manage Students")} /></Workspace>} />
       <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name={t("Course Creator")} /></Workspace>} />
+      <Route path="/teacher/messenger" element={<Workspace role="TEACHER"><MessengerPage /></Workspace>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
   </Routes></SessionGate>

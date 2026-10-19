@@ -22,6 +22,7 @@ function compile(path, imports = {}) {
   return moduleUrl(source);
 }
 const logo = compile('../src/components/ui/Logo.tsx');
+base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 const landing = compile('../src/modules/landing/LandingPage.tsx', { '@/components/ui/Logo': logo });
 const stub = name => moduleUrl(`import {createElement} from ${JSON.stringify(import.meta.resolve('react'))}; export default function Mock({children}) { return createElement('div', {'data-test': ${JSON.stringify(name)}}, children); }`);
 const imports = {
@@ -30,7 +31,7 @@ const imports = {
 };
 for (const [path, name] of Object.entries({
   './components/BrandMetadata': 'metadata', './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
-  './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard',
+  './modules/auth/AuthPage': 'auth', './modules/workspace/WorkspaceHome': 'dashboard', './modules/messenger/MessengerPage': 'messenger',
   './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
 })) imports[path] = stub(name);
@@ -64,11 +65,16 @@ try {
   }
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'STUDENT', profile: { onboardingComplete: true } } };
   assert.ok(render('/app').includes('data-test="dashboard"'));
+  assert.ok(render('/messenger').includes('data-test="messenger"'));
+  assert.ok(!render('/teacher/messenger').includes('data-test="messenger"'), 'students cannot render teacher routes');
   assert.ok(render('/auth').includes('data-test="auth"'));
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'anonymous users cannot render the workspace');
+  assert.ok(!render('/messenger').includes('data-test="messenger"'), 'Messenger requires authentication');
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'TEACHER', profile: { onboardingComplete: true } } };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'student dashboard remains role-protected');
   assert.ok(render('/teacher').includes('data-test="teacher"'));
+  assert.ok(render('/teacher/messenger').includes('data-test="messenger"'));
+  assert.ok(!render('/messenger').includes('data-test="messenger"'), 'teachers use their own Messenger route');
 } finally { delete globalThis.__landingAuth; }
 console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');

@@ -107,6 +107,8 @@ Keyingi ekranlar mavjud `src/lib/api.ts` orqali Google/JWT/CSRF transportidan fo
 
 Har domenning API DTO/so‘rovlari o‘z `api.ts` faylida, component/local holati shu modulda saqlanadi. UI’dagi yashirilgan tugma xavfsizlik tekshiruvi emas. Public katalog DTO’si va ruxsatli lesson DTO’si alohida.
 
+Hozir `/app` — `modules/workspace/WorkspaceHome` boshlang‘ich ekrani. Unda shaxsiy kurslar, sinflar va kitoblar uchun ma’lumot ulanmagan placeholder kartalar, NorPad/Timer/Messenger havolalari hamda mavjud Timer’dan olingan bugungi natija bor. `lib/workspaceNavigation.ts` desktop sidebar, mobil navigatsiya, vosita havolalari va faol route’lar uchun yagona ro‘yxatdir. O‘quvchi navigatsiyasida Workspace, NorPad, Timer, Messenger va mobil profil bor; eski `/courses` va `/ai-mentor` havolalari moslik uchun saqlangan, menyudan chiqarilgan. Messenger o‘quvchi uchun `/messenger`, ustoz uchun `/teacher/messenger` manzilida boshlang‘ich sahifa sifatida ochiladi. Chat yuborish, kontaktlar/polling, xaridlar API’si, sinf obunasi va kitob reader’i hali ulanmagan; bu ekranlar tayyor funksiyalar yoki bo‘sh server natijasi sifatida ko‘rsatilmaydi.
+
 Mobil interfeys matni tasodifan tanlanmasligi uchun global `user-select: none` ishlatiladi. Input, textarea va NorPad muharririda matn tanlash saqlanadi. Kurs tavsifi ekranini yaratganda o‘qiladigan matn konteyneriga `course-description` klassini qo‘ying: uning formatlangan matnini tanlash va nusxalash mumkin, ichidagi tugmalar esa UI sifatida qoladi.
 
 ## Stage 2 uchun tayyor chegaralar

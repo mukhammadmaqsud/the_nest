@@ -11,7 +11,8 @@ export default function BrandMetadata() {
   const title = pathname === '/' ? undefined : pathname === '/auth' ? t('Sign in')
     : pathname === '/norpad' ? 'NorPad' : pathname === '/timer' ? t('Timer')
     : pathname.includes('profile') || pathname.startsWith('/u/') ? t('Profile')
-    : pathname === '/courses' ? t('Courses') : pathname === '/ai-mentor' ? t('AI Mentor')
+    : pathname === '/messenger' || pathname === '/teacher/messenger' ? t('Messenger')
+    : pathname === '/courses' ? t('My Courses') : pathname === '/ai-mentor' ? t('AI Mentor')
     : pathname === '/teacher/students' ? t('Manage Students') : pathname === '/teacher/courses' ? t('Course Creator')
     : pathname.startsWith('/teacher') ? t('Teacher workspace') : t('Workspace');
   useEffect(() => { updateBrandMetadata(palette.hex, title); }, [palette.hex, title]);

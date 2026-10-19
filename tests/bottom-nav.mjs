@@ -18,20 +18,22 @@ function compile(path, extra = {}) {
   for (const [key, value] of Object.entries({ ...imports, ...extra })) code = code.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
   return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 }
+imports['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 const { default: BottomNav } = await import(compile('../src/layouts/BottomNav.tsx'));
 const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', {
   '@/components/ui/Logo': compile('../src/components/ui/Logo.tsx'),
   '@/store/useAuthStore': `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`,
 }));
 for (const [role, path, destinations] of [
-  ['STUDENT', '/app', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/norpad', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/timer', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/courses', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/ai-mentor', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['STUDENT', '/profile', ['/app', '/norpad', '/timer', '/courses', '/ai-mentor', '/profile']],
-  ['TEACHER', '/teacher', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']],
-  ['TEACHER', '/teacher/courses', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/profile']],
+  ['STUDENT', '/app', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
+  ['STUDENT', '/norpad', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
+  ['STUDENT', '/timer', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
+  ['STUDENT', '/messenger', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
+  ['STUDENT', '/profile', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
+  ['TEACHER', '/teacher', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
+  ['TEACHER', '/teacher/students', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
+  ['TEACHER', '/teacher/courses', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
+  ['TEACHER', '/teacher/messenger', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
 ]) {
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(BottomNav, { role })));
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), destinations);
@@ -43,6 +45,16 @@ for (const [role, path, destinations] of [
   assert.ok(sidebarHome.includes('lucide-house'), 'desktop uses the same home icon');
   const glyph = html => [...html.matchAll(/<path d="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(glyph(homeLink), glyph(sidebarHome), 'desktop and mobile home icon paths match');
+  const desktopNav = sidebar.split('<nav')[1].split('</nav>')[0];
+  assert.ok(desktopNav.includes('Messenger'), 'Messenger is available in desktop navigation');
+  const mobileLabels = [...html.matchAll(/<a\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
+  const desktopLabels = [...desktopNav.matchAll(/<button\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(mobileLabels.slice(0, -1), desktopLabels, 'desktop and mobile labels have a shared definition');
+  if (role === 'STUDENT') {
+    assert.ok(homeLink.includes('Workspace'));
+    assert.ok(!desktopNav.includes('Kutilmoqda'), 'student tools have no stale upcoming badges');
+    assert.ok(!desktopNav.includes('AI') && !desktopNav.includes('Kurslar'), 'personal content belongs in Workspace');
+  }
 
   assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1, `${path}: exactly one active destination`);
   const active = [...html.matchAll(/<a\b[^>]*>/g)].find(match => match[0].includes('aria-current="page"'))[0];

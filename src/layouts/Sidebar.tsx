@@ -1,29 +1,16 @@
 import { t } from '@/i18n';
 import React from 'react';
 import {
-  House,
-  NotebookPen,
-  Timer,
-  BookOpen,
-  Bot,
-  BookOpenCheck,
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Users,
 } from 'lucide-react';
-import { useAuthStore, type UserRole } from '@/store/useAuthStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
+import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavigation';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-
-export type NavItem = {
-  id: string;
-  label: string;
-  icon: React.ElementType;
-  upcoming?: boolean;
-};
 
 interface SidebarProps {
   activeModule: string;
@@ -32,28 +19,10 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-// ─── Nav Config ─────────────────────────────────────────────────────────────
-
-const STUDENT_NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: t("Dashboard"), icon: House },
-  { id: 'norpad',    label: 'NorPad',    icon: NotebookPen },
-  { id: 'timer',      label: t("Timer"),      icon: Timer },
-  { id: 'courses', label: t("Courses"), icon: BookOpen, upcoming: true },
-  { id: 'ai-mentor', label: t("AI Mentor"), icon: Bot, upcoming: true },
-];
-
-const TEACHER_NAV_ITEMS: NavItem[] = [
-  { id: 'teacher-dashboard', label: t("Dashboard"), icon: House },
-  { id: 'students', label: t("Manage Students"), icon: Users, upcoming: true },
-  { id: 'course-creator', label: t("Course Creator"), icon: BookOpenCheck, upcoming: true },
-];
-
-const navItemsForRole = (role?: UserRole) => role === 'TEACHER' ? TEACHER_NAV_ITEMS : STUDENT_NAV_ITEMS;
-
 // ─── Sub-components ─────────────────────────────────────────────────────────
 
 interface NavButtonProps {
-  item: NavItem;
+  item: WorkspaceNavItem;
   isActive: boolean;
   collapsed: boolean;
   onClick: () => void;
@@ -67,6 +36,7 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
       onClick={onClick}
       title={item.upcoming ? `${item.label} · ${t('In development')}` : collapsed ? item.label : undefined}
       aria-label={item.upcoming ? `${item.label} · ${t('In development')}` : item.label}
+      aria-current={isActive ? 'page' : undefined}
       className={[
         'motion-press relative group w-full flex items-center gap-3 rounded-xl px-3 py-2.5',
         'transition-all duration-200 ease-out text-left outline-none',
@@ -117,7 +87,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
-  const navItems = navItemsForRole(user?.role);
+  const navItems = workspaceNavigation(user?.role);
 
   return (
     <aside
@@ -144,10 +114,10 @@ const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* ── Navigation ── */}
-      <nav className="flex-1 overflow-y-auto scrollbar-thin px-2 py-4 space-y-1">
-        {!collapsed && (
+      <nav aria-label={t('Workspace navigation')} className="flex-1 overflow-y-auto scrollbar-thin px-2 py-4 space-y-1">
+        {!collapsed && user?.role === 'TEACHER' && (
           <p className="px-3 mb-2 text-[10px] font-semibold tracking-widest text-zinc-600 uppercase">
-            {user?.role === 'TEACHER' ? t("Teaching") : t("Workspace")}
+            {t('Teaching')}
           </p>
         )}
         {navItems.map((item) => (
