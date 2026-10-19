@@ -30,11 +30,18 @@ for(const value of ['ws://api.example.com/ws/messenger/','javascript:alert(1)','
 }
 const dataModule=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 globalThis.__messengerAuth={user:{id:'alice'},accessToken:'memory-token'};
+const friend={id:'42',name:'Saidaxadxon',username:'saidaxadxon',role:'STUDENT'};
+globalThis.__messengerDirectoryRequests=[];
 const apiModule=dataModule(`
 export class ApiError extends Error {
  constructor(message,status,details){super(message);this.status=status;this.details=details;}
 }
-export async function api(path){
+export async function api(path,options){
+ if(path.startsWith('/messenger/people/?q=')){
+  globalThis.__messengerDirectoryRequests.push({path,signal:options?.signal});
+  if(globalThis.__messengerDirectoryDelay)await globalThis.__messengerDirectoryDelay;
+  return {users:[{id:'42',name:'Saidaxadxon',username:'saidaxadxon',role:'STUDENT'}]};
+ }
  if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');
  if(globalThis.__messengerSetupMissing)throw new ApiError('Setup required',503,{code:globalThis.__messengerSetupMissing,missing:['redis']});
  if(globalThis.__messengerConfigFailure)throw Error('Service unavailable');
@@ -66,6 +73,11 @@ try{
  socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token'});
  await assert.rejects(client.request('inbox'),error=>error.code==='offline');
  socket.receive({type:'ready',userId:'alice'});assert.equal(boots,1);assert.equal(statuses.at(-1),'connected');
+ const search=client.search('saidaxadxon');const searchFrame=socket.frames.at(-1);
+ assert.equal(searchFrame.action,'search');assert.equal(searchFrame.query,'saidaxadxon');
+ socket.receive({type:'result',id:searchFrame.id,users:[friend]});
+ assert.deepEqual((await search).users,[friend]);
+ assert.equal(globalThis.__messengerDirectoryRequests.length,0,'connected search continues over WebSocket');
  const inbox=client.request('inbox');const request=socket.frames.at(-1);
  socket.receive({type:'result',id:request.id,conversations:[conversation],next:null});
  assert.equal((await inbox).conversations.length,1);
@@ -74,6 +86,8 @@ try{
  socket.receive({type:'conversation.updated',conversation,message:removed});assert.equal(events.length,1);
  const waiting=client.request('history',{conversationId:'1'});const rejected=assert.rejects(waiting,error=>error.code==='offline');
  navigator.onLine=false;client.offline();await rejected;assert.equal(statuses.at(-1),'offline');
+ await assert.rejects(client.search('saidaxadxon'),error=>error.code==='offline');
+ assert.equal(globalThis.__messengerDirectoryRequests.length,0,'offline typing must not queue network requests');
  navigator.onLine=true;client.wake();await tick();const restored=FakeSocket.instances.at(-1);assert.notEqual(restored,socket);
  restored.open();restored.receive({type:'ready',userId:'alice'});assert.equal(boots,2,'reconnect triggers authoritative history reload');
  globalThis.__messengerAuth={user:{id:'bob'},accessToken:'other-account-token'};
@@ -108,16 +122,28 @@ try{
     setupClient.start();await tick();
     assert.deepEqual(setupStates,['connecting','unconfigured'],'missing deployment configuration is distinct from a transient error');
     assert.equal(timers.size,0,'missing deployment configuration must not cause endless retries');
+    const abort=new AbortController();
+    assert.deepEqual((await setupClient.search('@SAIDAXADXON',abort.signal)).users,[friend],'public users remain discoverable while Messenger is unconfigured');
+    assert.equal(globalThis.__messengerDirectoryRequests.at(-1).path,'/messenger/people/?q=%40SAIDAXADXON');
+    assert.equal(globalThis.__messengerDirectoryRequests.at(-1).signal,abort.signal,'obsolete HTTP lookups can be aborted');
     delete globalThis.__messengerSetupMissing;
     setupClient.wake();await tick();
     const activated=FakeSocket.instances.at(-1);activated.open();activated.receive({type:'ready',userId:'alice'});
     assert.equal(setupStates.at(-1),'connected','focus can recover after an operator fixes deployment');
    }finally{setupClient.stop();}
   }
+  let release;
+  globalThis.__messengerDirectoryDelay=new Promise(resolve=>{release=resolve;});
+  const detached=new MessengerClient('alice',()=>{},()=>{},()=>{});
+  const delayed=detached.search('saidaxadxon');
+  const isolated=assert.rejects(delayed,error=>error.code==='offline');
+  globalThis.__messengerAuth={user:{id:'bob'},accessToken:'other-account-token'};
+  release();await isolated;
+  detached.stop();
  }finally{
   recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;delete globalThis.__messengerSetupMissing;
  }
 }finally{
- client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;
+ client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;delete globalThis.__messengerDirectoryRequests;delete globalThis.__messengerDirectoryDelay;
 }
 console.log('PASS: Messenger URL/TLS checks, tombstones, revisions, precise IDs, socket auth, requests, errors, reconnect, account isolation and truthful inbox/loading/error states');

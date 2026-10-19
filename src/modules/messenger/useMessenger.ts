@@ -162,7 +162,7 @@ export function useMessenger() {
       } else socket.wake();
     },
     back: () => { active.current = null; setActiveId(null); },
-    search: (query: string) => client.current?.request<{ users: import('./protocol').ChatPerson[] }>('search', { query }) ?? Promise.reject(new ChatFailure('offline')),
+    search: (query: string, signal?: AbortSignal) => client.current?.search(query, signal) ?? Promise.reject(new ChatFailure('offline')),
     loadMore: async () => {
       const id = active.current;
       if (!id || loadingMore) return;

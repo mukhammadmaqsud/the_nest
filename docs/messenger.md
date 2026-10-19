@@ -1,6 +1,10 @@
 # AnorDesk Messenger
 
-Messenger matn, emoji va mahalliy SVG stikerlar uchun Django Channels WebSocket ulanishidan foydalanadi. Xabarlar, suhbatlar, username qidiruvi, tarix, read receipt, qadash va o‘chirish **HTTP polling ishlatmaydi**. Faqat autentifikatsiyali `GET /api/messenger/config/` boshlang‘ich WSS manzili va ruxsat etilgan stiker ID’larini beradi. NorPad/Timer sinxronlash mexanizmi alohida qoladi.
+Messenger matn, emoji va mahalliy SVG stikerlar uchun Django Channels WebSocket ulanishidan foydalanadi. Xabarlar, suhbatlar, tarix, read receipt, qadash va o‘chirish **HTTP polling ishlatmaydi**. Autentifikatsiyali `GET /api/messenger/config/` boshlang‘ich WSS manzili va ruxsat etilgan stiker ID’larini beradi. NorPad/Timer sinxronlash mexanizmi alohida qoladi.
+
+Username qidiruvi inputi ulanish holatidan qat’i nazar yozishga ochiq. Ulangan paytda qidiruv ham WebSocket orqali bajariladi. Socket hali ulanmagan yoki broker ishlamayotgan paytda foydalanuvchi kiritgan so‘rov uchun `GET /api/messenger/people/?q=@username` ochiq profillar katalogini qidiradi; bu endpoint Redis yoki ASGI talab qilmaydi va chat ma’lumotlarini bermaydi. Qidiruv 300 ms debounce bilan bajariladi, eski HTTP so‘rovlar bekor qilinadi, natijalar 20 ta bilan chegaralangan. `@` va katta-kichik harf normalizatsiyasi ikki transport uchun bir xil. Bo‘sh qidiruv DB’ga bormaydi; maxfiy, o‘chirilgan, nofaol va o‘z profili natijaga kirmaydi. Faqat ID, ism, username va rol qaytariladi, javob cache qilinmaydi. HTTP katalog alohida 120/min hisob limiti bilan mavjud default cache’dan foydalanadi; xabarlar uchun Redis limiti alohida qoladi.
+
+Ulanish tiklanmaguncha qidiruv natijasi ochiq profilga havola beradi va yozishish hali ishlamasligini bildiradi. Socket tiklangach natija suhbat ochish tugmasiga aylanadi. Tarmoq xatosi “hech kim topilmadi” deb ko‘rsatilmaydi; query saqlanadi, qayta urinish va internet tiklanganda qayta qidirish mumkin. Bu katalog chat uchun REST fallback emas: yangi suhbat yaratish, xabar yuborish va boshqa amallar WebSocket talab qiladi.
 
 ## Production: Render + Vercel + Neon
 

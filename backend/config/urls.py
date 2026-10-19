@@ -8,6 +8,7 @@ from messaging import views as messenger
 
 urlpatterns = [
     path('api/messenger/config/', messenger.config),
+    path('api/messenger/people/', messenger.people),
     path('api/auth/google/config/', google_auth.config),
     path('api/auth/google/start/', google_auth.start),
     path('api/auth/google/callback/', google_auth.callback),

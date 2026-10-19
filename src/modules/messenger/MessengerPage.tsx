@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, ChevronRight, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -49,6 +49,7 @@ function MessengerWorkspace() {
   const [people, setPeople] = useState<ChatPerson[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [pickerTab, setPickerTab] = useState<'emoji' | 'sticker'>('emoji');
   const [selected, setSelected] = useState<ChatMessage | null>(null);
@@ -68,6 +69,7 @@ function MessengerWorkspace() {
   const draft = drafts[chat.activeId ?? ''] ?? '';
   const lastId = rows.at(-1)?.id;
   const connected = chat.status === 'connected';
+  const offline = chat.status === 'offline';
   const inboxState = inboxView(chat.status, chat.inboxStatus, chat.conversations.length);
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
@@ -81,14 +83,15 @@ function MessengerWorkspace() {
     const term = query.trim();
     if (!term) return;
     let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       setSearching(true); setSearchError(false);
-      void chatRef.current.search(term).then(result => { if (!cancelled) setPeople(result.users); })
+      void chatRef.current.search(term, controller.signal).then(result => { if (!cancelled) setPeople(result.users); })
         .catch(() => { if (!cancelled) { setPeople([]); setSearchError(true); } })
         .finally(() => { if (!cancelled) setSearching(false); });
     }, 300);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, connected]);
+    return () => { cancelled = true; clearTimeout(timer); controller.abort(); };
+  }, [query, connected, offline, searchAttempt]);
 
   useEffect(() => {
     const element = list.current;
@@ -133,14 +136,16 @@ function MessengerWorkspace() {
     <aside className="chat-inbox" aria-label={t('chat.conversations')}>
       <header className="chat-inbox-header">
         <h1 className="text-xl font-semibold tracking-tight">{t('Messenger')}</h1>
-        <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input disabled={!connected} value={query} maxLength={40} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
+        <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input value={query} maxLength={41} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
       </header>
       <div className="chat-inbox-scroll scrollbar-thin">
-        {query.trim() && connected ? <>
+        {query.trim() ? <>
           <p className="chat-section-label">{t('chat.searchResults')}</p>
-          {searching ? <div className="chat-state"><LoaderCircle size={20} className="animate-spin" /><span>{t('chat.searching')}</span></div> : people.length ? people.map(person => <button key={person.id} className="chat-person" onClick={() => { setNearBottom(true); void chat.open(person.id); }} disabled={!connected}>
-            <PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{person.name}</span><span className="mt-1 block truncate text-xs text-zinc-500">@{person.username}</span></span><MessageCircle size={16} className="text-zinc-500" />
-          </button>) : <div className="chat-state"><Search size={22} /><p>{t(searchError ? 'chat.searchError' : 'chat.noUsers')}</p></div>}
+          {searching ? <div className="chat-state" role="status"><LoaderCircle size={20} className="animate-spin" /><span>{t('chat.searching')}</span></div> : searchError ? <div className="chat-state" role="alert"><Search size={22} /><p>{t(offline ? 'chat.offline' : 'chat.searchError')}</p>{!offline && <button className="chat-load !my-1" onClick={() => { setSearching(true); setSearchAttempt(attempt => attempt + 1); }}>{t('chat.retryLoad')}</button>}</div> : people.length ? people.map(person => {
+            const content = <><PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{person.name}</span><span className="mt-1 block truncate text-xs text-zinc-500">@{person.username}</span></span>{connected ? <MessageCircle size={16} className="text-zinc-500" /> : <ChevronRight size={16} className="text-zinc-500" />}</>;
+            return connected ? <button key={person.id} className="chat-person" onClick={() => { setNearBottom(true); void chat.open(person.id); }}>{content}</button> : <Link key={person.id} className="chat-person" to={`${teacher ? '/teacher' : ''}/u/${person.username}`}>{content}</Link>;
+          }) : <div className="chat-state"><Search size={22} /><p>{t('chat.noUsers')}</p></div>}
+          {!connected && people.length > 0 && <p className="px-5 pb-3 text-xs leading-5 text-zinc-400" role="status">{t('chat.searchChatUnavailable')}</p>}
           <p className="px-5 pb-5 text-xs leading-5 text-zinc-600">{t('chat.publicSearch')}</p>
         </> : <>
           <p className="chat-section-label">{t('chat.conversations')}</p>

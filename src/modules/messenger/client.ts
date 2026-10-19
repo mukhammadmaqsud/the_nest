@@ -1,6 +1,6 @@
 import { api, ApiError, restoreSession } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { websocketUrl, type ChatEvent, type ConnectionStatus } from './protocol';
+import { websocketUrl, type ChatEvent, type ChatPerson, type ConnectionStatus } from './protocol';
 
 export class ChatFailure extends Error {
   code: string;
@@ -119,6 +119,14 @@ export class MessengerClient {
       this.reset(); clearTimeout(this.retry); void this.connect();
     }
   };
+  async search(query: string, signal?: AbortSignal): Promise<{ users: ChatPerson[] }> {
+    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (this.ready) return this.request('search', { query });
+    // People are a public-profile directory, independent of the chat transport.
+    const result = await api<{ users: ChatPerson[] }>(`/messenger/people/?q=${encodeURIComponent(query)}`, { signal });
+    if (!this.current()) throw new ChatFailure('offline');
+    return result;
+  }
   request<T = Record<string, never>>(action: string, data: Record<string, unknown> = {}): Promise<T> {
     if (!this.ready || this.socket?.readyState !== WebSocket.OPEN || !this.current()) return Promise.reject(new ChatFailure('offline'));
     const id = crypto.randomUUID();

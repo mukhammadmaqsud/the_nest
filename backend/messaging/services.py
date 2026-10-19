@@ -35,6 +35,20 @@ def profile_data(profile):
     return {'id': str(profile.user_id), 'name': profile.name, 'username': profile.nickname, 'role': profile.role}
 
 
+def search_people(user, query):
+    if not isinstance(query, str) or len(query) > 80:
+        raise ChatError('invalid')
+    term = query.strip().lstrip('@').lower()
+    if len(term) > 40:
+        raise ChatError('invalid')
+    if not term:
+        return []
+    people = Profile.objects.filter(user__is_active=True, is_public=True, nickname__startswith=term).exclude(
+        user=user,
+    ).only('user_id', 'name', 'nickname', 'role').order_by('nickname')[:20]
+    return [profile_data(person) for person in people]
+
+
 def message_data(message):
     if not message:
         return None
@@ -96,12 +110,7 @@ def execute(user, action, data):
     if not Profile.objects.filter(user_id=user.pk, user__is_active=True).exists():
         raise ChatError('unauthorized')
     if action == 'search':
-        term = data.get('query', '')
-        if not isinstance(term, str) or len(term) > 40:
-            raise ChatError('invalid')
-        term = term.strip().lstrip('@').lower()
-        people = Profile.objects.filter(user__is_active=True, is_public=True, nickname__startswith=term).exclude(user=user).order_by('nickname')[:20] if term else []
-        return {'users': [profile_data(person) for person in people]}, []
+        return {'users': search_people(user, data.get('query', ''))}, []
     if action == 'inbox':
         query = accessible(user).select_related(*RELATED).order_by('-last_activity_at', '-id')
         cursor = data.get('before')

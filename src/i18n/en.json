@@ -533,6 +533,7 @@
   "chat.searchError": "Search unavailable. Check your connection.",
   "chat.noUsers": "No matching usernames found.",
   "chat.publicSearch": "Only public profiles appear in search.",
+  "chat.searchChatUnavailable": "You can open their profile. Messaging will be available when the Messenger connection is restored.",
   "chat.noConversations": "No conversations yet",
   "chat.findPerson": "Find someone by username to start a conversation.",
   "chat.moreConversations": "More conversations",
