@@ -13,6 +13,10 @@ import Dashboard from './modules/dashboard/Dashboard';
 import MarketplacePage from './modules/marketplace/MarketplacePage';
 import MessengerPage from './modules/messenger/MessengerPage';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
+import TeacherCourses from './modules/teacher/TeacherCourses';
+import TeacherCourseEditor from './modules/teacher/TeacherCourseEditor';
+import CourseViewer from './modules/courses/CourseViewer';
+import CourseProgressSync from './modules/courses/CourseProgressSync';
 import Timer from './modules/timer/Timer';
 import ProfilePage from './modules/profile/ProfilePage';
 import WorkspaceSync from './components/WorkspaceSync';
@@ -81,7 +85,7 @@ const AppShell = ({ role, children }: { role: UserRole; children: ReactNode }) =
   const location = useLocation();
   const navigate = useNavigate();
   const activeModule = moduleFromPath(location.pathname, role);
-  return <WorkspaceSync><MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+  return <WorkspaceSync>{role === 'STUDENT' && <CourseProgressSync />}<MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
 };
 
 const LegacyRedirect = ({ to }: { to: string }) => {
@@ -102,15 +106,19 @@ const App = () => (
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />
     <Route path="/auth" element={<AuthPage />} />
+    <Route path="/marketplace" element={<MarketplacePage />} />
+    <Route path="/marketplace/:courseId" element={<MarketplacePage />} />
     <Route element={<ProtectedRoute role="STUDENT" />}>
       <Route path="/profile" element={<AppShell role="STUDENT"><ProfilePage /></AppShell>} />
       <Route path="/u/:nickname" element={<AppShell role="STUDENT"><ProfilePage /></AppShell>} />
       <Route path="/app" element={<AppShell role="STUDENT"><Dashboard /></AppShell>} />
       <Route path="/app/workspace" element={<AppShell role="STUDENT"><WorkspaceHome /></AppShell>} />
+      <Route path="/app/workspace/courses/:courseId/learn/:lessonId?" element={<AppShell role="STUDENT"><CourseViewer /></AppShell>} />
       <Route path="/app/norpad" element={<AppShell role="STUDENT"><NorPad /></AppShell>} />
       <Route path="/app/timer" element={<AppShell role="STUDENT"><Timer /></AppShell>} />
       <Route path="/app/messenger" element={<AppShell role="STUDENT"><MessengerPage /></AppShell>} />
       <Route path="/app/marketplace" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
+      <Route path="/app/marketplace/:courseId" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
       <Route path="/norpad" element={<LegacyRedirect to="/app/norpad" />} />
       <Route path="/timer" element={<LegacyRedirect to="/app/timer" />} />
       <Route path="/messenger" element={<LegacyRedirect to="/app/messenger" />} />
@@ -122,7 +130,9 @@ const App = () => (
       <Route path="/teacher/u/:nickname" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />
       <Route path="/teacher" element={<AppShell role="TEACHER"><TeacherDashboard /></AppShell>} />
       <Route path="/teacher/students" element={<AppShell role="TEACHER"><Placeholder name={t("Manage Students")} /></AppShell>} />
-      <Route path="/teacher/courses" element={<AppShell role="TEACHER"><Placeholder name={t("Course Creator")} /></AppShell>} />
+      <Route path="/teacher/courses" element={<AppShell role="TEACHER"><TeacherCourses /></AppShell>} />
+      <Route path="/teacher/courses/:courseId" element={<AppShell role="TEACHER"><TeacherCourseEditor /></AppShell>} />
+      <Route path="/teacher/courses/:courseId/learn/:lessonId?" element={<AppShell role="TEACHER"><CourseViewer /></AppShell>} />
       <Route path="/teacher/messenger" element={<AppShell role="TEACHER"><MessengerPage /></AppShell>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />

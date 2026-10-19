@@ -1,17 +1,203 @@
-import { Store } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Search } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Logo from '@/components/ui/Logo';
 import { t } from '@/i18n';
+import { api } from '@/lib/api';
+import { clearLearningReturn } from '@/lib/learningReturn';
+import { useAuthStore } from '@/store/useAuthStore';
+import {
+  courseDestination,
+  useLearningResource,
+  type CourseDetail,
+  type CoursePage,
+} from '@/modules/courses/api';
+import { CourseCard, Pagination, ResourceStatus } from '@/modules/courses/CourseUI';
+import { buttonClass, courseError, fieldClass, secondaryClass } from '@/modules/courses/courseStyles';
 
 export default function MarketplacePage() {
-  return <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10">
-      <header className="border-b border-white/[0.07] pb-6">
-        <h1 className="text-[28px] font-semibold tracking-tight text-zinc-100 sm:text-3xl">{t('Marketplace')}</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">{t('marketplace.description')}</p>
-      </header>
-      <section aria-label={t('Marketplace')} className="mt-7 flex min-h-72 flex-col items-center justify-center gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6 text-center">
-        <Store aria-hidden="true" size={28} strokeWidth={1.5} className="text-zinc-500" />
-        <p className="max-w-sm text-sm leading-6 text-zinc-400">{t('marketplace.placeholder')}</p>
-      </section>
+  const { courseId } = useParams();
+  const inApp = useLocation().pathname.startsWith('/app');
+  const base = inApp ? '/app/marketplace' : '/marketplace';
+  const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (user && courseId) clearLearningReturn();
+  }, [user, courseId]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(query);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const catalog = useLearningResource<CoursePage>(
+    courseId ? null : `/catalog/courses/?page=${page}&q=${encodeURIComponent(search)}`,
+  );
+  const detail = useLearningResource<CourseDetail>(courseId ? `/catalog/courses/${courseId}/` : null);
+  const enroll = async () => {
+    if (!user) {
+      navigate(`/auth?next=${encodeURIComponent(`${base}/${courseId}`)}`);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/catalog/courses/${courseId}/enroll/`, { method: 'POST', body: '{}' });
+      navigate(courseDestination(courseId!));
+    } catch (error) {
+      setError(courseError(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div
+      className={`h-full w-full overflow-y-auto bg-[var(--theme-canvas)] ${inApp ? '' : 'brand-pomegranate'}`}
+    >
+      {!inApp && (
+        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
+          <Link to="/" className="flex items-center gap-2 text-sm font-semibold">
+            <Logo showText={false} iconClassName="h-8 w-8" />
+            AnorDesk
+          </Link>
+          <Link
+            className={secondaryClass}
+              to={user ? (user.role === 'TEACHER' ? '/teacher' : '/app/workspace') : '/auth'}
+          >
+            {user ? t('Workspace') : t('Sign in')}
+          </Link>
+        </header>
+      )}
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10">
+        {courseId ? (
+          <>
+            <Link to={base} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400">
+              <ArrowLeft size={17} />
+              {t('Marketplace')}
+            </Link>
+            <ResourceStatus {...detail} />
+            {detail.data && (
+              <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
+                <div className="min-w-0">
+                  <p className="text-xs text-accent-soft">{t('course.freeBeta')}</p>
+                  <h1 className="mt-3 break-words text-3xl font-semibold tracking-tight sm:text-4xl">
+                    {detail.data.title}
+                  </h1>
+                  <p className="mt-3 text-sm text-zinc-400">
+                    {detail.data.teacher.name} · {t('course.lessonCount', { count: detail.data.lessonCount })}
+                  </p>
+                  <p className="course-description mt-5 whitespace-pre-wrap break-words text-base leading-8 text-zinc-300">
+                    {detail.data.description || detail.data.summary}
+                  </p>
+                  <h2 className="mb-4 mt-9 text-lg font-medium">{t('course.curriculum')}</h2>
+                  <div className="space-y-3">
+                    {detail.data.sections.map((section) => (
+                      <section key={section.id} className="rounded-2xl border border-white/[0.08] p-5">
+                        <h3 className="break-words text-sm font-medium">{section.title}</h3>
+                        <ol className="mt-3 space-y-3">
+                          {section.lessons.map((lesson) => (
+                            <li key={lesson.id} className="flex items-center gap-3 text-sm text-zinc-400">
+                              <BookOpen size={15} className="shrink-0" />
+                              <span className="break-words">{lesson.title}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    ))}
+                  </div>
+                </div>
+                <aside className="rounded-2xl border border-white/10 bg-white/[0.025] p-5 lg:sticky lg:top-6">
+                  {detail.data.coverUrl && (
+                    <img
+                      src={detail.data.coverUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="mb-5 aspect-video w-full rounded-xl object-cover"
+                    />
+                  )}
+                  <h2 className="text-xl font-medium">{t('course.free')}</h2>
+                  <p className="mt-2 text-sm leading-6 text-zinc-400">{t('course.betaNote')}</p>
+                  {user?.role === 'TEACHER' ? (
+                    <p className="mt-5 text-sm text-zinc-400">{t('course.studentOnly')}</p>
+                  ) : detail.data.enrolled ? (
+                    <Link to={courseDestination(detail.data.id)} className={`${buttonClass} mt-5 w-full`}>
+                      {t('course.start')}
+                      <ArrowRight size={16} />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void enroll()}
+                      className={`${buttonClass} mt-5 w-full`}
+                    >
+                      {busy ? t('course.enrolling') : t('course.enroll')}
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
+                  {error && (
+                    <p role="alert" className="mt-3 text-sm text-red-300">
+                      {error}
+                    </p>
+                  )}
+                </aside>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <header className="flex flex-col justify-between gap-5 border-b border-white/[0.07] pb-6 sm:flex-row sm:items-end">
+              <div>
+                <p className="mb-2 text-xs text-accent-soft">{t('course.freeBeta')}</p>
+                <h1 className="text-3xl font-semibold tracking-tight">{t('Marketplace')}</h1>
+                <p className="mt-2 text-sm text-zinc-400">{t('course.catalogIntro')}</p>
+              </div>
+              <label className="relative block w-full sm:max-w-xs">
+                <span className="sr-only">{t('course.search')}</span>
+                <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-zinc-500" />
+                <input
+                  type="search"
+                  value={query}
+                  maxLength={100}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t('course.search')}
+                  className={`${fieldClass} pl-10`}
+                />
+              </label>
+            </header>
+            <div className="mt-7">
+              <ResourceStatus {...catalog} />
+              {catalog.data && (
+                <>
+                  {catalog.data.items.length ? (
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {catalog.data.items.map((course) => (
+                        <CourseCard key={course.id} course={course}>
+                          <Link to={`${base}/${course.id}`} className={`${secondaryClass} w-full`}>
+                            {t('course.details')}
+                            <ArrowRight size={16} />
+                          </Link>
+                        </CourseCard>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
+                      {t('course.noCatalog')}
+                    </p>
+                  )}
+                  <Pagination page={page} nextPage={catalog.data.nextPage} onPage={setPage} />
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
-  </div>;
+  );
 }

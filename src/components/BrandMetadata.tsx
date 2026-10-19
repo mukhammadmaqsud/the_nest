@@ -7,15 +7,15 @@ import { ACCENT_PRESETS, useThemeStore } from '@/store/useThemeStore';
 export default function BrandMetadata() {
   const { pathname } = useLocation();
   const accent = useThemeStore(state => state.accent);
-  const palette = pathname === '/' || pathname === '/auth' ? ACCENT_PRESETS.pomegranate : accent;
+  const palette = pathname === '/' || pathname === '/auth' || pathname.startsWith('/marketplace') ? ACCENT_PRESETS.pomegranate : accent;
   const title = pathname === '/' ? undefined : pathname === '/auth' ? t('Sign in')
     : pathname === '/app' ? t('Dashboard') : pathname === '/app/workspace' ? t('Workspace')
     : pathname === '/app/norpad' ? 'NorPad' : pathname === '/app/timer' ? t('Timer')
-    : pathname === '/app/marketplace' ? t('Marketplace')
+    : pathname.startsWith('/app/marketplace') || pathname.startsWith('/marketplace') ? t('Marketplace')
     : pathname.includes('profile') || pathname.startsWith('/u/') ? t('Profile')
     : pathname === '/app/messenger' || pathname === '/teacher/messenger' ? t('Messenger')
     : pathname === '/courses' ? t('My Courses') : pathname === '/ai-mentor' ? t('AI Mentor')
-    : pathname === '/teacher/students' ? t('Manage Students') : pathname === '/teacher/courses' ? t('Course Creator')
+    : pathname === '/teacher/students' ? t('Manage Students') : pathname.startsWith('/teacher/courses') ? t('Course Creator')
     : pathname.startsWith('/teacher') ? t('Teacher workspace') : t('Workspace');
   useEffect(() => { updateBrandMetadata(palette.hex, title); }, [palette.hex, title]);
   return null;

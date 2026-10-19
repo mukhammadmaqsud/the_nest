@@ -30,7 +30,8 @@ export const setAccessToken = (token: string | null, userId: string | null = nul
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) { super(message); this.status = status; }
+  details: unknown;
+  constructor(message: string, status: number, details: unknown = null) { super(message); this.status = status; this.details = details; }
 }
 
 function responseMessage(error: unknown, status: number): string {
@@ -67,12 +68,14 @@ async function request(url: string, options: RequestInit): Promise<Response> {
 
 export async function api<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
   const requestGeneration = authGeneration;
+  const requestAccount = accountId;
   const method = options.method ?? 'GET';
   if (method !== 'GET' && !csrfToken) {
     const response = await request(apiUrl('/auth/csrf/'), { credentials: 'include' });
     if (!response.ok) throw new ApiError(t('error.csrf'), response.status);
     csrfToken = (await response.json()).csrfToken;
   }
+  if (requestAccount && accountId !== requestAccount) throw new ApiError(t('error.expired'), 401);
   const headers = new Headers(options.headers);
   if (path === '/workspace/') headers.set('X-Workspace-Schema', 'norpad-v1');
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
@@ -91,7 +94,7 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   if (response.status === 401 && !path.startsWith('/auth/')) expireSession(requestGeneration);
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new ApiError(responseMessage(error, response.status), response.status);
+    throw new ApiError(responseMessage(error, response.status), response.status, error);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

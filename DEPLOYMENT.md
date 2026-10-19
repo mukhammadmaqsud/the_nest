@@ -18,7 +18,7 @@ npm run dev -- --host 127.0.0.1
 
 Open http://127.0.0.1:5173. Vite proxies API and media requests to Django.
 Register a real account; passwords are hashed by Django. Accounts share no workspace data.
-SQLite at `backend/db.sqlite3` and uploaded avatars in `backend/media/` survive restarts.
+Local development can use SQLite at `backend/db.sqlite3`; PostgreSQL is required for the full learning/concurrency test suite. Uploaded avatars in `backend/media/` survive local restarts.
 They are intentionally excluded from Git. Back up both paths together.
 Existing anonymous browser notes are retained under their old localStorage keys;
 they are not automatically assigned to an account.
@@ -36,7 +36,7 @@ PostgreSQL and avatars use persistent volumes. Schedule database dumps and media
 to a separate destination and test restoring them before serving real users.
 Compose migrations run automatically; back up before deploying schema changes.
 CI runs frontend build/lint, timer regression tests, and Django authentication/isolation tests.
-Automatic deployment needs a server and deployment credentials; none are configured yet.
+Production uses the connected Vercel/Render projects; a push alone does not establish deployment health.
 
 ## Vercel + Render + Neon
 
@@ -64,10 +64,13 @@ stores database records but not media files.
 - Private profiles expose only nickname; notes are always private.
 - Study hours reflect completed timer sessions. These self-reported statistics are not
   suitable for verified attendance or competition rankings.
-- Chat, email verification, password recovery, shared editing, and deployment CD are not
-  implemented. Public signup should add email delivery/recovery before production launch.
+- Google SSO is the production sign-in method when configured. Messenger, password recovery and collaborative editing remain outside the current learning beta.
 - Workspace storage currently uses a versioned JSON document per user (10 MB maximum),
   not individual note endpoints. This provides atomic saves, but very large workspaces
   and simultaneous device editing need a later per-note sync design.
 
 New Compose databases default to `anordesk`. With an existing PostgreSQL volume, keep its original database/user names in `POSTGRES_DB` and `POSTGRES_USER`; changing environment names does not rename a stored database.
+
+## Free course beta
+
+See [the learning loop guide](docs/free-beta-learning.md) for teacher publishing, free enrollment, video progress and lesson Q&A. Apply all migrations on deploy. Set `GOOGLE_FRONTEND_URL=https://anordesk.uz`; `GOOGLE_REDIRECT_URI` defaults to that origin plus `/api/auth/google/callback/`. Existing dashboard values must match the Google OAuth client allowlist.

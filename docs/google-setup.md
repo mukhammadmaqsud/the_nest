@@ -34,7 +34,7 @@ Render → xizmat → **Environment** da OAuth uchun quyidagi to‘rtta o‘zgar
 | `GOOGLE_CLIENT_ID` | Google yaratgan Client ID |
 | `GOOGLE_CLIENT_SECRET` | Google yaratgan maxfiy Client secret |
 | `GOOGLE_FRONTEND_URL` | `https://anordesk.uz` |
-| `GOOGLE_REDIRECT_URI` | `https://anordesk.uz/api/auth/google/callback/` |
+| `GOOGLE_REDIRECT_URI` | Ixtiyoriy override: `https://anordesk.uz/api/auth/google/callback/`; berilmasa `GOOGLE_FRONTEND_URL`dan hosil qilinadi |
 
 Credentiallar to‘liq bo‘lsa, Google-only rejim standart ravishda yoqiladi. `GOOGLE_AUTH_ONLY=1` bu rejimni aniq belgilashi mumkin; Google login konfiguratsiyasi bo‘lmasa avvalgi kirish saqlanadi.
 

@@ -1,28 +1,68 @@
 import { t } from '@/i18n';
-import { BookOpenCheck, Plus, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, BookOpenCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useLearningResource, type CoursePage } from '@/modules/courses/api';
+import { ResourceStatus } from '@/modules/courses/CourseUI';
+import { buttonClass, secondaryClass } from '@/modules/courses/courseStyles';
 
-const TeacherDashboard = () => {
+export default function TeacherDashboard() {
   const user = useAuthStore((state) => state.user);
+  const resource = useLearningResource<CoursePage>('/teacher/courses/');
   return (
-    <div className="h-full overflow-y-auto bg-[#0a0a0a] px-6 py-10 sm:px-10 lg:px-14">
-      <div className="max-w-6xl">
-        <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent-soft">{t("Teacher workspace")}</p>
-        <h1 className="mt-3 text-4xl font-medium tracking-tight text-white">{t('teacherGreeting', { name: user?.name ?? t('Teacher') })}</h1>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-500">{t("Shape courses, guide students, and see where your attention matters most.")}</p>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {[{ label: t("Active students"), icon: Users }, { label: t("Published courses"), icon: BookOpenCheck }, { label: t("Needs attention"), icon: Sparkles }].map(({ label, icon: Icon }) => (
-            <article key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-6 transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-muted)]">
-              <div className="flex items-center justify-between"><Icon size={18} className="text-accent-soft" /><span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--accent-glow)]" /></div>
-              <p className="mt-8 text-3xl font-medium text-zinc-200">—</p><p className="mt-1 text-xs text-zinc-500">{label}</p>
-            </article>
-          ))}
+    <div className="h-full overflow-y-auto bg-[var(--theme-canvas)] px-4 py-7 sm:px-8 sm:py-10 lg:px-12">
+      <div className="mx-auto max-w-5xl">
+        <p className="text-xs text-accent-soft">{t('Teacher workspace')}</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+          {t('teacherGreeting', { name: user?.name ?? t('Teacher') })}
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-zinc-400">{t('course.teacherIntro')}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/teacher/courses" className={buttonClass}>
+            <BookOpenCheck size={17} />
+            {t('course.teacherCourses')}
+          </Link>
+          <Link to="/marketplace" className={secondaryClass}>
+            {t('Marketplace')}
+            <ArrowRight size={16} />
+          </Link>
         </div>
-        <Link to="/teacher/courses" className="mt-6 inline-flex items-center gap-2 rounded-xl border border-accent bg-accent-muted px-4 py-3 text-sm font-medium text-accent-soft transition hover:brightness-125"><Plus size={16} /> {t("Create your first course")}</Link>
+        <section className="mt-10">
+          <h2 className="mb-4 text-base font-medium">{t('course.teacherCourses')}</h2>
+          <ResourceStatus {...resource} />
+          {resource.data && (
+            <div className="space-y-3">
+              {resource.data.items.slice(0, 4).map((course) => (
+                <Link
+                  key={course.id}
+                  to={`/teacher/courses/${course.id}`}
+                  className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5"
+                >
+                  <div className="min-w-0">
+                    <h3 className="break-words text-base font-medium">{course.title}</h3>
+                    <p className="mt-2 text-xs text-zinc-500">
+                      {t(
+                        course.status === 'PUBLISHED'
+                          ? 'course.published'
+                          : course.status === 'ARCHIVED'
+                            ? 'course.archived'
+                            : 'course.draft',
+                      )}{' '}
+                      · {t('course.lessonCount', { count: course.lessonCount })}
+                    </p>
+                  </div>
+                  <ArrowRight size={18} className="shrink-0 text-zinc-500" />
+                </Link>
+              ))}
+              {!resource.data.items.length && (
+                <p className="rounded-2xl border border-dashed border-white/10 p-8 text-sm text-zinc-400">
+                  {t('course.noTeacherCourses')}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
-};
-
-export default TeacherDashboard;
+}

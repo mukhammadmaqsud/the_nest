@@ -174,22 +174,28 @@ class EnrollmentQuerySet(models.QuerySet):
     def accessible_to(self, user):
         if not user.is_authenticated:
             return self.none()
-        # Also check the purchase relationships so corrupt/mismatched rows cannot
-        # grant access even when validation was bypassed with a bulk operation.
-        return self.filter(
-            learner=user, status='ACTIVE', purchase__status='PAID',
-            purchase__buyer=F('learner'), purchase__course=F('course'),
+        # Free access has no purchase. Purchased access still checks both receipt
+        # relationships, even when model validation was bypassed by a bulk write.
+        return self.filter(learner=user, status='ACTIVE').filter(
+            Q(access_source='FREE', purchase__isnull=True)
+            | Q(access_source='PURCHASE', purchase__status='PAID',
+                purchase__buyer=F('learner'), purchase__course=F('course')),
         )
 
 
 class Enrollment(TimestampedModel):
+    class AccessSource(models.TextChoices):
+        PURCHASE = 'PURCHASE', 'Purchase'
+        FREE = 'FREE', 'Free beta enrollment'
+
     class Status(models.TextChoices):
         ACTIVE = 'ACTIVE', 'Active'
         REVOKED = 'REVOKED', 'Revoked'
 
     learner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='course_enrollments', db_index=False)
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name='enrollments')
-    purchase = models.OneToOneField(CoursePurchase, on_delete=models.PROTECT, related_name='enrollment')
+    purchase = models.OneToOneField(CoursePurchase, null=True, blank=True, on_delete=models.PROTECT, related_name='enrollment')
+    access_source = models.CharField(max_length=8, choices=AccessSource.choices, default=AccessSource.PURCHASE)
     status = models.CharField(max_length=7, choices=Status.choices, default=Status.ACTIVE)
 
     objects = EnrollmentQuerySet.as_manager()
@@ -198,12 +204,21 @@ class Enrollment(TimestampedModel):
         constraints = [
             models.UniqueConstraint(fields=['learner', 'course'], name='enrollment_learner_course_uniq'),
             models.CheckConstraint(condition=Q(status__in=['ACTIVE', 'REVOKED']), name='enrollment_status_valid'),
+            models.CheckConstraint(
+                condition=Q(access_source='FREE', purchase__isnull=True)
+                | Q(access_source='PURCHASE', purchase__isnull=False),
+                name='enrollment_access_source_valid',
+            ),
         ]
 
     def clean(self):
         super().clean()
-        if not self.purchase_id:
+        if self.access_source == self.AccessSource.FREE:
+            if self.purchase_id:
+                raise ValidationError({'purchase': 'Free access cannot carry a purchase.'})
             return
+        if not self.purchase_id:
+            raise ValidationError({'purchase': 'Purchased access requires a purchase.'})
         errors = {}
         if self.purchase.buyer_id != self.learner_id or self.purchase.course_id != self.course_id:
             errors['purchase'] = 'Purchase must belong to this learner and course.'
@@ -218,6 +233,8 @@ class LessonProgress(TimestampedModel):
     lesson = models.ForeignKey(Lesson, on_delete=models.PROTECT, related_name='progress')
     last_position_seconds = models.PositiveIntegerField(default=0)
     completed_at = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+    observed_duration_seconds = models.PositiveIntegerField(default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['enrollment', 'lesson'], name='progress_enrollment_lesson_uniq')]

@@ -28,7 +28,7 @@ export default function LandingPage() {
         <Link to="/" aria-label="AnorDesk"><Logo /></Link>
         <div className="hidden items-center gap-8 md:flex">{navigation.map(item => <a key={item.href} href={item.href} className="text-sm text-zinc-400 transition hover:text-[#fda4af] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be123c]">{item.label}</a>)}</div>
         <div className="flex items-center gap-2">
-          <Link to="/auth" className="motion-press inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 px-5 text-sm font-medium transition hover:border-[#be123c]/50 hover:bg-white/5">{t('Sign in')}<ArrowUpRight size={15} /></Link>
+          <Link to="/marketplace" className="hidden min-h-11 items-center px-3 text-sm text-zinc-300 sm:inline-flex">{t('Marketplace')}</Link><Link to="/auth" className="motion-press inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 px-5 text-sm font-medium transition hover:border-[#be123c]/50 hover:bg-white/5">{t('Sign in')}<ArrowUpRight size={15} /></Link>
           <button type="button" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-controls="landing-mobile-menu" aria-label={t('landing.menu')} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-zinc-300 md:hidden">{menuOpen ? <X size={19} /> : <Menu size={19} />}</button>
         </div>
       </nav>
@@ -42,7 +42,7 @@ export default function LandingPage() {
           <motion.p {...reveal(0)} className="mx-auto flex w-fit items-center gap-2 rounded-full border border-[#be123c]/20 bg-[#be123c]/5 px-4 py-2 text-xs text-[#fda4af]"><span className="h-1.5 w-1.5 rounded-full bg-[#be123c]" />{t('landing.eyebrow')}</motion.p>
           <motion.h1 {...reveal(0.08)} className="mx-auto mt-7 max-w-4xl text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-[1.08] tracking-[-0.055em]"><span className="text-[#fda4af]">AnorDesk</span> — {t('landing.researchHeadline')}</motion.h1>
           <motion.p {...reveal(0.16)} className="mx-auto mt-7 max-w-xl text-base leading-7 text-zinc-400 sm:text-lg sm:leading-8">{t('landing.description')}</motion.p>
-          <motion.div {...reveal(0.24)} className="mt-9 flex flex-wrap justify-center gap-4"><Link to="/auth" className={cta}>{t('landing.start')}<ArrowRight size={17} /></Link><a href="#features" className="motion-press inline-flex min-h-12 items-center gap-2 px-4 text-sm text-zinc-300 transition hover:text-white">{t('landing.explore')}<ArrowUpRight size={16} /></a></motion.div>
+          <motion.div {...reveal(0.24)} className="mt-9 flex flex-wrap justify-center gap-4"><Link to="/auth" className={cta}>{t('landing.start')}<ArrowRight size={17} /></Link><Link to="/marketplace" className="motion-press inline-flex min-h-12 items-center gap-2 px-4 text-sm text-zinc-300 transition hover:text-white">{t('course.explore')}<ArrowUpRight size={16} /></Link></motion.div>
           <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">{[t('landing.private'), t('landing.intentional'), t('landing.devices')].map(label => <span key={label} className="flex items-center gap-1.5"><Check size={12} className="text-[#fda4af]/80" />{label}</span>)}</div>
 
           <motion.div {...reveal(0)} className="relative mx-auto mt-16 max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#101212] text-left shadow-[0_24px_100px_#0008] sm:rounded-3xl" aria-label={t('landing.preview')}>

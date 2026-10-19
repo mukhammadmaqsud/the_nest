@@ -18,10 +18,10 @@ def env_list(name, default=''):
 FRONTEND_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
-    'https://the-nest-flax.vercel.app',
     'https://anordesk.uz',
     'https://www.anordesk.uz',
 ]
+FRONTEND_ORIGINS += env_list('GOOGLE_FRONTEND_URL')
 
 
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')

@@ -8,6 +8,7 @@ import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 import { api } from '@/lib/api';
 import Logo from '@/components/ui/Logo';
 import LoadingScreen from '@/components/ui/LoadingScreen';
+import { learningReturn, rememberLearningReturn } from '@/lib/learningReturn';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
@@ -26,6 +27,7 @@ const AuthPage = () => {
   const [google, setGoogle] = useState<{ enabled: boolean; googleOnly: boolean } | null>(null);
   const [configError, setConfigError] = useState(false);
   const [configRetry, setConfigRetry] = useState(0);
+  useEffect(() => { rememberLearningReturn(new URLSearchParams(window.location.search).get('next')); }, []);
   useEffect(() => {
     let alive = true;
     void api<{ enabled: boolean; googleOnly: boolean }>('/auth/google/config/').then(config => {
@@ -34,7 +36,7 @@ const AuthPage = () => {
     return () => { alive = false; };
   }, [configRetry]);
 
-  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? homeForRole(user.role) : profileForRole(user.role)} replace />;
+  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? (user.role === 'STUDENT' ? learningReturn() : null) || homeForRole(user.role) : profileForRole(user.role)} replace />;
   if (isLoading) return <LoadingScreen />;
 
   const callbackSucceeded = new URLSearchParams(window.location.search).get('google') === 'success';

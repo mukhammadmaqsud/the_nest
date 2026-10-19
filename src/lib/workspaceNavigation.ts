@@ -24,7 +24,7 @@ const studentItems: WorkspaceNavItem[] = [
 const teacherItems: WorkspaceNavItem[] = [
   { id: 'teacher-dashboard', to: '/teacher', label: t('Workspace'), icon: House, end: true },
   { id: 'students', to: '/teacher/students', label: t('Manage Students'), icon: Users, upcoming: true },
-  { id: 'course-creator', to: '/teacher/courses', label: t('Course Creator'), icon: BookOpenCheck, upcoming: true },
+  { id: 'course-creator', to: '/teacher/courses', label: t('Course Creator'), icon: BookOpenCheck },
   { id: 'teacher-messenger', to: '/teacher/messenger', label: t('Messenger'), icon: MessageCircle },
 ];
 

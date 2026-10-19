@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.urls import path
 from core import views, google_auth
 from courses import views as course_views
+from courses import api_views as learning
 
 urlpatterns = [
     path('api/auth/google/config/', google_auth.config),
@@ -17,5 +18,20 @@ urlpatterns = [
     path('api/profiles/<slug:nickname>/', views.public_profile),
     path('api/workspace/', views.workspace),
     path('api/learning/recent/', course_views.recent_learning),
+    path('api/catalog/courses/', learning.catalog),
+    path('api/catalog/courses/<int:course_id>/', learning.catalog_detail),
+    path('api/catalog/courses/<int:course_id>/enroll/', learning.enroll),
+    path('api/teacher/courses/', learning.teacher_courses),
+    path('api/teacher/courses/<int:course_id>/', learning.teacher_course),
+    path('api/teacher/courses/<int:course_id>/publication/', learning.publication),
+    path('api/teacher/courses/<int:course_id>/sections/', learning.teacher_section),
+    path('api/teacher/courses/<int:course_id>/sections/<int:section_id>/', learning.teacher_section),
+    path('api/teacher/courses/<int:course_id>/sections/<int:section_id>/lessons/', learning.teacher_lesson),
+    path('api/teacher/courses/<int:course_id>/sections/<int:section_id>/lessons/<int:lesson_id>/', learning.teacher_lesson),
+    path('api/learning/courses/', learning.my_courses),
+    path('api/learning/courses/<int:course_id>/', learning.course_viewer),
     path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/', course_views.workspace_lesson),
+    path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/progress/', learning.progress),
+    path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/questions/', learning.questions),
+    path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/questions/<int:question_id>/replies/', learning.replies),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

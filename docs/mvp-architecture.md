@@ -1,8 +1,8 @@
 # AnorDesk MVP: model va modul chegaralari
 
-Marketplace — hammaga ochiq e’lon qilingan kurslar katalogi. Workspace — shu foydalanuvchining tasdiqlangan xaridlari va NorPad/Timer kabi shaxsiy vositalari. Ochiq katalogdagi kursni ko‘rish uning videosiga kirish huquqini bermaydi. Oldingi brend nomini qaytarmaymiz: yozuvlar vositasi **NorPad**.
+Marketplace — hammaga ochiq e’lon qilingan kurslar katalogi. Workspace — shu foydalanuvchining faol kurs yozilishlari va NorPad/Timer kabi shaxsiy vositalari. Ochiq katalogdagi kursni ko‘rish uning videosiga kirish huquqini bermaydi. Oldingi brend nomini qaytarmaymiz: yozuvlar vositasi **NorPad**.
 
-Bu o‘zgarish MVP uchun boshlang‘ich model/migratsiya poydevorini beradi. Teacher Panel, viewer, checkout, Q&A va Messenger HTTP API/React ekranlari alohida keyingi ishlar. Model yoki indeksning mavjudligi ushbu funksiyalar foydalanishga tayyorligini anglatmaydi.
+Hozirgi bepul beta Teacher Panel, katalog, yozilish, viewer, progress va Q&A’ni ulaydi. Amaldagi endpointlar va ruxsat qoidalari: [bepul beta qo‘llanmasi](free-beta-learning.md). Quyidagi purchase/checkout qismlari tarixiy model poydevori va keyingi to‘lov bosqichi tavsifi; beta uchun to‘lov qurilmagan. Messenger hali model va placeholder bosqichida.
 
 ## Modellar
 
@@ -51,7 +51,7 @@ Enrollment.objects.accessible_to(request.user).select_related(
 )
 ```
 
-Bu queryset `ACTIVE` enrollment, `PAID` xarid, ayni xaridor va ayni kurs mosligini tekshiradi. Pending, failed, cancelled yoki refunded xarid kirish huquqini bermaydi. `ARCHIVED` kurs katalogdan chiqadi, oldingi tasdiqlangan xaridni avtomatik bekor qilmaydi. Dars viewer, progress va Q&A endpointlari ham shu kirish tekshiruvini bajarishi kerak. Ustozning o‘z kursini boshqarish huquqi esa alohida owner tekshiruvidir.
+Bu queryset `ACTIVE` enrollment uchun `FREE`/purchase=NULL yoki `PURCHASE`/`PAID` xarid, ayni xaridor va ayni kurs mosligini tekshiradi. Pending, failed, cancelled yoki refunded xarid kirish huquqini bermaydi. `ARCHIVED` kurs katalogdan chiqadi, oldingi tasdiqlangan xaridni avtomatik bekor qilmaydi. Dars viewer, progress va Q&A endpointlari ham shu kirish tekshiruvini bajarishi kerak. Ustozning o‘z kursini boshqarish huquqi esa alohida owner tekshiruvidir.
 
 `CoursePurchase` to‘lov provayderiga integratsiya emas. Keyingi to‘lov service’i quyidagilarni bajaradi:
 
@@ -109,9 +109,7 @@ Har domenning API DTO/so‘rovlari o‘z `api.ts` faylida, component/local holat
 
 `/app` — Bosh sahifa (`modules/dashboard/Dashboard`): mavjud Timer statistikasi, muntazam o‘qish banneri, tezkor amallar, so‘nggi yozuvlar va “Darslarni davom ettirish”. `/app/workspace` — alohida `modules/workspace/WorkspaceHome`: Mening kurslarim/sinflarim/kitoblarim kartalari. `lib/workspaceNavigation.ts` tartibi aynan Bosh sahifa → Workspace → NorPad → Timer → Messenger → Marketplace; vositalar `/app/norpad`, `/app/timer`, `/app/messenger`, `/app/marketplace` manzillarida. Desktop hamda mobil menyu bitta ro‘yxatdan foydalanadi. Mobil quick-access’da birinchi to‘rtta band bor. “Menyu” ustida ochiladigan ixcham popover faqat unda yo‘q bandlarni — Messenger, Marketplace va Profil’ni ko‘rsatadi. Ular o‘ng–chap–o‘ng joylashib, pastdan yuqoriga ketma-ket ochiladi va teskari tartibda yopiladi; fonni qoraytirmaydi. `prefers-reduced-motion` holatida animatsiyalar o‘chadi. Tashqariga bosish, Escape, menyuni qayta bosish yoki sahifani almashtirish uni yopadi. Eski `/norpad`, `/timer`, `/messenger`, `/courses` yo‘llari query/hash bilan yangi manzillarga redirect bo‘ladi. Yaqindagi yozuv havolasi `?note=<id>` orqali mobil muharrirni darhol ochadi.
 
-`GET /api/learning/recent/` haqiqiy `LessonProgress.updated_at` bo‘yicha har tasdiqlangan kursning oxirgi e’lon qilingan darsini, eng ko‘pi to‘rtta kursni bitta query’da qaytaradi. Sotib olinmagan, qaytarilgan, bekor qilingan, draft/future yoki boshqa hisobga tegishli kontent chiqmaydi; kursni katalogdan arxivlash mavjud paid access’ni bekor qilmaydi. Home’dagi karta `/app/workspace?course=<id>&lesson=<id>#workspace-courses` ga olib boradi. Workspace `GET /api/learning/courses/<course_id>/lessons/<lesson_id>/` orqali ruxsatni qayta tekshirib, dars nomi, saqlangan pozitsiya va HTTPS tashqi video havolasini ko‘rsatadi. Bu GET’lar progress yoki oxirgi kirish vaqtini o‘zgartirmaydi: to‘liq lesson viewer keyinchalik progress yozish service’ini ishlatadi. Xatolik holati bo‘sh ro‘yxatga almashtirilmaydi; foydalanuvchi retry qila oladi. Sinflar Stage 2’da bo‘lgani sabab hozir sinf tarixi yoki soxta kurslar yaratilmaydi; frontend DTO/link turi keyingi class manbasini qabul qilishga tayyor.
-
-`/app/marketplace` — katalog uchun bo‘sh boshlang‘ich ekran. Messenger o‘quvchi uchun `/app/messenger`, ustoz uchun `/teacher/messenger` manzilida boshlang‘ich sahifa sifatida ochiladi. Chat yuborish, kontaktlar/polling, checkout, sinf obunasi va kitob reader’i hali ulanmagan.
+`GET /api/learning/recent/` faol bepul yoki tasdiqlangan xarid orqali kirilgan kurslarning oxirgi darslarini qaytaradi. Home havolasi endi to‘liq viewer’ga boradi; eski Workspace query havolalari ham redirect bo‘ladi. Viewer progress yozish, sequential video, savol-javob va ustoz preview’ni qo‘llaydi. Workspace enrolled kurslarni sahifalab ko‘rsatadi. Marketplace ochiq katalog va bepul yozilishga ulangan. To‘liq joriy xatti-harakat [bepul beta qo‘llanmasida](free-beta-learning.md). Sinflar, kitoblar va Messenger hali keyingi bosqich.
 
 Mobil interfeys matni tasodifan tanlanmasligi uchun global `user-select: none` ishlatiladi. Input, textarea va NorPad muharririda matn tanlash saqlanadi. Kurs tavsifi ekranini yaratganda o‘qiladigan matn konteyneriga `course-description` klassini qo‘ying: uning formatlangan matnini tanlash va nusxalash mumkin, ichidagi tugmalar esa UI sifatida qoladi.
 

@@ -257,6 +257,11 @@ input, textarea:not(.norpad-title), select {
 
 .tiptap { outline: none; min-height: 50vh; caret-color: var(--accent-hex); }
 
+.learning-progress { appearance: none; border: 0; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.learning-progress::-webkit-progress-bar { background: rgba(255,255,255,.08); }
+.learning-progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+.learning-progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+
 /* ── Paragraphs ── */
 .tiptap p { color: #d4d4d8; line-height: 1.85; margin-bottom: 0.75rem; font-size: 15px; letter-spacing: 0.01em; }
 .tiptap p:last-child { margin-bottom: 0; }

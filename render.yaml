@@ -24,9 +24,7 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: GOOGLE_FRONTEND_URL
-        value: https://the-nest-flax.vercel.app
-      - key: GOOGLE_REDIRECT_URI
-        value: https://the-nest-flax.vercel.app/api/auth/google/callback/
+        value: https://anordesk.uz
       - key: GOOGLE_AUTH_ONLY
         value: "1"
       - key: COOKIE_SAMESITE

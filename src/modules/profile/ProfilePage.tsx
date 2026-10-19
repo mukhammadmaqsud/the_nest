@@ -1,6 +1,7 @@
 import { t, formatNumber, type TranslationKey } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { learningReturn } from '@/lib/learningReturn';
 import { ArrowUpRight, Camera, Check, Clock3, Globe, LockKeyhole, Settings2, Sparkles, Target, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
@@ -12,6 +13,7 @@ const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
 
 function ProfileContent() {
+  const navigate = useNavigate();
   const { nickname } = useParams();
   const user = useAuthStore(s => s.user)!;
   const updateProfile = useAuthStore(s => s.updateProfile);
@@ -51,6 +53,7 @@ function ProfileContent() {
       await updateProfile(form);
       setProfile(useAuthStore.getState().user!.profile);
       setAvatar(null); setPreview(''); setEditing(false); setMessage(t("Your profile is saved."));
+      if (!user.profile.onboardingComplete && user.role === 'STUDENT' && learningReturn()) navigate(learningReturn()!, { replace: true });
     } catch (error) { setMessage(error instanceof Error ? error.message : t("Unable to save")); }
     finally { setBusy(false); }
   };
