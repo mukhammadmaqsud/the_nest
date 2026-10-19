@@ -431,7 +431,6 @@
   "workspace.timer.description": "{minutes} daqiqalik diqqat mashg‘uloti",
   "workspace.messenger.description": "Ustozlar bilan muloqot",
   "workspace.focus.sessions": "Bugun {count} ta mashg‘ulot yakunlandi.",
-  "messenger.description": "O‘rganing. So‘rang. Bog‘laning.",
   "Marketplace": "Marketplace",
   "Menu": "Menyu",
   "Close menu": "Menyuni yopish",
@@ -525,7 +524,6 @@
   "course.moreReplies": "Keyingi javoblar",
   "course.moreQuestions": "Keyingi savollar",
   "course.noQuestions": "Hali savollar yo‘q. Birinchi savolni siz bering.",
-  "chat.subtitle": "O‘rganing. So‘rang. Bog‘laning.",
   "chat.conversations": "Suhbatlar",
   "chat.thread": "Yozishma",
   "chat.search": "@username orqali qidirish",
@@ -584,5 +582,6 @@
   "chat.forbidden": "Faqat o‘z xabarlaringizni o‘chirishingiz mumkin.",
   "chat.notFound": "Suhbat yoki xabar mavjud emas.",
   "chat.today": "Bugun",
-  "chat.yesterday": "Kecha"
+  "chat.yesterday": "Kecha",
+  "chat.searchPlaceholder": "Qidirish"
 }

@@ -117,9 +117,8 @@ function MessengerWorkspace() {
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`}>
     <aside className="chat-inbox" aria-label={t('chat.conversations')}>
       <header className="chat-inbox-header">
-        <div className="flex items-center justify-between gap-3"><h1 className="text-xl font-semibold tracking-tight">{t('Messenger')}</h1><MessageCircle size={21} className="text-accent-soft" aria-hidden="true" /></div>
-        <p className="mt-1.5 text-xs text-zinc-500">{t('chat.subtitle')}</p>
-        <label className="chat-search"><Search size={17} aria-hidden="true" /><input value={query} maxLength={40} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.search')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
+        <h1 className="text-xl font-semibold tracking-tight">{t('Messenger')}</h1>
+        <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input value={query} maxLength={40} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
       </header>
       <div className="chat-inbox-scroll scrollbar-thin">
         {query.trim() ? <>
