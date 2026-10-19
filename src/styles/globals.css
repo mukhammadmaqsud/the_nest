@@ -141,6 +141,105 @@ input, textarea:not(.norpad-title), select {
   .motion-press { transition: none; }
 }
 
+/* A small fan above the mobile menu button, with no surrounding panel. */
+@layer components {
+  .mobile-overflow {
+    position: fixed;
+    inset: auto 8px calc(4.5rem + env(safe-area-inset-bottom)) auto;
+    width: min(256px, calc(100vw - 16px));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    overflow: visible;
+    resize: none;
+    background: transparent;
+    color: #e4e4e7;
+    pointer-events: none;
+    /* Keep the top layer until the last pill finishes its exit. */
+    transition: display 300ms allow-discrete, overlay 300ms allow-discrete;
+  }
+  .mobile-overflow::backdrop { background: transparent; }
+  .mobile-overflow-list {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 8px;
+  }
+  .mobile-overflow-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100% - 48px);
+    min-height: 48px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #202026;
+    color: #e4e4e7;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    transform: translate3d(10px, 14px, 0) scale(0.96);
+    transform-origin: bottom right;
+    pointer-events: none;
+    transition: opacity 140ms ease-out, transform 180ms cubic-bezier(0.4, 0, 1, 1), background-color 160ms ease-out, color 160ms ease-out;
+    transition-delay: var(--menu-close-delay), var(--menu-close-delay), 0ms, 0ms;
+  }
+  .mobile-overflow-link:nth-child(1) { --menu-open-delay: 90ms; --menu-close-delay: 0ms; }
+  .mobile-overflow-link:nth-child(2) { --menu-open-delay: 45ms; --menu-close-delay: 30ms; margin-inline-end: 48px; }
+  .mobile-overflow-link:nth-child(3) { --menu-open-delay: 0ms; --menu-close-delay: 60ms; }
+  .mobile-overflow:popover-open .mobile-overflow-link {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition-duration: 200ms, 260ms, 160ms, 160ms;
+    transition-timing-function: ease-out, cubic-bezier(0.22, 1, 0.36, 1), ease-out, ease-out;
+    transition-delay: var(--menu-open-delay), var(--menu-open-delay), 0ms, 0ms;
+  }
+  .mobile-overflow-link:hover,
+  .mobile-overflow-link[aria-current='page'] {
+    background: color-mix(in srgb, var(--accent-hex) 18%, #202026);
+    color: var(--accent-text);
+  }
+  .mobile-overflow-link:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+  .mobile-overflow:popover-open .mobile-overflow-link:active { transform: scale(0.97); }
+
+  .mobile-menu-glyph path {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease-out;
+  }
+  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph path:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph path:nth-child(2) { opacity: 0; transform: scaleX(0.5); }
+  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph path:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+}
+
+@starting-style {
+  .mobile-overflow:popover-open .mobile-overflow-link {
+    opacity: 0;
+    transform: translate3d(10px, 14px, 0) scale(0.96);
+  }
+}
+@media (max-height: 420px) {
+  .mobile-overflow-list { gap: 8px; padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-overflow,
+  .mobile-overflow-link,
+  .mobile-overflow:popover-open .mobile-overflow-link,
+  .mobile-menu-glyph path { transition: none; }
+  .mobile-overflow:popover-open .mobile-overflow-link:active { transform: none; }
+}
+
 /* ═══════════════════════════════════════════════════════════════
    TIPTAP RICH TEXT EDITOR — Prose Styles
    All colours reference CSS variables so accent switching works.
