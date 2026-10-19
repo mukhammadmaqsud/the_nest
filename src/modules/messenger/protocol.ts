@@ -1,0 +1,45 @@
+export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' }
+export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done';
+export const stickerIds: StickerId[] = ['anor-wave', 'study-star', 'coffee-break', 'well-done'];
+export interface ChatMessage {
+  id: string; conversationId: string; senderId: string; clientId: string;
+  body: string; sticker: StickerId | ''; createdAt: string; deleted: boolean;
+}
+export interface Conversation {
+  id: string; peer: ChatPerson; updatedAt: string; version: number;
+  lastMessage: ChatMessage | null; pinnedMessage: ChatMessage | null;
+  readId: string; peerReadId: string; unread: boolean;
+}
+export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null }
+export interface HistoryPage { conversation: Conversation; messages: ChatMessage[]; hasMore: boolean }
+export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string } | null }
+export type ConnectionStatus = 'connecting' | 'connected' | 'offline' | 'error';
+export const compareIds = (one: string, two: string) => one.length - two.length || one.localeCompare(two);
+
+// Server revisions prevent late history/ack frames from undoing a pin or read.
+export function mergeConversation(rows: Conversation[], incoming: Conversation): Conversation[] {
+  const previous = rows.find(row => row.id === incoming.id);
+  if (previous && previous.version > incoming.version) return rows;
+  return [...rows.filter(row => row.id !== incoming.id), incoming].sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt) || compareIds(b.id, a.id));
+}
+export function mergeMessages(rows: ChatMessage[], incoming: ChatMessage[], boundary?: string): ChatMessage[] {
+  const byId = new Map(rows.map(row => [row.id, row]));
+  for (const message of incoming) {
+    // Old retries outside the loaded window must not create holes in history.
+    if (boundary && compareIds(message.id, boundary) < 0 && !byId.has(message.id)) continue;
+    // A stale retry/history response must never resurrect deleted content.
+    if (!byId.get(message.id)?.deleted) byId.set(message.id, message);
+  }
+  return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
+}
+
+export function websocketUrl(value: string, origin: string): string {
+  const base = new URL(origin);
+  const url = new URL(value, base);
+  if (url.protocol === 'https:') url.protocol = 'wss:';
+  if (url.protocol === 'http:') url.protocol = 'ws:';
+  if (!['ws:', 'wss:'].includes(url.protocol) || (base.protocol === 'https:' && url.protocol !== 'wss:') ||
+      url.username || url.password || url.search || url.hash || url.pathname !== '/ws/messenger/') throw new Error('invalid_endpoint');
+  return url.href;
+}

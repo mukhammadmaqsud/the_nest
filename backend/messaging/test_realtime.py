@@ -1,0 +1,306 @@
+import asyncio
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from threading import Barrier
+from unittest.mock import patch
+from uuid import uuid4
+
+from channels.db import database_sync_to_async
+from channels.testing import WebsocketCommunicator
+from django.conf import settings
+from django.core.cache import caches
+from django.db import connection, close_old_connections
+from django.contrib.auth import get_user_model
+from django.test import TransactionTestCase, override_settings
+from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken
+
+from config.asgi import application
+from core.models import GoogleIdentity, Profile
+from .models import DirectConversation, Message
+from .services import ChatError, execute
+
+
+class RealtimeMessengerTests(TransactionTestCase):
+    def setUp(self):
+        self.users = []
+        for name in ('alice', 'bob', 'outsider', 'private'):
+            user = get_user_model().objects.create_user(username=f'chat-{name}')
+            Profile.objects.create(user=user, name=name.title(), nickname=f'chat-{name}', is_public=name != 'private')
+            self.users.append(user)
+        self.sockets = []
+        prefix = f'chat-test-{uuid4().hex}'
+        self.settings_override = override_settings(GOOGLE_AUTH_ONLY=False, CACHES={**settings.CACHES, 'messenger': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': settings.REDIS_URL, 'KEY_PREFIX': prefix,
+        }})
+        self.settings_override.enable()
+        self.addCleanup(self.settings_override.disable)
+
+    def token(self, user, google=False, lifetime=None):
+        token = AccessToken()
+        token['user_id'] = str(user.pk)
+        if google:
+            token['provider'] = 'google'
+        if lifetime:
+            token.set_exp(lifetime=lifetime)
+        return str(token)
+
+    async def connect(self, user, token=None):
+        socket = WebsocketCommunicator(application, '/ws/messenger/', headers=[(b'origin', b'http://localhost:5173')])
+        connected, _ = await socket.connect()
+        self.assertTrue(connected)
+        self.sockets.append(socket)
+        await socket.send_json_to({'action': 'authenticate', 'token': token or self.token(user)})
+        self.assertEqual((await socket.receive_json_from())['type'], 'ready')
+        return socket
+
+    async def request(self, socket, action, **data):
+        request_id = str(uuid4())
+        await socket.send_json_to({'id': request_id, 'action': action, **data})
+        for _ in range(20):
+            frame = await socket.receive_json_from(timeout=3)
+            if frame.get('id') == request_id:
+                return frame
+        self.fail('No matching response')
+
+    async def event(self, socket, message_id=None, predicate=None):
+        for _ in range(20):
+            frame = await socket.receive_json_from(timeout=3)
+            if frame.get('type') == 'conversation.updated' and (message_id is None or (frame.get('message') or {}).get('id') == message_id) and (predicate is None or predicate(frame)):
+                return frame
+        self.fail('No live event')
+
+    async def close_all(self):
+        for socket in self.sockets:
+            await socket.disconnect()
+
+    def test_config_requires_authentication_and_does_not_expose_credentials(self):
+        api = APIClient()
+        self.assertEqual(api.get('/api/messenger/config/').status_code, 401)
+        api.force_authenticate(self.users[0])
+        with override_settings(MESSENGER_WEBSOCKET_URL='wss://api.example.com/ws/messenger/'):
+            response = api.get('/api/messenger/config/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(set(response.data), {'websocketUrl', 'stickers'})
+        self.assertEqual(len(response.data['stickers']), 4)
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        with override_settings(REDIS_URL=''):
+            self.assertEqual(api.get('/api/messenger/config/').status_code, 503)
+            self.assertEqual(api.get('/api/me/').status_code, 200)
+
+    async def test_origins_and_first_frame_authentication(self):
+        for origin in (None, b'https://evil.example'):
+            socket = WebsocketCommunicator(application, '/ws/messenger/', headers=[(b'origin', origin)] if origin else [])
+            self.assertFalse((await socket.connect())[0])
+            await socket.disconnect()
+        for path, frame in [('/ws/messenger/?token=secret', None), ('/ws/messenger/', {'action': 'inbox'}),
+                            ('/ws/messenger/', {'action': 'authenticate', 'token': 'invalid'})]:
+            socket = WebsocketCommunicator(application, path, headers=[(b'origin', b'http://localhost:5173')])
+            connected, _ = await socket.connect()
+            if frame:
+                self.assertTrue(connected)
+                await socket.send_json_to(frame)
+                self.assertEqual((await socket.receive_output())['code'], 4401)
+            else:
+                self.assertFalse(connected)
+            await socket.disconnect()
+
+        with override_settings(REDIS_URL='', CHANNEL_LAYERS={}):
+            socket = WebsocketCommunicator(application, '/ws/messenger/', headers=[(b'origin', b'http://localhost:5173')])
+            connected, code = await socket.connect()
+            self.assertFalse(connected)
+            self.assertEqual(code, 1013)
+            await socket.disconnect()
+
+    async def test_google_only_socket_uses_same_identity_rules_as_http(self):
+        await database_sync_to_async(GoogleIdentity.objects.create)(user=self.users[0], subject='chat-google-sub')
+        with override_settings(GOOGLE_AUTH_ONLY=True):
+            for user, google in [(self.users[0], False), (self.users[1], True)]:
+                socket = WebsocketCommunicator(application, '/ws/messenger/', headers=[(b'origin', b'http://localhost:5173')])
+                self.assertTrue((await socket.connect())[0])
+                await socket.send_json_to({'action': 'authenticate', 'token': self.token(user, google)})
+                self.assertEqual((await socket.receive_output())['code'], 4401)
+                await socket.disconnect()
+            await self.connect(self.users[0], self.token(self.users[0], True))
+            await self.close_all()
+
+    async def test_real_redis_send_pin_delete_retry_read_and_cross_device(self):
+        alice, bob, outsider = self.users[:3]
+        one, two, device, third = await self.connect(alice), await self.connect(bob), await self.connect(alice), await self.connect(outsider)
+        try:
+            opened = await self.request(one, 'open', userId=str(bob.pk))
+            conversation_id = opened['conversation']['id']
+            self.assertEqual((await self.event(two))['conversation']['id'], conversation_id)
+            await self.event(device)
+            client_id = str(uuid4())
+            sent = await self.request(one, 'send', conversationId=conversation_id, body='Hello 👋', clientId=client_id)
+            message_id = sent['message']['id']
+            self.assertEqual((await self.event(two, message_id))['message']['body'], 'Hello 👋')
+            self.assertEqual((await self.event(device, message_id))['message']['body'], 'Hello 👋')
+            self.assertTrue(await third.receive_nothing(timeout=.05))
+            retry = await self.request(one, 'send', conversationId=conversation_id, body='Hello 👋', clientId=client_id)
+            self.assertEqual(retry['message']['id'], message_id)
+            self.assertEqual(await database_sync_to_async(Message.objects.count)(), 1)
+            await self.request(two, 'read', conversationId=conversation_id, messageId=message_id)
+            read = await self.event(device, predicate=lambda event: event['conversation']['peerReadId'] == message_id)
+            self.assertEqual(read['conversation']['peerReadId'], message_id)
+            pinned = await self.request(two, 'pin', conversationId=conversation_id, messageId=message_id)
+            self.assertEqual(pinned['conversation']['pinnedMessage']['id'], message_id)
+            await self.request(one, 'delete', conversationId=conversation_id, messageId=message_id)
+            deleted = await self.event(two, message_id, predicate=lambda event: event['message']['deleted'])
+            self.assertTrue(deleted['message']['deleted'])
+            self.assertEqual(deleted['message']['body'], '')
+            self.assertIsNone(deleted['conversation']['pinnedMessage'])
+            deleted_retry = await self.request(one, 'send', conversationId=conversation_id, body='Hello 👋', clientId=client_id)
+            self.assertTrue(deleted_retry['message']['deleted'])
+            await two.disconnect(); self.sockets.remove(two)
+            two = await self.connect(bob)
+            recovered = await self.request(two, 'history', conversationId=conversation_id)
+            self.assertTrue(recovered['messages'][0]['deleted'])
+            self.assertIsNone(recovered['conversation']['pinnedMessage'])
+        finally:
+            await self.close_all()
+
+    async def test_private_threads_search_permissions_and_sticker_validation(self):
+        one, two, outsider = await self.connect(self.users[0]), await self.connect(self.users[1]), await self.connect(self.users[2])
+        try:
+            search = await self.request(one, 'search', query='@chat-')
+            self.assertEqual({person['username'] for person in search['users']}, {'chat-bob', 'chat-outsider'})
+            self.assertNotIn('email', search['users'][0])
+            uppercase = await self.request(one, 'search', query='@CHAT-BOB')
+            self.assertEqual(uppercase['users'][0]['username'], 'chat-bob')
+            private = await self.request(one, 'open', userId=str(self.users[3].pk))
+            self.assertEqual(private['code'], 'not_found')
+            opened = await self.request(one, 'open', userId=str(self.users[1].pk))
+            cid = opened['conversation']['id']
+            # Student-student threads work, with canonical pair uniqueness.
+            inverse = await self.request(two, 'open', userId=str(self.users[0].pk))
+            self.assertEqual(inverse['conversation']['id'], cid)
+            for action in ('history', 'send', 'pin', 'delete', 'read'):
+                result = await self.request(outsider, action, conversationId=cid, body='stolen', clientId=str(uuid4()), messageId='1')
+                self.assertEqual(result['code'], 'not_found')
+            for body, sticker in [('', ''), ('x', 'coffee-break'), ('', 'https://evil.example/video'), ('x' * 4001, ''), (True, '')]:
+                response = await self.request(one, 'send', conversationId=cid, body=body, sticker=sticker, clientId=str(uuid4()))
+                self.assertEqual(response['code'], 'invalid')
+            sent = await self.request(one, 'send', conversationId=cid, sticker='coffee-break', clientId=str(uuid4()), senderId=str(self.users[2].pk))
+            mid = sent['message']['id']
+            self.assertEqual(sent['message']['senderId'], str(self.users[0].pk))
+            self.assertEqual(sent['message']['sticker'], 'coffee-break')
+            denied = await self.request(two, 'delete', conversationId=cid, messageId=mid)
+            self.assertEqual(denied['code'], 'forbidden')
+            other = await self.request(outsider, 'open', userId=str(self.users[0].pk))
+            wrong_pin = await self.request(one, 'pin', conversationId=other['conversation']['id'], messageId=mid)
+            self.assertEqual(wrong_pin['code'], 'not_found')
+            await self.request(one, 'pin', conversationId=cid, messageId=mid)
+            unpinned = await self.request(two, 'pin', conversationId=cid, messageId=None)
+            self.assertIsNone(unpinned['conversation']['pinnedMessage'])
+        finally:
+            await self.close_all()
+
+    async def test_malformed_frames_rate_limit_and_expiration(self):
+        socket = await self.connect(self.users[0])
+        with patch('messaging.consumers.rate_allowed', return_value=False):
+            response = await self.request(socket, 'inbox')
+            self.assertEqual(response['code'], 'rate_limited')
+        await socket.send_to(text_data='[not json')
+        self.assertEqual((await socket.receive_output())['code'], 4400)
+        await socket.disconnect(); self.sockets.remove(socket)
+        socket = await self.connect(self.users[0])
+        await socket.send_to(text_data='x' * 24001)
+        self.assertEqual((await socket.receive_output())['code'], 4400)
+        await socket.disconnect(); self.sockets.remove(socket)
+        socket = await self.connect(self.users[0], self.token(self.users[0], lifetime=timedelta(seconds=2)))
+        closed = await socket.receive_output(timeout=3)
+        self.assertEqual(closed['code'], 4401)
+        await self.close_all()
+
+    async def test_disabled_account_is_rejected_on_existing_connection(self):
+        socket = await self.connect(self.users[0])
+        await database_sync_to_async(Profile.objects.filter(user=self.users[0]).update)(is_deleted=True)
+        response = await self.request(socket, 'inbox')
+        self.assertEqual(response['code'], 'unauthorized')
+        self.assertEqual((await socket.receive_output())['code'], 4401)
+        await self.close_all()
+
+    def test_pagination_and_idempotency_conflicts(self):
+        alice, bob = self.users[:2]
+        opened, _ = execute(alice, 'open', {'userId': str(bob.pk)})
+        cid = opened['conversation']['id']
+        for index in range(45):
+            execute(alice, 'send', {'conversationId': cid, 'body': str(index), 'clientId': str(uuid4())})
+        first, _ = execute(bob, 'history', {'conversationId': cid})
+        self.assertEqual(len(first['messages']), 40)
+        self.assertTrue(first['hasMore'])
+        second, _ = execute(bob, 'history', {'conversationId': cid, 'before': first['messages'][0]['id']})
+        self.assertEqual(len(second['messages']), 5)
+        self.assertFalse(second['hasMore'])
+        key = str(uuid4())
+        execute(alice, 'send', {'conversationId': cid, 'body': 'original', 'clientId': key})
+        with self.assertRaises(ChatError) as failure:
+            execute(alice, 'send', {'conversationId': cid, 'body': 'different', 'clientId': key})
+        self.assertEqual(failure.exception.code, 'conflict')
+        self.assertEqual(DirectConversation.objects.count(), 1)
+
+    async def test_broadcast_from_an_independent_process_uses_shared_redis(self):
+        if connection.vendor != 'postgresql':
+            self.skipTest('Cross-process DB integration requires PostgreSQL')
+        socket = await self.connect(self.users[1])
+        code = """
+import os, django
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings'
+django.setup()
+from django.db import connection
+connection.settings_dict['NAME'] = os.environ['MESSENGER_TEST_DB_NAME']
+from django.contrib.auth import get_user_model
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from messaging.services import execute
+from uuid import uuid4
+user = get_user_model().objects.get(pk=os.environ['MESSENGER_TEST_SENDER'])
+opened, _ = execute(user, 'open', {'userId': os.environ['MESSENGER_TEST_PEER']})
+_, events = execute(user, 'send', {'conversationId': opened['conversation']['id'], 'body': 'From another process', 'clientId': str(uuid4())})
+for user_id, event in events:
+    async_to_sync(get_channel_layer().group_send)(f'messenger.user.{user_id}', {'type': 'chat.event', 'payload': event})
+"""
+        try:
+            # The subprocess shares the isolated Django test DB, never a production DB.
+            environment = {**os.environ, 'MESSENGER_TEST_DB_NAME': connection.settings_dict['NAME'],
+                           'MESSENGER_TEST_SENDER': str(self.users[0].pk), 'MESSENGER_TEST_PEER': str(self.users[1].pk)}
+            process = await asyncio.to_thread(subprocess.run, [sys.executable, '-c', code],
+                                              cwd=settings.BASE_DIR, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            event = await self.event(socket)
+            self.assertEqual(event['message']['body'], 'From another process')
+        finally:
+            await self.close_all()
+
+    def test_concurrent_retries_create_one_message(self):
+        if connection.vendor != 'postgresql':
+            self.skipTest('Row-lock concurrency requires PostgreSQL')
+        alice, bob = self.users[:2]
+        opened, _ = execute(alice, 'open', {'userId': str(bob.pk)})
+        key = str(uuid4())
+        gate = Barrier(2)
+        def send_once():
+            close_old_connections()
+            try:
+                actor = get_user_model().objects.get(pk=alice.pk)
+                gate.wait(timeout=5)
+                result, _ = execute(actor, 'send', {'conversationId': opened['conversation']['id'], 'clientId': key, 'body': 'Only once'})
+                return result['message']['id']
+            finally:
+                close_old_connections()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            one, two = pool.submit(send_once), pool.submit(send_once)
+            self.assertEqual(one.result(timeout=10), two.result(timeout=10))
+        self.assertEqual(Message.objects.count(), 1)
+
+    async def test_broker_restart_closes_socket_for_authoritative_resync(self):
+        socket = await self.connect(self.users[0])
+        await database_sync_to_async(caches['messenger'].delete)('messenger:broker-epoch')
+        await socket.send_json_to({'action': 'ping', 'id': str(uuid4())})
+        self.assertEqual((await socket.receive_output())['code'], 1012)
+        await self.close_all()

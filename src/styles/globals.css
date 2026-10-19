@@ -37,8 +37,8 @@
   }
 
   /* Keep document text selectable, including nested rich-text formatting. */
-  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description),
-  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description) * {
+  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description, .chat-message-body),
+  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description, .chat-message-body) * {
     -webkit-user-select: text;
     user-select: text;
   }

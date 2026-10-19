@@ -4,6 +4,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
       postgres:
         image: postgres:17
         env:
@@ -18,6 +22,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      REDIS_URL: redis://localhost:6379/0
       DATABASE_URL: postgresql://postgres:anordesk-ci@localhost:5432/anordesk_ci
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +50,7 @@ jobs:
       - run: node tests/bottom-nav.mjs
       - run: node tests/landing-routing.mjs
       - run: node tests/learning.mjs
+      - run: node tests/messenger.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'

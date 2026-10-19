@@ -19,7 +19,7 @@ class MessengerModelTests(TestCase):
         Profile.objects.create(user=cls.student, nickname='dm-student', name='Student', role='STUDENT')
         cls.other = get_user_model().objects.create_user(username='dm-other')
         Profile.objects.create(user=cls.other, nickname='dm-other', name='Other', role='STUDENT')
-        cls.conversation = DirectConversation.objects.create(student=cls.student, teacher=cls.teacher)
+        cls.conversation = DirectConversation.objects.create(member_one=cls.teacher, member_two=cls.student)
         cls.message = Message.objects.create(conversation=cls.conversation, sender=cls.student, body='Hello teacher')
 
     def test_conversation_and_messages_are_member_scoped(self):
@@ -30,12 +30,12 @@ class MessengerModelTests(TestCase):
             self.assertFalse(DirectConversation.objects.for_member(outsider).exists())
             self.assertFalse(Message.objects.for_member(outsider).exists())
 
-    def test_teacher_student_pair_is_unique_and_cannot_be_self_chat(self):
+    def test_pair_is_unique_ordered_and_cannot_be_self_chat(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            DirectConversation.objects.create(student=self.student, teacher=self.teacher)
+            DirectConversation.objects.create(member_one=self.teacher, member_two=self.student)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            DirectConversation.objects.create(student=self.student, teacher=self.student)
-        invalid = DirectConversation(student=self.teacher, teacher=self.other)
+            DirectConversation.objects.create(member_one=self.student, member_two=self.student)
+        invalid = DirectConversation(member_one=self.other, member_two=self.teacher)
         with self.assertRaises(ValidationError):
             invalid.full_clean()
 
@@ -55,8 +55,8 @@ class MessengerModelTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Message.objects.create(conversation=self.conversation, sender=self.student, body='')
 
-    def test_polling_cursor_is_ordered_and_does_not_expose_another_thread(self):
-        unrelated = DirectConversation.objects.create(student=self.other, teacher=self.teacher)
+    def test_history_cursor_is_ordered_and_does_not_expose_another_thread(self):
+        unrelated = DirectConversation.objects.create(member_one=self.teacher, member_two=self.other)
         Message.objects.create(conversation=unrelated, sender=self.other, body='Private')
         reply = Message.objects.create(conversation=self.conversation, sender=self.teacher, body='Reply')
         with self.assertNumQueries(1):

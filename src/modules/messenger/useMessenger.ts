@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuthStore } from '@/store/useAuthStore';
+import { MessengerClient, ChatFailure } from './client';
+import { compareIds, mergeConversation, mergeMessages, type ChatMessage, type ConnectionStatus, type Conversation, type HistoryPage, type InboxPage, type StickerId } from './protocol';
+
+export interface PendingMessage { clientId: string; conversationId: string; body: string; sticker: StickerId | ''; createdAt: string; failed: boolean }
+
+export function useMessenger() {
+  const userId = useAuthStore(state => state.user?.id ?? '');
+  const [status, setStatus] = useState<ConnectionStatus>('connecting');
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messages, setMessages] = useState<Record<string, ChatMessage[]>>({});
+  const [pending, setPending] = useState<PendingMessage[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState<Record<string, boolean>>({});
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [inboxCursor, setInboxCursor] = useState<InboxPage['next']>(null);
+  const [error, setError] = useState<string | null>(null);
+  const client = useRef<MessengerClient | null>(null);
+  const active = useRef<string | null>(null);
+  const latestRead = useRef<Record<string, string>>({});
+  const historyCursors = useRef<Record<string, string>>({});
+  const mounted = useRef(false);
+  const fail = useCallback((failure: unknown) => {
+    if (mounted.current) setError(failure instanceof ChatFailure ? failure.code : 'unavailable');
+  }, []);
+  const upsert = useCallback((conversation: Conversation) => {
+    setConversations(rows => mergeConversation(rows, conversation));
+  }, []);
+  const accept = useCallback((incoming: ChatMessage[]) => {
+    if (!incoming.length) return;
+    setMessages(rows => {
+      const next = { ...rows };
+      for (const row of incoming) {
+        next[row.conversationId] = mergeMessages(next[row.conversationId] ?? [], [row], historyCursors.current[row.conversationId]);
+      }
+      return next;
+    });
+    const received = new Set(incoming.map(row => row.clientId));
+    setPending(rows => rows.filter(row => !received.has(row.clientId)));
+  }, []);
+  const read = useCallback((conversationId: string, messageId: string) => {
+    if (document.visibilityState !== 'visible' || compareIds(latestRead.current[conversationId] ?? '0', messageId) >= 0) return;
+    latestRead.current[conversationId] = messageId;
+    void client.current?.request('read', { conversationId, messageId }).catch(() => { delete latestRead.current[conversationId]; });
+  }, []);
+  const loadHistory = useCallback(async (conversationId: string, before?: string) => {
+    const current = client.current;
+    if (!current) return;
+    const result = await current.request<HistoryPage>('history', { conversationId, ...(before ? { before } : {}) });
+    if (!mounted.current || current !== client.current) return;
+    if (result.messages[0]) historyCursors.current[conversationId] = result.messages[0].id;
+    upsert(result.conversation); accept(result.messages);
+    setHasMore(rows => ({ ...rows, [conversationId]: result.hasMore }));
+    if (!before && active.current === conversationId) {
+      const last = result.messages.at(-1);
+      if (last) read(conversationId, last.id);
+    }
+  }, [accept, read, upsert]);
+
+  useEffect(() => {
+    mounted.current = true;
+    const socket = new MessengerClient(userId, setStatus, () => {
+      setError(null); latestRead.current = {}; historyCursors.current = {};
+      // Reload after reconnect: discarded old pages cannot retain missed deletes.
+      setMessages({}); setConversations([]); setHasMore({});
+      void socket.request<InboxPage>('inbox').then(page => {
+        if (!mounted.current || client.current !== socket) return;
+        setConversations(rows => page.conversations.reduce(mergeConversation, rows)); setInboxCursor(page.next);
+      }).catch(fail);
+      if (active.current) {
+        setLoading(true);
+        void loadHistory(active.current).catch(fail).finally(() => { if (mounted.current) setLoading(false); });
+      }
+    }, event => {
+      upsert(event.conversation);
+      if (event.message) accept([event.message]);
+      // Merely receiving a message is not a read receipt; the visible thread marks it.
+    });
+    client.current = socket;
+    socket.start();
+    window.addEventListener('online', socket.wake);
+    window.addEventListener('offline', socket.offline);
+    window.addEventListener('focus', socket.wake);
+    document.addEventListener('visibilitychange', socket.wake);
+    return () => {
+      mounted.current = false; socket.stop(); client.current = null;
+      window.removeEventListener('online', socket.wake);
+      window.removeEventListener('offline', socket.offline);
+      window.removeEventListener('focus', socket.wake);
+      document.removeEventListener('visibilitychange', socket.wake);
+    };
+  }, [userId, accept, fail, loadHistory, upsert]);
+
+  const select = async (id: string) => {
+    active.current = id; setActiveId(id); setLoading(true); setError(null);
+    delete historyCursors.current[id];
+    setHasMore(rows => ({ ...rows, [id]: false }));
+    setMessages(rows => ({ ...rows, [id]: [] }));
+    try { await loadHistory(id); } catch (failure) { fail(failure); }
+    finally { if (mounted.current && active.current === id) setLoading(false); }
+  };
+  const open = async (peerId: string) => {
+    const existing = conversations.find(row => row.peer.id === peerId);
+    if (existing) return select(existing.id);
+    const socket = client.current;
+    if (!socket) return;
+    setError(null);
+    try {
+      const page = await socket.request<HistoryPage>('open', { userId: peerId });
+      if (!mounted.current || client.current !== socket) return;
+      active.current = page.conversation.id; setActiveId(page.conversation.id);
+      if (page.messages[0]) historyCursors.current[page.conversation.id] = page.messages[0].id;
+      upsert(page.conversation); accept(page.messages); setHasMore(rows => ({ ...rows, [page.conversation.id]: page.hasMore }));
+    } catch (failure) { fail(failure); }
+  };
+  const send = async (item: PendingMessage) => {
+    setError(null);
+    setPending(rows => [...rows.filter(row => row.clientId !== item.clientId), { ...item, failed: false }]);
+    try {
+      if (!client.current) throw new ChatFailure('offline');
+      const result = await client.current.request<{ message: ChatMessage; conversation: Conversation }>('send', item as unknown as Record<string, unknown>);
+      if (!mounted.current) return;
+      upsert(result.conversation); accept([result.message]);
+    } catch (failure) {
+      if (!mounted.current) return;
+      setPending(rows => rows.map(row => row.clientId === item.clientId ? { ...row, failed: true } : row));
+      fail(failure);
+    }
+  };
+  const messageAction = async (action: 'delete' | 'pin', conversationId: string, messageId: string | null) => {
+    setError(null);
+    try {
+      if (!client.current) throw new ChatFailure('offline');
+      const result = await client.current.request<{ message?: ChatMessage; conversation?: Conversation }>(action, { conversationId, messageId });
+      if (!mounted.current) return;
+      if (result.conversation) upsert(result.conversation);
+      if (action === 'delete' && result.message) accept([result.message]);
+    } catch (failure) { fail(failure); }
+  };
+  return {
+    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor,
+    select, open, send, messageAction, read, clearError: () => setError(null), retry: () => client.current?.wake(),
+    back: () => { active.current = null; setActiveId(null); },
+    search: (query: string) => client.current?.request<{ users: import('./protocol').ChatPerson[] }>('search', { query }) ?? Promise.reject(new ChatFailure('offline')),
+    loadMore: async () => {
+      const id = active.current;
+      if (!id || loadingMore) return;
+      setLoadingMore(true);
+      try { await loadHistory(id, historyCursors.current[id]); } catch (failure) { fail(failure); }
+      finally { if (mounted.current) setLoadingMore(false); }
+    },
+    moreInbox: async () => {
+      if (!inboxCursor || !client.current) return;
+      try {
+        const page = await client.current.request<InboxPage>('inbox', { before: inboxCursor });
+        if (!mounted.current) return;
+        setConversations(rows => page.conversations.reduce(mergeConversation, rows)); setInboxCursor(page.next);
+      } catch (failure) { fail(failure); }
+    },
+  };
+}

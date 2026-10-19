@@ -27,15 +27,16 @@ FRONTEND_ORIGINS += env_list('GOOGLE_FRONTEND_URL')
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
-INSTALLED_APPS = ['django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.staticfiles', 'django.contrib.postgres', 'corsheaders', 'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'core.apps.CoreConfig', 'courses.apps.CoursesConfig', 'messaging.apps.MessagingConfig']
+INSTALLED_APPS = ['daphne', 'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.staticfiles', 'django.contrib.postgres', 'corsheaders', 'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'core.apps.CoreConfig', 'courses.apps.CoursesConfig', 'messaging.apps.MessagingConfig']
 MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.common.CommonMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
 ROOT_URLCONF = 'config.urls'
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
 DATABASE_URL = os.getenv('DATABASE_URL')
 DATABASES = {
     'default': dj_database_url.config(
         default=f'sqlite:///{BASE_DIR / "db.sqlite3"}',
-        conn_max_age=600 if DATABASE_URL else 0,
+        conn_max_age=0,
         conn_health_checks=bool(DATABASE_URL),
     )
 }
@@ -48,7 +49,7 @@ if not DATABASE_URL and os.getenv('POSTGRES_HOST'):
             'USER': os.environ['POSTGRES_USER'],
             'PASSWORD': os.environ['POSTGRES_PASSWORD'],
             'PORT': os.getenv('POSTGRES_PORT', '5432'),
-            'CONN_MAX_AGE': 600,
+            'CONN_MAX_AGE': 0,
             'CONN_HEALTH_CHECKS': True,
         }
     }
@@ -91,3 +92,17 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '1') == '1' and bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
 
 CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema')
+
+# A shared broker is required in production. In-memory layers are test overrides only.
+REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0' if DEBUG else '')
+CHANNEL_LAYERS = {'default': {'BACKEND': 'channels_redis.core.RedisChannelLayer', 'CONFIG': {
+    'hosts': [REDIS_URL], 'capacity': 100, 'expiry': 60, 'group_expiry': 3600,
+}}} if REDIS_URL else {}
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'messenger': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL},
+}
+WEBSOCKET_ALLOWED_ORIGINS = list(dict.fromkeys(FRONTEND_ORIGINS + env_list('WEBSOCKET_ALLOWED_ORIGINS')))
+_backend_host = os.getenv('RENDER_EXTERNAL_HOSTNAME', '')
+MESSENGER_WEBSOCKET_URL = os.getenv('MESSENGER_WEBSOCKET_URL',
+    f'wss://{_backend_host}/ws/messenger/' if _backend_host else '/ws/messenger/')

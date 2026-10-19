@@ -2,7 +2,7 @@
 
 Marketplace — hammaga ochiq e’lon qilingan kurslar katalogi. Workspace — shu foydalanuvchining faol kurs yozilishlari va NorPad/Timer kabi shaxsiy vositalari. Ochiq katalogdagi kursni ko‘rish uning videosiga kirish huquqini bermaydi. Oldingi brend nomini qaytarmaymiz: yozuvlar vositasi **NorPad**.
 
-Hozirgi bepul beta Teacher Panel, katalog, yozilish, viewer, progress va Q&A’ni ulaydi. Amaldagi endpointlar va ruxsat qoidalari: [bepul beta qo‘llanmasi](free-beta-learning.md). Quyidagi purchase/checkout qismlari tarixiy model poydevori va keyingi to‘lov bosqichi tavsifi; beta uchun to‘lov qurilmagan. Messenger hali model va placeholder bosqichida.
+Hozirgi bepul beta Teacher Panel, katalog, yozilish, viewer, progress va Q&A’ni ulaydi. Amaldagi endpointlar va ruxsat qoidalari: [bepul beta qo‘llanmasi](free-beta-learning.md). Quyidagi purchase/checkout qismlari tarixiy model poydevori va keyingi to‘lov bosqichi tavsifi; beta uchun to‘lov qurilmagan. Messenger endi Channels/WebSocket orqali matn, emoji/stiker, pin/delete va read receipt bilan ishlaydi.
 
 ## Modellar
 
@@ -73,18 +73,11 @@ Model `clean()` cross-row moslikni (progress kursi, savolning parent’i, chat s
 
 ## Messenger
 
-```python
-threads = DirectConversation.objects.for_member(request.user).order_by('-last_activity_at', '-id')
-messages = Message.objects.for_member(request.user).filter(
-    conversation_id=conversation_id, id__gt=after_id,
-).order_by('id')[:50]
-```
+Messenger endi Django Channels/WebSocket orqali ishlaydi; HTTP chat polling yo‘q. `DirectConversation.member_one/member_two` kanonik tartiblangan ikki hisobni saqlaydi; eski ustoz/o‘quvchi suhbatlari migratsiya qilinadi. `Message` matn yoki whitelisted stiker ID’sini saqlaydi. Sender serverdagi JWT user’dan olinadi. `(conversation, sender, client_id)` uniqueness va conversation row lock takroriy/parallel yuborishni bitta xabarga birlashtiradi.
 
-Yangi thread ochishda qabul qiluvchining ochiq va faol profili, ustoz–o‘quvchi rollari tekshiriladi. Mavjud yozishmalar har ikkala qatnashchiga tegishli; boshqa foydalanuvchi thread ID’sini bilsa ham kirish huquqiga ega emas. Sender har doim `request.user`dan olinadi. POST’da client yaratgan `client_id` UUID qabul qilinib, shu sender/thread uchun bir xil kalit bilan qayta yuborish yangi xabar yaratmaydi.
+Username qidiruvi faqat ochiq profillarda, 20 ta natija bilan. Inbox va tarix 40 tadan sahifalanadi; inbox `select_related` orqali N+1’siz last/pinned preview oladi. Bitta pinned message, faqat sender uchun delete-for-everyone, per-member read cursor va conversation revision mavjud. O‘chirish content’ni tozalab tombstone saqlaydi. Qayta ulanish yangi snapshot oladi, klient eski javobdan content’ni tiklamaydi.
 
-Xabar saqlash service’i conversation `last_activity_at` qiymatini ham shu transaction’da oldinga yangilaydi (masalan `Greatest` bilan); oddiy `Message.save()` buni yashirin signal orqali bajarmaydi. Inbox sahifasi ikki FK/oxirgi faollik indekslaridan, xabarlar esa `(conversation, id)` indeksidan foydalanadi. Oxirgi xabar preview’i kerak bo‘lsa, cheklangan inbox sahifasiga Subquery qo‘shiladi; har thread uchun alohida so‘rov yuborilmaydi.
-
-MVP’da ochiq thread taxminan 5 soniyada, inbox taxminan 30 soniyada yangilanadi. Tab yashirin yoki internet yo‘q bo‘lsa polling to‘xtaydi; qaytganda cursor’dan davom etadi. Bular API/UI bosqichidagi sozlamalar, hozir background polling worker qo‘shilmadi.
+ASGI + umumiy Redis channel layer ikkala qatnashchining barcha qurilmalariga commit’dan keyin event yuboradi. Neon PostgreSQL doimiy saqlash manbai. Faqat config bootstrap HTTP; qidiruv/yozish/o‘qish/pin/delete/history WebSocket. Vercel WSS proxy emas: production’da brauzer Render WSS’ga ulanadi. To‘liq protokol, xavfsizlik, test va deploy qadamlar: [messenger.md](messenger.md).
 
 ## Render/Neon resurslari
 
@@ -93,7 +86,7 @@ MVP’da ochiq thread taxminan 5 soniyada, inbox taxminan 30 soniyada yangilanad
 - Pul uchun `DecimalField`; narx, status, tartib, receipt, enrollment, progress va xabar retry uniqueness qoidalari DB constraint’lari bilan himoyalangan. Rol va cross-row ruxsatlar API/service’da ham tekshiriladi.
 - Yangi MVP modellarida video/PDF/image binary yoki base64 yo‘q. Media — tashqi HTTPS URL; server video transcode/proxy qilmaydi. Mavjud Profile.avatar ImageField ham DB’da fayl baytlarini emas yo‘lini saqlaydi; yangi upload flow tashqi storage bilan alohida birlashtiriladi.
 - Tashqi URLning o‘zi pulli videoni himoyalamaydi: private video hosting, ruxsat etilgan embed provayderlari yoki qisqa muddatli signed URL kerak bo‘lishi mumkin. API foydalanuvchi bergan URL’ni server orqali o‘zboshimcha yuklab olmaydi.
-- Redis, Celery, Channels/WebSocket worker, qo‘shimcha search server qo‘shilmadi. PostgreSQL indekslari faqat zarur access yo‘llariga qo‘yilgan. Chat/progress NorPad/Timer Workspace JSON’iga yig‘ilmaydi.
+- Messenger uchun bitta ASGI process va umumiy Redis broker ishlatiladi. Celery yoki alohida search server qo‘shilmagan. PostgreSQL indekslari faqat zarur access yo‘llariga qo‘yilgan. Chat/progress NorPad/Timer Workspace JSON’iga yig‘ilmaydi.
 
 ## React modullari
 
@@ -102,7 +95,7 @@ Keyingi ekranlar mavjud `src/lib/api.ts` orqali Google/JWT/CSRF transportidan fo
 - `modules/marketplace`: auth talab qilmaydigan katalog, qidiruv va kurs tafsilotlari.
 - `modules/courses`: `Mening kurslarim`, ruxsatli viewer, progress, dars Q&A.
 - `modules/teacher`: ustozga tegishli kurs CRUD, darslar tartibi, o‘quvchilar va javoblar.
-- `modules/messenger`: inbox, active thread, cursor/polling va idempotent send.
+- `modules/messenger`: WebSocket client, inbox, active thread, cursor pagination, pin/delete, read receipt, emoji/SVG stikerlar va idempotent send.
 - Sidebar/hamburger va quick-access bar bitta tool registry’dan ikonka/route nomlarini oladi. Drag-and-drop faqat saralangan tool ID’larini saqlaydi; kurslar va chat yozuvlarini layout preferences ichiga kiritmaydi. Preference persistence nav/UI bosqichida alohida qo‘shiladi.
 
 Har domenning API DTO/so‘rovlari o‘z `api.ts` faylida, component/local holati shu modulda saqlanadi. UI’dagi yashirilgan tugma xavfsizlik tekshiruvi emas. Public katalog DTO’si va ruxsatli lesson DTO’si alohida.

@@ -4,13 +4,15 @@ services:
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    startCommand: daphne --websocket-max-message-size 24000 --websocket-max-frame-size 24000 -b 0.0.0.0 -p $PORT --websocket_connect_timeout 10 --ping-interval 25 --ping-timeout 15 config.asgi:application
     healthCheckPath: /api/auth/csrf/
     envVars:
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_SECRET_KEY
         generateValue: true
+      - key: REDIS_URL
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: DJANGO_ALLOWED_HOSTS

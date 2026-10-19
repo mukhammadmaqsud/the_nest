@@ -4,8 +4,10 @@ from django.urls import path
 from core import views, google_auth
 from courses import views as course_views
 from courses import api_views as learning
+from messaging import views as messenger
 
 urlpatterns = [
+    path('api/messenger/config/', messenger.config),
     path('api/auth/google/config/', google_auth.config),
     path('api/auth/google/start/', google_auth.start),
     path('api/auth/google/callback/', google_auth.callback),

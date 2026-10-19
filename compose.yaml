@@ -11,9 +11,18 @@ services:
       test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       retries: 10
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --save "" --appendonly no --maxmemory 64mb --maxmemory-policy noeviction
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      retries: 10
   backend:
     build: ./backend
     environment:
+      REDIS_URL: redis://redis:6379/0
+      WEBSOCKET_ALLOWED_ORIGINS: ${WEBSOCKET_ALLOWED_ORIGINS:-http://localhost:8080}
       DJANGO_DEBUG: '0'
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost}
@@ -22,10 +31,12 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-anordesk}
       POSTGRES_USER: ${POSTGRES_USER:-anordesk}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    command: sh -c 'python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2'
+    command: sh -c 'python manage.py migrate && daphne --websocket-max-message-size 24000 --websocket-max-frame-size 24000 -b 0.0.0.0 -p 8000 --ping-interval 25 --ping-timeout 15 config.asgi:application'
     volumes:
       - media:/app/media
     depends_on:
+      redis:
+        condition: service_healthy
       database:
         condition: service_healthy
   frontend:
