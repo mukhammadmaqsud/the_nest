@@ -168,8 +168,6 @@ input, textarea:not(.norpad-title), select {
     padding: 8px;
   }
   .mobile-overflow-link {
-    position: relative;
-    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -179,58 +177,39 @@ input, textarea:not(.norpad-title), select {
     padding: 12px 18px;
     border: 0;
     border-radius: 999px;
-    background:
-      radial-gradient(ellipse 20px 32px at left center, rgb(var(--accent-rgb) / 0.3), transparent),
-      radial-gradient(ellipse 20px 32px at right center, rgb(var(--accent-rgb) / 0.24), transparent),
-      #202026;
+    background: #202026;
     color: #e4e4e7;
     font-size: 13px;
     font-weight: 500;
     line-height: 20px;
     text-decoration: none;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.16);
     opacity: 0;
-    transform: translate3d(10px, 14px, 0) scale(0.96);
-    transform-origin: bottom right;
+    transform: translateY(6px);
+    transform-origin: center;
     pointer-events: none;
-    transition: opacity 140ms ease-out, transform 180ms cubic-bezier(0.4, 0, 1, 1), background-color 160ms ease-out, color 160ms ease-out;
+    transition: opacity 160ms ease-out, transform 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 160ms ease-out, color 160ms ease-out;
     transition-delay: var(--menu-close-delay), var(--menu-close-delay), 0ms, 0ms;
     /* Individual translate lets the idle drift coexist with entry/exit transforms. */
-    animation: mobile-menu-drift 5.6s ease-in-out var(--menu-idle-delay, 0s) infinite;
+    animation: mobile-menu-drift 8s ease-in-out var(--menu-idle-delay, 0s) infinite;
     animation-play-state: paused;
   }
-  .mobile-overflow-link::before {
-    content: '';
-    position: absolute;
-    inset: -3px -5px;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-      radial-gradient(ellipse 14px 26px at left center, rgb(var(--accent-rgb) / 0.5), transparent),
-      radial-gradient(ellipse 14px 26px at right center, rgb(var(--accent-rgb) / 0.4), transparent);
-    filter: blur(7px);
-    opacity: 0.45;
-    animation: mobile-menu-glow 4.8s ease-in-out var(--menu-idle-delay, 0s) infinite;
-    animation-play-state: paused;
-  }
-  .mobile-overflow-link:nth-child(1) { --menu-open-delay: 90ms; --menu-close-delay: 0ms; --menu-idle-delay: -0.8s; --menu-drift-x: 2px; }
-  .mobile-overflow-link:nth-child(2) { --menu-open-delay: 45ms; --menu-close-delay: 30ms; --menu-idle-delay: -2.2s; --menu-drift-x: -2px; margin-inline-end: 48px; }
-  .mobile-overflow-link:nth-child(3) { --menu-open-delay: 0ms; --menu-close-delay: 60ms; --menu-idle-delay: -3.6s; --menu-drift-x: 1px; }
+  .mobile-overflow-link:nth-child(1) { --menu-open-delay: 90ms; --menu-close-delay: 0ms; --menu-idle-delay: -0.8s; }
+  .mobile-overflow-link:nth-child(2) { --menu-open-delay: 45ms; --menu-close-delay: 30ms; --menu-idle-delay: -2.2s; margin-inline-end: 48px; }
+  .mobile-overflow-link:nth-child(3) { --menu-open-delay: 0ms; --menu-close-delay: 60ms; --menu-idle-delay: -3.6s; }
   .mobile-overflow:popover-open .mobile-overflow-link {
     opacity: 1;
     transform: none;
     pointer-events: auto;
     transition-duration: 200ms, 260ms, 160ms, 160ms;
-    transition-timing-function: ease-out, cubic-bezier(0.22, 1, 0.36, 1), ease-out, ease-out;
+    transition-timing-function: ease-out, cubic-bezier(0.25, 0.8, 0.25, 1), ease-out, ease-out;
     transition-delay: var(--menu-open-delay), var(--menu-open-delay), 0ms, 0ms;
     animation-play-state: running;
   }
-  .mobile-overflow:popover-open .mobile-overflow-link::before { animation-play-state: running; }
   .mobile-overflow:popover-open .mobile-overflow-link:is(:hover, :focus-visible, :active) { animation-play-state: paused; }
-  .mobile-overflow-link:hover,
+  .mobile-overflow-link:hover { background-color: #2a2a31; color: #f4f4f5; }
   .mobile-overflow-link[aria-current='page'] {
-    background-color: color-mix(in srgb, var(--accent-hex) 18%, #202026);
+    background-color: #27272e;
     color: var(--accent-text);
   }
   .mobile-overflow-link:focus-visible {
@@ -251,16 +230,12 @@ input, textarea:not(.norpad-title), select {
 
 @keyframes mobile-menu-drift {
   0%, 100% { translate: 0 0; }
-  50% { translate: var(--menu-drift-x, 1px) -3px; }
-}
-@keyframes mobile-menu-glow {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
+  50% { translate: 0 -1px; }
 }
 @starting-style {
   .mobile-overflow:popover-open .mobile-overflow-link {
     opacity: 0;
-    transform: translate3d(10px, 14px, 0) scale(0.96);
+    transform: translateY(6px);
   }
 }
 @media (max-height: 420px) {
@@ -271,8 +246,7 @@ input, textarea:not(.norpad-title), select {
   .mobile-overflow-link,
   .mobile-overflow:popover-open .mobile-overflow-link,
   .mobile-menu-glyph path { transition: none; }
-  .mobile-overflow-link,
-  .mobile-overflow-link::before { animation: none; }
+  .mobile-overflow-link { animation: none; }
   .mobile-overflow:popover-open .mobile-overflow-link:active { transform: none; }
 }
 
