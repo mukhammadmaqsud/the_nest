@@ -9,6 +9,7 @@ assert.equal(inboxView('connected','ready',0),'empty');
 assert.equal(inboxView('connected','error',0),'error');
 assert.equal(inboxView('offline','ready',0),'offline');
 assert.equal(inboxView('unavailable','loading',0),'unavailable');
+assert.equal(inboxView('unconfigured','loading',0),'unconfigured');
 assert.equal(inboxView('error','loading',0),'unavailable');
 assert.equal(inboxView('offline','ready',3),'list','cached conversations remain visible during disconnection');
 
@@ -29,7 +30,18 @@ for(const value of ['ws://api.example.com/ws/messenger/','javascript:alert(1)','
 }
 const dataModule=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 globalThis.__messengerAuth={user:{id:'alice'},accessToken:'memory-token'};
-const apiModule=dataModule(`export async function api(path){if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');if(globalThis.__messengerConfigFailure)throw Error('Service unavailable');return {websocketUrl:'/ws/messenger/'};} export async function restoreSession(){globalThis.__messengerAuth.accessToken='refreshed';}`);
+const apiModule=dataModule(`
+export class ApiError extends Error {
+ constructor(message,status,details){super(message);this.status=status;this.details=details;}
+}
+export async function api(path){
+ if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');
+ if(globalThis.__messengerSetupMissing)throw new ApiError('Setup required',503,{code:globalThis.__messengerSetupMissing,missing:['redis']});
+ if(globalThis.__messengerConfigFailure)throw Error('Service unavailable');
+ return {websocketUrl:'/ws/messenger/'};
+}
+export async function restoreSession(){globalThis.__messengerAuth.accessToken='refreshed';}
+`);
 const authModule=dataModule('export const useAuthStore={getState:()=>globalThis.__messengerAuth};');
 let source=ts.transpileModule(readFileSync(new URL('../src/modules/messenger/client.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 source=source.replace("'@/lib/api'",JSON.stringify(apiModule)).replace("'@/store/useAuthStore'",JSON.stringify(authModule)).replace("'./protocol'",JSON.stringify(new URL('../src/modules/messenger/protocol.ts',import.meta.url).href));
@@ -87,8 +99,23 @@ try{
   const recovered=FakeSocket.instances.at(-1);recovered.open();recovered.receive({type:'ready',userId:'alice'});
   assert.equal(recoveryStates.at(-1),'connected');
   recovered.close();assert.equal(recoveryStates.at(-1),'unavailable','an online WebSocket failure is not an internet outage');
+  recovery.stop();
+  for(const code of ['messenger_setup_required','messenger_unavailable']){
+   globalThis.__messengerSetupMissing=code;
+   const setupStates=[];
+   const setupClient=new MessengerClient('alice',status=>setupStates.push(status),()=>{},()=>{});
+   try{
+    setupClient.start();await tick();
+    assert.deepEqual(setupStates,['connecting','unconfigured'],'missing deployment configuration is distinct from a transient error');
+    assert.equal(timers.size,0,'missing deployment configuration must not cause endless retries');
+    delete globalThis.__messengerSetupMissing;
+    setupClient.wake();await tick();
+    const activated=FakeSocket.instances.at(-1);activated.open();activated.receive({type:'ready',userId:'alice'});
+    assert.equal(setupStates.at(-1),'connected','focus can recover after an operator fixes deployment');
+   }finally{setupClient.stop();}
+  }
  }finally{
-  recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;
+  recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;delete globalThis.__messengerSetupMissing;
  }
 }finally{
  client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;

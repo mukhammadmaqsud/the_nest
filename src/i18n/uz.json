@@ -562,9 +562,8 @@
   "chat.write": "Xabar yozing…",
   "chat.offlineComposer": "Ulanish tiklanmoqda…",
   "chat.send": "Yuborish",
-  "chat.welcome": "Suhbat uchun sokin joy",
-  "chat.chooseConversation": "Yozishmani tanlang yoki username orqali yangi suhbat boshlang.",
-  "chat.textOnly": "Matn, emoji va AnorDesk stikerlari",
+  "chat.welcome": "Suhbatni tanlang",
+  "chat.chooseConversation": "Yangi yozishma boshlash uchun foydalanuvchini username orqali qidiring.",
   "chat.emojis": "Emojilar",
   "chat.stickers": "Stikerlar",
   "chat.close": "Yopish",
@@ -590,5 +589,7 @@
   "chat.inboxRetryHint": "Suhbatlar ro‘yxatini olishda xatolik yuz berdi. Qayta urinib ko‘ring.",
   "chat.offlineHint": "Internet qaytganda suhbatlar avtomatik yangilanadi.",
   "chat.retryLoad": "Qayta urinish",
-  "chat.unavailable": "Xabarlar xizmatiga ulanib bo‘lmadi"
+  "chat.unavailable": "Xabarlar xizmatiga ulanib bo‘lmadi",
+  "chat.unconfigured": "Messenger hali faollashtirilmagan",
+  "chat.setupHint": "Xizmat ishga tushirilgach, shu yerda yozishishingiz mumkin."
 }

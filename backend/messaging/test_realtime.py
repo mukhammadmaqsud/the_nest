@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.cache import caches
 from django.db import connection, close_old_connections
 from django.contrib.auth import get_user_model
-from django.test import TransactionTestCase, override_settings
+from django.test import AsyncClient, TransactionTestCase, override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -77,19 +77,32 @@ class RealtimeMessengerTests(TransactionTestCase):
         for socket in self.sockets:
             await socket.disconnect()
 
-    def test_config_requires_authentication_and_does_not_expose_credentials(self):
-        api = APIClient()
-        self.assertEqual(api.get('/api/messenger/config/').status_code, 401)
-        api.force_authenticate(self.users[0])
+    async def test_config_requires_authentication_and_does_not_expose_credentials(self):
+        api = AsyncClient()
+        self.assertEqual((await api.get('/api/messenger/config/')).status_code, 401)
+        headers = {'Authorization': f'Bearer {self.token(self.users[0])}'}
         with override_settings(MESSENGER_WEBSOCKET_URL='wss://api.example.com/ws/messenger/'):
-            response = api.get('/api/messenger/config/')
+            response = await api.get('/api/messenger/config/', headers=headers)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(set(response.data), {'websocketUrl', 'stickers'})
-        self.assertEqual(len(response.data['stickers']), 4)
+        self.assertEqual(set(response.json()), {'websocketUrl', 'stickers'})
+        self.assertEqual(len(response.json()['stickers']), 4)
         self.assertEqual(response['Cache-Control'], 'no-store')
         with override_settings(REDIS_URL=''):
-            self.assertEqual(api.get('/api/messenger/config/').status_code, 503)
-            self.assertEqual(api.get('/api/me/').status_code, 200)
+            response = await api.get('/api/messenger/config/', headers=headers)
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json(), {'code': 'messenger_setup_required', 'missing': ['redis']})
+            self.assertEqual((await api.get('/api/me/', headers=headers)).status_code, 200)
+
+    def test_wsgi_reports_missing_websocket_runtime_without_breaking_other_pages(self):
+        api = APIClient()
+        api.force_authenticate(self.users[0])
+        response = api.get('/api/messenger/config/')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data, {'code': 'messenger_setup_required', 'missing': ['asgi']})
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(api.get('/api/me/').status_code, 200)
+        with override_settings(REDIS_URL=''):
+            self.assertEqual(api.get('/api/messenger/config/').data['missing'], ['redis', 'asgi'])
 
     async def test_origins_and_first_frame_authentication(self):
         for origin in (None, b'https://evil.example'):

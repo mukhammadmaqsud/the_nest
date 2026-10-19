@@ -562,9 +562,8 @@
   "chat.write": "Write a message…",
   "chat.offlineComposer": "Reconnecting…",
   "chat.send": "Send",
-  "chat.welcome": "A space to connect",
-  "chat.chooseConversation": "Choose a conversation or find someone by username.",
-  "chat.textOnly": "Text, emoji and AnorDesk stickers",
+  "chat.welcome": "Select a conversation",
+  "chat.chooseConversation": "Search by username to start a new conversation.",
   "chat.emojis": "Emoji",
   "chat.stickers": "Stickers",
   "chat.close": "Close",
@@ -590,5 +589,7 @@
   "chat.inboxRetryHint": "The conversation list could not be retrieved. Please retry.",
   "chat.offlineHint": "Conversations will update automatically when you are back online.",
   "chat.retryLoad": "Try again",
-  "chat.unavailable": "Messaging service unavailable"
+  "chat.unavailable": "Messaging service unavailable",
+  "chat.unconfigured": "Messenger is not activated yet",
+  "chat.setupHint": "You can start messaging here once the service is activated."
 }

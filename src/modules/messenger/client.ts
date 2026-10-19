@@ -1,4 +1,4 @@
-import { api, restoreSession } from '@/lib/api';
+import { api, ApiError, restoreSession } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { websocketUrl, type ChatEvent, type ConnectionStatus } from './protocol';
 
@@ -76,8 +76,16 @@ export class MessengerClient {
         } else this.schedule();
       };
       socket.onerror = () => socket.close();
-    } catch {
+    } catch (error) {
       if (generation === this.generation && this.current()) {
+        const details = error instanceof ApiError ? error.details : null;
+        if (error instanceof ApiError && error.status === 503 && details && typeof details === 'object' && 'code' in details &&
+            ['messenger_setup_required', 'messenger_unavailable'].includes(String(details.code))) {
+          this.onStatus('unconfigured');
+          // Configuration needs an operator change; retrying every second cannot fix it.
+          // Focus/online events check again after deployment without requiring reinstall.
+          return;
+        }
         this.onStatus(navigator.onLine ? 'unavailable' : 'offline'); this.schedule();
       }
     }

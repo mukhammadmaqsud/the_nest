@@ -13,11 +13,12 @@ export interface Conversation {
 export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null }
 export interface HistoryPage { conversation: Conversation; messages: ChatMessage[]; hasMore: boolean }
 export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string } | null }
-export type ConnectionStatus = 'connecting' | 'connected' | 'offline' | 'unavailable' | 'error';
+export type ConnectionStatus = 'connecting' | 'connected' | 'offline' | 'unavailable' | 'unconfigured' | 'error';
 export type InboxStatus = 'loading' | 'ready' | 'error';
 
 export function inboxView(connection: ConnectionStatus, inbox: InboxStatus, count: number) {
   if (count > 0) return 'list';
+  if (connection === 'unconfigured') return 'unconfigured';
   if (connection === 'offline') return 'offline';
   if (connection === 'unavailable' || connection === 'error') return 'unavailable';
   if (inbox === 'error') return 'error';

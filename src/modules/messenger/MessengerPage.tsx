@@ -26,6 +26,7 @@ function InboxNotice({ view, retry }: { view: ReturnType<typeof inboxView>; retr
   if (view === 'list') return null;
   if (view === 'loading') return <div className="chat-state" role="status"><LoaderCircle size={20} className="animate-spin" aria-hidden="true" /><p>{t('chat.inboxLoading')}</p></div>;
   if (view === 'empty') return <div className="chat-state"><MessageCircle size={26} strokeWidth={1.4} aria-hidden="true" /><p>{t('chat.noConversations')}</p><span className="text-xs leading-5 text-zinc-500">{t('chat.findPerson')}</span></div>;
+  if (view === 'unconfigured') return <div className="chat-state" role="status"><MessageCircle size={26} strokeWidth={1.4} aria-hidden="true" /><p>{t('chat.unconfigured')}</p><span className="max-w-60 text-xs leading-5 text-zinc-500">{t('chat.setupHint')}</span></div>;
   return <div className="chat-state" role="alert">
     {view === 'offline' ? <WifiOff size={22} strokeWidth={1.5} aria-hidden="true" /> : <CircleAlert size={22} strokeWidth={1.5} aria-hidden="true" />}
     <p>{t(view === 'offline' ? 'chat.offline' : 'chat.inboxError')}</p>
@@ -150,7 +151,7 @@ function MessengerWorkspace() {
           {chat.inboxCursor && <button className="chat-load" onClick={() => void chat.moreInbox()} disabled={!connected}>{t('chat.moreConversations')}</button>}
         </>}
       </div>
-      {!connected && chat.conversations.length > 0 && <div className="chat-connection" role="status"><span className="chat-status-dot" />{connectionLabel}{chat.status !== 'offline' && <button className="ml-auto text-accent-soft" onClick={chat.retry}><span>{t('chat.retryLoad')}</span></button>}</div>}
+      {!connected && chat.conversations.length > 0 && <div className="chat-connection" role="status"><span className="chat-status-dot" />{connectionLabel}{chat.status !== 'offline' && chat.status !== 'unconfigured' && <button className="ml-auto text-accent-soft" onClick={chat.retry}><span>{t('chat.retryLoad')}</span></button>}</div>}
     </aside>
 
     <section className="chat-thread" aria-label={t('chat.thread')}>
@@ -194,7 +195,7 @@ function MessengerWorkspace() {
           }} />
           <button className="chat-send" disabled={!connected || !draft.trim()} aria-label={t('chat.send')}><Send size={19} /></button>
         </form>
-      </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p><span className="mt-5 text-xs text-zinc-600">{t('chat.textOnly')}</span></div>}
+      </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p></div>}
     </section>
 
     <dialog ref={picker} className="chat-dialog chat-picker" aria-label={t('chat.openPicker')} onClick={event => { if (event.target === event.currentTarget) picker.current?.close(); }}>
