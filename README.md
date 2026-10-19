@@ -6,6 +6,8 @@ MVP modellar, Marketplace/Workspace ajratilishi va keyingi API/React chegaralari
 
 Bepul beta kurs yaratish → yozilish → dars/progress → savol-javob: [yo‘riqnoma](docs/free-beta-learning.md).
 
+UI sinovi uchun 2 ta demo ustoz va 3 ta namunaviy kurs: [seed buyrug‘i](docs/demo-data.md).
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
