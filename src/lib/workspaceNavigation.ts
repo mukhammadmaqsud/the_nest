@@ -1,4 +1,4 @@
-import { BookOpenCheck, House, MessageCircle, NotebookPen, Timer, Users } from 'lucide-react';
+import { BookOpenCheck, House, LayoutGrid, MessageCircle, NotebookPen, Store, Timer, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { t } from '@/i18n';
 import type { UserRole } from '@/store/useAuthStore';
@@ -13,10 +13,12 @@ export interface WorkspaceNavItem {
 }
 
 const studentItems: WorkspaceNavItem[] = [
-  { id: 'dashboard', to: '/app', label: t('Workspace'), icon: House, end: true },
-  { id: 'norpad', to: '/norpad', label: 'NorPad', icon: NotebookPen },
-  { id: 'timer', to: '/timer', label: t('Timer'), icon: Timer },
-  { id: 'messenger', to: '/messenger', label: t('Messenger'), icon: MessageCircle },
+  { id: 'dashboard', to: '/app', label: t('Dashboard'), icon: House, end: true },
+  { id: 'workspace', to: '/app/workspace', label: t('Workspace'), icon: LayoutGrid },
+  { id: 'norpad', to: '/app/norpad', label: 'NorPad', icon: NotebookPen },
+  { id: 'timer', to: '/app/timer', label: t('Timer'), icon: Timer },
+  { id: 'messenger', to: '/app/messenger', label: t('Messenger'), icon: MessageCircle },
+  { id: 'marketplace', to: '/app/marketplace', label: t('Marketplace'), icon: Store },
 ];
 
 const teacherItems: WorkspaceNavItem[] = [

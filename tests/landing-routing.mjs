@@ -31,7 +31,7 @@ const imports = {
 };
 for (const [path, name] of Object.entries({
   './components/BrandMetadata': 'metadata', './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
-  './modules/auth/AuthPage': 'auth', './modules/workspace/WorkspaceHome': 'dashboard', './modules/messenger/MessengerPage': 'messenger',
+  './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard', './modules/workspace/WorkspaceHome': 'workspace', './modules/marketplace/MarketplacePage': 'marketplace', './modules/messenger/MessengerPage': 'messenger',
   './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
 })) imports[path] = stub(name);
@@ -65,16 +65,24 @@ try {
   }
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'STUDENT', profile: { onboardingComplete: true } } };
   assert.ok(render('/app').includes('data-test="dashboard"'));
-  assert.ok(render('/messenger').includes('data-test="messenger"'));
+  assert.ok(!render('/app').includes('data-test="workspace"'), 'Home must not render the Workspace library');
+  assert.ok(render('/app/workspace').includes('data-test="workspace"'));
+  assert.ok(!render('/app/workspace').includes('data-test="dashboard"'), 'Workspace is separate from Home');
+  assert.ok(render('/app/marketplace').includes('data-test="marketplace"'));
+  assert.ok(render('/app/norpad').includes('data-test="norpad"'));
+  assert.ok(render('/app/timer').includes('data-test="timer"'));
+  assert.ok(render('/app/messenger').includes('data-test="messenger"'));
   assert.ok(!render('/teacher/messenger').includes('data-test="messenger"'), 'students cannot render teacher routes');
   assert.ok(render('/auth').includes('data-test="auth"'));
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
-  assert.ok(!render('/app').includes('data-test="dashboard"'), 'anonymous users cannot render the workspace');
-  assert.ok(!render('/messenger').includes('data-test="messenger"'), 'Messenger requires authentication');
+  assert.ok(!render('/app').includes('data-test="dashboard"'), 'anonymous users cannot render Home');
+  assert.ok(!render('/app/workspace').includes('data-test="workspace"'));
+  assert.ok(!render('/app/marketplace').includes('data-test="marketplace"'));
+  assert.ok(!render('/app/messenger').includes('data-test="messenger"'), 'Messenger requires authentication');
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'TEACHER', profile: { onboardingComplete: true } } };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'student dashboard remains role-protected');
   assert.ok(render('/teacher').includes('data-test="teacher"'));
   assert.ok(render('/teacher/messenger').includes('data-test="messenger"'));
-  assert.ok(!render('/messenger').includes('data-test="messenger"'), 'teachers use their own Messenger route');
+  assert.ok(!render('/app/messenger').includes('data-test="messenger"'), 'teachers use their own Messenger route');
 } finally { delete globalThis.__landingAuth; }
 console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');

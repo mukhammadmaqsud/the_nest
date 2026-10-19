@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function MessengerPage() {
-  const home = useAuthStore(state => state.user?.role === 'TEACHER' ? '/teacher' : '/app');
+  const home = useAuthStore(state => state.user?.role === 'TEACHER' ? '/teacher' : '/app/workspace');
 
   return <div className="h-full overflow-y-auto scrollbar-thin bg-[var(--theme-canvas)]">
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10">

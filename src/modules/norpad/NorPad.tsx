@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PanelLeft } from 'lucide-react';
 import { useNorPadStore } from '@/store/useNorPadStore';
 import NotesList  from './NotesList';
@@ -12,8 +13,18 @@ import EmptyState from './EmptyState';
 // ─── Component ───────────────────────────────────────────────────────────────
 
 const NorPad: React.FC = () => {
-  const { notes, activeNoteId, createNote } = useNorPadStore();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const { notes, activeNoteId, createNote, setActiveNote } = useNorPadStore();
+  const [search] = useSearchParams();
+  const linkedNoteId = notes.find(note => note.id === search.get('note'))?.id;
+  const defaultSidebarOpen = !linkedNoteId || !window.matchMedia('(max-width: 767px)').matches;
+  const [sidebar, setSidebar] = useState({ context: linkedNoteId, open: defaultSidebarOpen });
+  const sidebarOpen = sidebar.context === linkedNoteId ? sidebar.open : defaultSidebarOpen;
+  const setSidebarOpen = (open: boolean) => setSidebar({ context: linkedNoteId, open });
+
+  useEffect(() => {
+    if (!linkedNoteId) return;
+    setActiveNote(linkedNoteId);
+  }, [linkedNoteId, setActiveNote]);
 
   const activeNote = notes.find((n) => n.id === activeNoteId) ?? null;
 
@@ -21,7 +32,7 @@ const NorPad: React.FC = () => {
   // We never trap the user in an empty editor with no visible note list.
   const showSidebar = sidebarOpen || !activeNote;
 
-  const toggleSidebar = () => setSidebarOpen((o) => !o);
+  const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
   const openNote = () => {
     if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
   };

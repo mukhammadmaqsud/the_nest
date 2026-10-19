@@ -9,6 +9,8 @@ import AuthPage from './modules/auth/AuthPage';
 import LandingPage from './modules/landing/LandingPage';
 import NorPad from './modules/norpad/NorPad';
 import WorkspaceHome from './modules/workspace/WorkspaceHome';
+import Dashboard from './modules/dashboard/Dashboard';
+import MarketplacePage from './modules/marketplace/MarketplacePage';
 import MessengerPage from './modules/messenger/MessengerPage';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import Timer from './modules/timer/Timer';
@@ -75,11 +77,16 @@ const moduleFromPath = (pathname: string, role: UserRole) => {
   return 'dashboard';
 };
 
-const Workspace = ({ role, children }: { role: UserRole; children: ReactNode }) => {
+const AppShell = ({ role, children }: { role: UserRole; children: ReactNode }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const activeModule = moduleFromPath(location.pathname, role);
   return <WorkspaceSync><MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+};
+
+const LegacyRedirect = ({ to }: { to: string }) => {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
 };
 
 const RoleAwareFallback = () => {
@@ -93,25 +100,30 @@ const App = () => (
   <BrandMetadata />
   <SessionGate><Routes>
     <Route path="/" element={<EntryPage />} />
-    <Route path={legacyPadRoute} element={<Navigate to="/norpad" replace />} />
+    <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route element={<ProtectedRoute role="STUDENT" />}>
-      <Route path="/profile" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
-      <Route path="/u/:nickname" element={<Workspace role="STUDENT"><ProfilePage /></Workspace>} />
-      <Route path="/app" element={<Workspace role="STUDENT"><WorkspaceHome /></Workspace>} />
-      <Route path="/norpad" element={<Workspace role="STUDENT"><NorPad /></Workspace>} />
-      <Route path="/timer" element={<Workspace role="STUDENT"><Timer /></Workspace>} />
-      <Route path="/messenger" element={<Workspace role="STUDENT"><MessengerPage /></Workspace>} />
-      <Route path="/courses" element={<Workspace role="STUDENT"><Placeholder name={t("My Courses")} /></Workspace>} />
-      <Route path="/ai-mentor" element={<Workspace role="STUDENT"><Placeholder name={t("AI Mentor")} /></Workspace>} />
+      <Route path="/profile" element={<AppShell role="STUDENT"><ProfilePage /></AppShell>} />
+      <Route path="/u/:nickname" element={<AppShell role="STUDENT"><ProfilePage /></AppShell>} />
+      <Route path="/app" element={<AppShell role="STUDENT"><Dashboard /></AppShell>} />
+      <Route path="/app/workspace" element={<AppShell role="STUDENT"><WorkspaceHome /></AppShell>} />
+      <Route path="/app/norpad" element={<AppShell role="STUDENT"><NorPad /></AppShell>} />
+      <Route path="/app/timer" element={<AppShell role="STUDENT"><Timer /></AppShell>} />
+      <Route path="/app/messenger" element={<AppShell role="STUDENT"><MessengerPage /></AppShell>} />
+      <Route path="/app/marketplace" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
+      <Route path="/norpad" element={<LegacyRedirect to="/app/norpad" />} />
+      <Route path="/timer" element={<LegacyRedirect to="/app/timer" />} />
+      <Route path="/messenger" element={<LegacyRedirect to="/app/messenger" />} />
+      <Route path="/courses" element={<LegacyRedirect to="/app/workspace" />} />
+      <Route path="/ai-mentor" element={<AppShell role="STUDENT"><Placeholder name={t("AI Mentor")} /></AppShell>} />
     </Route>
     <Route element={<ProtectedRoute role="TEACHER" />}>
-      <Route path="/teacher/profile" element={<Workspace role="TEACHER"><ProfilePage /></Workspace>} />
-      <Route path="/teacher/u/:nickname" element={<Workspace role="TEACHER"><ProfilePage /></Workspace>} />
-      <Route path="/teacher" element={<Workspace role="TEACHER"><TeacherDashboard /></Workspace>} />
-      <Route path="/teacher/students" element={<Workspace role="TEACHER"><Placeholder name={t("Manage Students")} /></Workspace>} />
-      <Route path="/teacher/courses" element={<Workspace role="TEACHER"><Placeholder name={t("Course Creator")} /></Workspace>} />
-      <Route path="/teacher/messenger" element={<Workspace role="TEACHER"><MessengerPage /></Workspace>} />
+      <Route path="/teacher/profile" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />
+      <Route path="/teacher/u/:nickname" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />
+      <Route path="/teacher" element={<AppShell role="TEACHER"><TeacherDashboard /></AppShell>} />
+      <Route path="/teacher/students" element={<AppShell role="TEACHER"><Placeholder name={t("Manage Students")} /></AppShell>} />
+      <Route path="/teacher/courses" element={<AppShell role="TEACHER"><Placeholder name={t("Course Creator")} /></AppShell>} />
+      <Route path="/teacher/messenger" element={<AppShell role="TEACHER"><MessengerPage /></AppShell>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
   </Routes></SessionGate>

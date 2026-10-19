@@ -433,5 +433,21 @@
   "workspace.focus.sessions": "{count} sessions completed today.",
   "messenger.description": "Private conversations between teachers and students.",
   "messenger.status": "A new space for conversations",
-  "messenger.placeholder": "Messenger is being prepared. Soon you will be able to send messages and discuss your questions with your teacher here."
+  "messenger.placeholder": "Messenger is being prepared. Soon you will be able to send messages and discuss your questions with your teacher here.",
+  "Marketplace": "Marketplace",
+  "Menu": "Menu",
+  "Close menu": "Close menu",
+  "All pages": "All pages",
+  "Continue Learning": "Continue Learning",
+  "Recent notes": "Recent notes",
+  "home.notes.empty": "No notes yet. Create your first note in NorPad.",
+  "workspace.library.description": "My courses, classes, and books — all in one place.",
+  "marketplace.description": "Discover new courses and learning opportunities.",
+  "marketplace.placeholder": "Marketplace is being prepared. The course catalog will open here.",
+  "learning.loading": "Loading lessons…",
+  "learning.error": "Could not load your recent lessons.",
+  "learning.empty": "No lessons to continue yet. Lessons you start will appear here.",
+  "learning.unavailable": "This lesson could not be opened. Check your access or internet connection.",
+  "learning.position": "Last position: {time}",
+  "Open lesson": "Open lesson"
 }

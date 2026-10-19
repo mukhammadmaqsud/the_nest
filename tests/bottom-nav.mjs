@@ -24,17 +24,13 @@ const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', 
   '@/components/ui/Logo': compile('../src/components/ui/Logo.tsx'),
   '@/store/useAuthStore': `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`,
 }));
-for (const [role, path, destinations] of [
-  ['STUDENT', '/app', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
-  ['STUDENT', '/norpad', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
-  ['STUDENT', '/timer', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
-  ['STUDENT', '/messenger', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
-  ['STUDENT', '/profile', ['/app', '/norpad', '/timer', '/messenger', '/profile']],
-  ['TEACHER', '/teacher', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
-  ['TEACHER', '/teacher/students', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
-  ['TEACHER', '/teacher/courses', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
-  ['TEACHER', '/teacher/messenger', ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger', '/teacher/profile']],
+const studentRoutes = ['/app', '/app/workspace', '/app/norpad', '/app/timer', '/app/messenger', '/app/marketplace'];
+const teacherRoutes = ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger'];
+for (const [role, path] of [
+  ...[...studentRoutes, '/profile'].map(path => ['STUDENT', path]),
+  ...[...teacherRoutes, '/teacher/profile'].map(path => ['TEACHER', path]),
 ]) {
+  const destinations = role === 'STUDENT' ? studentRoutes.slice(0, 4) : [...teacherRoutes, '/teacher/profile'];
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(BottomNav, { role })));
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), destinations);
   const homeLink = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/)[0];
@@ -49,16 +45,21 @@ for (const [role, path, destinations] of [
   assert.ok(desktopNav.includes('Messenger'), 'Messenger is available in desktop navigation');
   const mobileLabels = [...html.matchAll(/<a\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
   const desktopLabels = [...desktopNav.matchAll(/<button\b[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(mobileLabels.slice(0, -1), desktopLabels, 'desktop and mobile labels have a shared definition');
+  assert.deepEqual(role === 'STUDENT' ? mobileLabels : mobileLabels.slice(0, -1), role === 'STUDENT' ? desktopLabels.slice(0, 4) : desktopLabels, 'quick access labels share the desktop definition');
   if (role === 'STUDENT') {
-    assert.ok(homeLink.includes('Workspace'));
+    assert.ok(homeLink.includes('Bosh sahifa'));
+    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'Workspace', 'NorPad', 'Timer', 'Messenger', 'Marketplace'], 'exact sidebar order');
+    assert.ok(html.includes('aria-haspopup="dialog"'), 'remaining pages are reachable through the mobile menu');
     assert.ok(!desktopNav.includes('Kutilmoqda'), 'student tools have no stale upcoming badges');
     assert.ok(!desktopNav.includes('AI') && !desktopNav.includes('Kurslar'), 'personal content belongs in Workspace');
   }
 
-  assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1, `${path}: exactly one active destination`);
-  const active = [...html.matchAll(/<a\b[^>]*>/g)].find(match => match[0].includes('aria-current="page"'))[0];
-  assert.ok(active.includes(`href="${path}"`), `${path}: active destination is correct`);
+  const activeCount = (html.match(/aria-current="page"/g) ?? []).length;
+  assert.equal(activeCount, destinations.includes(path) ? 1 : 0, `${path}: Home must not remain active on a nested page`);
+  if (activeCount) {
+    const active = [...html.matchAll(/<a\b[^>]*>/g)].find(match => match[0].includes('aria-current="page"'))[0];
+    assert.ok(active.includes(`href="${path}"`), `${path}: active destination is correct`);
+  }
 }
 delete globalThis.__navAuth;
 console.log('PASS: matching desktop/mobile home icons, navigation destinations, active states and role-specific routing');

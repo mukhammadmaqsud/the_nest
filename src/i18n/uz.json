@@ -433,5 +433,21 @@
   "workspace.focus.sessions": "Bugun {count} ta mashg‘ulot yakunlandi.",
   "messenger.description": "Ustoz va o‘quvchilar o‘rtasidagi shaxsiy yozishmalar.",
   "messenger.status": "Suhbatlar uchun yangi joy",
-  "messenger.placeholder": "Messenger tayyorlanmoqda. Tez orada shu yerdan yozishib, savollaringizni ustozingiz bilan muhokama qilishingiz mumkin."
+  "messenger.placeholder": "Messenger tayyorlanmoqda. Tez orada shu yerdan yozishib, savollaringizni ustozingiz bilan muhokama qilishingiz mumkin.",
+  "Marketplace": "Marketplace",
+  "Menu": "Menyu",
+  "Close menu": "Menyuni yopish",
+  "All pages": "Barcha sahifalar",
+  "Continue Learning": "Darslarni davom ettirish",
+  "Recent notes": "So‘nggi yozuvlar",
+  "home.notes.empty": "Hali yozuvlar yo‘q. NorPad’da birinchi yozuvingizni yarating.",
+  "workspace.library.description": "Mening kurslarim, sinflarim va kitoblarim — barchasi shu yerda.",
+  "marketplace.description": "Yangi kurslar va ta’lim imkoniyatlarini kashf eting.",
+  "marketplace.placeholder": "Marketplace tayyorlanmoqda. Kurslar katalogi shu yerda ochiladi.",
+  "learning.loading": "Darslar yuklanmoqda…",
+  "learning.error": "Oxirgi darslarni yuklab bo‘lmadi.",
+  "learning.empty": "Hozircha davom ettiriladigan darslar yo‘q. Boshlangan darslaringiz shu yerda ko‘rinadi.",
+  "learning.unavailable": "Bu dars hozircha ochilmadi. Kirish huquqingiz yoki internet aloqasini tekshiring.",
+  "learning.position": "Oxirgi to‘xtagan joyingiz: {time}",
+  "Open lesson": "Darsni ochish"
 }
