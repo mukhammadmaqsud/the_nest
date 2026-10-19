@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { mergeConversation, mergeMessages, websocketUrl, compareIds } from '../src/modules/messenger/protocol.ts';
+import { mergeConversation, mergeMessages, websocketUrl, compareIds, inboxView } from '../src/modules/messenger/protocol.ts';
+
+assert.equal(inboxView('connecting','loading',0),'loading');
+assert.equal(inboxView('connected','loading',0),'loading','a ready socket does not prove the inbox is empty');
+assert.equal(inboxView('connected','ready',0),'empty');
+assert.equal(inboxView('connected','error',0),'error');
+assert.equal(inboxView('offline','ready',0),'offline');
+assert.equal(inboxView('unavailable','loading',0),'unavailable');
+assert.equal(inboxView('error','loading',0),'unavailable');
+assert.equal(inboxView('offline','ready',3),'list','cached conversations remain visible during disconnection');
 
 const text = { id:'9007199254740993', conversationId:'1', senderId:'2', clientId:'one', body:'Private note', sticker:'', createdAt:'2026-10-19T10:00:00Z', deleted:false };
 const removed = {...text,body:'',deleted:true};
@@ -20,7 +29,7 @@ for(const value of ['ws://api.example.com/ws/messenger/','javascript:alert(1)','
 }
 const dataModule=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 globalThis.__messengerAuth={user:{id:'alice'},accessToken:'memory-token'};
-const apiModule=dataModule(`export async function api(path){if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');return {websocketUrl:'/ws/messenger/'};} export async function restoreSession(){globalThis.__messengerAuth.accessToken='refreshed';}`);
+const apiModule=dataModule(`export async function api(path){if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');if(globalThis.__messengerConfigFailure)throw Error('Service unavailable');return {websocketUrl:'/ws/messenger/'};} export async function restoreSession(){globalThis.__messengerAuth.accessToken='refreshed';}`);
 const authModule=dataModule('export const useAuthStore={getState:()=>globalThis.__messengerAuth};');
 let source=ts.transpileModule(readFileSync(new URL('../src/modules/messenger/client.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 source=source.replace("'@/lib/api'",JSON.stringify(apiModule)).replace("'@/store/useAuthStore'",JSON.stringify(authModule)).replace("'./protocol'",JSON.stringify(new URL('../src/modules/messenger/protocol.ts',import.meta.url).href));
@@ -58,7 +67,30 @@ try{
  globalThis.__messengerAuth={user:{id:'bob'},accessToken:'other-account-token'};
  restored.receive({type:'conversation.updated',conversation,message:text});assert.equal(events.length,1,'old account socket cannot leak events after account switch');
  await assert.rejects(client.request('send',{conversationId:'1'}),error=>error.code==='offline');
+
+ client.stop();
+ globalThis.__messengerAuth={user:{id:'alice'},accessToken:'memory-token'};
+ const setTimer=globalThis.setTimeout,clearTimer=globalThis.clearTimeout;
+ const timers=new Map();let timerId=0;
+ globalThis.setTimeout=(callback,delay)=>{const id=++timerId;timers.set(id,{callback,delay});return id;};
+ globalThis.clearTimeout=id=>timers.delete(id);
+ const recoveryStates=[];
+ const recovery=new MessengerClient('alice',status=>recoveryStates.push(status),()=>{},()=>{});
+ const nextRetry=async()=>{const [id,timer]=timers.entries().next().value;timers.delete(id);timer.callback();await tick();};
+ try{
+  globalThis.__messengerConfigFailure=true;
+  recovery.start();await tick();
+  assert.deepEqual(recoveryStates,['connecting','unavailable'],'backend failure must not be labelled offline or empty');
+  await nextRetry();
+  assert.deepEqual(recoveryStates,['connecting','unavailable','unavailable'],'automatic retry must not flash an endless loading state');
+  globalThis.__messengerConfigFailure=false;await nextRetry();
+  const recovered=FakeSocket.instances.at(-1);recovered.open();recovered.receive({type:'ready',userId:'alice'});
+  assert.equal(recoveryStates.at(-1),'connected');
+  recovered.close();assert.equal(recoveryStates.at(-1),'unavailable','an online WebSocket failure is not an internet outage');
+ }finally{
+  recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;
+ }
 }finally{
  client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;
 }
-console.log('PASS: Messenger URL/TLS checks, tombstones, revisions, precise IDs, socket auth, requests, errors, reconnect and account isolation');
+console.log('PASS: Messenger URL/TLS checks, tombstones, revisions, precise IDs, socket auth, requests, errors, reconnect, account isolation and truthful inbox/loading/error states');

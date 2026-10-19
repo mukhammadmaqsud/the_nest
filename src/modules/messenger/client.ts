@@ -33,7 +33,8 @@ export class MessengerClient {
     if (!this.current()) return;
     if (!navigator.onLine) { this.onStatus('offline'); return; }
     const generation = ++this.generation;
-    this.onStatus(navigator.onLine ? 'connecting' : 'offline');
+    // Background retries keep the last failure visible until recovery succeeds.
+    if (this.attempts === 0) this.onStatus('connecting');
     try {
       const config = await api<{ websocketUrl: string }>('/messenger/config/');
       if (!this.current() || generation !== this.generation) return;
@@ -67,7 +68,7 @@ export class MessengerClient {
         if (socket !== this.socket) return;
         this.reset();
         if (!this.current()) return;
-        this.onStatus('offline');
+        this.onStatus(navigator.onLine ? 'unavailable' : 'offline');
         if (event.code === 4401) {
           void restoreSession().then(() => this.schedule()).catch(() => {
             if (this.current()) this.onStatus('error');
@@ -76,7 +77,9 @@ export class MessengerClient {
       };
       socket.onerror = () => socket.close();
     } catch {
-      if (generation === this.generation && this.current()) { this.onStatus('offline'); this.schedule(); }
+      if (generation === this.generation && this.current()) {
+        this.onStatus(navigator.onLine ? 'unavailable' : 'offline'); this.schedule();
+      }
     }
   }
   private reset() {

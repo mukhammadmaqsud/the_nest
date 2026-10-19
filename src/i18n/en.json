@@ -538,8 +538,8 @@
   "chat.moreConversations": "More conversations",
   "chat.unread": "Unread message",
   "chat.connected": "Connected",
-  "chat.connecting": "Connecting…",
-  "chat.offline": "Disconnected",
+  "chat.connecting": "Connecting to the messaging service…",
+  "chat.offline": "No internet connection",
   "chat.error": "Could not complete the action. Please retry.",
   "chat.reconnect": "Reconnect",
   "chat.back": "Back to conversations",
@@ -583,5 +583,12 @@
   "chat.notFound": "Conversation or message is unavailable.",
   "chat.today": "Today",
   "chat.yesterday": "Yesterday",
-  "chat.searchPlaceholder": "Search"
+  "chat.searchPlaceholder": "Search",
+  "chat.inboxLoading": "Loading conversations…",
+  "chat.inboxError": "Could not load conversations",
+  "chat.serviceUnavailableHint": "There is a problem connecting to the messaging service. Please try again shortly.",
+  "chat.inboxRetryHint": "The conversation list could not be retrieved. Please retry.",
+  "chat.offlineHint": "Conversations will update automatically when you are back online.",
+  "chat.retryLoad": "Try again",
+  "chat.unavailable": "Messaging service unavailable"
 }

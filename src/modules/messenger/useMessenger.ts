@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { MessengerClient, ChatFailure } from './client';
-import { compareIds, mergeConversation, mergeMessages, type ChatMessage, type ConnectionStatus, type Conversation, type HistoryPage, type InboxPage, type StickerId } from './protocol';
+import { compareIds, mergeConversation, mergeMessages, type ChatMessage, type ConnectionStatus, type Conversation, type HistoryPage, type InboxPage, type InboxStatus, type StickerId } from './protocol';
 
 export interface PendingMessage { clientId: string; conversationId: string; body: string; sticker: StickerId | ''; createdAt: string; failed: boolean }
 
@@ -16,12 +16,14 @@ export function useMessenger() {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [inboxCursor, setInboxCursor] = useState<InboxPage['next']>(null);
+  const [inboxStatus, setInboxStatus] = useState<InboxStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const client = useRef<MessengerClient | null>(null);
   const active = useRef<string | null>(null);
   const latestRead = useRef<Record<string, string>>({});
   const historyCursors = useRef<Record<string, string>>({});
   const mounted = useRef(false);
+  const inboxRequest = useRef(0);
   const fail = useCallback((failure: unknown) => {
     if (mounted.current) setError(failure instanceof ChatFailure ? failure.code : 'unavailable');
   }, []);
@@ -59,16 +61,26 @@ export function useMessenger() {
     }
   }, [accept, read, upsert]);
 
+  const loadInbox = useCallback(async (socket: MessengerClient) => {
+    const request = ++inboxRequest.current;
+    setInboxStatus('loading');
+    try {
+      const page = await socket.request<InboxPage>('inbox');
+      if (!mounted.current || client.current !== socket || inboxRequest.current !== request) return;
+      setConversations(rows => page.conversations.reduce(mergeConversation, rows));
+      setInboxCursor(page.next); setInboxStatus('ready');
+    } catch {
+      if (mounted.current && client.current === socket && inboxRequest.current === request) setInboxStatus('error');
+    }
+  }, []);
+
   useEffect(() => {
     mounted.current = true;
     const socket = new MessengerClient(userId, setStatus, () => {
       setError(null); latestRead.current = {}; historyCursors.current = {};
       // Reload after reconnect: discarded old pages cannot retain missed deletes.
       setMessages({}); setConversations([]); setHasMore({});
-      void socket.request<InboxPage>('inbox').then(page => {
-        if (!mounted.current || client.current !== socket) return;
-        setConversations(rows => page.conversations.reduce(mergeConversation, rows)); setInboxCursor(page.next);
-      }).catch(fail);
+      void loadInbox(socket);
       if (active.current) {
         setLoading(true);
         void loadHistory(active.current).catch(fail).finally(() => { if (mounted.current) setLoading(false); });
@@ -91,7 +103,7 @@ export function useMessenger() {
       window.removeEventListener('focus', socket.wake);
       document.removeEventListener('visibilitychange', socket.wake);
     };
-  }, [userId, accept, fail, loadHistory, upsert]);
+  }, [userId, accept, fail, loadHistory, loadInbox, upsert]);
 
   const select = async (id: string) => {
     active.current = id; setActiveId(id); setLoading(true); setError(null);
@@ -140,8 +152,15 @@ export function useMessenger() {
     } catch (failure) { fail(failure); }
   };
   return {
-    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor,
-    select, open, send, messageAction, read, clearError: () => setError(null), retry: () => client.current?.wake(),
+    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus,
+    select, open, send, messageAction, read, clearError: () => setError(null), retry: () => {
+      const socket = client.current;
+      if (!socket) return;
+      if (status === 'connected') {
+        void loadInbox(socket);
+        if (active.current) void loadHistory(active.current).catch(fail);
+      } else socket.wake();
+    },
     back: () => { active.current = null; setActiveId(null); },
     search: (query: string) => client.current?.request<{ users: import('./protocol').ChatPerson[] }>('search', { query }) ?? Promise.reject(new ChatFailure('offline')),
     loadMore: async () => {

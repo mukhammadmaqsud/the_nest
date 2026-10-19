@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
-import { compareIds, stickerIds, type ChatMessage, type ChatPerson, type StickerId } from './protocol';
+import { compareIds, inboxView, stickerIds, type ChatMessage, type ChatPerson, type StickerId } from './protocol';
 import { useMessenger } from './useMessenger';
 import Sticker from './Sticker';
 import './messenger.css';
@@ -20,6 +20,18 @@ function messageDay(value: string) {
 }
 function PersonAvatar({ person }: { person: ChatPerson }) {
   return <span aria-hidden="true" className="chat-avatar">{Array.from(person.name || person.username)[0]?.toUpperCase()}</span>;
+}
+
+function InboxNotice({ view, retry }: { view: ReturnType<typeof inboxView>; retry: () => void }) {
+  if (view === 'list') return null;
+  if (view === 'loading') return <div className="chat-state" role="status"><LoaderCircle size={20} className="animate-spin" aria-hidden="true" /><p>{t('chat.inboxLoading')}</p></div>;
+  if (view === 'empty') return <div className="chat-state"><MessageCircle size={26} strokeWidth={1.4} aria-hidden="true" /><p>{t('chat.noConversations')}</p><span className="text-xs leading-5 text-zinc-500">{t('chat.findPerson')}</span></div>;
+  return <div className="chat-state" role="alert">
+    {view === 'offline' ? <WifiOff size={22} strokeWidth={1.5} aria-hidden="true" /> : <CircleAlert size={22} strokeWidth={1.5} aria-hidden="true" />}
+    <p>{t(view === 'offline' ? 'chat.offline' : 'chat.inboxError')}</p>
+    <span className="max-w-60 text-xs leading-5 text-zinc-500">{t(view === 'offline' ? 'chat.offlineHint' : view === 'unavailable' ? 'chat.serviceUnavailableHint' : 'chat.inboxRetryHint')}</span>
+    {view !== 'offline' && <button className="chat-load !my-1" onClick={retry}>{t('chat.retryLoad')}</button>}
+  </div>;
 }
 
 export default function MessengerPage() {
@@ -55,6 +67,8 @@ function MessengerWorkspace() {
   const draft = drafts[chat.activeId ?? ''] ?? '';
   const lastId = rows.at(-1)?.id;
   const connected = chat.status === 'connected';
+  const inboxState = inboxView(chat.status, chat.inboxStatus, chat.conversations.length);
+  const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
 
   useEffect(() => {
@@ -118,10 +132,10 @@ function MessengerWorkspace() {
     <aside className="chat-inbox" aria-label={t('chat.conversations')}>
       <header className="chat-inbox-header">
         <h1 className="text-xl font-semibold tracking-tight">{t('Messenger')}</h1>
-        <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input value={query} maxLength={40} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
+        <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input disabled={!connected} value={query} maxLength={40} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
       </header>
       <div className="chat-inbox-scroll scrollbar-thin">
-        {query.trim() ? <>
+        {query.trim() && connected ? <>
           <p className="chat-section-label">{t('chat.searchResults')}</p>
           {searching ? <div className="chat-state"><LoaderCircle size={20} className="animate-spin" /><span>{t('chat.searching')}</span></div> : people.length ? people.map(person => <button key={person.id} className="chat-person" onClick={() => { setNearBottom(true); void chat.open(person.id); }} disabled={!connected}>
             <PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{person.name}</span><span className="mt-1 block truncate text-xs text-zinc-500">@{person.username}</span></span><MessageCircle size={16} className="text-zinc-500" />
@@ -129,19 +143,19 @@ function MessengerWorkspace() {
           <p className="px-5 pb-5 text-xs leading-5 text-zinc-600">{t('chat.publicSearch')}</p>
         </> : <>
           <p className="chat-section-label">{t('chat.conversations')}</p>
-          {!chat.conversations.length && <div className="chat-state"><MessageCircle size={26} strokeWidth={1.4} /><p>{t(connected ? 'chat.noConversations' : 'chat.connecting')}</p><span className="text-xs leading-5 text-zinc-600">{t('chat.findPerson')}</span></div>}
+          <InboxNotice view={inboxState} retry={chat.retry} />
           {chat.conversations.map(row => <button key={row.id} className={`chat-person ${row.id === chat.activeId ? 'is-active' : ''}`} onClick={() => { setNearBottom(true); void chat.select(row.id); }} disabled={!connected}>
             <PersonAvatar person={row.peer} /><span className="min-w-0 flex-1 text-left"><span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{row.peer.name}</span><span className="shrink-0 text-[10px] text-zinc-500">{row.lastMessage && formatDate(row.updatedAt, { hour: '2-digit', minute: '2-digit' })}</span></span><span className="mt-1 flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-xs ${row.unread ? 'text-zinc-200' : 'text-zinc-500'}`}>{preview(row.lastMessage)}</span>{row.unread && <span aria-label={t('chat.unread')} className="h-2 w-2 shrink-0 rounded-full bg-accent" />}</span></span>
           </button>)}
           {chat.inboxCursor && <button className="chat-load" onClick={() => void chat.moreInbox()} disabled={!connected}>{t('chat.moreConversations')}</button>}
         </>}
       </div>
-      <div className="chat-connection" role="status"><span className={`chat-status-dot ${connected ? 'is-connected' : ''}`} />{t(`chat.${chat.status}`)}{!connected && <button className="ml-auto text-accent-soft" onClick={chat.retry} aria-label={t('chat.reconnect')}><span>{t('chat.reconnect')}</span></button>}</div>
+      {!connected && chat.conversations.length > 0 && <div className="chat-connection" role="status"><span className="chat-status-dot" />{connectionLabel}{chat.status !== 'offline' && <button className="ml-auto text-accent-soft" onClick={chat.retry}><span>{t('chat.retryLoad')}</span></button>}</div>}
     </aside>
 
     <section className="chat-thread" aria-label={t('chat.thread')}>
       {chat.activeId ? <>
-        <header className="chat-thread-header"><button className="chat-icon-button md:hidden" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation && <PersonAvatar person={conversation.peer} />}{conversation ? <Link to={`${teacher ? '/teacher' : ''}/u/${conversation.peer.username}`} className="min-w-0 flex-1 py-1.5"><h2 className="truncate text-sm font-semibold">{conversation.peer.name}</h2><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></Link> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}<span className="chat-thread-status" role="status">{connected ? <span className="chat-status-dot is-connected" /> : <WifiOff size={14} />}<span>{t(`chat.${chat.status}`)}</span></span></header>
+        <header className="chat-thread-header"><button className="chat-icon-button md:hidden" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation && <PersonAvatar person={conversation.peer} />}{conversation ? <Link to={`${teacher ? '/teacher' : ''}/u/${conversation.peer.username}`} className="min-w-0 flex-1 py-1.5"><h2 className="truncate text-sm font-semibold">{conversation.peer.name}</h2><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></Link> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}{!connected && <span className="chat-thread-status" role="status" aria-label={connectionLabel}><WifiOff size={14} /><span>{connectionLabel}</span></span>}</header>
         {conversation?.pinnedMessage && <div className="chat-pinned"><Pin size={16} aria-hidden="true" /><div className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-accent-soft">{t('chat.pinned')}</span><p className="mt-0.5 truncate text-xs text-zinc-300">{preview(conversation.pinnedMessage)}</p></div><button className="chat-icon-button" disabled={!connected} aria-label={t('chat.unpin')} onClick={() => void chat.messageAction('pin', chat.activeId!, null)}><X size={16} /></button></div>}
         {chat.error && <div className="chat-error" role="alert"><p>{t(errorKey)}</p><button aria-label={t('chat.dismiss')} onClick={chat.clearError}><X size={16} /></button></div>}
         <div className="chat-message-area">
@@ -150,7 +164,7 @@ function MessengerWorkspace() {
               const before = list.current; const height = before?.scrollHeight ?? 0;
               void chat.loadMore().then(() => requestAnimationFrame(() => { if (before) before.scrollTop += before.scrollHeight - height; }));
             }}>{chat.loadingMore ? <LoaderCircle className="animate-spin" size={16} /> : <ChevronDown className="rotate-180" size={16} />}{t('chat.older')}</button>}
-            {chat.loading ? <div className="chat-state"><LoaderCircle size={22} className="animate-spin" /><span>{t('chat.loading')}</span></div> : !rows.length && !pending.length && <div className="chat-thread-empty"><span className="chat-empty-icon"><MessageCircle size={27} strokeWidth={1.3} /></span><h3>{t('chat.sayHello')}</h3><p>{t('chat.firstMessage')}</p></div>}
+            {chat.loading ? <div className="chat-state"><LoaderCircle size={22} className="animate-spin" /><span>{t('chat.loading')}</span></div> : connected && !chat.error && !rows.length && !pending.length && <div className="chat-thread-empty"><span className="chat-empty-icon"><MessageCircle size={27} strokeWidth={1.3} /></span><h3>{t('chat.sayHello')}</h3><p>{t('chat.firstMessage')}</p></div>}
             {rows.map((message, index) => {
               const mine = message.senderId === chat.userId;
               const previous = rows[index - 1];

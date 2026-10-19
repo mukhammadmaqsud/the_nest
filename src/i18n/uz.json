@@ -538,8 +538,8 @@
   "chat.moreConversations": "Ko‘proq suhbatlar",
   "chat.unread": "O‘qilmagan xabar",
   "chat.connected": "Ulangan",
-  "chat.connecting": "Ulanmoqda…",
-  "chat.offline": "Aloqa uzildi",
+  "chat.connecting": "Xabarlar xizmatiga ulanmoqda…",
+  "chat.offline": "Internet aloqasi yo‘q",
   "chat.error": "Amal bajarilmadi. Qayta urinib ko‘ring.",
   "chat.reconnect": "Qayta ulanish",
   "chat.back": "Suhbatlarga qaytish",
@@ -583,5 +583,12 @@
   "chat.notFound": "Suhbat yoki xabar mavjud emas.",
   "chat.today": "Bugun",
   "chat.yesterday": "Kecha",
-  "chat.searchPlaceholder": "Qidirish"
+  "chat.searchPlaceholder": "Qidirish",
+  "chat.inboxLoading": "Suhbatlar yuklanmoqda…",
+  "chat.inboxError": "Suhbatlarni yuklab bo‘lmadi",
+  "chat.serviceUnavailableHint": "Xabarlar xizmatiga ulanishda muammo bor. Birozdan so‘ng qayta urinib ko‘ring.",
+  "chat.inboxRetryHint": "Suhbatlar ro‘yxatini olishda xatolik yuz berdi. Qayta urinib ko‘ring.",
+  "chat.offlineHint": "Internet qaytganda suhbatlar avtomatik yangilanadi.",
+  "chat.retryLoad": "Qayta urinish",
+  "chat.unavailable": "Xabarlar xizmatiga ulanib bo‘lmadi"
 }
