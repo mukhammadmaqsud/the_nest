@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, LockKeyhole, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, Sticker as StickerIcon, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
-import { compareIds, inboxView, stickerIds, type ChatMessage, type ChatPerson, type StickerId } from './protocol';
+import { compareIds, conversationName, inboxView, personName, stickerIds, type ChatMessage, type ChatPerson, type Conversation, type StickerId } from './protocol';
 import { useMessenger } from './MessengerContext';
 import { localDay, selectTodayFocus, useTimerStore } from '@/store/useTimerStore';
 import { flushWorkspace } from '@/lib/workspaceFlush';
@@ -11,10 +11,13 @@ import Sticker from './Sticker';
 import MessageActions from './MessageActions';
 import DeleteConfirmation from './DeleteConfirmation';
 import RoleBadge from '@/components/ui/RoleBadge';
+import ConversationActions from './ConversationActions';
+import RenameConversation from './RenameConversation';
+import ContactRequest from './ContactRequest';
 import './messenger.css';
 
 const emojis = ['😊', '😂', '❤️', '👍', '👏', '🔥', '✨', '🎉', '💯', '🤝', '🙏', '💪', '🤔', '🙌', '😍', '🙂', '👋', '✅', '🎯', '📚', '🧠', '☕', '🌱', '🍎', '😎', '🥳', '💡', '🚀', '📝', '⏰', '🌸', '🤍'];
-const preview = (message: ChatMessage | null) => !message ? t('chat.start') : message.deleted ? t('chat.deleted') : message.sticker ? t(`chat.sticker.${message.sticker}`) : message.body;
+const preview = (message: ChatMessage | null) => !message || message.deleted || message.hidden ? t('chat.start') : message.sticker ? t(`chat.sticker.${message.sticker}`) : message.body;
 function messageDay(value: string) {
   const date = new Date(value);
   const today = new Date();
@@ -24,7 +27,7 @@ function messageDay(value: string) {
   return formatDate(date, { day: '2-digit', month: '2-digit', ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
 }
 function PersonAvatar({ person }: { person: ChatPerson }) {
-  return <span aria-hidden="true" className="chat-avatar">{Array.from(person.name || person.username)[0]?.toUpperCase()}</span>;
+  return <span aria-hidden="true" className="chat-avatar">{person.isPublic === false ? <LockKeyhole size={18} /> : Array.from(person.name || person.username)[0]?.toUpperCase()}</span>;
 }
 
 function InboxNotice({ view, retry }: { view: ReturnType<typeof inboxView>; retry: () => void }) {
@@ -59,7 +62,9 @@ function MessengerWorkspace() {
   const [pickerTab, setPickerTab] = useState<'emoji' | 'sticker'>('emoji');
   const [selected, setSelected] = useState<ChatMessage | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<{ conversationId: string; peerName: string; messageId?: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ conversationId: string; peerName: string; messageId?: string; clearHistory?: boolean } | null>(null);
+  const [conversationMenu, setConversationMenu] = useState<{ id: string; anchor: DOMRect } | null>(null);
+  const [renaming, setRenaming] = useState<Conversation | null>(null);
   const [editingTarget, setEditing] = useState<ChatMessage | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [localNotice, setLocalNotice] = useState('');
@@ -75,6 +80,8 @@ function MessengerWorkspace() {
   const rows = chat.messages[chat.activeId ?? ''] ?? [];
   const visibleRows = rows.filter(message => !message.deleted && !message.hidden);
   const inboxRows = chat.conversations.filter(row => row.listed !== false);
+  const requestRows = chat.conversations.filter(row => row.requestStatus === 'incoming' || row.requestStatus === 'outgoing');
+  const menuConversation = chat.conversations.find(row => row.id === conversationMenu?.id);
   const pending = chat.pending.filter(row => row.conversationId === chat.activeId);
   const draft = drafts[chat.activeId ?? ''] ?? '';
   const editing = editingTarget && editingTarget.conversationId === chat.activeId && !chat.messages[editingTarget.conversationId]?.some(message => message.id === editingTarget.id && message.deleted) ? editingTarget : null;
@@ -84,7 +91,7 @@ function MessengerWorkspace() {
   const lastId = rows.at(-1)?.id;
   const connected = chat.status === 'connected';
   const offline = chat.status === 'offline';
-  const inboxState = inboxView(chat.status, chat.inboxStatus, inboxRows.length);
+  const inboxState = inboxView(chat.status, chat.inboxStatus, inboxRows.length + requestRows.length);
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
 
@@ -146,7 +153,7 @@ function MessengerWorkspace() {
   }, [composerText, chat.activeId]);
 
   async function send(sticker: StickerId | '' = '') {
-    if (!chat.activeId || !connected || working || (!sticker && !composerText.trim())) return;
+    if (!chat.activeId || conversation?.canSend === false || !connected || working || (!sticker && !composerText.trim())) return;
     if (editing) {
       if (sticker) return;
       setWorking(true); const saved = await chat.edit(editing, editDraft.trim()); setWorking(false);
@@ -165,13 +172,16 @@ function MessengerWorkspace() {
   function showActions(message: ChatMessage, button: HTMLElement) {
     setMenuAnchor(button.getBoundingClientRect()); setSelected(message);
   }
+  function showConversationMenu(row: Conversation, anchor: DOMRect) {
+    setSelected(null); setConversationMenu({ id: row.id, anchor });
+  }
   async function act(action: 'pin' | 'delete', unpin = false) {
     if (!selected || working) return;
     setWorking(true);
     await chat.messageAction(action, selected.conversationId, unpin ? null : selected.id);
     setWorking(false); setSelected(null);
   }
-  const errorKey = chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : chat.error === 'conflict' ? 'chat.editConflict' : 'chat.error';
+  const errorKey = chat.error === 'request_cooldown' ? 'chat.requestCooldown' : chat.error === 'request_required' || chat.error === 'request_pending' ? 'chat.privateRequestHint' : chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : chat.error === 'conflict' ? 'chat.editConflict' : 'chat.error';
   const openErrorKey = chat.openError === 'offline' ? 'chat.offline' : chat.openError === 'setup_required' ? 'chat.unconfigured' : chat.openError === 'unauthorized' ? 'chat.sessionExpired' : chat.openError === 'timeout' ? 'chat.openTimeout' : chat.openError === 'broker_unavailable' ? 'chat.serviceUnavailableHint' : chat.openError === 'not_found' ? 'chat.notFound' : chat.openError === 'rate_limited' ? 'chat.rateLimited' : 'chat.openError';
 
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`}>
@@ -185,17 +195,18 @@ function MessengerWorkspace() {
         {query.trim() ? <>
           <p className="chat-section-label">{t('chat.searchResults')}</p>
           {searching ? <div className="chat-state" role="status"><LoaderCircle size={20} className="animate-spin" /><span>{t('chat.searching')}</span></div> : searchError ? <div className="chat-state" role="alert"><Search size={22} /><p>{t(offline ? 'chat.offline' : 'chat.searchError')}</p>{!offline && <button className="chat-load !my-1" onClick={() => { setSearching(true); setSearchAttempt(attempt => attempt + 1); }}>{t('chat.retryLoad')}</button>}</div> : people.length ? people.map(person => {
-            return <button key={person.id} className="chat-person" aria-busy={chat.openingPeerId === person.id} onClick={() => { setNearBottom(true); void chat.open(person.id); }}><PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-medium">{person.name}</span><RoleBadge role={person.role} /></span><span className="mt-1 block truncate text-xs text-zinc-500">@{person.username}</span></span>{chat.openingPeerId === person.id ? <LoaderCircle size={16} className="shrink-0 animate-spin" aria-label={t('chat.opening')} /> : <MessageCircle size={16} className="text-zinc-500" />}</button>;
+            return <button key={person.id} className="chat-person" aria-busy={chat.openingPeerId === person.id} onClick={() => { setNearBottom(true); void chat.open(person.id); }}><PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-medium">{personName(person)}</span><RoleBadge role={person.role} /></span><span className="mt-1 block truncate text-xs text-zinc-500">{person.isPublic === false ? t('chat.privateAccount') : `@${person.username}`}</span></span>{chat.openingPeerId === person.id ? <LoaderCircle size={16} className="shrink-0 animate-spin" aria-label={t('chat.opening')} /> : <MessageCircle size={16} className="text-zinc-500" />}</button>;
           }) : <div className="chat-state"><Search size={22} /><p>{t('chat.noUsers')}</p></div>}
           <p className="px-5 pb-5 text-xs leading-5 text-zinc-600">{t('chat.publicSearch')}</p>
         </> : <>
+          {requestRows.length > 0 && <><p className="chat-section-label">{t('chat.requests')}</p>{requestRows.map(row => <button key={`request-${row.id}`} className="chat-person chat-request-row" onClick={() => void chat.open(row.peer.id)}><PersonAvatar person={row.peer} /><span className="min-w-0 flex-1 text-left"><strong className="block truncate text-sm font-medium">{conversationName(row)}</strong><span className="mt-1 block text-xs text-zinc-500">{t(row.requestStatus === 'incoming' ? 'chat.requestIncoming' : 'chat.requestSent')}</span></span>{row.requestStatus === 'incoming' && <span className="h-2 w-2 rounded-full bg-blue-400" />}</button>)}</>}
           <p className="chat-section-label">{t('chat.conversations')}</p>
           <InboxNotice view={inboxState} retry={chat.retry} />
-          {inboxRows.map(row => <div key={row.id} className={`chat-inbox-row ${row.id === chat.activeId ? 'is-active' : ''}`}>
+          {inboxRows.map(row => <div key={row.id} className={`chat-inbox-row ${row.id === chat.activeId ? 'is-active' : ''}`} onContextMenu={event => { event.preventDefault(); showConversationMenu(row, new DOMRect(event.clientX, event.clientY, 0, 0)); }}>
             <button className="chat-person" onClick={() => { setNearBottom(true); void chat.open(row.peer.id); }} aria-busy={chat.openingPeerId === row.peer.id}>
-              <PersonAvatar person={row.peer} /><span className="min-w-0 flex-1 text-left"><span className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-sm font-medium">{row.peer.name}</span><RoleBadge role={row.peer.role} /></span><span className="mt-1 flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-xs ${row.unread ? 'text-zinc-200' : 'text-zinc-500'}`}>{preview(row.lastMessage)}</span>{row.unread && <span aria-label={t('chat.unread')} className="h-2 w-2 shrink-0 rounded-full bg-blue-400" />}</span></span>
+              <PersonAvatar person={row.peer} /><span className="min-w-0 flex-1 text-left"><span className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-sm font-medium">{conversationName(row)}</span>{row.pinned && <Pin size={11} className="shrink-0 text-zinc-500" />}<RoleBadge role={row.peer.role} /></span><span className="mt-1 flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-xs ${row.unread ? 'text-zinc-200' : 'text-zinc-500'}`}>{preview(row.lastMessage)}</span>{row.unread && <span aria-label={t('chat.unread')} className="h-2 w-2 shrink-0 rounded-full bg-blue-400" />}</span></span>
               {chat.openingPeerId === row.peer.id && <LoaderCircle size={15} className="shrink-0 animate-spin" aria-label={t('chat.opening')} />}
-            </button><div className="chat-inbox-row-tools"><time>{row.lastMessage && formatDate(row.updatedAt, { hour: '2-digit', minute: '2-digit' })}</time><button className="chat-icon-button" aria-label={t('chat.deleteConversation')} disabled={!connected} onClick={() => setDeleteTarget({ conversationId: row.id, peerName: row.peer.name })}><Trash2 size={14} /></button></div>
+            </button><div className="chat-inbox-row-tools"><time>{row.lastMessage && formatDate(row.updatedAt, { hour: '2-digit', minute: '2-digit' })}</time><button className="chat-icon-button" aria-label={t('chat.conversationActions')} aria-haspopup="menu" onClick={event => showConversationMenu(row, event.currentTarget.getBoundingClientRect())}><MoreHorizontal size={17} /></button></div>
           </div>)}
           {chat.inboxCursor && <button className="chat-load" onClick={() => void chat.moreInbox()} disabled={!connected}>{t('chat.moreConversations')}</button>}
         </>}
@@ -205,7 +216,7 @@ function MessengerWorkspace() {
 
     <section className="chat-thread" aria-label={t('chat.thread')}>
       {chat.activeId ? <>
-        <header className="chat-thread-header"><button className="chat-icon-button md:hidden" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation && <PersonAvatar person={conversation.peer} />}{conversation ? <Link to={`${teacher ? '/teacher' : ''}/u/${conversation.peer.username}`} className="min-w-0 flex-1 py-1.5"><h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold"><span className="truncate">{conversation.peer.name}</span><RoleBadge role={conversation.peer.role} /></h2><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></Link> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}{conversation && <button className="chat-icon-button" aria-label={t('chat.deleteConversation')} disabled={!connected} onClick={() => setDeleteTarget({ conversationId: conversation.id, peerName: conversation.peer.name })}><Trash2 size={17} /></button>}{!connected && <span className="chat-thread-status" role="status" aria-label={connectionLabel}><WifiOff size={14} /><span>{connectionLabel}</span></span>}</header>
+        <header className="chat-thread-header"><button className="chat-icon-button md:hidden" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation && <PersonAvatar person={conversation.peer} />}{conversation ? <Link to={`${teacher ? '/teacher' : ''}/u/${conversation.peer.username}`} className="min-w-0 flex-1 py-1.5"><h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold"><span className="truncate">{conversationName(conversation)}</span><RoleBadge role={conversation.peer.role} /></h2><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></Link> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}{conversation && <button className="chat-icon-button" aria-label={t('chat.conversationActions')} aria-haspopup="menu" onClick={event => showConversationMenu(conversation, event.currentTarget.getBoundingClientRect())}><MoreHorizontal size={21} /></button>}{!connected && <span className="chat-thread-status" role="status" aria-label={connectionLabel}><WifiOff size={14} /><span>{connectionLabel}</span></span>}</header>
         {conversation?.pinnedMessage && <div className="chat-pinned"><Pin size={16} aria-hidden="true" /><div className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-accent-soft">{t('chat.pinned')}</span><p className="mt-0.5 truncate text-xs text-zinc-300">{preview(conversation.pinnedMessage)}</p></div><button className="chat-icon-button" disabled={!connected} aria-label={t('chat.unpin')} onClick={() => void chat.messageAction('pin', chat.activeId!, null)}><X size={16} /></button></div>}
         {chat.error && <div className="chat-error" role="alert"><p>{t(errorKey)}</p><button aria-label={t('chat.dismiss')} onClick={chat.clearError}><X size={16} /></button></div>}
         {localNotice && <div className="chat-error" role="alert"><p>{localNotice}</p><button aria-label={t('chat.dismiss')} onClick={() => setLocalNotice('')}><X size={16} /></button></div>}
@@ -215,16 +226,16 @@ function MessengerWorkspace() {
               const before = list.current; const height = before?.scrollHeight ?? 0;
               void chat.loadMore().then(() => requestAnimationFrame(() => { if (before) before.scrollTop += before.scrollHeight - height; }));
             }}>{chat.loadingMore ? <LoaderCircle className="animate-spin" size={16} /> : <ChevronDown className="rotate-180" size={16} />}{t('chat.older')}</button>}
-            {chat.loading && !visibleRows.length ? <div className="chat-history-skeleton" aria-label={t('chat.loading')} role="status"><i /><i /><i /></div> : connected && !chat.error && !visibleRows.length && !pending.length && <div className="chat-thread-empty"><button className="chat-greeting" disabled={working} aria-label={t('chat.sendGreeting')} onClick={() => void send('anor-wave')}><Sticker id="anor-wave" /></button><p>{t('chat.tapGreeting')}</p></div>}
+            {chat.loading && !visibleRows.length ? <div className="chat-history-skeleton" aria-label={t('chat.loading')} role="status"><i /><i /><i /></div> : connected && conversation?.canSend !== false && !chat.error && !visibleRows.length && !pending.length && <div className="chat-thread-empty"><button className="chat-greeting" disabled={working} aria-label={t('chat.sendGreeting')} onClick={() => void send('anor-wave')}><Sticker id="anor-wave" /></button><p>{t('chat.tapGreeting')}</p></div>}
             {visibleRows.map((message, index) => {
               const mine = message.senderId === chat.userId;
               const previous = visibleRows[index - 1];
               const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
               return <div key={message.id}>
                 {newDay && <div className="chat-day"><span>{messageDay(message.createdAt)}</span></div>}
-                <div className={`chat-message-row ${mine ? 'is-mine' : ''}`} data-message-id={message.id}>
+                <div className={`chat-message-row ${mine ? 'is-mine' : ''}`} data-message-id={message.id} onContextMenu={event => { event.preventDefault(); setConversationMenu(null); setMenuAnchor(new DOMRect(event.clientX, event.clientY, 0, 0)); setSelected(message); }}>
                   <div className={`chat-bubble ${message.sticker && !message.deleted ? 'is-sticker' : ''} ${message.deleted ? 'is-deleted' : ''}`}>
-                    {message.deleted ? <p className="text-xs italic text-zinc-500">{t('chat.deleted')}</p> : message.sticker ? <><Sticker id={message.sticker} data={message.stickerData} /><span className="sr-only">{t(`chat.sticker.${message.sticker}`)}{message.sticker === 'focus-score' && ` · ${Math.floor((message.stickerData?.focusSeconds ?? 0) / 60)} ${t('chat.focusMinutes')}`}</span></> : <p className="chat-message-body">{message.body}</p>}
+                    {message.sticker ? <><Sticker id={message.sticker} data={message.stickerData} /><span className="sr-only">{t(`chat.sticker.${message.sticker}`)}{message.sticker === 'focus-score' && ` · ${Math.floor((message.stickerData?.focusSeconds ?? 0) / 60)} ${t('chat.focusMinutes')}`}</span></> : <p className="chat-message-body">{message.body}</p>}
                     <div className="chat-message-meta">{!message.deleted && message.editedAt && <span>{t('chat.edited')}</span>}{conversation?.pinnedMessage?.id === message.id && <Pin size={11} aria-label={t('chat.pinned')} />}<time dateTime={message.createdAt}>{formatDate(message.createdAt, { hour: '2-digit', minute: '2-digit' })}</time>{mine && !message.deleted && (compareIds(conversation?.peerReadId ?? '0', message.id) >= 0 ? <CheckCheck size={14} className="text-accent-soft" aria-label={t('chat.read')} /> : <Check size={13} aria-label={t('chat.sent')} />)}</div>
                   </div>
                   {!message.deleted && <button className="chat-message-menu" aria-label={t('chat.actions')} aria-haspopup="menu" onClick={event => showActions(message, event.currentTarget)}><MoreHorizontal size={17} /></button>}
@@ -239,14 +250,14 @@ function MessengerWorkspace() {
           {!nearBottom && <button className="chat-jump" aria-label={t('chat.latest')} onClick={() => { setNearBottom(true); list.current?.scrollTo({ top: list.current.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }}><ArrowDown size={20} /></button>}
         </div>
         {editing && <div className="chat-edit-banner"><Pencil size={16} /><div><strong>{t('chat.edit')}</strong><p>{editing.body}</p></div><button className="chat-icon-button" aria-label={t('chat.cancelEdit')} onClick={() => setEditing(null)}><X size={17} /></button></div>}
-        <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
+        <>{conversation?.canSend === false ? <ContactRequest key={conversation.id} conversation={conversation} connected={connected} onAction={(action, data) => chat.conversationAction(action, conversation.id, data)} /> : <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
           <button type="button" className="chat-icon-button" disabled={!connected} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); }}><Smile size={23} strokeWidth={1.6} /></button>
           <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(connected ? 'chat.write' : 'chat.offlineComposer')} value={composerText} maxLength={4000} rows={1} disabled={!connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
             if (event.key === 'Escape' && editing) { event.preventDefault(); setEditing(null); }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); void send(); }
           }} />
           <button className="chat-send" disabled={!connected || !composerText.trim() || working} aria-label={t(editing ? 'chat.saveEdit' : 'chat.send')}>{working ? <LoaderCircle size={19} className="animate-spin" /> : editing ? <Check size={21} /> : <Send size={19} />}</button>
-        </form>
+        </form>}</>
       </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p></div>}
     </section>
 
@@ -262,7 +273,9 @@ function MessengerWorkspace() {
         }}>{emoji}</button>)}</div> : <div className="chat-sticker-panel"><div className="chat-sticker-grid">{stickerIds.filter(id => id !== 'focus-score').map(id => <button key={id} disabled={!connected || working} aria-label={t(`chat.sticker.${id}`)} onClick={() => void send(id)}><Sticker id={id} small /><span>{t(`chat.sticker.${id}`)}</span></button>)}</div><button className="chat-focus-share" disabled={!connected || working} onClick={() => void send('focus-score')} aria-label={t('chat.sticker.focus-score')}><Sticker id="focus-score" small data={focusData} /><span><strong>{t('chat.shareFocus')}</strong><span>{t('chat.focusPreview', { minutes: Math.floor(focusData.focusSeconds / 60) })}</span></span>{working ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}</button></div>}
       </div>
     </dialog>
-    {selectedCurrent && !selectedCurrent.deleted && menuAnchor && <MessageActions key={selectedCurrent.id} message={selectedCurrent} anchor={menuAnchor} mine={selectedCurrent.senderId === chat.userId} connected={connected && !working} pinned={conversation?.pinnedMessage?.id === selectedCurrent.id} onClose={() => setSelected(null)} onAct={act} onDelete={() => { setDeleteTarget({ conversationId: selectedCurrent.conversationId, messageId: selectedCurrent.id, peerName: conversation?.peer.name ?? '' }); setSelected(null); }} onEdit={() => { setEditing(selectedCurrent); setEditDraft(selectedCurrent.body); setPickerTab('emoji'); setSelected(null); requestAnimationFrame(() => composer.current?.focus()); }} />}
-    {deleteTarget && <DeleteConfirmation peerName={deleteTarget.peerName} conversation={!deleteTarget.messageId} onClose={() => setDeleteTarget(null)} onConfirm={everyone => deleteTarget.messageId ? chat.messageAction('delete', deleteTarget.conversationId, deleteTarget.messageId, everyone).then(Boolean) : chat.deleteConversation(deleteTarget.conversationId, everyone)} />}
+    {selectedCurrent && !selectedCurrent.deleted && menuAnchor && <MessageActions key={selectedCurrent.id} message={selectedCurrent} anchor={menuAnchor} mine={selectedCurrent.senderId === chat.userId} connected={connected && !working} pinned={conversation?.pinnedMessage?.id === selectedCurrent.id} onClose={() => setSelected(null)} onAct={act} onDelete={() => { setDeleteTarget({ conversationId: selectedCurrent.conversationId, messageId: selectedCurrent.id, peerName: conversation ? conversationName(conversation) : '' }); setSelected(null); }} onEdit={() => { setEditing(selectedCurrent); setEditDraft(selectedCurrent.body); setPickerTab('emoji'); setSelected(null); requestAnimationFrame(() => composer.current?.focus()); }} />}
+    {conversationMenu && menuConversation && <ConversationActions key={menuConversation.id} conversation={menuConversation} anchor={conversationMenu.anchor} teacher={teacher} connected={connected} onClose={() => setConversationMenu(null)} onRename={() => { setRenaming(menuConversation); setConversationMenu(null); }} onPin={() => { void chat.conversationAction('chatPreferences', menuConversation.id, { pinned: !menuConversation.pinned }); setConversationMenu(null); }} onClear={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation), clearHistory: true }); setConversationMenu(null); }} onDelete={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation) }); setConversationMenu(null); }} />}
+    {renaming && <RenameConversation key={renaming.id} conversation={renaming} onClose={() => setRenaming(null)} onSave={alias => chat.conversationAction('chatPreferences', renaming.id, { alias })} />}
+    {deleteTarget && <DeleteConfirmation peerName={deleteTarget.peerName} conversation={!deleteTarget.messageId} clearHistory={deleteTarget.clearHistory} onClose={() => setDeleteTarget(null)} onConfirm={everyone => deleteTarget.messageId ? chat.messageAction('delete', deleteTarget.conversationId, deleteTarget.messageId, everyone).then(Boolean) : chat.deleteConversation(deleteTarget.conversationId, everyone, deleteTarget.clearHistory)} />}
   </div>;
 }

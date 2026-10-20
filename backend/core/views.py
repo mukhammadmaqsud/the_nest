@@ -185,7 +185,7 @@ def public_profile(request, nickname):
     if not profile:
         return Response({'detail': 'Profile is private or does not exist.'}, status=404)
     if not profile.is_public and profile.user_id != request.user.pk:
-        return Response({'nickname': profile.nickname, 'isPublic': False})
+        return Response({'id': str(profile.user_id), 'nickname': profile.nickname, 'isPublic': False})
     return Response(ProfileSerializer(profile).data)
 
 @api_view(['GET', 'PUT', 'DELETE'])

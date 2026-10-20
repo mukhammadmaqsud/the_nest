@@ -1,9 +1,9 @@
 """Bounded database operations; socket identity is the only source of sender IDs."""
 from uuid import UUID
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import BooleanField, Case, F, Q, When
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -33,7 +33,8 @@ def integer(value):
 
 def profile_data(profile):
     # Do not expose email addresses, private bios, or arbitrary media URLs.
-    return {'id': str(profile.user_id), 'name': profile.name, 'username': profile.nickname, 'role': profile.role}
+    return {'id': str(profile.user_id), 'name': profile.name if profile.is_public else '',
+            'username': profile.nickname, 'role': profile.role if profile.is_public else None, 'isPublic': profile.is_public}
 
 
 def search_people(user, query):
@@ -44,9 +45,9 @@ def search_people(user, query):
         raise ChatError('invalid')
     if not term:
         return []
-    people = Profile.objects.filter(user__is_active=True, is_public=True, nickname__startswith=term).exclude(
+    people = Profile.objects.filter(user__is_active=True, nickname__startswith=term).exclude(
         user=user,
-    ).only('user_id', 'name', 'nickname', 'role').order_by('nickname')[:20]
+    ).only('user_id', 'name', 'nickname', 'role', 'is_public').order_by('nickname')[:20]
     return [profile_data(person) for person in people]
 
 
@@ -86,12 +87,25 @@ def conversation_data(conversation, user_id):
     pinned = conversation.pinned_message
     if hidden_for(pinned, conversation, user_id):
         pinned = None
+    suffix = side(conversation, user_id)
+    request_status = conversation.contact_state
+    if request_status == 'pending':
+        request_status = 'outgoing' if conversation.requester_id == user_id else 'incoming'
     return {'id': str(conversation.pk), 'peer': profile_data(peer.profile),
             'updatedAt': conversation.last_activity_at.isoformat(), 'version': conversation.version,
             'lastMessage': message_data(last, conversation, user_id), 'pinnedMessage': message_data(pinned, conversation, user_id),
-            'listed': bool(last), 'clearedThrough': str(conversation.cleared_one if first else conversation.cleared_two),
+            'listed': bool(last or getattr(conversation, f'kept_{suffix}')), 'clearedThrough': str(conversation.cleared_one if first else conversation.cleared_two),
+            'alias': getattr(conversation, f'alias_{suffix}'), 'pinned': getattr(conversation, f'pinned_{suffix}'),
+            'canSend': can_send(conversation, user_id), 'requestStatus': request_status,
             'readId': str(read), 'peerReadId': str(conversation.read_two if first else conversation.read_one),
-            'unread': bool(last and last.sender_id != user_id and last.pk > read and not last.deleted_at)}
+            'unread': request_status == 'incoming' or bool(last and last.sender_id != user_id and last.pk > read and not last.deleted_at)}
+
+
+def can_send(conversation, user_id):
+    peer = conversation.member_two if conversation.member_one_id == user_id else conversation.member_one
+    if conversation.contact_state == 'pending':
+        return False
+    return conversation.contact_state == 'accepted' or peer.profile.is_public
 
 
 def accessible(user):
@@ -104,6 +118,7 @@ def accessible(user):
 
 def has_unread(user_id):
     return accessible(user_id).filter(
+        (Q(contact_state='pending') & ~Q(requester_id=user_id)) |
         (Q(member_one_id=user_id, last_one_id__gt=F('read_one'), last_one__deleted_at__isnull=True) & ~Q(last_one__sender_id=user_id)) |
         (Q(member_two_id=user_id, last_two_id__gt=F('read_two'), last_two__deleted_at__isnull=True) & ~Q(last_two__sender_id=user_id))
     ).exists()
@@ -139,7 +154,7 @@ def get_conversation(user, value, lock=False):
 
 
 def history(conversation, user_id, before=None):
-    query = visible_messages(conversation, user_id).order_by('-id')
+    query = visible_messages(conversation, user_id).filter(deleted_at__isnull=True).order_by('-id')
     if before:
         query = query.filter(id__lt=integer(before))
     rows = list(query[:PAGE + 1])
@@ -165,7 +180,9 @@ def execute(user, action, data):
     if action == 'search':
         return {'users': search_people(user, data.get('query', ''))}, []
     if action == 'inbox':
-        query = accessible(user).filter(Q(member_one=user, last_one__isnull=False) | Q(member_two=user, last_two__isnull=False)).select_related(*RELATED).order_by('-last_activity_at', '-id')
+        query = accessible(user).filter(Q(member_one=user, last_one__isnull=False) | Q(member_two=user, last_two__isnull=False) |
+                                        Q(member_one=user, kept_one=True) | Q(member_two=user, kept_two=True) | Q(contact_state='pending'))
+        query = query.annotate(inbox_pinned=Case(When(member_one=user, then=F('pinned_one')), default=F('pinned_two'), output_field=BooleanField())).select_related(*RELATED).order_by('-inbox_pinned', '-last_activity_at', '-id')
         cursor = data.get('before')
         if cursor:
             if not isinstance(cursor, dict) or not isinstance(cursor.get('at'), str):
@@ -177,25 +194,78 @@ def execute(user, action, data):
             if not timestamp or timezone.is_naive(timestamp):
                 raise ChatError('invalid')
             cursor_id = integer(cursor.get('id'))
-            query = query.filter(Q(last_activity_at__lt=timestamp) | Q(last_activity_at=timestamp, id__lt=cursor_id))
+            cursor_pinned = cursor.get('pinned', False)
+            if type(cursor_pinned) is not bool:
+                raise ChatError('invalid')
+            within_group = Q(inbox_pinned=cursor_pinned) & (Q(last_activity_at__lt=timestamp) | Q(last_activity_at=timestamp, id__lt=cursor_id))
+            query = query.filter(within_group | Q(inbox_pinned=False)) if cursor_pinned else query.filter(within_group)
         rows = list(query[:PAGE + 1])
         page = rows[:PAGE]
         return {'conversations': [conversation_data(row, user.pk) for row in page],
                 'hasUnread': has_unread(user.pk),
-                'next': {'at': page[-1].last_activity_at.isoformat(), 'id': str(page[-1].pk)} if len(rows) > PAGE else None}, []
+                'next': {'at': page[-1].last_activity_at.isoformat(), 'id': str(page[-1].pk), 'pinned': page[-1].inbox_pinned} if len(rows) > PAGE else None}, []
     if action == 'open':
         peer_id = integer(data.get('userId'))
-        if peer_id == user.pk or not Profile.objects.filter(user_id=peer_id, user__is_active=True, is_public=True).exists():
+        if peer_id == user.pk or not Profile.objects.filter(user_id=peer_id, user__is_active=True).exists():
             raise ChatError('not_found')
         one, two = sorted((user.pk, peer_id))
         conversation, _ = DirectConversation.objects.get_or_create(member_one_id=one, member_two_id=two)
         conversation = get_conversation(user, conversation.pk)
         # Opening a profile is a draft thread. Only a first message adds an inbox entry.
         return {'conversation': conversation_data(conversation, user.pk), **history(conversation, user.pk)}, []
-    conversation = get_conversation(user, data.get('conversationId'), lock=action in ('send', 'edit', 'delete', 'deleteConversation', 'pin', 'read'))
+    conversation = get_conversation(user, data.get('conversationId'), lock=action in ('send', 'edit', 'delete', 'deleteConversation', 'clearHistory', 'chatPreferences', 'contactRequest', 'contactRespond', 'pin', 'read'))
     if action == 'history':
         return {'conversation': conversation_data(conversation, user.pk), **history(conversation, user.pk, data.get('before'))}, []
-    if action == 'deleteConversation':
+    if action == 'chatPreferences':
+        suffix = side(conversation, user.pk)
+        if not any(key in data for key in ('alias', 'pinned')):
+            raise ChatError('invalid')
+        if 'alias' in data:
+            if not isinstance(data['alias'], str) or len(data['alias']) > 100:
+                raise ChatError('invalid')
+            setattr(conversation, f'alias_{suffix}', data['alias'].strip())
+        if 'pinned' in data:
+            if type(data['pinned']) is not bool:
+                raise ChatError('invalid')
+            setattr(conversation, f'pinned_{suffix}', data['pinned'])
+        conversation.version += 1
+        conversation.save(update_fields=[f'alias_{suffix}', f'pinned_{suffix}', 'version', 'updated_at'])
+        return {'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation)
+    if action in ('contactRequest', 'contactRespond'):
+        if action == 'contactRequest':
+            if can_send(conversation, user.pk):
+                return {'conversation': conversation_data(conversation, user.pk)}, []
+            if conversation.contact_state == 'pending':
+                if conversation.requester_id != user.pk:
+                    raise ChatError('request_pending')
+                return {'conversation': conversation_data(conversation, user.pk)}, []
+            if conversation.requester_id == user.pk and conversation.requested_at and conversation.requested_at > timezone.now() - timedelta(days=1):
+                raise ChatError('request_cooldown')
+            conversation.contact_state = 'pending'
+            conversation.requester = user
+            conversation.requested_at = timezone.now()
+            conversation.last_activity_at = conversation.requested_at
+            kind = 'requested'
+        else:
+            accept = data.get('accept')
+            if type(accept) is not bool:
+                raise ChatError('invalid')
+            if not conversation.requester_id or conversation.requester_id == user.pk:
+                raise ChatError('forbidden')
+            if conversation.contact_state != 'pending':
+                if conversation.contact_state == ('accepted' if accept else 'declined'):
+                    return {'conversation': conversation_data(conversation, user.pk)}, []
+                raise ChatError('invalid')
+            conversation.contact_state = 'accepted' if accept else 'declined'
+            if accept:
+                conversation.kept_one = conversation.kept_two = True
+            kind = 'accepted' if accept else 'declined'
+        conversation.version += 1
+        conversation.save(update_fields=['contact_state', 'requester', 'requested_at', 'kept_one', 'kept_two', 'last_activity_at', 'version', 'updated_at'])
+        return {'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, kind=kind)
+    if action in ('deleteConversation', 'clearHistory'):
+        if action == 'clearHistory' and not can_send(conversation, user.pk):
+            raise ChatError('request_required')
         everyone = data.get('forEveryone', False)
         if type(everyone) is not bool:
             raise ChatError('invalid')
@@ -204,14 +274,21 @@ def execute(user, action, data):
             setattr(conversation, f'cleared_{suffix}', max(cutoff, getattr(conversation, f'cleared_{suffix}')))
             setattr(conversation, f'read_{suffix}', max(cutoff, getattr(conversation, f'read_{suffix}')))
             setattr(conversation, f'last_{suffix}', None)
+            setattr(conversation, f'kept_{suffix}', action == 'clearHistory')
+            if action == 'deleteConversation':
+                setattr(conversation, f'pinned_{suffix}', False)
         if everyone:
             conversation.messages.filter(deleted_at__isnull=True).update(body='', sticker='', sticker_data={}, deleted_at=timezone.now(), revision=F('revision') + 1)
             conversation.last_message = None
             conversation.pinned_message = None
+        if action == 'deleteConversation' and conversation.contact_state == 'pending':
+            conversation.contact_state = 'none' if conversation.requester_id == user.pk else 'declined'
         conversation.version += 1
-        conversation.save(update_fields=['cleared_one', 'cleared_two', 'read_one', 'read_two', 'last_one', 'last_two', 'last_message', 'pinned_message', 'version', 'updated_at'])
+        conversation.save(update_fields=['cleared_one', 'cleared_two', 'read_one', 'read_two', 'last_one', 'last_two', 'kept_one', 'kept_two', 'pinned_one', 'pinned_two', 'contact_state', 'last_message', 'pinned_message', 'version', 'updated_at'])
         return {'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, kind='cleared')
     if action == 'send':
+        if not can_send(conversation, user.pk):
+            raise ChatError('request_required')
         body, sticker = data.get('body', ''), data.get('sticker', '')
         if not isinstance(body, str) or not isinstance(sticker, str) or len(body) > 4000:
             raise ChatError('invalid')
@@ -228,12 +305,13 @@ def execute(user, action, data):
         if not created and not message.deleted_at and (message.body != body or message.sticker != sticker):
             raise ChatError('conflict')
         if created:
+            conversation.contact_state = 'accepted'
             conversation.last_message = message
             conversation.last_one = message
             conversation.last_two = message
             conversation.last_activity_at = message.created_at
             conversation.version += 1
-            conversation.save(update_fields=['last_message', 'last_one', 'last_two', 'last_activity_at', 'version', 'updated_at'])
+            conversation.save(update_fields=['last_message', 'last_one', 'last_two', 'last_activity_at', 'contact_state', 'version', 'updated_at'])
         return {'message': message_data(message, conversation, user.pk), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message, 'sent' if created else 'synced')
     if action == 'read':
         value = integer(data.get('messageId'))

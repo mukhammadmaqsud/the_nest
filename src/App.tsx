@@ -101,7 +101,7 @@ const RoleAwareFallback = () => {
 };
 
 const App = () => (
-  <>
+  <div className="h-full w-full min-w-0" onContextMenu={event => event.preventDefault()}>
   <BrandMetadata />
   <SessionGate><MessengerProvider><Routes>
     <Route path="/" element={<EntryPage />} />
@@ -138,7 +138,7 @@ const App = () => (
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
   </Routes></MessengerProvider></SessionGate>
-  </>
+  </div>
 );
 
 export default App;

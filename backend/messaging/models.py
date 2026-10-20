@@ -33,6 +33,15 @@ class DirectConversation(TimestampedModel):
     last_two = models.ForeignKey('Message', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     cleared_one = models.PositiveBigIntegerField(default=0)
     cleared_two = models.PositiveBigIntegerField(default=0)
+    kept_one = models.BooleanField(default=False)
+    kept_two = models.BooleanField(default=False)
+    pinned_one = models.BooleanField(default=False)
+    pinned_two = models.BooleanField(default=False)
+    alias_one = models.CharField(max_length=100, blank=True)
+    alias_two = models.CharField(max_length=100, blank=True)
+    contact_state = models.CharField(max_length=8, default='none', choices=[(value, value) for value in ('none', 'pending', 'accepted', 'declined')])
+    requester = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='+')
+    requested_at = models.DateTimeField(null=True, blank=True)
     objects = DirectConversationQuerySet.as_manager()
 
     class Meta:

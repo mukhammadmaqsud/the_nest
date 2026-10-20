@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useMessengerController } from './useMessenger';
 import { MessengerContext } from './MessengerContext';
+import { personName } from './protocol';
 import './messenger.css';
 
 function AccountMessenger({ children }: { children: ReactNode }) {
@@ -21,7 +22,7 @@ function AccountMessenger({ children }: { children: ReactNode }) {
   return <MessengerContext.Provider value={chat}>{children}
     {notification && <aside className="chat-toast" role="status" aria-live="polite">
       <button className="chat-toast-open" onClick={() => { chat.dismissNotification(); navigate(teacher ? '/teacher/messenger' : '/app/messenger'); void chat.open(notification.peer.id); }}>
-        <span className="chat-toast-icon"><MessageCircle size={21} /></span><span className="min-w-0"><strong>{notification.peer.name}</strong><span>{notification.sticker ? t(`chat.sticker.${notification.sticker}`) : notification.body}</span></span>
+        <span className="chat-toast-icon"><MessageCircle size={21} /></span><span className="min-w-0"><strong>{personName(notification.peer)}</strong><span>{notification.contactRequest ? t('chat.requestNotification') : notification.sticker ? t(`chat.sticker.${notification.sticker}`) : notification.body}</span></span>
       </button><button className="chat-icon-button" onClick={chat.dismissNotification} aria-label={t('chat.dismiss')}><X size={17} /></button>
     </aside>}
   </MessengerContext.Provider>;

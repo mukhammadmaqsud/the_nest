@@ -40,7 +40,8 @@ def broker_epoch():
 def rate_allowed(user_id, action):
     # Shared Redis counters bound traffic across processes and browser tabs.
     cache = caches['messenger']
-    for category, maximum in [('all', 180), (action, 60 if action == 'send' else 120)]:
+    maximum_per_action = 10 if action == 'contactRequest' else 60 if action == 'send' else 120
+    for category, maximum in [('all', 180), (action, maximum_per_action)]:
         key = f'messenger:rate:{user_id}:{category}:{int(time.time() // 60)}'
         if not cache.add(key, 1, timeout=70):
             try:
@@ -120,7 +121,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
         if time.time() >= self.expires:
             await self.close(code=4401)
             return
-        if not isinstance(request_id, str) or not 1 <= len(request_id) <= 64 or action not in ('ping', 'inbox', 'search', 'open', 'history', 'send', 'edit', 'delete', 'deleteMessage', 'deleteConversation', 'pin', 'read'):
+        if not isinstance(request_id, str) or not 1 <= len(request_id) <= 64 or action not in ('ping', 'inbox', 'search', 'open', 'history', 'send', 'edit', 'delete', 'deleteMessage', 'deleteConversation', 'clearHistory', 'chatPreferences', 'contactRequest', 'contactRespond', 'pin', 'read'):
             await self.send_json({'type': 'error', 'id': request_id if isinstance(request_id, str) else None, 'code': 'invalid'})
             return
         try:

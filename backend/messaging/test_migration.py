@@ -33,6 +33,7 @@ assert restored.member_two_id == student.pk
 assert restored.last_message_id == message.pk
 assert restored.last_one_id == message.pk
 assert restored.last_two_id == message.pk
+assert restored.contact_state == 'accepted'
 assert restored.last_message.body == 'Preserve this legacy message'
 assert str(restored.last_message.client_id) == str(message.client_id)
 assert restored.last_message.sender_id == student.pk

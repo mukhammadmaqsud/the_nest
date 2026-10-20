@@ -42,6 +42,21 @@
 .chat-delete-surface footer button:hover { background:#ffffff05; }
 .chat-delete-surface footer .is-destructive { background:#f43f5e18; color:#fda4af; }
 .chat-delete-surface footer button:disabled { opacity:.5; }
+.chat-conversation-menu { width:min(265px,calc(100vw - 16px)); }
+.chat-conversation-menu header { padding:10px 10px 12px; border-bottom:1px solid #ffffff0a; margin-bottom:4px; }
+.chat-conversation-menu header strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:600; }
+.chat-conversation-menu header > span { display:flex; width:fit-content; margin-top:5px; font-size:10px; color:#a1a1aa; }
+.chat-private-label { display:inline-flex; align-items:center; gap:5px; }
+.chat-contact-request { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; flex-shrink:0; gap:13px; padding:22px; border-top:1px solid #ffffff0a; background:#111114; }
+.chat-contact-request-icon { display:grid; place-items:center; width:42px; height:42px; flex-shrink:0; border-radius:14px; background:#ffffff05; color:#a1a1aa; }
+.chat-contact-request > div:not(.chat-request-buttons) { flex:1; min-width:190px; }
+.chat-contact-request h3 { font-size:13px; font-weight:500; }
+.chat-contact-request p { margin-top:5px; font-size:11px; line-height:1.7; color:#85858f; }
+.chat-request-buttons { display:flex; align-items:center; gap:8px; }
+.chat-contact-request button { display:flex; align-items:center; gap:6px; padding:11px 13px; border-radius:10px; color:#a1a1aa; font-size:12px; background:#ffffff04; }
+.chat-contact-request .is-primary,.chat-contact-request .chat-request-send { background:var(--accent); color:var(--accent-foreground); }
+.chat-rename-form input.chat-rename-input { display:block; width:100%; height:44px; margin-top:9px; padding:0 12px; border:1px solid #ffffff14; border-radius:11px; outline:none; background:#ffffff04; color:#e4e4e7; font-size:16px; }
+.chat-rename-form input.chat-rename-input:focus { border-color:var(--accent-border); }
 .chat-person[aria-busy=true]:disabled { opacity:1; }
 .chat-open-notice { display:flex; align-items:center; gap:10px; flex-shrink:0; margin:0 20px 12px; padding:12px; border:1px solid #ffffff0a; border-radius:11px; background:#ffffff03; color:#a1a1aa; font-size:12px; line-height:1.6; }
 .chat-open-notice.is-error { align-items:flex-start; }

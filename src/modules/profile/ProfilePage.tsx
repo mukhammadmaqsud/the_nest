@@ -66,7 +66,7 @@ function ProfileContent() {
   const avatarUrl = preview || profile.avatar;
 
   if (!own && loadedNickname !== nickname) return <div className="p-10 text-accent-soft">{message || t("Opening profile…")}</div>;
-  if (!own && visible) return <PublicProfile profile={profile} viewerTeacher={user.role === 'TEACHER'} />;
+  if (!own) return <PublicProfile profile={profile} viewerTeacher={user.role === 'TEACHER'} />;
 
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] theme-ambient profile-ambient" />

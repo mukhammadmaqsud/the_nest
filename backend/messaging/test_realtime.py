@@ -15,6 +15,7 @@ from django.core.cache import caches
 from django.db import connection, close_old_connections
 from django.contrib.auth import get_user_model
 from django.test import AsyncClient, TransactionTestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -185,7 +186,7 @@ class RealtimeMessengerTests(TransactionTestCase):
             await two.disconnect(); self.sockets.remove(two)
             two = await self.connect(bob)
             recovered = await self.request(two, 'history', conversationId=conversation_id)
-            self.assertTrue(recovered['messages'][0]['deleted'])
+            self.assertEqual(recovered['messages'], [])
             self.assertIsNone(recovered['conversation']['pinnedMessage'])
         finally:
             await self.close_all()
@@ -209,12 +210,14 @@ class RealtimeMessengerTests(TransactionTestCase):
         one, two, outsider = await self.connect(self.users[0]), await self.connect(self.users[1]), await self.connect(self.users[2])
         try:
             search = await self.request(one, 'search', query='@chat-')
-            self.assertEqual({person['username'] for person in search['users']}, {'chat-bob', 'chat-outsider'})
+            self.assertEqual({person['username'] for person in search['users']}, {'chat-bob', 'chat-outsider', 'chat-private'})
             self.assertNotIn('email', search['users'][0])
             uppercase = await self.request(one, 'search', query='@CHAT-BOB')
             self.assertEqual(uppercase['users'][0]['username'], 'chat-bob')
             private = await self.request(one, 'open', userId=str(self.users[3].pk))
-            self.assertEqual(private['code'], 'not_found')
+            self.assertFalse(private['conversation']['canSend'])
+            self.assertEqual(private['conversation']['peer']['name'], '')
+            self.assertIsNone(private['conversation']['peer']['role'])
             opened = await self.request(one, 'open', userId=str(self.users[1].pk))
             cid = opened['conversation']['id']
             # Student-student threads work, with canonical pair uniqueness.
@@ -411,6 +414,130 @@ class RealtimeMessengerTests(TransactionTestCase):
             opened, _ = execute(actor, 'open', {'userId': str(user.pk)})
             execute(actor, 'send', {'conversationId': opened['conversation']['id'], 'body': 'Hello', 'clientId': str(uuid4())})
             self.assertEqual(len(execute(user, 'inbox', {})[0]['conversations']), 1)
+
+    async def test_private_request_requires_owner_acceptance_and_broadcasts_without_profile_leaks(self):
+        actor, outsider, owner = self.users[0], self.users[2], self.users[3]
+        await Profile.objects.filter(user=owner).aupdate(name='Hidden Teacher', role='TEACHER', bio='Secret biography', interests=['Secret interest'], current_goal='Secret goal')
+        sender, recipient, device, stranger = await self.connect(actor), await self.connect(owner), await self.connect(owner), await self.connect(outsider)
+        try:
+            found = (await self.request(sender, 'search', query='chat-private'))['users'][0]
+            self.assertEqual(found, {'id': str(owner.pk), 'name': '', 'username': 'chat-private', 'role': None, 'isPublic': False})
+            cid = (await self.request(sender, 'open', userId=str(owner.pk)))['conversation']['id']
+            payload = {'conversationId': cid, 'body': 'Must wait', 'clientId': str(uuid4())}
+            self.assertEqual((await self.request(sender, 'send', **payload))['code'], 'request_required')
+            requested = await self.request(sender, 'contactRequest', conversationId=cid)
+            self.assertEqual(requested['conversation']['requestStatus'], 'outgoing')
+            incoming = await self.event(recipient, predicate=lambda event: event.get('kind') == 'requested')
+            self.assertEqual(incoming['conversation']['requestStatus'], 'incoming')
+            self.assertTrue(incoming['hasUnread'])
+            await self.event(device, predicate=lambda event: event.get('kind') == 'requested')
+            replay = await self.request(sender, 'contactRequest', conversationId=cid)
+            self.assertEqual(replay['conversation']['version'], requested['conversation']['version'])
+            self.assertTrue(await recipient.receive_nothing(timeout=.05))
+            self.assertEqual((await self.request(recipient, 'send', **{**payload, 'clientId': str(uuid4())}))['code'], 'request_required')
+            self.assertEqual((await self.request(sender, 'contactRespond', conversationId=cid, accept=True))['code'], 'forbidden')
+            self.assertEqual((await self.request(stranger, 'contactRespond', conversationId=cid, accept=True))['code'], 'not_found')
+            self.assertEqual((await self.request(recipient, 'contactRespond', conversationId=cid, accept='true'))['code'], 'invalid')
+            accepted = await self.request(recipient, 'contactRespond', conversationId=cid, accept=True)
+            self.assertTrue(accepted['conversation']['canSend'])
+            received = await self.event(sender, predicate=lambda event: event.get('kind') == 'accepted')
+            self.assertTrue(received['conversation']['canSend'])
+            self.assertEqual(received['conversation']['peer'], found)
+            self.assertFalse((await self.request(recipient, 'inbox'))['hasUnread'])
+            sent = await self.request(sender, 'send', **payload)
+            await self.event(recipient, sent['message']['id'])
+            reply = await self.request(recipient, 'send', conversationId=cid, body='Accepted reply', clientId=str(uuid4()))
+            self.assertEqual((await self.event(sender, reply['message']['id']))['message']['body'], 'Accepted reply')
+            recovered = await self.request(sender, 'history', conversationId=cid)
+            for secret in ['Hidden Teacher', 'Secret biography', 'Secret interest', 'Secret goal']:
+                self.assertNotIn(secret, str(recovered))
+        finally:
+            await self.close_all()
+
+    def test_declined_and_cancelled_requests_cannot_be_resent_immediately(self):
+        actor, owner = self.users[0], self.users[3]
+        cid = execute(actor, 'open', {'userId': str(owner.pk)})[0]['conversation']['id']
+        execute(actor, 'contactRequest', {'conversationId': cid})
+        execute(owner, 'contactRespond', {'conversationId': cid, 'accept': False})
+        self.assertFalse(execute(owner, 'inbox', {})[0]['hasUnread'])
+        with self.assertRaises(ChatError) as denied:
+            execute(actor, 'contactRequest', {'conversationId': cid})
+        self.assertEqual(denied.exception.code, 'request_cooldown')
+
+        DirectConversation.objects.filter(pk=cid).update(requested_at=timezone.now() - timedelta(days=2))
+        execute(actor, 'contactRequest', {'conversationId': cid})
+        execute(actor, 'deleteConversation', {'conversationId': cid, 'forEveryone': False})
+        self.assertEqual(execute(owner, 'inbox', {})[0]['conversations'], [])
+        with self.assertRaises(ChatError) as denied:
+            execute(actor, 'contactRequest', {'conversationId': cid})
+        self.assertEqual(denied.exception.code, 'request_cooldown')
+
+    def test_both_private_accounts_require_consent_and_approved_peers_remain_connected(self):
+        actor, public_peer, owner = self.users[0], self.users[1], self.users[3]
+        Profile.objects.filter(user=actor).update(is_public=False)
+        cid = execute(actor, 'open', {'userId': str(owner.pk)})[0]['conversation']['id']
+        for user in (actor, owner):
+            self.assertFalse(execute(user, 'history', {'conversationId': cid})[0]['conversation']['canSend'])
+        with self.assertRaises(ChatError) as blocked:
+            execute(actor, 'clearHistory', {'conversationId': cid, 'forEveryone': True})
+        self.assertEqual(blocked.exception.code, 'request_required')
+        execute(actor, 'contactRequest', {'conversationId': cid})
+        execute(owner, 'contactRespond', {'conversationId': cid, 'accept': True})
+        for user in (actor, owner):
+            row = execute(user, 'history', {'conversationId': cid})[0]['conversation']
+            self.assertTrue(row['canSend'])
+            self.assertEqual(row['peer']['name'], '')
+            self.assertIsNone(row['peer']['role'])
+        other = execute(actor, 'open', {'userId': str(public_peer.pk)})[0]['conversation']['id']
+        execute(actor, 'send', {'conversationId': other, 'body': 'I initiated contact', 'clientId': str(uuid4())})
+        self.assertTrue(execute(public_peer, 'history', {'conversationId': other})[0]['conversation']['canSend'])
+        Profile.objects.filter(user=public_peer).update(is_public=False)
+        row = execute(actor, 'history', {'conversationId': other})[0]['conversation']
+        self.assertTrue(row['canSend'])
+        self.assertEqual(row['peer']['name'], '')
+
+    def test_chat_alias_pin_and_history_settings_are_member_specific(self):
+        actor, peer, outsider = self.users[:3]
+        cid = execute(actor, 'open', {'userId': str(peer.pk)})[0]['conversation']['id']
+        execute(actor, 'send', {'conversationId': cid, 'body': 'Keep on peer', 'clientId': str(uuid4())})
+        changed, events = execute(actor, 'chatPreferences', {'conversationId': cid, 'alias': 'My classmate', 'pinned': True})
+        self.assertEqual(changed['conversation']['alias'], 'My classmate')
+        self.assertTrue(changed['conversation']['pinned'])
+        peer_event = next(event for member, event in events if member == peer.pk)
+        self.assertEqual(peer_event['conversation']['alias'], '')
+        self.assertFalse(peer_event['conversation']['pinned'])
+        for data in [{'pinned': 'true'}, {'alias': 'x' * 101}, {}]:
+            with self.assertRaises(ChatError):
+                execute(actor, 'chatPreferences', {'conversationId': cid, **data})
+        with self.assertRaises(ChatError):
+            execute(outsider, 'chatPreferences', {'conversationId': cid, 'alias': 'Hack'})
+        cleared, _ = execute(actor, 'clearHistory', {'conversationId': cid, 'forEveryone': False})
+        self.assertTrue(cleared['conversation']['listed'])
+        self.assertEqual(execute(actor, 'history', {'conversationId': cid})[0]['messages'], [])
+        self.assertEqual(len(execute(peer, 'history', {'conversationId': cid})[0]['messages']), 1)
+        self.assertEqual(len(execute(actor, 'inbox', {})[0]['conversations']), 1)
+        execute(actor, 'deleteConversation', {'conversationId': cid, 'forEveryone': False})
+        self.assertEqual(execute(actor, 'inbox', {})[0]['conversations'], [])
+
+    def test_pinned_inbox_pagination_has_no_missing_or_duplicate_threads(self):
+        actor = self.users[0]
+        ids = []
+        for index in range(4):
+            peer = get_user_model().objects.create_user(username=f'pin-page-{index}')
+            Profile.objects.create(user=peer, nickname=f'pin-page-{index}', name='Peer')
+            cid = execute(actor, 'open', {'userId': str(peer.pk)})[0]['conversation']['id']
+            execute(actor, 'send', {'conversationId': cid, 'body': 'Hello', 'clientId': str(uuid4())})
+            ids.append(cid)
+        execute(actor, 'chatPreferences', {'conversationId': ids[0], 'pinned': True})
+        with patch('messaging.services.PAGE', 1):
+            cursor, seen = None, []
+            for _ in range(5):
+                page, _ = execute(actor, 'inbox', {'before': cursor} if cursor else {})
+                seen.extend(row['id'] for row in page['conversations'])
+                cursor = page['next']
+                if not cursor:
+                    break
+        self.assertEqual(seen, [ids[0], ids[3], ids[2], ids[1]])
 
     async def test_disabled_account_is_rejected_on_existing_connection(self):
         socket = await self.connect(self.users[0])

@@ -1,4 +1,6 @@
-export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' }
+export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' | null; isPublic?: boolean }
+export const personName = (person: ChatPerson) => person.name || `@${person.username}`;
+export const conversationName = (conversation: Conversation) => conversation.alias || personName(conversation.peer);
 export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';
 export const stickerIds: StickerId[] = ['anor-wave', 'busy', 'coffee-break', 'gone', 'stone', 'later', 'lock-in', 'brain-loading', 'deadline', 'focus-score'];
 export interface FocusStickerData { day: string; focusSeconds: number; sessions: number }
@@ -11,10 +13,11 @@ export interface Conversation {
   id: string; peer: ChatPerson; updatedAt: string; version: number;
   lastMessage: ChatMessage | null; pinnedMessage: ChatMessage | null;
   readId: string; peerReadId: string; unread: boolean; listed?: boolean; clearedThrough?: string;
+  alias?: string; pinned?: boolean; canSend?: boolean; requestStatus?: 'none' | 'incoming' | 'outgoing' | 'accepted' | 'declined';
 }
-export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null; hasUnread?: boolean; kind?: 'sent' | 'synced' | 'updated' | 'edited' | 'deleted' | 'cleared' }
+export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null; hasUnread?: boolean; kind?: 'sent' | 'synced' | 'updated' | 'edited' | 'deleted' | 'cleared' | 'requested' | 'accepted' | 'declined' }
 export interface HistoryPage { conversation: Conversation; messages: ChatMessage[]; hasMore: boolean }
-export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string } | null; hasUnread?: boolean }
+export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string; pinned?: boolean } | null; hasUnread?: boolean }
 export type ConnectionStatus = 'connecting' | 'connected' | 'offline' | 'unavailable' | 'unconfigured' | 'error';
 export type InboxStatus = 'loading' | 'ready' | 'error';
 
@@ -34,7 +37,7 @@ export function mergeConversation(rows: Conversation[], incoming: Conversation):
   const previous = rows.find(row => row.id === incoming.id);
   if (previous && previous.version > incoming.version) return rows;
   return [...rows.filter(row => row.id !== incoming.id), incoming].sort((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt) || compareIds(b.id, a.id));
+    Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt.localeCompare(a.updatedAt) || compareIds(b.id, a.id));
 }
 export function mergeMessages(rows: ChatMessage[], incoming: ChatMessage[], boundary?: string): ChatMessage[] {
   const byId = new Map(rows.map(row => [row.id, row]));

@@ -25,6 +25,8 @@ class PeopleDirectoryTests(TestCase):
                 profile.delete()
             if not suffix:
                 cls.friend = user
+            elif suffix == '-private':
+                cls.private_friend = user
 
     def setUp(self):
         self.api = APIClient()
@@ -38,7 +40,8 @@ class PeopleDirectoryTests(TestCase):
                     response = self.api.get('/api/messenger/people/', {'q': query})
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(response.data, {'users': [{'id': str(self.friend.pk), 'name': 'Saidaxadxon',
-                                                              'username': 'saidaxadxon', 'role': 'STUDENT'}]})
+                                                              'username': 'saidaxadxon', 'role': 'STUDENT', 'isPublic': True},
+                                                             {'id': str(self.private_friend.pk), 'name': '', 'username': 'saidaxadxon-private', 'role': None, 'isPublic': False}]})
                     self.assertEqual(response['Cache-Control'], 'no-store')
         self.assertFalse(DirectConversation.objects.exists())
         self.assertFalse(Message.objects.exists())
@@ -79,7 +82,7 @@ class PeopleDirectoryTests(TestCase):
         self.assertEqual(len(people), 20)
         self.assertEqual(people[0]['username'], 'bounded-00')
         self.assertEqual(people[-1]['username'], 'bounded-19')
-        self.assertEqual(set(people[0]), {'id', 'name', 'username', 'role'})
+        self.assertEqual(set(people[0]), {'id', 'name', 'username', 'role', 'isPublic'})
 
     def test_directory_rate_limit_does_not_depend_on_chat_redis(self):
         with override_settings(REDIS_URL='', CHANNEL_LAYERS={}), patch.object(
