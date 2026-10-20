@@ -8,6 +8,8 @@ import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
 import AccountActions from './AccountActions';
 import ThemeSettings from './ThemeSettings';
+import ProfileAvatar from './ProfileAvatar';
+import PublicProfile from './PublicProfile';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
@@ -64,6 +66,7 @@ function ProfileContent() {
   const avatarUrl = preview || profile.avatar;
 
   if (!own && loadedNickname !== nickname) return <div className="p-10 text-accent-soft">{message || t("Opening profile…")}</div>;
+  if (!own && visible) return <PublicProfile profile={profile} viewerTeacher={user.role === 'TEACHER'} />;
 
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] theme-ambient profile-ambient" />
@@ -82,7 +85,7 @@ function ProfileContent() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_0%,transparent,rgba(0,0,0,0.4))]" />
         </div>
         <div className="relative px-5 pb-5 sm:px-6">
-          {visible && <div className="-mt-8 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border-4 border-[#111115] bg-[color-mix(in_srgb,var(--accent-hex)_12%,#111115)] text-2xl font-medium text-accent-soft shadow-[0_0_24px_var(--accent-glow)] sm:h-20 sm:w-20">{avatarUrl ? <img src={avatarUrl} alt={t('Profile avatar')} className="h-full w-full object-cover" /> : profile.name?.slice(0, 1).toUpperCase()}</div>}
+          {visible && <ProfileAvatar url={avatarUrl} name={profile.name} className="relative -mt-8 h-16 w-16 rounded-2xl border-4 border-[#111115] text-2xl font-medium sm:h-20 sm:w-20" />}
           <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div className="min-w-0"><p className="mb-1.5 break-all text-xs text-accent-soft">@{profile.nickname ?? nickname}</p>{visible && <h2 className="break-words text-2xl font-medium tracking-tight text-white sm:text-3xl">{profile.name || t("Your next chapter")}</h2>}<p className="mt-2 flex items-center gap-2 text-xs text-zinc-500">{visible ? <><span className="h-1.5 w-1.5 rounded-full bg-accent" />{isTeacher ? t('Teacher') : t('Student')}</> : <><LockKeyhole size={13} />{t("This profile is private.")}</>}</p></div>
             {own && <Link to={isTeacher ? '/teacher' : '/app/timer'} className="flex w-fit items-center gap-2 rounded-full bg-accent px-5 py-3 text-xs font-semibold text-accent-foreground shadow-[0_0_24px_var(--accent-glow)] transition-all duration-300 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transform-none">{isTeacher ? t("Teacher workspace") : t("Make time for your goal")}<ArrowUpRight size={15} /></Link>}

@@ -11,7 +11,7 @@ from core.models import Profile, Workspace
 from .models import DirectConversation, Message, STICKERS
 
 PAGE = 40
-RELATED = ('member_one__profile', 'member_two__profile', 'last_message', 'pinned_message')
+RELATED = ('member_one__profile', 'member_two__profile', 'last_message', 'last_one', 'last_two', 'pinned_message')
 
 
 class ChatError(Exception):
@@ -50,26 +50,46 @@ def search_people(user, query):
     return [profile_data(person) for person in people]
 
 
-def message_data(message):
+def side(conversation, user_id):
+    return 'one' if conversation.member_one_id == user_id else 'two'
+
+
+def hidden_for(message, conversation, user_id):
+    suffix = side(conversation, user_id)
+    return bool(message and (getattr(message, f'hidden_{suffix}') or message.pk <= getattr(conversation, f'cleared_{suffix}')))
+
+
+def visible_messages(conversation, user_id):
+    suffix = side(conversation, user_id)
+    return conversation.messages.filter(**{f'hidden_{suffix}': False, 'id__gt': getattr(conversation, f'cleared_{suffix}')})
+
+
+def message_data(message, conversation=None, user_id=None):
     if not message:
         return None
+    hidden = bool(conversation and hidden_for(message, conversation, user_id))
+    deleted = bool(message.deleted_at or hidden)
     return {'id': str(message.pk), 'conversationId': str(message.conversation_id),
             'senderId': str(message.sender_id), 'clientId': str(message.client_id),
-            'body': '' if message.deleted_at else message.body,
-            'sticker': '' if message.deleted_at else message.sticker,
-            'stickerData': {} if message.deleted_at else message.sticker_data,
+            'body': '' if deleted else message.body,
+            'sticker': '' if deleted else message.sticker,
+            'stickerData': {} if deleted else message.sticker_data,
             'revision': message.revision, 'editedAt': message.edited_at.isoformat() if message.edited_at else None,
-            'createdAt': message.created_at.isoformat(), 'deleted': bool(message.deleted_at)}
+            'createdAt': message.created_at.isoformat(), 'deleted': deleted, 'hidden': hidden}
 
 
 def conversation_data(conversation, user_id):
     first = conversation.member_one_id == user_id
     peer = conversation.member_two if first else conversation.member_one
     read = conversation.read_one if first else conversation.read_two
-    last = conversation.last_message
+    last = conversation.last_one if first else conversation.last_two
+    pinned = conversation.pinned_message
+    if hidden_for(pinned, conversation, user_id):
+        pinned = None
     return {'id': str(conversation.pk), 'peer': profile_data(peer.profile),
             'updatedAt': conversation.last_activity_at.isoformat(), 'version': conversation.version,
-            'lastMessage': message_data(last), 'pinnedMessage': message_data(conversation.pinned_message),
+            'lastMessage': message_data(last, conversation, user_id), 'pinnedMessage': message_data(pinned, conversation, user_id),
+            'listed': bool(last), 'clearedThrough': str(conversation.cleared_one if first else conversation.cleared_two),
             'readId': str(read), 'peerReadId': str(conversation.read_two if first else conversation.read_one),
             'unread': bool(last and last.sender_id != user_id and last.pk > read and not last.deleted_at)}
 
@@ -83,10 +103,10 @@ def accessible(user):
 
 
 def has_unread(user_id):
-    return accessible(user_id).exclude(last_message__sender_id=user_id).filter(
-        last_message__deleted_at__isnull=True,
-    ).filter(Q(member_one_id=user_id, last_message_id__gt=F('read_one')) |
-             Q(member_two_id=user_id, last_message_id__gt=F('read_two'))).exists()
+    return accessible(user_id).filter(
+        (Q(member_one_id=user_id, last_one_id__gt=F('read_one'), last_one__deleted_at__isnull=True) & ~Q(last_one__sender_id=user_id)) |
+        (Q(member_two_id=user_id, last_two_id__gt=F('read_two'), last_two__deleted_at__isnull=True) & ~Q(last_two__sender_id=user_id))
+    ).exists()
 
 
 def focus_snapshot(user, day):
@@ -118,17 +138,17 @@ def get_conversation(user, value, lock=False):
     return conversation
 
 
-def history(conversation, before=None):
-    query = conversation.messages.order_by('-id')
+def history(conversation, user_id, before=None):
+    query = visible_messages(conversation, user_id).order_by('-id')
     if before:
         query = query.filter(id__lt=integer(before))
     rows = list(query[:PAGE + 1])
-    return {'messages': [message_data(row) for row in reversed(rows[:PAGE])], 'hasMore': len(rows) > PAGE}
+    return {'messages': [message_data(row, conversation, user_id) for row in reversed(rows[:PAGE])], 'hasMore': len(rows) > PAGE}
 
 
 def broadcasts(conversation, message=None, kind='updated'):
     return [(member, {'type': 'conversation.updated', 'conversation': conversation_data(conversation, member),
-                      'message': message_data(message), 'hasUnread': has_unread(member), 'kind': kind})
+                      'message': message_data(message, conversation, member), 'hasUnread': has_unread(member), 'kind': kind})
             for member in (conversation.member_one_id, conversation.member_two_id)]
 
 
@@ -136,10 +156,16 @@ def broadcasts(conversation, message=None, kind='updated'):
 def execute(user, action, data):
     if not Profile.objects.filter(user_id=user.pk, user__is_active=True).exists():
         raise ChatError('unauthorized')
+    # A new action keeps a rolling deployment safe: the old server rejects it
+    # instead of treating a local-only delete as its legacy global delete.
+    if action == 'deleteMessage':
+        if type(data.get('forEveryone')) is not bool:
+            raise ChatError('invalid')
+        action = 'delete'
     if action == 'search':
         return {'users': search_people(user, data.get('query', ''))}, []
     if action == 'inbox':
-        query = accessible(user).select_related(*RELATED).order_by('-last_activity_at', '-id')
+        query = accessible(user).filter(Q(member_one=user, last_one__isnull=False) | Q(member_two=user, last_two__isnull=False)).select_related(*RELATED).order_by('-last_activity_at', '-id')
         cursor = data.get('before')
         if cursor:
             if not isinstance(cursor, dict) or not isinstance(cursor.get('at'), str):
@@ -164,10 +190,27 @@ def execute(user, action, data):
         one, two = sorted((user.pk, peer_id))
         conversation, _ = DirectConversation.objects.get_or_create(member_one_id=one, member_two_id=two)
         conversation = get_conversation(user, conversation.pk)
-        return {'conversation': conversation_data(conversation, user.pk), **history(conversation)}, broadcasts(conversation)
-    conversation = get_conversation(user, data.get('conversationId'), lock=action in ('send', 'edit', 'delete', 'pin', 'read'))
+        # Opening a profile is a draft thread. Only a first message adds an inbox entry.
+        return {'conversation': conversation_data(conversation, user.pk), **history(conversation, user.pk)}, []
+    conversation = get_conversation(user, data.get('conversationId'), lock=action in ('send', 'edit', 'delete', 'deleteConversation', 'pin', 'read'))
     if action == 'history':
-        return {'conversation': conversation_data(conversation, user.pk), **history(conversation, data.get('before'))}, []
+        return {'conversation': conversation_data(conversation, user.pk), **history(conversation, user.pk, data.get('before'))}, []
+    if action == 'deleteConversation':
+        everyone = data.get('forEveryone', False)
+        if type(everyone) is not bool:
+            raise ChatError('invalid')
+        cutoff = conversation.messages.order_by('-id').values_list('id', flat=True).first() or 0
+        for suffix in ('one', 'two') if everyone else (side(conversation, user.pk),):
+            setattr(conversation, f'cleared_{suffix}', max(cutoff, getattr(conversation, f'cleared_{suffix}')))
+            setattr(conversation, f'read_{suffix}', max(cutoff, getattr(conversation, f'read_{suffix}')))
+            setattr(conversation, f'last_{suffix}', None)
+        if everyone:
+            conversation.messages.filter(deleted_at__isnull=True).update(body='', sticker='', sticker_data={}, deleted_at=timezone.now(), revision=F('revision') + 1)
+            conversation.last_message = None
+            conversation.pinned_message = None
+        conversation.version += 1
+        conversation.save(update_fields=['cleared_one', 'cleared_two', 'read_one', 'read_two', 'last_one', 'last_two', 'last_message', 'pinned_message', 'version', 'updated_at'])
+        return {'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, kind='cleared')
     if action == 'send':
         body, sticker = data.get('body', ''), data.get('sticker', '')
         if not isinstance(body, str) or not isinstance(sticker, str) or len(body) > 4000:
@@ -186,10 +229,12 @@ def execute(user, action, data):
             raise ChatError('conflict')
         if created:
             conversation.last_message = message
+            conversation.last_one = message
+            conversation.last_two = message
             conversation.last_activity_at = message.created_at
             conversation.version += 1
-            conversation.save(update_fields=['last_message', 'last_activity_at', 'version', 'updated_at'])
-        return {'message': message_data(message), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message, 'sent' if created else 'synced')
+            conversation.save(update_fields=['last_message', 'last_one', 'last_two', 'last_activity_at', 'version', 'updated_at'])
+        return {'message': message_data(message, conversation, user.pk), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message, 'sent' if created else 'synced')
     if action == 'read':
         value = integer(data.get('messageId'))
         if not conversation.messages.filter(pk=value).exists():
@@ -210,13 +255,13 @@ def execute(user, action, data):
     if action == 'edit':
         if not message or message.sender_id != user.pk:
             raise ChatError('forbidden')
-        if message.deleted_at or message.sticker:
+        if message.deleted_at or message.sticker or hidden_for(message, conversation, user.pk):
             raise ChatError('not_found')
         body, revision = data.get('body'), data.get('revision')
         if not isinstance(body, str) or not body.strip() or len(body) > 4000 or type(revision) is not int or revision < 0:
             raise ChatError('invalid')
         if body.strip() == message.body:
-            return {'message': message_data(message), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message, 'synced')
+            return {'message': message_data(message, conversation, user.pk), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message, 'synced')
         if revision != message.revision:
             raise ChatError('conflict')
         message.body = body.strip()
@@ -226,16 +271,28 @@ def execute(user, action, data):
     elif action == 'delete':
         if not message:
             raise ChatError('not_found')
-        if message.deleted_at:
-            return {'message': message_data(message)}, broadcasts(conversation, message)
-        message.body, message.sticker, message.sticker_data, message.deleted_at = '', '', {}, timezone.now()
-        message.revision += 1
-        message.save(update_fields=['body', 'sticker', 'sticker_data', 'deleted_at', 'revision'])
-        if conversation.pinned_message_id == message.pk:
-            conversation.pinned_message = None
-        if conversation.last_message_id == message.pk:
-            conversation.last_message = conversation.messages.filter(deleted_at__isnull=True).order_by('-id').first()
-    elif message and message.deleted_at:
+        everyone = data.get('forEveryone', True)  # Compatible with the previous client.
+        if type(everyone) is not bool:
+            raise ChatError('invalid')
+        if everyone:
+            if not message.deleted_at:
+                message.body, message.sticker, message.sticker_data, message.deleted_at = '', '', {}, timezone.now()
+                message.revision += 1
+                message.save(update_fields=['body', 'sticker', 'sticker_data', 'deleted_at', 'revision'])
+            if conversation.pinned_message_id == message.pk:
+                conversation.pinned_message = None
+            if conversation.last_message_id == message.pk:
+                conversation.last_message = conversation.messages.filter(deleted_at__isnull=True).order_by('-id').first()
+        else:
+            field = f'hidden_{side(conversation, user.pk)}'
+            setattr(message, field, True)
+            message.save(update_fields=[field])
+            if conversation.pinned_message_id == message.pk:
+                conversation.pinned_message = message
+        for suffix, member in (('one', conversation.member_one_id), ('two', conversation.member_two_id)):
+            if getattr(conversation, f'last_{suffix}_id') == message.pk and (everyone or member == user.pk):
+                setattr(conversation, f'last_{suffix}', visible_messages(conversation, member).filter(deleted_at__isnull=True).order_by('-id').first())
+    elif message and (message.deleted_at or hidden_for(message, conversation, user.pk)):
         raise ChatError('not_found')
     else:
         conversation.pinned_message = message
@@ -243,6 +300,10 @@ def execute(user, action, data):
         conversation.last_message = message
     if action == 'edit' and conversation.pinned_message_id == message.pk:
         conversation.pinned_message = message
+    if action == 'edit':
+        for suffix in ('one', 'two'):
+            if getattr(conversation, f'last_{suffix}_id') == message.pk:
+                setattr(conversation, f'last_{suffix}', message)
     conversation.version += 1
-    conversation.save(update_fields=['pinned_message', 'last_message', 'version', 'updated_at'])
-    return {'message': message_data(message), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message if action in ('edit', 'delete') else None, 'edited' if action == 'edit' else 'deleted' if action == 'delete' else 'updated')
+    conversation.save(update_fields=['pinned_message', 'last_message', 'last_one', 'last_two', 'version', 'updated_at'])
+    return {'message': message_data(message, conversation, user.pk), 'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, message if action in ('edit', 'delete') else None, 'edited' if action == 'edit' else 'deleted' if action == 'delete' else 'updated')

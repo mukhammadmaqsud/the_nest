@@ -85,7 +85,7 @@ class RealtimeMessengerTests(TransactionTestCase):
             response = await api.get('/api/messenger/config/', headers=headers)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(set(response.json()), {'websocketUrl', 'stickers'})
-        self.assertEqual(len(response.json()['stickers']), 9)
+        self.assertEqual(len(response.json()['stickers']), 13)
         self.assertEqual(response['Cache-Control'], 'no-store')
         with override_settings(REDIS_URL=''):
             response = await api.get('/api/messenger/config/', headers=headers)
@@ -159,8 +159,8 @@ class RealtimeMessengerTests(TransactionTestCase):
         try:
             opened = await self.request(one, 'open', userId=str(bob.pk))
             conversation_id = opened['conversation']['id']
-            self.assertEqual((await self.event(two))['conversation']['id'], conversation_id)
-            await self.event(device)
+            self.assertTrue(await two.receive_nothing(timeout=0.05), 'opening an empty draft must not notify the peer')
+            self.assertTrue(await device.receive_nothing(timeout=0.05))
             client_id = str(uuid4())
             sent = await self.request(one, 'send', conversationId=conversation_id, body='Hello 👋', clientId=client_id)
             message_id = sent['message']['id']
@@ -321,12 +321,96 @@ class RealtimeMessengerTests(TransactionTestCase):
         messages = Message.objects.bulk_create([Message(conversation=thread, sender=actor, body='My outgoing message') for thread in threads])
         for thread, message in zip(threads, messages):
             thread.last_message = message
-        DirectConversation.objects.bulk_update(threads, ['last_message'])
+            thread.last_one = message
+            thread.last_two = message
+        DirectConversation.objects.bulk_update(threads, ['last_message', 'last_one', 'last_two'])
         page, _ = execute(actor, 'inbox', {})
         self.assertTrue(page['hasUnread'])
         self.assertFalse(any(row['unread'] for row in page['conversations']))
         _, events = execute(actor, 'read', {'conversationId': old['conversation']['id'], 'messageId': unread['message']['id']})
         self.assertFalse(next(event for member, event in events if member == actor.pk)['hasUnread'])
+
+    def test_opening_search_results_does_not_add_empty_threads_to_either_inbox(self):
+        actor, peer = self.users[:2]
+        self.assertEqual(execute(actor, 'search', {'query': 'chat-bob'})[0]['users'][0]['id'], str(peer.pk))
+        self.assertEqual(DirectConversation.objects.count(), 0)
+        opened, events = execute(actor, 'open', {'userId': str(peer.pk)})
+        self.assertEqual(events, [])
+        self.assertFalse(opened['conversation']['listed'])
+        for member in (actor, peer):
+            self.assertEqual(execute(member, 'inbox', {})[0]['conversations'], [])
+        execute(actor, 'send', {'conversationId': opened['conversation']['id'], 'body': 'First message', 'clientId': str(uuid4())})
+        for member in (actor, peer):
+            self.assertEqual(len(execute(member, 'inbox', {})[0]['conversations']), 1)
+
+    async def test_local_message_delete_is_cross_device_but_does_not_delete_peer_copy(self):
+        actor, peer = self.users[:2]
+        one, second_device, two = await self.connect(actor), await self.connect(actor), await self.connect(peer)
+        try:
+            cid = (await self.request(one, 'open', userId=str(peer.pk)))['conversation']['id']
+            sent = await self.request(two, 'send', conversationId=cid, body='Keep for my peer', clientId=str(uuid4()))
+            mid = sent['message']['id']
+            await self.request(one, 'pin', conversationId=cid, messageId=mid)
+            missing_scope = await self.request(one, 'deleteMessage', conversationId=cid, messageId=mid)
+            self.assertEqual(missing_scope['code'], 'invalid')
+            self.assertEqual((await self.request(two, 'history', conversationId=cid))['messages'][0]['body'], 'Keep for my peer')
+            removed = await self.request(one, 'deleteMessage', conversationId=cid, messageId=mid, forEveryone=False)
+            self.assertTrue(removed['message']['hidden'])
+            self.assertIsNone(removed['conversation']['pinnedMessage'])
+            local = await self.event(second_device, mid, predicate=lambda event: event['message']['hidden'])
+            self.assertTrue(local['message']['deleted'])
+            remote = await self.event(two, mid, predicate=lambda event: event.get('kind') == 'deleted')
+            self.assertEqual(remote['message']['body'], 'Keep for my peer')
+            self.assertFalse(remote['message']['deleted'])
+            self.assertIsNotNone(remote['conversation']['pinnedMessage'])
+            self.assertEqual((await self.request(one, 'history', conversationId=cid))['messages'], [])
+            self.assertEqual(len((await self.request(two, 'history', conversationId=cid))['messages']), 1)
+            self.assertFalse((await self.request(one, 'inbox'))['hasUnread'])
+        finally:
+            await self.close_all()
+
+    def test_conversation_delete_scopes_history_and_new_messages_reappear_without_old_history(self):
+        actor, peer, outsider = self.users[:3]
+        cid = execute(actor, 'open', {'userId': str(peer.pk)})[0]['conversation']['id']
+        payload = {'conversationId': cid, 'body': 'Old message', 'clientId': str(uuid4())}
+        sent, _ = execute(peer, 'send', payload)
+        with self.assertRaises(ChatError):
+            execute(outsider, 'deleteConversation', {'conversationId': cid, 'forEveryone': True})
+        for action in ('delete', 'deleteConversation'):
+            with self.assertRaises(ChatError):
+                execute(actor, action, {'conversationId': cid, 'messageId': sent['message']['id'], 'forEveryone': 'false'})
+        cleared, _ = execute(actor, 'deleteConversation', {'conversationId': cid, 'forEveryone': False})
+        self.assertFalse(cleared['conversation']['listed'])
+        self.assertEqual(execute(actor, 'inbox', {})[0]['conversations'], [])
+        self.assertEqual(execute(actor, 'history', {'conversationId': cid})[0]['messages'], [])
+        self.assertEqual(len(execute(peer, 'history', {'conversationId': cid})[0]['messages']), 1)
+        replay, _ = execute(peer, 'send', payload)
+        self.assertEqual(replay['message']['id'], sent['message']['id'])
+        self.assertEqual(execute(actor, 'inbox', {})[0]['conversations'], [])
+        execute(peer, 'send', {**payload, 'body': 'New message', 'clientId': str(uuid4())})
+        self.assertEqual([message['body'] for message in execute(actor, 'history', {'conversationId': cid})[0]['messages']], ['New message'])
+        self.assertEqual(len(execute(actor, 'inbox', {})[0]['conversations']), 1)
+        execute(actor, 'deleteConversation', {'conversationId': cid, 'forEveryone': True})
+        for member in (actor, peer):
+            self.assertEqual(execute(member, 'inbox', {})[0]['conversations'], [])
+            self.assertEqual(execute(member, 'history', {'conversationId': cid})[0]['messages'], [])
+        self.assertFalse(Message.objects.exclude(body='', sticker='', sticker_data={}).exists())
+        replay, _ = execute(peer, 'send', payload)
+        self.assertTrue(replay['message']['deleted'])
+        execute(peer, 'send', {**payload, 'body': 'A fresh start', 'clientId': str(uuid4())})
+        self.assertEqual([message['body'] for message in execute(actor, 'history', {'conversationId': cid})[0]['messages']], ['A fresh start'])
+
+    def test_new_teacher_and_student_profiles_are_discoverable_and_can_chat(self):
+        actor = self.users[0]
+        for role in ('TEACHER', 'STUDENT'):
+            user = get_user_model().objects.create_user(username=f'new-{role.lower()}')
+            profile = Profile.objects.create(user=user, nickname=f'new-{role.lower()}', name='New member', role=role)
+            self.assertTrue(profile.is_public)
+            found = execute(actor, 'search', {'query': f'@NEW-{role}'})[0]['users']
+            self.assertEqual(found[0]['role'], role)
+            opened, _ = execute(actor, 'open', {'userId': str(user.pk)})
+            execute(actor, 'send', {'conversationId': opened['conversation']['id'], 'body': 'Hello', 'clientId': str(uuid4())})
+            self.assertEqual(len(execute(user, 'inbox', {})[0]['conversations']), 1)
 
     async def test_disabled_account_is_rejected_on_existing_connection(self):
         socket = await self.connect(self.users[0])

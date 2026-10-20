@@ -63,7 +63,7 @@ class Profile(SoftDeleteModel):
     interests = models.JSONField(default=list)
     socials = models.JSONField(default=dict)
     current_goal = models.CharField(max_length=240, blank=True)
-    is_public = models.BooleanField(default=False)
+    is_public = models.BooleanField(default=True)
     onboarding_complete = models.BooleanField(default=False)
 
 class Workspace(SoftDeleteModel):

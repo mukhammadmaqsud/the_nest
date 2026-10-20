@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Copy, Pencil, Pin, Trash2, X } from 'lucide-react';
+import { Copy, Pencil, Pin, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import type { ChatMessage } from './protocol';
 
-export default function MessageActions({ message, anchor, mine, connected, pinned, onClose, onEdit, onAct }: {
+export default function MessageActions({ message, anchor, mine, connected, pinned, onClose, onEdit, onDelete, onAct }: {
   message: ChatMessage; anchor: DOMRect; mine: boolean; connected: boolean; pinned: boolean;
-  onClose: () => void; onEdit: () => void; onAct: (action: 'pin' | 'delete', unpin?: boolean) => Promise<void>;
+  onClose: () => void; onEdit: () => void; onDelete: () => void; onAct: (action: 'pin' | 'delete', unpin?: boolean) => Promise<void>;
 }) {
   const menu = useRef<HTMLDivElement>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'done' | 'error'>('idle');
   useLayoutEffect(() => {
     const element = menu.current;
@@ -21,7 +20,7 @@ export default function MessageActions({ message, anchor, mine, connected, pinne
     element.style.left = `${Math.max(8, Math.min(mine ? anchor.right - width : anchor.left, right - width - 8))}px`;
     element.style.top = `${Math.max(8, Math.min(anchor.bottom + 6 + height <= bottom - 8 ? anchor.bottom + 6 : anchor.top - height - 6, bottom - height - 8))}px`;
     element.querySelector<HTMLButtonElement>('[role=menuitem]:not(:disabled)')?.focus({ preventScroll: true });
-  }, [message.id, anchor, mine, confirmDelete]);
+  }, [message.id, anchor, mine]);
   useEffect(() => {
     const close = () => onClose();
     window.addEventListener('resize', close);
@@ -35,15 +34,11 @@ export default function MessageActions({ message, anchor, mine, connected, pinne
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length]?.focus();
   }}>
-    {confirmDelete ? <>
-      <p className="px-3 pb-2 pt-1 text-sm font-medium">{t('chat.deleteTitle')}</p><p className="px-3 pb-3 text-xs leading-5 text-zinc-400">{t('chat.deleteExplanation')}</p>
-      <button role="menuitem" className="chat-action-button text-rose-300" disabled={!connected} onClick={() => void onAct('delete')}><Trash2 size={17} />{t('chat.deleteEveryone')}</button>
-      <button role="menuitem" className="chat-action-button" onClick={() => setConfirmDelete(false)}><X size={17} />{t('chat.cancel')}</button>
-    </> : <>
+    <>
       {mine && !message.sticker && <button role="menuitem" className="chat-action-button" disabled={!connected} onClick={onEdit}><Pencil size={17} />{t('chat.edit')}</button>}
       <button role="menuitem" className="chat-action-button" disabled={!connected} onClick={() => void onAct('pin', pinned)}><Pin size={17} />{t(pinned ? 'chat.unpin' : 'chat.pin')}</button>
       {!message.sticker && <button role="menuitem" className="chat-action-button" onClick={() => { void navigator.clipboard.writeText(message.body).then(() => setCopyState('done')).catch(() => setCopyState('error')); }}><Copy size={17} />{t(copyState === 'done' ? 'chat.copied' : copyState === 'error' ? 'chat.copyError' : 'chat.copy')}</button>}
-      <button role="menuitem" className="chat-action-button text-rose-300" disabled={!connected} onClick={() => setConfirmDelete(true)}><Trash2 size={17} />{t('chat.deleteEveryone')}</button>
-    </>}
+      <button role="menuitem" className="chat-action-button text-rose-300" disabled={!connected} onClick={onDelete}><Trash2 size={17} />{t('chat.delete')}</button>
+    </>
   </div>;
 }

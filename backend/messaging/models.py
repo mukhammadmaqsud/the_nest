@@ -7,7 +7,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 from core.models import TimestampedModel
 
-STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score')
+STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later')
 
 
 class DirectConversationQuerySet(models.QuerySet):
@@ -29,6 +29,10 @@ class DirectConversation(TimestampedModel):
     read_two = models.PositiveBigIntegerField(default=0)
     pinned_message = models.ForeignKey('Message', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     last_message = models.ForeignKey('Message', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    last_one = models.ForeignKey('Message', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    last_two = models.ForeignKey('Message', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    cleared_one = models.PositiveBigIntegerField(default=0)
+    cleared_two = models.PositiveBigIntegerField(default=0)
     objects = DirectConversationQuerySet.as_manager()
 
     class Meta:
@@ -60,6 +64,8 @@ class Message(models.Model):
     edited_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    hidden_one = models.BooleanField(default=False)
+    hidden_two = models.BooleanField(default=False)
     objects = MessageQuerySet.as_manager()
 
     class Meta:

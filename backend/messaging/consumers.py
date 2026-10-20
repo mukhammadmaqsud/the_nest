@@ -120,7 +120,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
         if time.time() >= self.expires:
             await self.close(code=4401)
             return
-        if not isinstance(request_id, str) or not 1 <= len(request_id) <= 64 or action not in ('ping', 'inbox', 'search', 'open', 'history', 'send', 'edit', 'delete', 'pin', 'read'):
+        if not isinstance(request_id, str) or not 1 <= len(request_id) <= 64 or action not in ('ping', 'inbox', 'search', 'open', 'history', 'send', 'edit', 'delete', 'deleteMessage', 'deleteConversation', 'pin', 'read'):
             await self.send_json({'type': 'error', 'id': request_id if isinstance(request_id, str) else None, 'code': 'invalid'})
             return
         try:

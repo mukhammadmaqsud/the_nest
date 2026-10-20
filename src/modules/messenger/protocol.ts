@@ -1,18 +1,18 @@
 export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' }
-export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score';
-export const stickerIds: StickerId[] = ['lock-in', 'brain-loading', 'deadline', 'big-win', 'anor-wave', 'study-star', 'coffee-break', 'well-done', 'focus-score'];
+export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';
+export const stickerIds: StickerId[] = ['anor-wave', 'busy', 'coffee-break', 'gone', 'stone', 'later', 'lock-in', 'brain-loading', 'deadline', 'focus-score'];
 export interface FocusStickerData { day: string; focusSeconds: number; sessions: number }
 export interface ChatMessage {
   id: string; conversationId: string; senderId: string; clientId: string;
   body: string; sticker: StickerId | ''; createdAt: string; deleted: boolean;
-  revision?: number; editedAt?: string | null; stickerData?: FocusStickerData | Record<string, never>;
+  revision?: number; editedAt?: string | null; stickerData?: FocusStickerData | Record<string, never>; hidden?: boolean;
 }
 export interface Conversation {
   id: string; peer: ChatPerson; updatedAt: string; version: number;
   lastMessage: ChatMessage | null; pinnedMessage: ChatMessage | null;
-  readId: string; peerReadId: string; unread: boolean;
+  readId: string; peerReadId: string; unread: boolean; listed?: boolean; clearedThrough?: string;
 }
-export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null; hasUnread?: boolean; kind?: 'sent' | 'synced' | 'updated' | 'edited' | 'deleted' }
+export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null; hasUnread?: boolean; kind?: 'sent' | 'synced' | 'updated' | 'edited' | 'deleted' | 'cleared' }
 export interface HistoryPage { conversation: Conversation; messages: ChatMessage[]; hasMore: boolean }
 export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string } | null; hasUnread?: boolean }
 export type ConnectionStatus = 'connecting' | 'connected' | 'offline' | 'unavailable' | 'unconfigured' | 'error';

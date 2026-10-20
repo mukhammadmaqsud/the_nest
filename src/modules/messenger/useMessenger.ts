@@ -30,6 +30,7 @@ export function useMessengerController() {
   const mounted = useRef(false);
   const inboxRequest = useRef(0);
   const opening = useRef<string | null>(null);
+  const openRequest = useRef(0);
   const lastOpenedPeer = useRef<string | null>(null);
   const viewing = useRef(false);
   const conversationRows = useRef<Conversation[]>([]);
@@ -42,6 +43,9 @@ export function useMessengerController() {
     if (previous && previous.version > conversation.version) return;
     const next = mergeConversation(conversationRows.current, conversation);
     conversationRows.current = next; setConversations(next);
+    if (conversation.clearedThrough && conversation.clearedThrough !== '0') {
+      setMessages(rows => ({ ...rows, [conversation.id]: (rows[conversation.id] ?? []).filter(message => compareIds(message.id, conversation.clearedThrough!) > 0) }));
+    }
     setHasUnread(current => (unread ?? current) || next.some(row => row.unread));
   }, []);
   const accept = useCallback((incoming: ChatMessage[]) => {
@@ -49,6 +53,7 @@ export function useMessengerController() {
     setMessages(rows => {
       const next = { ...rows };
       for (const row of incoming) {
+        if (compareIds(row.id, conversationRows.current.find(conversation => conversation.id === row.conversationId)?.clearedThrough ?? '0') <= 0) continue;
         next[row.conversationId] = mergeMessages(next[row.conversationId] ?? [], [row], historyCursors.current[row.conversationId]);
       }
       return next;
@@ -140,22 +145,29 @@ export function useMessengerController() {
     finally { if (mounted.current && active.current === id) setLoading(false); }
   };
   const open = async (peerId: string) => {
-    if (opening.current) return;
+    if (opening.current === peerId) return;
     const socket = client.current;
     if (!socket) return;
+    const known = conversationRows.current.find(row => row.peer.id === peerId);
+    if (active.current === known?.id) {
+      if (opening.current) { openRequest.current++; opening.current = null; setOpeningPeerId(null); setLoading(false); }
+      return;
+    }
+    const request = ++openRequest.current;
     opening.current = peerId; lastOpenedPeer.current = peerId;
     setOpeningPeerId(peerId); setOpenError(null); setError(null);
+    if (known) { active.current = known.id; setActiveId(known.id); setLoading(!messages[known.id]); }
     try {
-      const page = await socket.open(peerId, conversations.find(row => row.peer.id === peerId)?.id);
-      if (!mounted.current || client.current !== socket) return;
+      const page = await socket.open(peerId, known?.id);
+      if (!mounted.current || client.current !== socket || openRequest.current !== request) return;
       active.current = page.conversation.id; setActiveId(page.conversation.id);
       setLoading(false);
       if (page.messages[0]) historyCursors.current[page.conversation.id] = page.messages[0].id;
       upsert(page.conversation); accept(page.messages); setHasMore(rows => ({ ...rows, [page.conversation.id]: page.hasMore }));
     } catch (failure) {
-      if (mounted.current && client.current === socket) setOpenError(failure instanceof ChatFailure ? failure.code : 'unavailable');
+      if (mounted.current && client.current === socket && openRequest.current === request) { setLoading(false); setOpenError(failure instanceof ChatFailure ? failure.code : 'unavailable'); }
     } finally {
-      if (mounted.current && client.current === socket) { opening.current = null; setOpeningPeerId(null); }
+      if (mounted.current && client.current === socket && openRequest.current === request) { opening.current = null; setOpeningPeerId(null); }
     }
   };
   const send = async (item: PendingMessage) => {
@@ -172,14 +184,28 @@ export function useMessengerController() {
       fail(failure);
     }
   };
-  const messageAction = async (action: 'delete' | 'pin', conversationId: string, messageId: string | null) => {
+  const messageAction = async (action: 'delete' | 'pin', conversationId: string, messageId: string | null, forEveryone = false) => {
     setError(null);
     try {
       if (!client.current) throw new ChatFailure('offline');
-      const result = await client.current.request<{ message?: ChatMessage; conversation?: Conversation }>(action, { conversationId, messageId });
+      const result = await client.current.request<{ message?: ChatMessage; conversation?: Conversation }>(action === 'delete' ? 'deleteMessage' : action, { conversationId, messageId, ...(action === 'delete' ? { forEveryone } : {}) });
       if (!mounted.current) return;
       if (result.conversation) upsert(result.conversation);
       if (action === 'delete' && result.message) accept([result.message]);
+      return true;
+    } catch (failure) { fail(failure); return false; }
+  };
+  const deleteConversation = async (conversationId: string, forEveryone: boolean) => {
+    try {
+      if (!client.current) throw new ChatFailure('offline');
+      const result = await client.current.request<{ conversation: Conversation }>('deleteConversation', { conversationId, forEveryone });
+      if (!mounted.current) return false;
+      upsert(result.conversation);
+      setPending(rows => rows.filter(row => row.conversationId !== conversationId));
+      if (active.current === conversationId) {
+        openRequest.current++; opening.current = null; setOpeningPeerId(null);
+        active.current = null; setActiveId(null); setLoading(false);
+      }
       return true;
     } catch (failure) { fail(failure); return false; }
   };
@@ -199,7 +225,7 @@ export function useMessengerController() {
   return {
     userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError,
     clearOpenError: () => setOpenError(null), retryOpen: () => { if (lastOpenedPeer.current) void open(lastOpenedPeer.current); },
-    hasUnread, notification, dismissNotification, setViewing, edit,
+    hasUnread, notification, dismissNotification, setViewing, edit, deleteConversation,
     select, open, send, messageAction, read, clearError: () => setError(null), retry: () => {
       const socket = client.current;
       if (!socket) return;
@@ -208,7 +234,7 @@ export function useMessengerController() {
         if (active.current) void loadHistory(active.current).catch(fail);
       } else socket.wake();
     },
-    back: () => { active.current = null; setActiveId(null); },
+    back: () => { openRequest.current++; opening.current = null; setOpeningPeerId(null); active.current = null; setActiveId(null); setLoading(false); },
     search: (query: string, signal?: AbortSignal) => client.current?.search(query, signal) ?? Promise.reject(new ChatFailure('offline')),
     loadMore: async () => {
       const id = active.current;

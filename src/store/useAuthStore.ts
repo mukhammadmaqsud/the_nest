@@ -4,6 +4,7 @@ import { api, ApiError, restoreSession, setAccessToken, setSessionExpiredHandler
 
 export type UserRole = 'STUDENT' | 'TEACHER';
 export interface Profile {
+  id?: string;
   role: UserRole;
   nickname: string; name: string; bio: string; avatar: string | null;
   interests: string[]; socials: Record<string, string>; currentGoal: string;

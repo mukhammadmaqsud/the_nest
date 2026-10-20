@@ -38,13 +38,14 @@ def require_csrf(view):
     return checked
 
 class ProfileSerializer(serializers.ModelSerializer):
+    id = serializers.CharField(source='user_id', read_only=True)
     focusSeconds = serializers.SerializerMethodField()
     currentGoal = serializers.CharField(source='current_goal', required=False, allow_blank=True, max_length=240)
     isPublic = serializers.BooleanField(source='is_public', required=False)
     onboardingComplete = serializers.BooleanField(source='onboarding_complete', required=False)
     class Meta:
         model = Profile
-        fields = ['nickname', 'name', 'role', 'bio', 'avatar', 'interests', 'socials', 'currentGoal', 'isPublic', 'onboardingComplete', 'focusSeconds']
+        fields = ['id', 'nickname', 'name', 'role', 'bio', 'avatar', 'interests', 'socials', 'currentGoal', 'isPublic', 'onboardingComplete', 'focusSeconds']
         read_only_fields = ['role']
     def get_focusSeconds(self, profile):
         workspace = Workspace.objects.filter(user=profile.user).first()
@@ -180,7 +181,7 @@ def me(request):
 
 @api_view(['GET'])
 def public_profile(request, nickname):
-    profile = Profile.objects.filter(nickname=nickname).first()
+    profile = Profile.objects.filter(nickname=nickname.lower(), user__is_active=True).first()
     if not profile:
         return Response({'detail': 'Profile is private or does not exist.'}, status=404)
     if not profile.is_public and profile.user_id != request.user.pk:

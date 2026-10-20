@@ -156,6 +156,8 @@ class AccountTests(TestCase):
         self.assertNotIn('Private note', [note['title'] for note in bob_data['norpad']['notes']])
         self.assertEqual(alice.get('/api/workspace/').data['data'], data)
         self.assertEqual(alice.put('/api/workspace/', {'revision': 0, 'data': {}}, format='json').status_code, 409)
+        self.assertTrue(alice.get('/api/me/').data['profile']['isPublic'])
+        alice.patch('/api/me/', {'isPublic': False}, format='json')
         self.assertEqual(bob.get('/api/profiles/alice/').data, {'nickname': 'alice', 'isPublic': False})
         self.assertEqual(alice.patch('/api/me/', {'isPublic': True, 'bio': 'Learning'}, format='json').status_code, 200)
         self.assertEqual(bob.get('/api/profiles/alice/').data['focusSeconds'], 900)
