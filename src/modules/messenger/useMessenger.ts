@@ -18,12 +18,16 @@ export function useMessenger() {
   const [inboxCursor, setInboxCursor] = useState<InboxPage['next']>(null);
   const [inboxStatus, setInboxStatus] = useState<InboxStatus>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [openingPeerId, setOpeningPeerId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
   const client = useRef<MessengerClient | null>(null);
   const active = useRef<string | null>(null);
   const latestRead = useRef<Record<string, string>>({});
   const historyCursors = useRef<Record<string, string>>({});
   const mounted = useRef(false);
   const inboxRequest = useRef(0);
+  const opening = useRef<string | null>(null);
+  const lastOpenedPeer = useRef<string | null>(null);
   const fail = useCallback((failure: unknown) => {
     if (mounted.current) setError(failure instanceof ChatFailure ? failure.code : 'unavailable');
   }, []);
@@ -114,18 +118,23 @@ export function useMessenger() {
     finally { if (mounted.current && active.current === id) setLoading(false); }
   };
   const open = async (peerId: string) => {
-    const existing = conversations.find(row => row.peer.id === peerId);
-    if (existing) return select(existing.id);
+    if (opening.current) return;
     const socket = client.current;
     if (!socket) return;
-    setError(null);
+    opening.current = peerId; lastOpenedPeer.current = peerId;
+    setOpeningPeerId(peerId); setOpenError(null); setError(null);
     try {
-      const page = await socket.request<HistoryPage>('open', { userId: peerId });
+      const page = await socket.open(peerId, conversations.find(row => row.peer.id === peerId)?.id);
       if (!mounted.current || client.current !== socket) return;
       active.current = page.conversation.id; setActiveId(page.conversation.id);
+      setLoading(false);
       if (page.messages[0]) historyCursors.current[page.conversation.id] = page.messages[0].id;
       upsert(page.conversation); accept(page.messages); setHasMore(rows => ({ ...rows, [page.conversation.id]: page.hasMore }));
-    } catch (failure) { fail(failure); }
+    } catch (failure) {
+      if (mounted.current && client.current === socket) setOpenError(failure instanceof ChatFailure ? failure.code : 'unavailable');
+    } finally {
+      if (mounted.current && client.current === socket) { opening.current = null; setOpeningPeerId(null); }
+    }
   };
   const send = async (item: PendingMessage) => {
     setError(null);
@@ -152,7 +161,8 @@ export function useMessenger() {
     } catch (failure) { fail(failure); }
   };
   return {
-    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus,
+    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError,
+    clearOpenError: () => setOpenError(null), retryOpen: () => { if (lastOpenedPeer.current) void open(lastOpenedPeer.current); },
     select, open, send, messageAction, read, clearError: () => setError(null), retry: () => {
       const socket = client.current;
       if (!socket) return;

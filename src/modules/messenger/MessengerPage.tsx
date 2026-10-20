@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, ChevronRight, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -131,6 +131,7 @@ function MessengerWorkspace() {
     setWorking(false); actions.current?.close();
   }
   const errorKey = chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : 'chat.error';
+  const openErrorKey = chat.openError === 'offline' ? 'chat.offline' : chat.openError === 'setup_required' ? 'chat.unconfigured' : chat.openError === 'unauthorized' ? 'chat.sessionExpired' : chat.openError === 'timeout' ? 'chat.openTimeout' : chat.openError === 'broker_unavailable' ? 'chat.serviceUnavailableHint' : chat.openError === 'not_found' ? 'chat.notFound' : chat.openError === 'rate_limited' ? 'chat.rateLimited' : 'chat.openError';
 
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`}>
     <aside className="chat-inbox" aria-label={t('chat.conversations')}>
@@ -138,19 +139,19 @@ function MessengerWorkspace() {
         <h1 className="text-xl font-semibold tracking-tight">{t('Messenger')}</h1>
         <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input value={query} maxLength={41} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
       </header>
+      {chat.openingPeerId && <div className="chat-open-notice" role="status"><LoaderCircle size={16} className="shrink-0 animate-spin" aria-hidden="true" /><p>{t('chat.opening')}</p></div>}
+      {chat.openError && <div className="chat-open-notice is-error" role="alert"><div className="min-w-0 flex-1"><p>{t(openErrorKey)}</p>{chat.openError !== 'offline' && <button className="mt-2 text-accent-soft" onClick={chat.retryOpen}>{t('chat.retryLoad')}</button>}</div><button className="chat-icon-button" onClick={chat.clearOpenError} aria-label={t('chat.dismiss')}><X size={16} /></button></div>}
       <div className="chat-inbox-scroll scrollbar-thin">
         {query.trim() ? <>
           <p className="chat-section-label">{t('chat.searchResults')}</p>
           {searching ? <div className="chat-state" role="status"><LoaderCircle size={20} className="animate-spin" /><span>{t('chat.searching')}</span></div> : searchError ? <div className="chat-state" role="alert"><Search size={22} /><p>{t(offline ? 'chat.offline' : 'chat.searchError')}</p>{!offline && <button className="chat-load !my-1" onClick={() => { setSearching(true); setSearchAttempt(attempt => attempt + 1); }}>{t('chat.retryLoad')}</button>}</div> : people.length ? people.map(person => {
-            const content = <><PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{person.name}</span><span className="mt-1 block truncate text-xs text-zinc-500">@{person.username}</span></span>{connected ? <MessageCircle size={16} className="text-zinc-500" /> : <ChevronRight size={16} className="text-zinc-500" />}</>;
-            return connected ? <button key={person.id} className="chat-person" onClick={() => { setNearBottom(true); void chat.open(person.id); }}>{content}</button> : <Link key={person.id} className="chat-person" to={`${teacher ? '/teacher' : ''}/u/${person.username}`}>{content}</Link>;
+            return <button key={person.id} className="chat-person" disabled={!!chat.openingPeerId} aria-busy={chat.openingPeerId === person.id} onClick={() => { setNearBottom(true); void chat.open(person.id); }}><PersonAvatar person={person} /><span className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{person.name}</span><span className="mt-1 block truncate text-xs text-zinc-500">@{person.username}</span></span>{chat.openingPeerId === person.id ? <LoaderCircle size={16} className="shrink-0 animate-spin" aria-hidden="true" /> : <MessageCircle size={16} className="text-zinc-500" />}</button>;
           }) : <div className="chat-state"><Search size={22} /><p>{t('chat.noUsers')}</p></div>}
-          {!connected && people.length > 0 && <p className="px-5 pb-3 text-xs leading-5 text-zinc-400" role="status">{t('chat.searchChatUnavailable')}</p>}
           <p className="px-5 pb-5 text-xs leading-5 text-zinc-600">{t('chat.publicSearch')}</p>
         </> : <>
           <p className="chat-section-label">{t('chat.conversations')}</p>
           <InboxNotice view={inboxState} retry={chat.retry} />
-          {chat.conversations.map(row => <button key={row.id} className={`chat-person ${row.id === chat.activeId ? 'is-active' : ''}`} onClick={() => { setNearBottom(true); void chat.select(row.id); }} disabled={!connected}>
+          {chat.conversations.map(row => <button key={row.id} className={`chat-person ${row.id === chat.activeId ? 'is-active' : ''}`} onClick={() => { setNearBottom(true); void chat.open(row.peer.id); }} disabled={!!chat.openingPeerId} aria-busy={chat.openingPeerId === row.peer.id}>
             <PersonAvatar person={row.peer} /><span className="min-w-0 flex-1 text-left"><span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{row.peer.name}</span><span className="shrink-0 text-[10px] text-zinc-500">{row.lastMessage && formatDate(row.updatedAt, { hour: '2-digit', minute: '2-digit' })}</span></span><span className="mt-1 flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-xs ${row.unread ? 'text-zinc-200' : 'text-zinc-500'}`}>{preview(row.lastMessage)}</span>{row.unread && <span aria-label={t('chat.unread')} className="h-2 w-2 shrink-0 rounded-full bg-accent" />}</span></span>
           </button>)}
           {chat.inboxCursor && <button className="chat-load" onClick={() => void chat.moreInbox()} disabled={!connected}>{t('chat.moreConversations')}</button>}

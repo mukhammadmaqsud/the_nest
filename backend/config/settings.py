@@ -96,11 +96,14 @@ CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema')
 # A shared broker is required in production. In-memory layers are test overrides only.
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0' if DEBUG else '')
 CHANNEL_LAYERS = {'default': {'BACKEND': 'channels_redis.core.RedisChannelLayer', 'CONFIG': {
-    'hosts': [REDIS_URL], 'capacity': 100, 'expiry': 60, 'group_expiry': 3600,
+    # Channels blocks on BZPOPMIN for 5s while idle. redis-py 8 defaults to a
+    # 5s read timeout, which can kill a healthy idle socket before Redis replies.
+    'hosts': [{'address': REDIS_URL, 'socket_connect_timeout': 3, 'socket_timeout': 15}], 'capacity': 100, 'expiry': 60, 'group_expiry': 3600,
 }}} if REDIS_URL else {}
 CACHES = {
     'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
-    'messenger': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL},
+    'messenger': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL,
+                  'OPTIONS': {'socket_connect_timeout': 3, 'socket_timeout': 3}},
 }
 WEBSOCKET_ALLOWED_ORIGINS = list(dict.fromkeys(FRONTEND_ORIGINS + env_list('WEBSOCKET_ALLOWED_ORIGINS')))
 _backend_host = os.getenv('RENDER_EXTERNAL_HOSTNAME', '')

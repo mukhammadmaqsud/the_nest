@@ -1,4 +1,6 @@
+import logging
 from django.conf import settings
+from django.core.cache import caches
 from django.core.handlers.asgi import ASGIRequest
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
@@ -7,6 +9,7 @@ from core.models import Profile
 from .models import STICKERS
 from .services import ChatError, search_people
 
+logger = logging.getLogger(__name__)
 
 class PeopleSearchThrottle(UserRateThrottle):
     scope = 'messenger_people'
@@ -39,8 +42,14 @@ def config(request):
         missing.append('asgi')
     if missing:
         response = Response({'code': 'messenger_setup_required', 'missing': missing}, status=503)
-        response['Cache-Control'] = 'no-store'
-        return response
-    response = Response({'websocketUrl': settings.MESSENGER_WEBSOCKET_URL, 'stickers': STICKERS})
+    else:
+        try:
+            # A URL being present does not prove that the broker is reachable.
+            caches['messenger'].get('messenger:broker-epoch')
+        except Exception as error:
+            logger.warning('Messenger broker connectivity check failed (%s)', type(error).__name__)
+            response = Response({'code': 'messenger_broker_unavailable'}, status=503)
+        else:
+            response = Response({'websocketUrl': settings.MESSENGER_WEBSOCKET_URL, 'stickers': STICKERS})
     response['Cache-Control'] = 'no-store'
     return response

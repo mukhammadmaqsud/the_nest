@@ -13,6 +13,10 @@
 .chat-person { display:flex; align-items:center; gap:12px; width:100%; padding:13px 12px; border-radius:12px; transition:background .15s; }
 .chat-person:hover { background:#ffffff04; }
 .chat-person.is-active { background:var(--accent-muted); }
+.chat-person[aria-busy=true]:disabled { opacity:1; }
+.chat-open-notice { display:flex; align-items:center; gap:10px; flex-shrink:0; margin:0 20px 12px; padding:12px; border:1px solid #ffffff0a; border-radius:11px; background:#ffffff03; color:#a1a1aa; font-size:12px; line-height:1.6; }
+.chat-open-notice.is-error { align-items:flex-start; }
+.chat-open-notice .chat-icon-button { width:24px; height:24px; }
 .chat-avatar { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; border-radius:16px; background:var(--accent-muted); color:var(--accent-text); font-size:17px; font-weight:500; border:1px solid #ffffff05; }
 .chat-connection { display:flex; align-items:center; gap:8px; min-height:45px; padding:10px 20px; border-top:1px solid #ffffff09; font-size:10px; color:#71717a; }
 .chat-status-dot { width:6px; height:6px; flex-shrink:0; border-radius:50%; background:#71717a; }

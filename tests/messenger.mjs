@@ -43,6 +43,7 @@ export async function api(path,options){
   return {users:[{id:'42',name:'Saidaxadxon',username:'saidaxadxon',role:'STUDENT'}]};
  }
  if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');
+ if(globalThis.__messengerBrokerFailure)throw new ApiError('Broker unavailable',503,{code:'messenger_broker_unavailable'});
  if(globalThis.__messengerSetupMissing)throw new ApiError('Setup required',503,{code:globalThis.__messengerSetupMissing,missing:['redis']});
  if(globalThis.__messengerConfigFailure)throw Error('Service unavailable');
  return {websocketUrl:'/ws/messenger/'};
@@ -61,7 +62,7 @@ class FakeSocket {
  send(frame){this.frames.push(JSON.parse(frame));}
  open(){this.readyState=1;this.onopen?.();}
  receive(frame){this.onmessage?.({data:JSON.stringify(frame)});}
- close(){this.readyState=3;this.onclose?.({code:1000});}
+ close(code=1000){this.readyState=3;this.onclose?.({code});}
 }
 for(const [key,value] of Object.entries({window:{location:{origin:'https://anordesk.uz'}},document:{visibilityState:'visible'},navigator:{onLine:true},WebSocket:FakeSocket})) Object.defineProperty(globalThis,key,{value,configurable:true});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -72,7 +73,19 @@ try{
  assert.equal(socket.url,'wss://anordesk.uz/ws/messenger/');
  socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token'});
  await assert.rejects(client.request('inbox'),error=>error.code==='offline');
+ const opening=client.open('42');
+ const handshakeCount=FakeSocket.instances.length;
+ client.wake();client.wake();await tick();
+ assert.equal(FakeSocket.instances.length,handshakeCount,'chat click and duplicate focus events must preserve the in-flight handshake');
  socket.receive({type:'ready',userId:'alice'});assert.equal(boots,1);assert.equal(statuses.at(-1),'connected');
+ await tick();const openFrame=socket.frames.at(-1);
+ assert.equal(openFrame.action,'open');assert.equal(openFrame.userId,'42','one chat intent resumes automatically after authentication');
+ socket.receive({type:'result',id:openFrame.id,conversation,messages:[],hasMore:false});
+ assert.equal((await opening).conversation.id,conversation.id);
+ const existing=client.open('42',conversation.id);const existingFrame=socket.frames.at(-1);
+ assert.equal(existingFrame.action,'history','an existing thread remains accessible when its peer becomes private');
+ assert.equal(existingFrame.conversationId,conversation.id);
+ socket.receive({type:'result',id:existingFrame.id,conversation,messages:[],hasMore:false});await existing;
  const search=client.search('saidaxadxon');const searchFrame=socket.frames.at(-1);
  assert.equal(searchFrame.action,'search');assert.equal(searchFrame.query,'saidaxadxon');
  socket.receive({type:'result',id:searchFrame.id,users:[friend]});
@@ -102,7 +115,7 @@ try{
  globalThis.clearTimeout=id=>timers.delete(id);
  const recoveryStates=[];
  const recovery=new MessengerClient('alice',status=>recoveryStates.push(status),()=>{},()=>{});
- const nextRetry=async()=>{const [id,timer]=timers.entries().next().value;timers.delete(id);timer.callback();await tick();};
+ const nextRetry=async()=>{const [id,timer]=[...timers.entries()].sort((a,b)=>a[1].delay-b[1].delay)[0];timers.delete(id);timer.callback();await tick();};
  try{
   globalThis.__messengerConfigFailure=true;
   recovery.start();await tick();
@@ -122,6 +135,8 @@ try{
     setupClient.start();await tick();
     assert.deepEqual(setupStates,['connecting','unconfigured'],'missing deployment configuration is distinct from a transient error');
     assert.equal(timers.size,0,'missing deployment configuration must not cause endless retries');
+    await assert.rejects(setupClient.open('42'),error=>error.code==='setup_required','an unavailable chat must fail visibly, never redirect to a profile');
+    assert.equal(timers.size,0,'failed chat intents clean up their connection deadline');
     const abort=new AbortController();
     assert.deepEqual((await setupClient.search('@SAIDAXADXON',abort.signal)).users,[friend],'public users remain discoverable while Messenger is unconfigured');
     assert.equal(globalThis.__messengerDirectoryRequests.at(-1).path,'/messenger/people/?q=%40SAIDAXADXON');
@@ -132,6 +147,36 @@ try{
     assert.equal(setupStates.at(-1),'connected','focus can recover after an operator fixes deployment');
    }finally{setupClient.stop();}
   }
+  {
+   const slow=new MessengerClient('alice',()=>{},()=>{},()=>{});
+   const pendingOpen=slow.open('42');const rejected=assert.rejects(pendingOpen,error=>error.code==='timeout');
+   await tick();
+   const [deadline,timer]=[...timers.entries()].find(([,timer])=>timer.delay===45_000);
+   timers.delete(deadline);timer.callback();await rejected;
+   slow.stop();assert.equal(timers.size,0,'abandoned chat attempts leave no timers');
+  }
+  {
+   const stopped=new MessengerClient('alice',()=>{},()=>{},()=>{});
+   const pendingOpen=stopped.open('42');const rejected=assert.rejects(pendingOpen,error=>error.code==='offline');
+   stopped.stop();await rejected;await tick();
+   assert.equal(timers.size,0,'leaving Messenger cancels a pending chat intent');
+  }
+  {
+   globalThis.__messengerBrokerFailure=true;
+   const failed=new MessengerClient('alice',()=>{},()=>{},()=>{});
+   try{await assert.rejects(failed.open('42'),error=>error.code==='broker_unavailable');}
+   finally{failed.stop();delete globalThis.__messengerBrokerFailure;}
+  }
+  {
+   const authStates=[];
+   const authenticating=new MessengerClient('alice',state=>authStates.push(state),()=>{},()=>{});
+   const pendingOpen=authenticating.open('42');const rejected=assert.rejects(pendingOpen,error=>error.code==='unauthorized');
+   await tick();const first=FakeSocket.instances.at(-1);first.open();first.close(4401);
+   await tick();await nextRetry();
+   const second=FakeSocket.instances.at(-1);assert.notEqual(first,second);second.open();second.close(4401);
+   await rejected;assert.equal(authStates.at(-1),'error','repeated authentication rejection must not refresh forever');
+   authenticating.stop();assert.equal(timers.size,0);
+  }
   let release;
   globalThis.__messengerDirectoryDelay=new Promise(resolve=>{release=resolve;});
   const detached=new MessengerClient('alice',()=>{},()=>{},()=>{});
@@ -141,7 +186,7 @@ try{
   release();await isolated;
   detached.stop();
  }finally{
-  recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;delete globalThis.__messengerSetupMissing;
+  recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;delete globalThis.__messengerSetupMissing;delete globalThis.__messengerBrokerFailure;
  }
 }finally{
  client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;delete globalThis.__messengerDirectoryRequests;delete globalThis.__messengerDirectoryDelay;

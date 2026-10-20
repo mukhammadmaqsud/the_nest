@@ -93,6 +93,19 @@ class RealtimeMessengerTests(TransactionTestCase):
             self.assertEqual(response.json(), {'code': 'messenger_setup_required', 'missing': ['redis']})
             self.assertEqual((await api.get('/api/me/', headers=headers)).status_code, 200)
 
+    async def test_config_distinguishes_unreachable_broker_without_exposing_connection_details(self):
+        api = AsyncClient()
+        headers = {'Authorization': f'Bearer {self.token(self.users[0])}'}
+        with patch('messaging.views.caches') as cache:
+            cache.__getitem__.return_value.get.side_effect = ConnectionError('redis://private-user:private-password@private-host')
+            with self.assertLogs('messaging.views', level='WARNING') as logs:
+                response = await api.get('/api/messenger/config/', headers=headers)
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json(), {'code': 'messenger_broker_unavailable'})
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertNotIn('private-', ''.join(logs.output))
+        self.assertEqual((await api.get('/api/me/', headers=headers)).status_code, 200)
+
     def test_wsgi_reports_missing_websocket_runtime_without_breaking_other_pages(self):
         api = APIClient()
         api.force_authenticate(self.users[0])
@@ -174,6 +187,21 @@ class RealtimeMessengerTests(TransactionTestCase):
             recovered = await self.request(two, 'history', conversationId=conversation_id)
             self.assertTrue(recovered['messages'][0]['deleted'])
             self.assertIsNone(recovered['conversation']['pinnedMessage'])
+        finally:
+            await self.close_all()
+
+    async def test_idle_connections_survive_multiple_blocking_redis_receive_cycles(self):
+        alice, bob = await self.connect(self.users[0]), await self.connect(self.users[1])
+        try:
+            # redis-py 8 defaults to a 5s read timeout; Channels also blocks for
+            # 5s. A busy-chat-only test misses healthy idle sockets being killed.
+            await asyncio.sleep(11)
+            self.assertEqual((await self.request(alice, 'ping'))['type'], 'result')
+            opened = await self.request(alice, 'open', userId=str(self.users[1].pk))
+            conversation_id = opened['conversation']['id']
+            sent = await self.request(alice, 'send', conversationId=conversation_id, body='Still connected after idle', clientId=str(uuid4()))
+            received = await self.event(bob, sent['message']['id'])
+            self.assertEqual(received['message']['body'], 'Still connected after idle')
         finally:
             await self.close_all()
 

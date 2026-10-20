@@ -1,12 +1,13 @@
 import { api, ApiError, restoreSession } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { websocketUrl, type ChatEvent, type ChatPerson, type ConnectionStatus } from './protocol';
+import { websocketUrl, type ChatEvent, type ChatPerson, type ConnectionStatus, type HistoryPage } from './protocol';
 
 export class ChatFailure extends Error {
   code: string;
   constructor(code: string) { super(code); this.code = code; }
 }
 type Pending = { resolve: (data: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
+type ReadyWaiter = { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
 
 export class MessengerClient {
   private socket: WebSocket | null = null;
@@ -14,11 +15,14 @@ export class MessengerClient {
   private generation = 0;
   private attempts = 0;
   private ready = false;
+  private connecting = false;
+  private refreshed = false;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private authTimeout: ReturnType<typeof setTimeout> | undefined;
   private lastPong = 0;
   private pending = new Map<string, Pending>();
+  private waiters = new Set<ReadyWaiter>();
   private account: string;
   private onStatus: (status: ConnectionStatus) => void;
   private onReady: () => void;
@@ -29,12 +33,26 @@ export class MessengerClient {
   }
   start() { void this.connect(); }
   private current() { return !this.stopped && useAuthStore.getState().user?.id === this.account; }
+  private finishWaiters(error?: ChatFailure) {
+    for (const waiter of this.waiters) {
+      clearTimeout(waiter.timer);
+      if (error) waiter.reject(error); else waiter.resolve();
+    }
+    this.waiters.clear();
+  }
+  private status(value: ConnectionStatus) {
+    this.onStatus(value);
+    if (value === 'offline') this.finishWaiters(new ChatFailure('offline'));
+    if (value === 'unconfigured') this.finishWaiters(new ChatFailure('setup_required'));
+    if (value === 'error') this.finishWaiters(new ChatFailure('unauthorized'));
+  }
   private async connect() {
-    if (!this.current()) return;
-    if (!navigator.onLine) { this.onStatus('offline'); return; }
+    if (!this.current() || this.connecting || this.ready) return;
+    if (!navigator.onLine) { this.status('offline'); return; }
+    this.connecting = true;
     const generation = ++this.generation;
     // Background retries keep the last failure visible until recovery succeeds.
-    if (this.attempts === 0) this.onStatus('connecting');
+    if (this.attempts === 0) this.status('connecting');
     try {
       const config = await api<{ websocketUrl: string }>('/messenger/config/');
       if (!this.current() || generation !== this.generation) return;
@@ -50,10 +68,11 @@ export class MessengerClient {
         let frame: Record<string, unknown>;
         try { frame = JSON.parse(event.data); } catch { socket.close(); return; }
         if (frame.type === 'ready' && frame.userId === this.account) {
-          clearTimeout(this.authTimeout); this.ready = true; this.attempts = 0; this.lastPong = Date.now();
-          this.onStatus('connected');
+          clearTimeout(this.authTimeout); this.ready = true; this.connecting = false; this.refreshed = false; this.attempts = 0; this.lastPong = Date.now();
+          this.status('connected');
           this.heartbeat = setInterval(() => this.ping(), 25_000);
           this.onReady();
+          this.finishWaiters();
         } else if (frame.type === 'conversation.updated' && this.ready) {
           this.onEvent(frame as unknown as ChatEvent);
         } else if (typeof frame.id === 'string') {
@@ -66,32 +85,45 @@ export class MessengerClient {
       };
       socket.onclose = event => {
         if (socket !== this.socket) return;
+        this.socket = null;
         this.reset();
         if (!this.current()) return;
-        this.onStatus(navigator.onLine ? 'unavailable' : 'offline');
+        this.status(navigator.onLine ? 'unavailable' : 'offline');
         if (event.code === 4401) {
-          void restoreSession().then(() => this.schedule()).catch(() => {
-            if (this.current()) this.onStatus('error');
+          if (this.refreshed) { this.status('error'); return; }
+          this.refreshed = true; this.connecting = true;
+          const refreshGeneration = this.generation;
+          void restoreSession().then(() => {
+            if (!this.current() || refreshGeneration !== this.generation) return;
+            this.connecting = false; this.schedule();
+          }).catch(() => {
+            if (refreshGeneration !== this.generation) return;
+            this.connecting = false;
+            if (this.current()) this.status('error');
           });
         } else this.schedule();
       };
       socket.onerror = () => socket.close();
     } catch (error) {
       if (generation === this.generation && this.current()) {
+        this.connecting = false;
         const details = error instanceof ApiError ? error.details : null;
         if (error instanceof ApiError && error.status === 503 && details && typeof details === 'object' && 'code' in details &&
             ['messenger_setup_required', 'messenger_unavailable'].includes(String(details.code))) {
-          this.onStatus('unconfigured');
+          this.status('unconfigured');
           // Configuration needs an operator change; retrying every second cannot fix it.
           // Focus/online events check again after deployment without requiring reinstall.
           return;
         }
-        this.onStatus(navigator.onLine ? 'unavailable' : 'offline'); this.schedule();
+        if (error instanceof ApiError && error.status === 503 && details && typeof details === 'object' && 'code' in details && details.code === 'messenger_broker_unavailable') {
+          this.finishWaiters(new ChatFailure('broker_unavailable'));
+        }
+        this.status(navigator.onLine ? 'unavailable' : 'offline'); this.schedule();
       }
     }
   }
   private reset() {
-    this.ready = false;
+    this.ready = false; this.connecting = false; this.generation++;
     clearInterval(this.heartbeat); clearTimeout(this.authTimeout);
     for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject(new ChatFailure('offline')); }
     this.pending.clear();
@@ -107,11 +139,13 @@ export class MessengerClient {
   }
   offline = () => {
     if (!this.current()) return;
-    this.reset(); clearTimeout(this.retry); this.onStatus('offline');
-    this.socket?.close();
+    this.reset(); clearTimeout(this.retry); this.status('offline');
+    if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null; }
   };
   wake = () => {
     if (!this.current() || document.visibilityState === 'hidden') return;
+    // Focus, visibility and a chat click may arrive together. Keep one handshake.
+    if (this.connecting) return;
     if (this.ready && Date.now() - this.lastPong < 45_000) this.ping();
     else {
       // A backgrounded mobile socket can appear OPEN long after it has died.
@@ -119,6 +153,18 @@ export class MessengerClient {
       this.reset(); clearTimeout(this.retry); void this.connect();
     }
   };
+  async open(peerId: string, conversationId?: string): Promise<HistoryPage> {
+    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (!this.ready) await new Promise<void>((resolve, reject) => {
+      const waiter: ReadyWaiter = { resolve, reject, timer: setTimeout(() => {
+        this.waiters.delete(waiter); reject(new ChatFailure('timeout'));
+      }, 45_000) };
+      this.waiters.add(waiter);
+      this.wake();
+    });
+    // Existing threads remain accessible if the peer later hides their profile.
+    return conversationId ? this.request<HistoryPage>('history', { conversationId }) : this.request<HistoryPage>('open', { userId: peerId });
+  }
   async search(query: string, signal?: AbortSignal): Promise<{ users: ChatPerson[] }> {
     if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
     if (this.ready) return this.request('search', { query });
@@ -138,8 +184,9 @@ export class MessengerClient {
     });
   }
   stop() {
-    this.stopped = true; this.generation++;
+    this.stopped = true;
     clearTimeout(this.retry); this.reset();
+    this.finishWaiters(new ChatFailure('offline'));
     if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null; }
   }
 }
