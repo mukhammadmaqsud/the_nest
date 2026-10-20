@@ -7,7 +7,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 from core.models import TimestampedModel
 
-STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done')
+STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score')
 
 
 class DirectConversationQuerySet(models.QuerySet):
@@ -55,6 +55,9 @@ class Message(models.Model):
     client_id = models.UUIDField(default=uuid4)
     body = models.TextField(max_length=4000, blank=True, validators=[MaxLengthValidator(4000)])
     sticker = models.CharField(max_length=24, blank=True, choices=[(value, value) for value in STICKERS])
+    sticker_data = models.JSONField(default=dict, blank=True)
+    revision = models.PositiveBigIntegerField(default=0)
+    edited_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     objects = MessageQuerySet.as_manager()

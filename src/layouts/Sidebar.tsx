@@ -13,6 +13,7 @@ import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavig
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 interface SidebarProps {
+  hasUnread?: boolean;
   activeModule: string;
   onNavigate: (id: string) => void;
   collapsed: boolean;
@@ -22,13 +23,14 @@ interface SidebarProps {
 // ─── Sub-components ─────────────────────────────────────────────────────────
 
 interface NavButtonProps {
+  unread?: boolean;
   item: WorkspaceNavItem;
   isActive: boolean;
   collapsed: boolean;
   onClick: () => void;
 }
 
-const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClick }) => {
+const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClick, unread }) => {
   const Icon = item.icon;
 
   return (
@@ -56,10 +58,11 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
 
       {/* Icon */}
       <span className={[
-        'flex-shrink-0 w-5 h-5 transition-transform duration-200',
+        'relative flex-shrink-0 w-5 h-5 transition-transform duration-200',
         isActive ? 'text-accent' : 'group-hover:scale-110',
       ].join(' ')}>
         <Icon size={21} strokeWidth={isActive ? 2 : 1.7} />
+        {unread && <span className="chat-unread-dot" aria-label={t('chat.unread')} role="img" />}
       </span>
 
       {/* Label */}
@@ -84,6 +87,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   collapsed,
   onToggle,
+  hasUnread = false,
 }) => {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
@@ -124,6 +128,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <NavButton
             key={item.id}
             item={item}
+            unread={hasUnread && item.id.includes('messenger')}
             isActive={activeModule === item.id}
             collapsed={collapsed}
             onClick={() => onNavigate(item.id)}

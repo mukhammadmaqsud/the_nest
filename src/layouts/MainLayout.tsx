@@ -6,6 +6,7 @@ import MiniTimer from '@/modules/timer/MiniTimer';
 import { useTimerStore } from '@/store/useTimerStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLocation } from 'react-router-dom';
+import { useOptionalMessenger } from '@/modules/messenger/MessengerContext';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -22,6 +23,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
   const { pathname } = useLocation();
   const isRunning = useTimerStore(state => state.isRunning);
   const role = useAuthStore(state => state.user?.role);
+  const hasUnread = useOptionalMessenger()?.hasUnread ?? false;
   const timerEnabled = role === 'STUDENT';
   const messenger = activeModule === 'messenger' || activeModule === 'teacher-messenger';
   const [viewport, setViewport] = useState<{ height: number; keyboard: boolean } | null>(null);
@@ -44,9 +46,10 @@ const MainLayout: React.FC<MainLayoutProps> = ({
         activeModule={activeModule}
         onNavigate={onNavigate}
         collapsed={collapsed}
+        hasUnread={hasUnread}
         onToggle={() => setCollapsed((c) => !c)}
       />
-      <div className={keyboard ? 'hidden md:contents' : 'contents'}><BottomNav role={role} /></div>
+      <div className={keyboard ? 'hidden md:contents' : 'contents'}><BottomNav role={role} hasUnread={hasUnread} /></div>
 
       {/* ── Main Content ── */}
       <main className={`min-w-0 flex-1 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] ${keyboard ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(4rem+env(safe-area-inset-bottom))]'} md:pb-0`}>

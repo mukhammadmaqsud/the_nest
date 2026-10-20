@@ -1,18 +1,20 @@
 export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' }
-export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done';
-export const stickerIds: StickerId[] = ['anor-wave', 'study-star', 'coffee-break', 'well-done'];
+export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score';
+export const stickerIds: StickerId[] = ['lock-in', 'brain-loading', 'deadline', 'big-win', 'anor-wave', 'study-star', 'coffee-break', 'well-done', 'focus-score'];
+export interface FocusStickerData { day: string; focusSeconds: number; sessions: number }
 export interface ChatMessage {
   id: string; conversationId: string; senderId: string; clientId: string;
   body: string; sticker: StickerId | ''; createdAt: string; deleted: boolean;
+  revision?: number; editedAt?: string | null; stickerData?: FocusStickerData | Record<string, never>;
 }
 export interface Conversation {
   id: string; peer: ChatPerson; updatedAt: string; version: number;
   lastMessage: ChatMessage | null; pinnedMessage: ChatMessage | null;
   readId: string; peerReadId: string; unread: boolean;
 }
-export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null }
+export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null; hasUnread?: boolean; kind?: 'sent' | 'synced' | 'updated' | 'edited' | 'deleted' }
 export interface HistoryPage { conversation: Conversation; messages: ChatMessage[]; hasMore: boolean }
-export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string } | null }
+export interface InboxPage { conversations: Conversation[]; next: { at: string; id: string } | null; hasUnread?: boolean }
 export type ConnectionStatus = 'connecting' | 'connected' | 'offline' | 'unavailable' | 'unconfigured' | 'error';
 export type InboxStatus = 'loading' | 'ready' | 'error';
 
@@ -40,7 +42,8 @@ export function mergeMessages(rows: ChatMessage[], incoming: ChatMessage[], boun
     // Old retries outside the loaded window must not create holes in history.
     if (boundary && compareIds(message.id, boundary) < 0 && !byId.has(message.id)) continue;
     // A stale retry/history response must never resurrect deleted content.
-    if (!byId.get(message.id)?.deleted) byId.set(message.id, message);
+    const previous = byId.get(message.id);
+    if (!previous?.deleted && (message.deleted || (message.revision ?? 0) >= (previous?.revision ?? 0))) byId.set(message.id, message);
   }
   return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
 }

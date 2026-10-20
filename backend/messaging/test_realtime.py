@@ -19,7 +19,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from config.asgi import application
-from core.models import GoogleIdentity, Profile
+from core.models import GoogleIdentity, Profile, Workspace
 from .models import DirectConversation, Message
 from .services import ChatError, execute
 
@@ -85,7 +85,7 @@ class RealtimeMessengerTests(TransactionTestCase):
             response = await api.get('/api/messenger/config/', headers=headers)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(set(response.json()), {'websocketUrl', 'stickers'})
-        self.assertEqual(len(response.json()['stickers']), 4)
+        self.assertEqual(len(response.json()['stickers']), 9)
         self.assertEqual(response['Cache-Control'], 'no-store')
         with override_settings(REDIS_URL=''):
             response = await api.get('/api/messenger/config/', headers=headers)
@@ -230,7 +230,7 @@ class RealtimeMessengerTests(TransactionTestCase):
             mid = sent['message']['id']
             self.assertEqual(sent['message']['senderId'], str(self.users[0].pk))
             self.assertEqual(sent['message']['sticker'], 'coffee-break')
-            denied = await self.request(two, 'delete', conversationId=cid, messageId=mid)
+            denied = await self.request(two, 'edit', conversationId=cid, messageId=mid, body='changed', revision=0)
             self.assertEqual(denied['code'], 'forbidden')
             other = await self.request(outsider, 'open', userId=str(self.users[0].pk))
             wrong_pin = await self.request(one, 'pin', conversationId=other['conversation']['id'], messageId=mid)
@@ -257,6 +257,76 @@ class RealtimeMessengerTests(TransactionTestCase):
         closed = await socket.receive_output(timeout=3)
         self.assertEqual(closed['code'], 4401)
         await self.close_all()
+
+    async def test_edits_and_peer_deletion_are_live_revisioned_and_member_scoped(self):
+        alice, bob = await self.connect(self.users[0]), await self.connect(self.users[1])
+        try:
+            opened = await self.request(alice, 'open', userId=str(self.users[1].pk))
+            cid = opened['conversation']['id']
+            sent = await self.request(alice, 'send', conversationId=cid, body='Original', clientId=str(uuid4()))
+            mid = sent['message']['id']
+            await self.request(bob, 'pin', conversationId=cid, messageId=mid)
+            edited = await self.request(alice, 'edit', conversationId=cid, messageId=mid, body='Corrected', revision=0)
+            self.assertEqual(edited['message']['revision'], 1)
+            self.assertTrue(edited['message']['editedAt'])
+            self.assertEqual(edited['conversation']['lastMessage']['body'], 'Corrected')
+            self.assertEqual(edited['conversation']['pinnedMessage']['body'], 'Corrected')
+            live = await self.event(bob, mid, predicate=lambda event: event.get('kind') == 'edited')
+            self.assertEqual(live['message']['body'], 'Corrected')
+            stale = await self.request(alice, 'edit', conversationId=cid, messageId=mid, body='Stale overwrite', revision=0)
+            self.assertEqual(stale['code'], 'conflict')
+            replay = await self.request(alice, 'edit', conversationId=cid, messageId=mid, body='Corrected', revision=0)
+            self.assertEqual(replay['message']['revision'], 1)
+            denied = await self.request(bob, 'edit', conversationId=cid, messageId=mid, body='Someone else', revision=1)
+            self.assertEqual(denied['code'], 'forbidden')
+            removed = await self.request(bob, 'delete', conversationId=cid, messageId=mid)
+            self.assertTrue(removed['message']['deleted'])
+            self.assertEqual(removed['message']['revision'], 2)
+            self.assertIsNone(removed['conversation']['pinnedMessage'])
+            self.assertIsNone(removed['conversation']['lastMessage'])
+            await self.event(alice, mid, predicate=lambda event: event['message']['deleted'])
+            after_delete = await self.request(alice, 'edit', conversationId=cid, messageId=mid, body='Resurrect', revision=2)
+            self.assertEqual(after_delete['code'], 'not_found')
+        finally:
+            await self.close_all()
+
+    def test_focus_sticker_uses_sender_saved_timer_snapshot_and_retries_keep_it(self):
+        actor, peer = self.users[:2]
+        day = '2026-10-20'
+        Workspace.objects.update_or_create(user=actor, defaults={'data': {'timer': {'dailyTotals': {day: {'focusSeconds': 4500, 'completedSessions': 3}}}}})
+        Workspace.objects.update_or_create(user=peer, defaults={'data': {'timer': {'dailyTotals': {day: {'focusSeconds': 9000, 'completedSessions': 6}}}}})
+        opened, _ = execute(actor, 'open', {'userId': str(peer.pk)})
+        payload = {'conversationId': opened['conversation']['id'], 'clientId': str(uuid4()), 'sticker': 'focus-score', 'body': '',
+                   'day': day, 'stickerData': {'focusSeconds': 999999, 'sessions': 999}}
+        sent, _ = execute(actor, 'send', payload)
+        self.assertEqual(sent['message']['stickerData'], {'day': day, 'focusSeconds': 4500, 'sessions': 3})
+        Workspace.objects.filter(user=actor).update(data={'timer': {'dailyTotals': {day: {'focusSeconds': 6000, 'completedSessions': 4}}}})
+        retried, _ = execute(actor, 'send', payload)
+        self.assertEqual(retried['message']['stickerData'], sent['message']['stickerData'])
+        self.assertEqual(Message.objects.count(), 1)
+        removed, _ = execute(peer, 'delete', {'conversationId': opened['conversation']['id'], 'messageId': sent['message']['id']})
+        self.assertEqual(removed['message']['stickerData'], {})
+        for invalid in ['not-a-day', '2026-99-99', None]:
+            with self.assertRaises(ChatError):
+                execute(actor, 'send', {**payload, 'clientId': str(uuid4()), 'day': invalid})
+
+    def test_global_unread_flag_includes_threads_outside_the_first_inbox_page(self):
+        actor, peer = self.users[:2]
+        old, _ = execute(actor, 'open', {'userId': str(peer.pk)})
+        unread, _ = execute(peer, 'send', {'conversationId': old['conversation']['id'], 'body': 'Unread older chat', 'clientId': str(uuid4())})
+        DirectConversation.objects.filter(pk=old['conversation']['id']).update(last_activity_at='2020-01-01T00:00:00Z')
+        users = get_user_model().objects.bulk_create([get_user_model()(username=f'unread-page-{i}') for i in range(40)])
+        Profile.objects.bulk_create([Profile(user=user, nickname=f'unread-page-{i}', name='Peer') for i, user in enumerate(users)])
+        threads = DirectConversation.objects.bulk_create([DirectConversation(member_one=actor, member_two=user) for user in users])
+        messages = Message.objects.bulk_create([Message(conversation=thread, sender=actor, body='My outgoing message') for thread in threads])
+        for thread, message in zip(threads, messages):
+            thread.last_message = message
+        DirectConversation.objects.bulk_update(threads, ['last_message'])
+        page, _ = execute(actor, 'inbox', {})
+        self.assertTrue(page['hasUnread'])
+        self.assertFalse(any(row['unread'] for row in page['conversations']))
+        _, events = execute(actor, 'read', {'conversationId': old['conversation']['id'], 'messageId': unread['message']['id']})
+        self.assertFalse(next(event for member, event in events if member == actor.pk)['hasUnread'])
 
     async def test_disabled_account_is_rejected_on_existing_connection(self):
         socket = await self.connect(self.users[0])

@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pin, Search, Send, Smile, Sticker as StickerIcon, Trash2, WifiOff, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, Sticker as StickerIcon, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { compareIds, inboxView, stickerIds, type ChatMessage, type ChatPerson, type StickerId } from './protocol';
-import { useMessenger } from './useMessenger';
+import { useMessenger } from './MessengerContext';
+import { localDay, selectTodayFocus, useTimerStore } from '@/store/useTimerStore';
+import { flushWorkspace } from '@/lib/workspaceFlush';
 import Sticker from './Sticker';
+import MessageActions from './MessageActions';
 import './messenger.css';
 
 const emojis = ['😊', '😂', '❤️', '👍', '👏', '🔥', '✨', '🎉', '💯', '🤝', '🙏', '💪', '🤔', '🙌', '😍', '🙂', '👋', '✅', '🎯', '📚', '🧠', '☕', '🌱', '🍎', '😎', '🥳', '💡', '🚀', '📝', '⏰', '🌸', '🤍'];
@@ -53,13 +56,15 @@ function MessengerWorkspace() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [pickerTab, setPickerTab] = useState<'emoji' | 'sticker'>('emoji');
   const [selected, setSelected] = useState<ChatMessage | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
+  const [editingTarget, setEditing] = useState<ChatMessage | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [localNotice, setLocalNotice] = useState('');
   const [nearBottom, setNearBottom] = useState(true);
   const [working, setWorking] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLDialogElement>(null);
-  const actions = useRef<HTMLDialogElement>(null);
   const previousThread = useRef<string | null>(null);
   const caret = useRef(0);
   const selectionEnd = useRef(0);
@@ -67,6 +72,10 @@ function MessengerWorkspace() {
   const rows = chat.messages[chat.activeId ?? ''] ?? [];
   const pending = chat.pending.filter(row => row.conversationId === chat.activeId);
   const draft = drafts[chat.activeId ?? ''] ?? '';
+  const editing = editingTarget && editingTarget.conversationId === chat.activeId && !chat.messages[editingTarget.conversationId]?.some(message => message.id === editingTarget.id && message.deleted) ? editingTarget : null;
+  const composerText = editing ? editDraft : draft;
+  const todayFocus = useTimerStore(selectTodayFocus);
+  const focusData = { day: localDay(), focusSeconds: todayFocus.focusSeconds, sessions: todayFocus.completedSessions };
   const lastId = rows.at(-1)?.id;
   const connected = chat.status === 'connected';
   const offline = chat.status === 'offline';
@@ -74,9 +83,11 @@ function MessengerWorkspace() {
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
 
+  const setViewing = chat.setViewing;
+  useEffect(() => { setViewing(true); return () => setViewing(false); }, [setViewing]);
+
   useEffect(() => {
-    if (!connected) { picker.current?.close(); actions.current?.close(); }
-    else if (selectedCurrent?.deleted) actions.current?.close();
+    if (!connected) picker.current?.close();
   }, [connected, selectedCurrent?.deleted]);
 
   useEffect(() => {
@@ -111,26 +122,51 @@ function MessengerWorkspace() {
     return () => document.removeEventListener('visibilitychange', mark);
   }, [chat.activeId, lastId, nearBottom, chat.loading, connected]);
 
-  useEffect(() => {
-    if (composer.current) { composer.current.style.height = 'auto'; composer.current.style.height = `${Math.min(composer.current.scrollHeight, 132)}px`; }
-  }, [draft]);
+  useLayoutEffect(() => {
+    const element = composer.current;
+    if (!element) return;
+    let width = element.clientWidth;
+    const resize = () => {
+      const style = getComputedStyle(element);
+      const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+      const maximum = parseFloat(style.lineHeight) * 3 + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + borders;
+      element.style.height = 'auto';
+      const height = element.scrollHeight + borders;
+      element.style.height = `${Math.min(height, maximum)}px`;
+      element.style.overflowY = height > maximum ? 'auto' : 'hidden';
+    };
+    resize();
+    const observer = new ResizeObserver(() => { if (element.clientWidth !== width) { width = element.clientWidth; resize(); } });
+    observer.observe(element); return () => observer.disconnect();
+  }, [composerText, chat.activeId]);
 
-  function send(sticker: StickerId | '' = '') {
-    if (!chat.activeId || !connected || (!sticker && !draft.trim())) return;
-    void chat.send({ clientId: crypto.randomUUID(), conversationId: chat.activeId, body: sticker ? '' : draft.trim(), sticker, createdAt: new Date().toISOString(), failed: false });
+  async function send(sticker: StickerId | '' = '') {
+    if (!chat.activeId || !connected || working || (!sticker && !composerText.trim())) return;
+    if (editing) {
+      if (sticker) return;
+      setWorking(true); const saved = await chat.edit(editing, editDraft.trim()); setWorking(false);
+      if (saved) setEditing(null);
+      return;
+    }
+    if (sticker === 'focus-score') {
+      setWorking(true);
+      try { await flushWorkspace(); } catch { setLocalNotice(t('chat.focusSyncError')); setWorking(false); return; }
+      setWorking(false);
+    }
+    void chat.send({ clientId: crypto.randomUUID(), conversationId: chat.activeId, body: sticker ? '' : draft.trim(), sticker, createdAt: new Date().toISOString(), failed: false, ...(sticker === 'focus-score' ? { day: focusData.day, stickerData: focusData } : {}) });
     if (!sticker) setDrafts(previous => ({ ...previous, [chat.activeId!]: '' }));
     setNearBottom(true); picker.current?.close();
   }
-  function showActions(message: ChatMessage) {
-    setSelected(message); setConfirmDelete(false); actions.current?.showModal();
+  function showActions(message: ChatMessage, button: HTMLElement) {
+    setMenuAnchor(button.getBoundingClientRect()); setSelected(message);
   }
-  async function act(action: 'pin' | 'delete') {
+  async function act(action: 'pin' | 'delete', unpin = false) {
     if (!selected || working) return;
     setWorking(true);
-    await chat.messageAction(action, selected.conversationId, selected.id);
-    setWorking(false); actions.current?.close();
+    await chat.messageAction(action, selected.conversationId, unpin ? null : selected.id);
+    setWorking(false); setSelected(null);
   }
-  const errorKey = chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : 'chat.error';
+  const errorKey = chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : chat.error === 'conflict' ? 'chat.editConflict' : 'chat.error';
   const openErrorKey = chat.openError === 'offline' ? 'chat.offline' : chat.openError === 'setup_required' ? 'chat.unconfigured' : chat.openError === 'unauthorized' ? 'chat.sessionExpired' : chat.openError === 'timeout' ? 'chat.openTimeout' : chat.openError === 'broker_unavailable' ? 'chat.serviceUnavailableHint' : chat.openError === 'not_found' ? 'chat.notFound' : chat.openError === 'rate_limited' ? 'chat.rateLimited' : 'chat.openError';
 
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`}>
@@ -165,6 +201,7 @@ function MessengerWorkspace() {
         <header className="chat-thread-header"><button className="chat-icon-button md:hidden" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation && <PersonAvatar person={conversation.peer} />}{conversation ? <Link to={`${teacher ? '/teacher' : ''}/u/${conversation.peer.username}`} className="min-w-0 flex-1 py-1.5"><h2 className="truncate text-sm font-semibold">{conversation.peer.name}</h2><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></Link> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}{!connected && <span className="chat-thread-status" role="status" aria-label={connectionLabel}><WifiOff size={14} /><span>{connectionLabel}</span></span>}</header>
         {conversation?.pinnedMessage && <div className="chat-pinned"><Pin size={16} aria-hidden="true" /><div className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-accent-soft">{t('chat.pinned')}</span><p className="mt-0.5 truncate text-xs text-zinc-300">{preview(conversation.pinnedMessage)}</p></div><button className="chat-icon-button" disabled={!connected} aria-label={t('chat.unpin')} onClick={() => void chat.messageAction('pin', chat.activeId!, null)}><X size={16} /></button></div>}
         {chat.error && <div className="chat-error" role="alert"><p>{t(errorKey)}</p><button aria-label={t('chat.dismiss')} onClick={chat.clearError}><X size={16} /></button></div>}
+        {localNotice && <div className="chat-error" role="alert"><p>{localNotice}</p><button aria-label={t('chat.dismiss')} onClick={() => setLocalNotice('')}><X size={16} /></button></div>}
         <div className="chat-message-area">
           <div ref={list} className="chat-message-scroll scrollbar-thin" onScroll={event => { const el = event.currentTarget; setNearBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 100); }}>
             {chat.hasMore[chat.activeId] && <button className="chat-load" disabled={chat.loading || chat.loadingMore || !connected} onClick={() => {
@@ -180,50 +217,44 @@ function MessengerWorkspace() {
                 {newDay && <div className="chat-day"><span>{messageDay(message.createdAt)}</span></div>}
                 <div className={`chat-message-row ${mine ? 'is-mine' : ''}`} data-message-id={message.id}>
                   <div className={`chat-bubble ${message.sticker && !message.deleted ? 'is-sticker' : ''} ${message.deleted ? 'is-deleted' : ''}`}>
-                    {message.deleted ? <p className="text-xs italic text-zinc-500">{t('chat.deleted')}</p> : message.sticker ? <><Sticker id={message.sticker} /><span className="sr-only">{t(`chat.sticker.${message.sticker}`)}</span></> : <p className="chat-message-body">{message.body}</p>}
-                    <div className="chat-message-meta">{conversation?.pinnedMessage?.id === message.id && <Pin size={11} aria-label={t('chat.pinned')} />}<time dateTime={message.createdAt}>{formatDate(message.createdAt, { hour: '2-digit', minute: '2-digit' })}</time>{mine && !message.deleted && (compareIds(conversation?.peerReadId ?? '0', message.id) >= 0 ? <CheckCheck size={14} className="text-accent-soft" aria-label={t('chat.read')} /> : <Check size={13} aria-label={t('chat.sent')} />)}</div>
+                    {message.deleted ? <p className="text-xs italic text-zinc-500">{t('chat.deleted')}</p> : message.sticker ? <><Sticker id={message.sticker} data={message.stickerData} /><span className="sr-only">{t(`chat.sticker.${message.sticker}`)}{message.sticker === 'focus-score' && ` · ${Math.floor((message.stickerData?.focusSeconds ?? 0) / 60)} ${t('chat.focusMinutes')}`}</span></> : <p className="chat-message-body">{message.body}</p>}
+                    <div className="chat-message-meta">{!message.deleted && message.editedAt && <span>{t('chat.edited')}</span>}{conversation?.pinnedMessage?.id === message.id && <Pin size={11} aria-label={t('chat.pinned')} />}<time dateTime={message.createdAt}>{formatDate(message.createdAt, { hour: '2-digit', minute: '2-digit' })}</time>{mine && !message.deleted && (compareIds(conversation?.peerReadId ?? '0', message.id) >= 0 ? <CheckCheck size={14} className="text-accent-soft" aria-label={t('chat.read')} /> : <Check size={13} aria-label={t('chat.sent')} />)}</div>
                   </div>
-                  {!message.deleted && <button className="chat-message-menu" aria-label={t('chat.actions')} onClick={() => showActions(message)}><MoreHorizontal size={17} /></button>}
+                  {!message.deleted && <button className="chat-message-menu" aria-label={t('chat.actions')} aria-haspopup="menu" onClick={event => showActions(message, event.currentTarget)}><MoreHorizontal size={17} /></button>}
                 </div>
               </div>;
             })}
             {pending.map(message => <div className="chat-message-row is-mine" key={message.clientId}><div className={`chat-bubble ${message.sticker ? 'is-sticker' : ''}`}>
-              {message.sticker ? <Sticker id={message.sticker} /> : <p className="chat-message-body">{message.body}</p>}
+              {message.sticker ? <Sticker id={message.sticker} data={message.stickerData} /> : <p className="chat-message-body">{message.body}</p>}
               <div className="chat-message-meta">{message.failed ? <button disabled={!connected} className="text-rose-300" onClick={() => void chat.send(message)}>{t('chat.retrySend')}</button> : <><LoaderCircle size={11} className="animate-spin" /><span>{t('chat.sending')}</span></>}</div>
             </div></div>)}
           </div>
           {!nearBottom && <button className="chat-jump" aria-label={t('chat.latest')} onClick={() => { setNearBottom(true); list.current?.scrollTo({ top: list.current.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }}><ArrowDown size={20} /></button>}
         </div>
-        <form className="chat-composer" onSubmit={event => { event.preventDefault(); send(); }}>
-          <button type="button" className="chat-icon-button" disabled={!connected} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? draft.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); }}><Smile size={23} strokeWidth={1.6} /></button>
-          <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(connected ? 'chat.write' : 'chat.offlineComposer')} value={draft} maxLength={4000} rows={1} disabled={!connected} onChange={event => setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); send(); }
+        {editing && <div className="chat-edit-banner"><Pencil size={16} /><div><strong>{t('chat.edit')}</strong><p>{editing.body}</p></div><button className="chat-icon-button" aria-label={t('chat.cancelEdit')} onClick={() => setEditing(null)}><X size={17} /></button></div>}
+        <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
+          <button type="button" className="chat-icon-button" disabled={!connected} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); }}><Smile size={23} strokeWidth={1.6} /></button>
+          <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(connected ? 'chat.write' : 'chat.offlineComposer')} value={composerText} maxLength={4000} rows={1} disabled={!connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
+            if (event.key === 'Escape' && editing) { event.preventDefault(); setEditing(null); }
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); void send(); }
           }} />
-          <button className="chat-send" disabled={!connected || !draft.trim()} aria-label={t('chat.send')}><Send size={19} /></button>
+          <button className="chat-send" disabled={!connected || !composerText.trim() || working} aria-label={t(editing ? 'chat.saveEdit' : 'chat.send')}>{working ? <LoaderCircle size={19} className="animate-spin" /> : editing ? <Check size={21} /> : <Send size={19} />}</button>
         </form>
       </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p></div>}
     </section>
 
     <dialog ref={picker} className="chat-dialog chat-picker" aria-label={t('chat.openPicker')} onClick={event => { if (event.target === event.currentTarget) picker.current?.close(); }}>
-      <div className="chat-dialog-surface"><header className="flex items-center gap-2 border-b border-white/[0.06] p-3"><button className={`chat-picker-tab ${pickerTab === 'emoji' ? 'is-active' : ''}`} onClick={() => setPickerTab('emoji')}><Smile size={17} />{t('chat.emojis')}</button><button className={`chat-picker-tab ${pickerTab === 'sticker' ? 'is-active' : ''}`} onClick={() => setPickerTab('sticker')}><StickerIcon size={17} />{t('chat.stickers')}</button><button className="chat-icon-button ml-auto" aria-label={t('chat.close')} onClick={() => picker.current?.close()}><X size={19} /></button></header>
+      <div className="chat-dialog-surface"><header className="flex items-center gap-2 border-b border-white/[0.06] p-3"><button className={`chat-picker-tab ${pickerTab === 'emoji' ? 'is-active' : ''}`} onClick={() => setPickerTab('emoji')}><Smile size={17} />{t('chat.emojis')}</button><button disabled={!!editing} className={`chat-picker-tab ${pickerTab === 'sticker' ? 'is-active' : ''}`} onClick={() => setPickerTab('sticker')}><StickerIcon size={17} />{t('chat.stickers')}</button><button className="chat-icon-button ml-auto" aria-label={t('chat.close')} onClick={() => picker.current?.close()}><X size={19} /></button></header>
         {pickerTab === 'emoji' ? <div className="chat-emoji-grid">{emojis.map(emoji => <button key={emoji} aria-label={emoji} onClick={() => {
           if (!chat.activeId) return;
-          const at = Math.min(caret.current, draft.length);
-          const end = Math.max(at, Math.min(selectionEnd.current, draft.length));
-          const next = draft.slice(0, at) + emoji + draft.slice(end);
+          const at = Math.min(caret.current, composerText.length);
+          const end = Math.max(at, Math.min(selectionEnd.current, composerText.length));
+          const next = composerText.slice(0, at) + emoji + composerText.slice(end);
           if (next.length > 4000) return;
-          setDrafts(previous => ({ ...previous, [chat.activeId!]: next })); caret.current = at + emoji.length; selectionEnd.current = caret.current;
-        }}>{emoji}</button>)}</div> : <div className="p-3"><p className="mb-3 px-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">AnorDesk · {t('chat.stickerPack')}</p><div className="chat-sticker-grid">{stickerIds.map(id => <button key={id} disabled={!connected} aria-label={t(`chat.sticker.${id}`)} onClick={() => send(id)}><Sticker id={id} small /><span>{t(`chat.sticker.${id}`)}</span></button>)}</div></div>}
+          if (editing) setEditDraft(next); else setDrafts(previous => ({ ...previous, [chat.activeId!]: next })); caret.current = at + emoji.length; selectionEnd.current = caret.current;
+        }}>{emoji}</button>)}</div> : <div className="chat-sticker-panel"><div className="chat-sticker-grid">{stickerIds.filter(id => id !== 'focus-score').map(id => <button key={id} disabled={!connected || working} aria-label={t(`chat.sticker.${id}`)} onClick={() => void send(id)}><Sticker id={id} small /><span>{t(`chat.sticker.${id}`)}</span></button>)}</div><button className="chat-focus-share" disabled={!connected || working} onClick={() => void send('focus-score')} aria-label={t('chat.sticker.focus-score')}><Sticker id="focus-score" small data={focusData} /><span><strong>{t('chat.shareFocus')}</strong><span>{t('chat.focusPreview', { minutes: Math.floor(focusData.focusSeconds / 60) })}</span></span>{working ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}</button></div>}
       </div>
     </dialog>
-    <dialog ref={actions} onClose={() => setSelected(null)} className="chat-dialog chat-actions" aria-label={t('chat.actions')} onClick={event => { if (event.target === event.currentTarget) actions.current?.close(); }}>
-      <div className="chat-dialog-surface p-3"><div className="flex items-center justify-between gap-3 px-2 pb-3"><h3 className="text-sm font-medium">{t(confirmDelete ? 'chat.deleteTitle' : 'chat.actions')}</h3><button className="chat-icon-button" onClick={() => actions.current?.close()} aria-label={t('chat.close')}><X size={18} /></button></div>
-        {selectedCurrent && <p className="mx-2 mb-3 line-clamp-2 text-xs leading-5 text-zinc-500">{preview(selectedCurrent)}</p>}
-        {confirmDelete ? <><p className="px-2 pb-4 text-sm leading-6 text-zinc-300">{t('chat.deleteExplanation')}</p><button className="chat-action-button text-rose-300" disabled={working || !connected} onClick={() => void act('delete')}><Trash2 size={18} />{t('chat.deleteEveryone')}</button><button className="chat-action-button" onClick={() => setConfirmDelete(false)}>{t('chat.cancel')}</button></> : <>
-          <button className="chat-action-button" disabled={!connected} onClick={() => void act('pin')}><Pin size={18} />{t('chat.pin')}</button>
-          {selected?.senderId === chat.userId && <button className="chat-action-button text-rose-300" onClick={() => setConfirmDelete(true)} disabled={!connected}><Trash2 size={18} />{t('chat.deleteEveryone')}</button>}
-        </>}
-      </div>
-    </dialog>
+    {selectedCurrent && !selectedCurrent.deleted && menuAnchor && <MessageActions key={selectedCurrent.id} message={selectedCurrent} anchor={menuAnchor} mine={selectedCurrent.senderId === chat.userId} connected={connected && !working} pinned={conversation?.pinnedMessage?.id === selectedCurrent.id} onClose={() => setSelected(null)} onAct={act} onEdit={() => { setEditing(selectedCurrent); setEditDraft(selectedCurrent.body); setPickerTab('emoji'); setSelected(null); requestAnimationFrame(() => composer.current?.focus()); }} />}
   </div>;
 }

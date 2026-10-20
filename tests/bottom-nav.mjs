@@ -66,4 +66,8 @@ for (const [role, path] of [
   }
 }
 delete globalThis.__navAuth;
+for(const role of ['STUDENT','TEACHER']){
+ const html=renderToStaticMarkup(createElement(MemoryRouter,null,createElement(BottomNav,{role,hasUnread:true})));
+ assert.equal((html.match(/class="chat-unread-dot"/g)??[]).length,role==='STUDENT'?2:1,'unread dots appear on Messenger and the student overflow toggle');
+}
 console.log('PASS: matching desktop/mobile home icons, navigation destinations, active states and role-specific routing');

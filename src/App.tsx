@@ -12,6 +12,7 @@ import WorkspaceHome from './modules/workspace/WorkspaceHome';
 import Dashboard from './modules/dashboard/Dashboard';
 import MarketplacePage from './modules/marketplace/MarketplacePage';
 import MessengerPage from './modules/messenger/MessengerPage';
+import MessengerProvider from './modules/messenger/MessengerProvider';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import TeacherCourses from './modules/teacher/TeacherCourses';
 import TeacherCourseEditor from './modules/teacher/TeacherCourseEditor';
@@ -102,7 +103,7 @@ const RoleAwareFallback = () => {
 const App = () => (
   <>
   <BrandMetadata />
-  <SessionGate><Routes>
+  <SessionGate><MessengerProvider><Routes>
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />
     <Route path="/auth" element={<AuthPage />} />
@@ -136,7 +137,7 @@ const App = () => (
       <Route path="/teacher/messenger" element={<AppShell role="TEACHER"><MessengerPage /></AppShell>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
-  </Routes></SessionGate>
+  </Routes></MessengerProvider></SessionGate>
   </>
 );
 

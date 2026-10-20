@@ -17,6 +17,10 @@ const text = { id:'9007199254740993', conversationId:'1', senderId:'2', clientId
 const removed = {...text,body:'',deleted:true};
 assert.deepEqual(mergeMessages([removed],[text]),[removed], 'late history/acks cannot resurrect deleted messages');
 assert.deepEqual(mergeMessages([text],[text,removed]),[removed]);
+const edited={...text,body:'Updated',revision:2,editedAt:'2026-10-20T10:00:00Z'};
+assert.deepEqual(mergeMessages([edited],[{...text,revision:0}]),[edited],'late history cannot undo an edit');
+assert.deepEqual(mergeMessages([text],[edited]),[edited]);
+assert.deepEqual(mergeMessages([edited],[{...removed,revision:3}]),[{...removed,revision:3}]);
 assert.deepEqual(mergeMessages([text],[{...text,id:'20',clientId:'old-retry'}],'100'),[text], 'a replay older than the loaded history must not insert a gap');
 assert.deepEqual(mergeMessages([{...text,id:'20'}],[{...removed,id:'20'}],'100'),[{...removed,id:'20'}], 'already loaded old messages still accept deletion');
 assert.equal(compareIds('9007199254740993','9007199254740992'),1,'IDs retain precision beyond JS safe integers');
