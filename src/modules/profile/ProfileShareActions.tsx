@@ -7,7 +7,7 @@ import Modal from '@/components/ui/Modal';
 import ProfileAvatar from './ProfileAvatar';
 import { smsInviteUrl } from '@/lib/smsInvite';
 
-export default function ProfileShareActions({ profile }: { profile: Partial<Profile> }) {
+export default function ProfileShareActions({ profile, compact = false }: { profile: Partial<Profile>; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
   const url = publicProfileUrl(profile.nickname ?? '');
@@ -24,7 +24,7 @@ export default function ProfileShareActions({ profile }: { profile: Partial<Prof
   const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.065] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft';
   const social = 'flex min-w-20 flex-col items-center gap-2.5 rounded-2xl p-2 text-xs text-zinc-300 hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft';
   return <>
-    <button type="button" onClick={() => { setStatus('idle'); setOpen(true); }} className={button}><Share2 size={15} />{t('profile.share')}</button>
+    <button type="button" onClick={() => { setStatus('idle'); setOpen(true); }} className={compact ? 'chat-profile-action' : button}><Share2 size={compact ? 20 : 15} />{t('profile.share')}</button>
     {open && <Modal title={t('profile.shareTitle')} onClose={() => setOpen(false)}>
       <div className="mb-6 flex items-center gap-3"><ProfileAvatar url={profile.isPublic === false ? null : profile.avatar} name={name} className="h-12 w-12 rounded-2xl text-xl" /><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p><p className="mt-1 truncate text-xs text-zinc-500">@{profile.nickname}</p></div></div>
       <p className="text-xs leading-6 text-zinc-400">{t(profile.isPublic === false ? 'profile.sharePrivateHint' : 'profile.shareHint')}</p>

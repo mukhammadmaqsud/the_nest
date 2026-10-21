@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { Eraser, LockKeyhole, Pencil, Pin, Trash2, UserPlus, UserRound } from 'lucide-react';
 import { t } from '@/i18n';
 import RoleBadge from '@/components/ui/RoleBadge';
 import { conversationName, type Conversation } from './protocol';
 
-export default function ConversationActions({ conversation, anchor, teacher, connected, onClose, onRename, onPin, onClear, onDelete, standalone = false, onContact }: {
-  conversation: Conversation; anchor: DOMRect; teacher: boolean; connected: boolean;
+export default function ConversationActions({ conversation, anchor, connected, onClose, onRename, onPin, onClear, onDelete, onProfile, onContact }: {
+  conversation: Conversation; anchor: DOMRect; connected: boolean;
   onClose: () => void; onRename: () => void; onPin: () => void; onClear: () => void; onDelete: () => void;
-  standalone?: boolean; onContact: () => void;
+  onProfile: () => void; onContact: () => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -35,7 +34,7 @@ export default function ConversationActions({ conversation, anchor, teacher, con
     items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length]?.focus();
   }}>
     <header><strong>{conversationName(conversation)}</strong><span>@{conversation.peer.username}</span>{conversation.peer.isPublic === false ? <span className="chat-private-label"><LockKeyhole size={11} />{t('chat.privateAccount')}</span> : <RoleBadge role={conversation.peer.role} />}</header>
-    <Link role="menuitem" className="chat-action-button" to={`${standalone ? '/chat' : teacher ? '/teacher' : ''}/u/${conversation.peer.username}`} onClick={onClose}><UserRound size={17} />{t('chat.viewProfile')}</Link>
+    <button role="menuitem" className="chat-action-button" onClick={onProfile}><UserRound size={17} />{t('chat.viewProfile')}</button>
     <button role="menuitem" className="chat-action-button" onClick={onContact}><UserPlus size={17} />{t('contacts.manage')}</button>
     <button role="menuitem" className="chat-action-button" disabled={!connected} onClick={onRename}><Pencil size={17} />{t('chat.renameConversation')}</button>
     <button role="menuitem" className="chat-action-button" disabled={!connected} onClick={onPin}><Pin size={17} />{t(conversation.pinned ? 'chat.unpinConversation' : 'chat.pinConversation')}</button>

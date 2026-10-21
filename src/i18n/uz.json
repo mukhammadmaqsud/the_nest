@@ -721,6 +721,13 @@
   "contacts.invitePhone": "Tanishingizning telefon raqami",
   "contacts.openSms": "SMS ilovasini ochish",
   "contacts.smsHint": "Telefoningizdagi SMS ilovasi ochiladi. Xabarni o‘zingiz yuborasiz; narx operatoringiz tarifiga bog‘liq.",
-  "contacts.inviteText": "AnorDesk’da yozishamiz! Shu havola orqali qo‘shiling: {url}",
-  "chat.requestApprovalHint": "Suhbat boshlash uchun so‘rov yuboring. Hisob egasi qabul qilgach yozishish ochiladi."
+  "contacts.inviteText": "AnorDesk — diqqat bilan o‘qish va maqsadlaringiz ustida ishlash uchun qulay muhit. Platformaga qo‘shiling: {url}",
+  "chat.requestApprovalHint": "Suhbat boshlash uchun so‘rov yuboring. Hisob egasi qabul qilgach yozishish ochiladi.",
+  "chat.navigation": "Messenger menyusi",
+  "chat.myProfile": "Mening profilim",
+  "chat.fullProfile": "To‘liq profilni ochish",
+  "chat.openAnorDesk": "AnorDesk’ga qaytish",
+  "chat.learningSpace": "O‘qish va muloqot uchun muhit",
+  "chat.invitePeople": "Tanishlarni taklif qilish",
+  "chat.profileUnavailable": "Profilni yuklab bo‘lmadi. Qayta urinib ko‘ring."
 }

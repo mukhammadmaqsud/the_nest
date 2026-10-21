@@ -1,6 +1,6 @@
 import { t, formatNumber, type TranslationKey } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { learningReturn } from '@/lib/learningReturn';
 import { ArrowUpRight, Camera, Check, Clock3, Globe, Settings2, Sparkles, Target, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -19,6 +19,7 @@ const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-
 
 function ProfileContent() {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { nickname } = useParams();
   const user = useAuthStore(s => s.user)!;
   const updateProfile = useAuthStore(s => s.updateProfile);
@@ -28,7 +29,7 @@ function ProfileContent() {
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => new URLSearchParams(search).get('view') === 'settings');
   const [avatar, setAvatar] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [loadedNickname, setLoadedNickname] = useState<string | undefined>();

@@ -54,8 +54,8 @@ export function ContactEditor({ person, profilePath, onClose, initiallyBlocked =
   </Modal>;
 }
 
-export function NewContact({ search, profilePath, onClose }: { search: (query: string, signal?: AbortSignal) => Promise<{ users: ChatPerson[] }>; profilePath: (person: ChatPerson) => string; onClose: () => void }) {
-  const [invite, setInvite] = useState(false);
+export function NewContact({ search, profilePath, onClose, initialInvite = false }: { search: (query: string, signal?: AbortSignal) => Promise<{ users: ChatPerson[] }>; profilePath: (person: ChatPerson) => string; onClose: () => void; initialInvite?: boolean }) {
+  const [invite, setInvite] = useState(initialInvite);
   const [phone, setPhone] = useState('');
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState<ChatPerson[]>([]);
@@ -70,7 +70,7 @@ export function NewContact({ search, profilePath, onClose }: { search: (query: s
     return () => { alive = false; controller.abort(); clearTimeout(timer); };
   }, [query, search, invite]);
   if (selected) return <ContactEditor person={selected} profilePath={profilePath(selected)} onClose={onClose} />;
-  const text = t('contacts.inviteText', { url: new URL('/chat', window.location.origin).href });
+  const text = t('contacts.inviteText', { url: new URL('/', window.location.origin).href });
   const sms = phone.trim() ? smsInviteUrl(phone, text) : null;
   return <Modal title={t(invite ? 'contacts.invite' : 'contacts.add')} onClose={onClose}>{invite ? <>
     <button type="button" className="mb-5 flex min-h-11 items-center gap-2 text-xs text-zinc-400" onClick={() => setInvite(false)}><ArrowLeft size={16} />{t('contacts.username')}</button>

@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, ExternalLink, LoaderCircle, LockKeyhole, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, Sticker as StickerIcon, UserPlus, UserRound, WifiOff, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, LockKeyhole, Menu, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, SquarePen, Sticker as StickerIcon, WifiOff, X } from 'lucide-react';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { compareIds, conversationName, inboxView, personName, stickerIds, type ChatMessage, type ChatPerson, type Conversation, type StickerId } from './protocol';
@@ -16,6 +15,8 @@ import RenameConversation from './RenameConversation';
 import ContactRequest from './ContactRequest';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import { ContactEditor, ContactsPanel, NewContact } from './Contacts';
+import MessengerMenu, { type MessengerSection } from './MessengerMenu';
+import MessengerProfile from './MessengerProfile';
 import './messenger.css';
 
 const emojis = ['😊', '😂', '❤️', '👍', '👏', '🔥', '✨', '🎉', '💯', '🤝', '🙏', '💪', '🤔', '🙌', '😍', '🙂', '👋', '✅', '🎯', '📚', '🧠', '☕', '🌱', '🍎', '😎', '🥳', '💡', '🚀', '📝', '⏰', '🌸', '🤍'];
@@ -45,19 +46,23 @@ function InboxNotice({ view, retry }: { view: ReturnType<typeof inboxView>; retr
   </div>;
 }
 
-export default function MessengerPage({ standalone = false }: { standalone?: boolean }) {
+export default function MessengerPage({ standalone = false, onInstall }: { standalone?: boolean; onInstall?: () => void }) {
   const accountId = useAuthStore(state => state.user?.id);
-  return accountId ? <MessengerWorkspace key={accountId} standalone={standalone} /> : null;
+  return accountId ? <MessengerWorkspace key={accountId} standalone={standalone} onInstall={onInstall} /> : null;
 }
 
-function MessengerWorkspace({ standalone }: { standalone: boolean }) {
+function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; onInstall?: () => void }) {
   const chat = useMessenger();
   const chatRef = useRef(chat);
   useEffect(() => { chatRef.current = chat; });
-  const teacher = useAuthStore(state => state.user?.role === 'TEACHER');
+  const user = useAuthStore(state => state.user)!;
+  const teacher = user.role === 'TEACHER';
+  const ownProfilePath = standalone ? '/chat/profile' : teacher ? '/teacher/profile' : '/profile';
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<'chats' | 'contacts' | 'blocked'>('chats');
-  const [addingContact, setAddingContact] = useState(false);
+  const [tab, setTab] = useState<MessengerSection>('chats');
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [viewingProfile, setViewingProfile] = useState<ChatPerson | null>(null);
+  const [addingContact, setAddingContact] = useState<'contact' | 'invite' | null>(null);
   const [editingContact, setEditingContact] = useState<{ person: ChatPerson; blocked: boolean } | null>(null);
   const profilePath = (person: ChatPerson) => `${standalone ? '/chat' : teacher ? '/teacher' : ''}/u/${person.username}`;
   const [people, setPeople] = useState<ChatPerson[]>([]);
@@ -100,6 +105,8 @@ function MessengerWorkspace({ standalone }: { standalone: boolean }) {
   const inboxState = inboxView(chat.status, chat.inboxStatus, inboxRows.length + requestRows.length);
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
+  const ownPerson: ChatPerson = { id: user.id, name: user.profile.name, username: user.profile.nickname, role: user.role, avatar: user.profile.avatar, isPublic: user.profile.isPublic };
+  const sectionTitle = t(tab === 'chats' ? 'Messenger' : tab === 'contacts' ? 'contacts.title' : 'contacts.blocked');
 
   const setViewing = chat.setViewing;
   useEffect(() => { setViewing(true); return () => setViewing(false); }, [setViewing]);
@@ -193,10 +200,10 @@ function MessengerWorkspace({ standalone }: { standalone: boolean }) {
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`}>
     <aside className="chat-inbox" aria-label={t('chat.conversations')}>
       <header className="chat-inbox-header">
-        <div className="flex min-w-0 items-center justify-between gap-2"><h1 className="text-xl font-semibold tracking-tight">{t('Messenger')}</h1><div className="flex shrink-0"><button type="button" className="chat-icon-button" aria-label={t('contacts.add')} onClick={() => setAddingContact(true)}><UserPlus size={19} /></button><Link className="chat-icon-button" to={standalone ? '/chat/profile' : teacher ? '/teacher/profile' : '/profile'} aria-label={t('Profile')}><UserRound size={19} /></Link>{!standalone && <Link className="chat-icon-button" to="/chat" aria-label={t('chat.standalone')} title={t('chat.standalone')}><ExternalLink size={17} /></Link>}</div></div>
+        <div className="chat-inbox-toolbar"><button type="button" className="chat-icon-button" aria-label={t('chat.navigation')} aria-haspopup="dialog" aria-expanded={navigationOpen} onClick={() => setNavigationOpen(true)}><Menu size={22} /></button><h1>{sectionTitle}</h1><button type="button" className="chat-icon-button chat-compose-button" aria-label={t('contacts.add')} title={t('contacts.add')} onClick={() => setAddingContact('contact')}><SquarePen size={20} /></button></div>
         <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input value={query} maxLength={41} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
       </header>
-      <div className="chat-inbox-tabs" role="group" aria-label={t('contacts.navigation')}>{(['chats', 'contacts', 'blocked'] as const).map(value => <button type="button" key={value} aria-pressed={tab === value} className={tab === value ? 'is-active' : ''} onClick={() => { setTab(value); setQuery(''); }}>{t(value === 'chats' ? 'chat.conversations' : value === 'contacts' ? 'contacts.title' : 'contacts.blocked')}</button>)}</div>
+      {tab !== 'chats' && <button type="button" className="chat-section-back" onClick={() => { setTab('chats'); setQuery(''); }}><ArrowLeft size={15} />{t('chat.back')}</button>}
       {chat.openError && <div className="chat-open-notice is-error" role="alert"><div className="min-w-0 flex-1"><p>{t(openErrorKey)}</p>{chat.openError !== 'offline' && <button className="mt-2 text-accent-soft" onClick={chat.retryOpen}>{t('chat.retryLoad')}</button>}</div><button className="chat-icon-button" onClick={chat.clearOpenError} aria-label={t('chat.dismiss')}><X size={16} /></button></div>}
       <div className="chat-inbox-scroll scrollbar-thin">
         {tab !== 'chats' ? <ContactsPanel query={query} blockedOnly={tab === 'blocked'} onOpen={person => { setTab('chats'); setQuery(''); void chat.open(person.id); }} onEdit={(person, blocked) => setEditingContact({ person, blocked })} /> : query.trim() ? <>
@@ -223,7 +230,7 @@ function MessengerWorkspace({ standalone }: { standalone: boolean }) {
 
     <section className="chat-thread" aria-label={t('chat.thread')}>
       {chat.activeId ? <>
-        <header className="chat-thread-header"><button className="chat-icon-button md:hidden" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation && <PersonAvatar person={conversation.peer} />}{conversation ? <Link to={profilePath(conversation.peer)} className="min-w-0 flex-1 py-1.5"><h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold"><span className="truncate">{conversationName(conversation)}</span><RoleBadge role={conversation.peer.role} /></h2><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></Link> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}{conversation && <button className="chat-icon-button" aria-label={t('chat.conversationActions')} aria-haspopup="menu" onClick={event => showConversationMenu(conversation, event.currentTarget.getBoundingClientRect())}><MoreHorizontal size={21} /></button>}{!connected && <span className="chat-thread-status" role="status" aria-label={connectionLabel}><WifiOff size={14} /><span>{connectionLabel}</span></span>}</header>
+        <header className="chat-thread-header"><button className="chat-icon-button chat-back-button" onClick={chat.back} aria-label={t('chat.back')}><ArrowLeft size={21} /></button>{conversation ? <button type="button" onClick={() => setViewingProfile(conversation.peer)} aria-label={`${t('chat.viewProfile')} — ${conversationName(conversation)}`} aria-haspopup="dialog" className="chat-thread-person"><PersonAvatar person={conversation.peer} /><span className="min-w-0 flex-1"><span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><span className="truncate">{conversationName(conversation)}</span><RoleBadge role={conversation.peer.role} /></span><span className="mt-0.5 block text-xs text-zinc-500">@{conversation.peer.username}</span></span></button> : <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('chat.thread')}</h2>}{conversation && <button className="chat-icon-button" aria-label={t('chat.conversationActions')} aria-haspopup="menu" onClick={event => showConversationMenu(conversation, event.currentTarget.getBoundingClientRect())}><MoreHorizontal size={21} /></button>}{!connected && <span className="chat-thread-status" role="status" aria-label={connectionLabel}><WifiOff size={14} /><span>{connectionLabel}</span></span>}</header>
         {conversation?.pinnedMessage && <div className="chat-pinned"><Pin size={16} aria-hidden="true" /><div className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-accent-soft">{t('chat.pinned')}</span><p className="mt-0.5 truncate text-xs text-zinc-300">{preview(conversation.pinnedMessage)}</p></div><button className="chat-icon-button" disabled={!connected} aria-label={t('chat.unpin')} onClick={() => void chat.messageAction('pin', chat.activeId!, null)}><X size={16} /></button></div>}
         {chat.error && <div className="chat-error" role="alert"><p>{t(errorKey)}</p><button aria-label={t('chat.dismiss')} onClick={chat.clearError}><X size={16} /></button></div>}
         {localNotice && <div className="chat-error" role="alert"><p>{localNotice}</p><button aria-label={t('chat.dismiss')} onClick={() => setLocalNotice('')}><X size={16} /></button></div>}
@@ -281,10 +288,12 @@ function MessengerWorkspace({ standalone }: { standalone: boolean }) {
       </div>
     </dialog>
     {selectedCurrent && !selectedCurrent.deleted && menuAnchor && <MessageActions key={selectedCurrent.id} message={selectedCurrent} anchor={menuAnchor} mine={selectedCurrent.senderId === chat.userId} connected={connected && !working} pinned={conversation?.pinnedMessage?.id === selectedCurrent.id} onClose={() => setSelected(null)} onAct={act} onDelete={() => { setDeleteTarget({ conversationId: selectedCurrent.conversationId, messageId: selectedCurrent.id, peerName: conversation ? conversationName(conversation) : '' }); setSelected(null); }} onEdit={() => { setEditing(selectedCurrent); setEditDraft(selectedCurrent.body); setPickerTab('emoji'); setSelected(null); requestAnimationFrame(() => composer.current?.focus()); }} />}
-    {conversationMenu && menuConversation && <ConversationActions key={menuConversation.id} conversation={menuConversation} anchor={conversationMenu.anchor} teacher={teacher} standalone={standalone} onContact={() => { setEditingContact({ person: menuConversation.peer, blocked: !!menuConversation.blockedByMe }); setConversationMenu(null); }} connected={connected} onClose={() => setConversationMenu(null)} onRename={() => { setRenaming(menuConversation); setConversationMenu(null); }} onPin={() => { void chat.conversationAction('chatPreferences', menuConversation.id, { pinned: !menuConversation.pinned }); setConversationMenu(null); }} onClear={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation), clearHistory: true }); setConversationMenu(null); }} onDelete={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation) }); setConversationMenu(null); }} />}
+    {conversationMenu && menuConversation && <ConversationActions key={menuConversation.id} conversation={menuConversation} anchor={conversationMenu.anchor} onProfile={() => { setViewingProfile(menuConversation.peer); setConversationMenu(null); }} onContact={() => { setEditingContact({ person: menuConversation.peer, blocked: !!menuConversation.blockedByMe }); setConversationMenu(null); }} connected={connected} onClose={() => setConversationMenu(null)} onRename={() => { setRenaming(menuConversation); setConversationMenu(null); }} onPin={() => { void chat.conversationAction('chatPreferences', menuConversation.id, { pinned: !menuConversation.pinned }); setConversationMenu(null); }} onClear={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation), clearHistory: true }); setConversationMenu(null); }} onDelete={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation) }); setConversationMenu(null); }} />}
     {renaming && <RenameConversation key={renaming.id} conversation={renaming} onClose={() => setRenaming(null)} onSave={alias => chat.conversationAction('chatPreferences', renaming.id, { alias })} />}
     {deleteTarget && <DeleteConfirmation peerName={deleteTarget.peerName} conversation={!deleteTarget.messageId} clearHistory={deleteTarget.clearHistory} onClose={() => setDeleteTarget(null)} onConfirm={everyone => deleteTarget.messageId ? chat.messageAction('delete', deleteTarget.conversationId, deleteTarget.messageId, everyone).then(Boolean) : chat.deleteConversation(deleteTarget.conversationId, everyone, deleteTarget.clearHistory)} />}
-    {addingContact && <NewContact search={chat.search} profilePath={profilePath} onClose={() => setAddingContact(false)} />}
+    {navigationOpen && <MessengerMenu section={tab} standalone={standalone} onClose={() => setNavigationOpen(false)} onSection={section => { setTab(section); setQuery(''); if (section !== 'chats') chat.back(); setNavigationOpen(false); }} onProfile={() => { setNavigationOpen(false); setViewingProfile(ownPerson); }} onAddContact={() => { setNavigationOpen(false); setAddingContact('contact'); }} onInvite={() => { setNavigationOpen(false); setAddingContact('invite'); }} onInstall={onInstall ? () => { setNavigationOpen(false); onInstall(); } : undefined} />}
+    {viewingProfile && <MessengerProfile key={`${viewingProfile.id}:${viewingProfile.username}`} person={viewingProfile} blocked={!!chat.conversations.find(row => row.peer.id === viewingProfile.id)?.blocked} profilePath={viewingProfile.id === user.id ? ownProfilePath : profilePath(viewingProfile)} settingsPath={`${ownProfilePath}?view=settings`} onClose={() => setViewingProfile(null)} onMessage={() => { void chat.open(viewingProfile.id); setViewingProfile(null); }} onContact={person => { setEditingContact({ person, blocked: !!chat.conversations.find(row => row.peer.id === person.id)?.blockedByMe }); setViewingProfile(null); }} />}
+    {addingContact && <NewContact initialInvite={addingContact === 'invite'} search={chat.search} profilePath={profilePath} onClose={() => setAddingContact(null)} />}
     {editingContact && <ContactEditor person={editingContact.person} initiallyBlocked={editingContact.blocked} profilePath={profilePath(editingContact.person)} onClose={() => setEditingContact(null)} />}
   </div>;
 }

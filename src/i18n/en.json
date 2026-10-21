@@ -721,6 +721,13 @@
   "contacts.invitePhone": "Your friend's phone number",
   "contacts.openSms": "Open SMS app",
   "contacts.smsHint": "Your phone's SMS app will open. You review and send the message; your carrier's rates apply.",
-  "contacts.inviteText": "Let's chat on AnorDesk! Join me here: {url}",
-  "chat.requestApprovalHint": "Send a conversation request. You can chat once the account owner accepts."
+  "contacts.inviteText": "AnorDesk — a focused environment for learning and working towards your goals. Join the platform: {url}",
+  "chat.requestApprovalHint": "Send a conversation request. You can chat once the account owner accepts.",
+  "chat.navigation": "Messenger menu",
+  "chat.myProfile": "My profile",
+  "chat.fullProfile": "Open full profile",
+  "chat.openAnorDesk": "Back to AnorDesk",
+  "chat.learningSpace": "A space for learning and conversation",
+  "chat.invitePeople": "Invite people",
+  "chat.profileUnavailable": "Could not load this profile. Please try again."
 }
