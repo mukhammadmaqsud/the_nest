@@ -115,5 +115,14 @@ try {
   assert.equal(store.getState().isAuthenticated, false);
   assert.equal(store.getState().user, null);
   assert.equal(mock.token, null);
+
+  mock.api = () => new Promise(resolve => { finishOldLogin = resolve; });
+  const loginBeforeFailedLogout = store.getState().login({ email: 'alice@example.com', password: 'correct' });
+  const cancelledLoginRejected = assert.rejects(loginBeforeFailedLogout, error => error.status === 401);
+  mock.api = async () => { throw new ApiError('offline', 0); };
+  await assert.rejects(store.getState().logout(), error => error.status === 0);
+  finishOldLogin(session); await cancelledLoginRejected;
+  assert.equal(store.getState().isAuthenticated, false);
+  assert.equal(store.getState().isLoading, false, 'failed logout must not leave a superseded sign-in loading forever');
 } finally { delete globalThis.__sessionTest; }
 console.log('PASS: restored sessions, shared startup request, offline/server retries, expired cookies and logout races');

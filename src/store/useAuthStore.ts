@@ -92,7 +92,11 @@ export const useAuthStore = create<AuthState>((set) => {
     },
     logout: async () => {
       const revision = ++sessionRevision;
-      await api('/auth/logout/', { method: 'POST' });
+      try { await api('/auth/logout/', { method: 'POST' }); }
+      catch (error) {
+        if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });
+        throw error;
+      }
       if (revision !== sessionRevision) return;
       setAccessToken(null);
       set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
