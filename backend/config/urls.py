@@ -11,6 +11,7 @@ urlpatterns = [
     path('media/avatars/<str:filename>', views.legacy_avatar),
     path('api/messenger/config/', messenger.config),
     path('api/messenger/people/', messenger.people),
+    path('api/messenger/relationship/<int:user_id>/', messenger.relationship),
     path('api/messenger/contacts/', address_book.contacts),
     path('api/messenger/contacts/<int:user_id>/', address_book.contact),
     path('api/messenger/blocks/', address_book.blocks),

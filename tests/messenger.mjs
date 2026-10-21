@@ -2,6 +2,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { mergeConversation, mergeMessages, websocketUrl, compareIds, inboxView } from '../src/modules/messenger/protocol.ts';
+import { profileConversation } from '../src/modules/messenger/profileConversation.ts';
+
+const approvedPrivate = { version: 2, canSend: true, requestStatus: 'accepted' };
+assert.equal(profileConversation(true, approvedPrivate).label, 'chat.startConversation');
+assert.equal(profileConversation(true, approvedPrivate).hint, 'chat.privateConversationHint');
+assert.equal(profileConversation(true, { ...approvedPrivate, blocked: true, canSend: false }).hint, 'contacts.messagesRestricted');
+assert.equal(profileConversation(true, { ...approvedPrivate, canSend: false }).label, 'chat.openConversation');
+assert.equal(profileConversation(true, { version: 1, requestStatus: 'outgoing' }).label, 'chat.requestSent');
+assert.equal(profileConversation(true, { version: 1, requestStatus: 'incoming' }).label, 'chat.viewRequest');
+assert.equal(profileConversation(true, { version: 0, canSend: false, requestStatus: 'none' }).label, 'chat.requestConversation');
+assert.equal(profileConversation(true, null).label, 'chat.openConversation', 'unknown permission must not claim another request is required');
+assert.equal(profileConversation(true, null, false).label, 'chat.requestConversation');
+assert.equal(profileConversation(false, approvedPrivate).label, 'profile.message');
 
 assert.equal(inboxView('connecting','loading',0),'loading');
 assert.equal(inboxView('connected','loading',0),'loading','a ready socket does not prove the inbox is empty');

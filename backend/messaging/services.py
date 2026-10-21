@@ -93,19 +93,44 @@ def conversation_data(conversation, user_id):
     if hidden_for(pinned, conversation, user_id):
         pinned = None
     suffix = side(conversation, user_id)
-    request_status = conversation.contact_state
-    if request_status == 'pending':
-        request_status = 'outgoing' if conversation.requester_id == user_id else 'incoming'
+    permissions = conversation_permissions(conversation, user_id)
     return {'id': str(conversation.pk), 'peer': profile_data(peer.profile),
-            'updatedAt': conversation.last_activity_at.isoformat(), 'version': conversation.version,
+            'updatedAt': conversation.last_activity_at.isoformat(),
             'lastMessage': message_data(last, conversation, user_id), 'pinnedMessage': message_data(pinned, conversation, user_id),
             'listed': bool(last or getattr(conversation, f'kept_{suffix}')), 'clearedThrough': str(conversation.cleared_one if first else conversation.cleared_two),
             'alias': getattr(conversation, f'alias_{suffix}'), 'pinned': getattr(conversation, f'pinned_{suffix}'),
-            'canSend': can_send(conversation, user_id), 'requestStatus': request_status,
-            'canRequest': can_request(conversation, user_id),
-            'blocked': is_blocked(conversation), 'blockedByMe': block_flags(conversation)[0 if first else 1],
+            **permissions,
             'readId': str(read), 'peerReadId': str(conversation.read_two if first else conversation.read_one),
-            'unread': request_status == 'incoming' or bool(last and last.sender_id != user_id and last.pk > read and not last.deleted_at)}
+            'unread': permissions['requestStatus'] == 'incoming' or bool(last and last.sender_id != user_id and last.pk > read and not last.deleted_at)}
+
+
+def conversation_permissions(conversation, user_id):
+    request_status = conversation.contact_state
+    if request_status == 'pending':
+        request_status = 'outgoing' if conversation.requester_id == user_id else 'incoming'
+    return {'version': conversation.version, 'canSend': bool(can_send(conversation, user_id)),
+            'requestStatus': request_status, 'canRequest': bool(can_request(conversation, user_id)),
+            'blocked': is_blocked(conversation),
+            'blockedByMe': block_flags(conversation)[0 if conversation.member_one_id == user_id else 1]}
+
+
+def profile_relationship(user, peer_id):
+    peer_id = integer(peer_id)
+    if peer_id == user.pk:
+        raise ChatError('not_found')
+    peer = Profile.objects.select_related('user').filter(user_id=peer_id, user__is_active=True).first()
+    if not peer:
+        raise ChatError('not_found')
+    first, second = sorted((user.pk, peer_id))
+    conversation = accessible(user).filter(member_one_id=first, member_two_id=second).select_related(
+        'member_one__profile', 'member_two__profile',
+    ).first()
+    if not conversation:
+        # Reading a profile must never create a thread, send a request, or mark messages read.
+        conversation = DirectConversation(member_one=user if first == user.pk else peer.user,
+                                          member_two=peer.user if second == peer_id else user)
+        conversation.block_one, conversation.block_two = block_flags(conversation)
+    return conversation_permissions(conversation, user.pk)
 
 
 def can_send(conversation, user_id):

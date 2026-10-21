@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from core.models import Profile
 from .models import STICKERS
-from .services import ChatError, search_people
+from .services import ChatError, profile_relationship, search_people
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,20 @@ def people(request):
         except ChatError as error:
             response = Response({'code': error.code}, status=400)
     response['Cache-Control'] = 'no-store'
+    return response
+
+
+@api_view(['GET'])
+@throttle_classes([PeopleSearchThrottle])
+def relationship(request, user_id):
+    if not Profile.objects.filter(user=request.user, user__is_active=True).exists():
+        response = Response({'code': 'unauthorized'}, status=403)
+    else:
+        try:
+            response = Response(profile_relationship(request.user, user_id))
+        except ChatError as error:
+            response = Response({'code': error.code}, status=404 if error.code == 'not_found' else 400)
+    response['Cache-Control'] = 'private, no-store'
     return response
 
 

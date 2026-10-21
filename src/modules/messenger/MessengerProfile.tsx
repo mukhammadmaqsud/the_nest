@@ -10,6 +10,8 @@ import ProfileShareActions from '@/modules/profile/ProfileShareActions';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
 import { type ChatPerson } from './protocol';
+import { profileConversation } from './profileConversation';
+import { useProfileRelationship } from './useProfileRelationship';
 
 export default function MessengerProfile({ person, profilePath, settingsPath, blocked, onClose, onMessage, onContact }: {
   person: ChatPerson; profilePath: string; settingsPath: string; blocked: boolean;
@@ -34,6 +36,8 @@ export default function MessengerProfile({ person, profilePath, settingsPath, bl
   }, [person.id, person.username, own, retry]);
   const profile = own ? user.profile : loaded;
   const concealed = !own && profile?.isPublic === false;
+  const relationship = useProfileRelationship(person.id, concealed);
+  const conversation = profileConversation(concealed, relationship);
   const name = concealed ? `@${profile?.nickname}` : profile?.name || `@${person.username}`;
   const focusSeconds = own ? history.reduce((total, row) => total + row.focusSeconds, 0) : profile?.focusSeconds ?? 0;
   return <Modal title={t(own ? 'chat.myProfile' : 'Profile')} onClose={onClose}>
@@ -44,11 +48,11 @@ export default function MessengerProfile({ person, profilePath, settingsPath, bl
         {concealed ? <span className="chat-profile-privacy"><LockKeyhole size={12} />{t('chat.privateAccount')}</span> : <RoleBadge role={profile.role ?? null} />}
       </div>
       <div className="chat-profile-actions">
-        {own ? <Link to={settingsPath} onClick={onClose} className="chat-profile-action"><Pencil size={20} />{t('Edit profile')}</Link> : <button type="button" disabled={blocked} onClick={onMessage} className="chat-profile-action"><MessageCircle size={20} />{t('profile.message')}</button>}
+        {own ? <Link to={settingsPath} onClick={onClose} className="chat-profile-action"><Pencil size={20} />{t('Edit profile')}</Link> : <button type="button" disabled={blocked || relationship?.blocked} onClick={onMessage} className="chat-profile-action"><MessageCircle size={20} />{t(conversation.label)}</button>}
         <ProfileShareActions profile={profile} compact />
         {own ? <Link to={profilePath} onClick={onClose} className="chat-profile-action"><UserRound size={20} />{t('Profile')}</Link> : <button type="button" onClick={() => onContact({ id: person.id, username: profile.nickname ?? person.username, name: concealed ? '' : profile.name ?? '', role: concealed ? null : profile.role ?? null, avatar: concealed ? null : profile.avatar, isPublic: profile.isPublic })} className="chat-profile-action"><UserRound size={20} />{t('contacts.contact')}</button>}
       </div>
-      {concealed ? <p className="chat-profile-private-hint">{t('chat.privateRequestHint')}</p> : <div className="chat-profile-details">
+      {concealed ? <p className="chat-profile-private-hint">{t(conversation.hint)}</p> : <div className="chat-profile-details">
         {profile.phoneNumber && <section className="chat-profile-detail"><Phone size={17} /><div><span>{t('profile.phone')}</span><a href={`tel:${profile.phoneNumber}`}>{profile.phoneNumber}</a><small>{t('profile.phoneUnverified')}</small></div></section>}
         {profile.bio && <section className="chat-profile-detail"><UserRound size={17} /><div><span>{t('Bio')}</span><p>{profile.bio}</p></div></section>}
         {profile.currentGoal && <section className="chat-profile-detail"><Target size={17} /><div><span>{t(profile.role === 'TEACHER' ? 'Teaching goal' : 'Current goal')}</span><p>{profile.currentGoal}</p></div></section>}
