@@ -1,7 +1,7 @@
 import { Ban, Download, ExternalLink, MessageCircle, Settings2, UserPlus, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/i18n';
-import Modal from '@/components/ui/Modal';
+import MessengerDrawer from './MessengerDrawer';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import AccountActions from '@/modules/profile/AccountActions';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -19,7 +19,7 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
     { id: 'chats', label: t('chat.conversations'), icon: MessageCircle },
     { id: 'contacts', label: t('contacts.title'), icon: Users },
   ] as const;
-  return <Modal title={t('chat.navigation')} placement="drawer" onClose={onClose}>
+  return <MessengerDrawer onClose={onClose}>
     <button type="button" className="chat-navigation-account" onClick={onProfile}>
       <ProfileAvatar url={user.profile.avatar} name={user.profile.name} className="h-16 w-16 rounded-[22px] text-2xl" />
       <strong>{user.profile.name}</strong><span>@{user.profile.nickname}</span>
@@ -37,5 +37,5 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
       {onInstall && <button type="button" onClick={onInstall}><Download size={20} /><span>{t('chat.install')}</span></button>}
     </nav>
     <footer className="chat-navigation-footer"><AccountActions /><p>AnorDesk Messenger<span>{t('chat.learningSpace')}</span></p></footer>
-  </Modal>;
+  </MessengerDrawer>;
 }
