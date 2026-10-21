@@ -1,4 +1,5 @@
 import BrandMetadata from './components/BrandMetadata';
+import AppUpdateNotice from './components/AppUpdates';
 import { legacyPadRoute } from '@/lib/brandMigration';
 import { workspaceNavigation } from '@/lib/workspaceNavigation';
 import { t } from '@/i18n';
@@ -114,6 +115,7 @@ const RoleAwareFallback = () => {
 const App = () => (
   <div className="h-full w-full min-w-0" onContextMenu={event => event.preventDefault()}>
   <BrandMetadata />
+  <AppUpdateNotice />
   <SessionGate><MessengerProvider><Routes>
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />

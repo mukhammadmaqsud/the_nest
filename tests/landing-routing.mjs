@@ -30,7 +30,7 @@ const imports = {
   './store/useAuthStore': moduleUrl('export const useAuthStore = selector => selector ? selector(globalThis.__landingAuth) : globalThis.__landingAuth;'),
 };
 for (const [path, name] of Object.entries({
-  './components/BrandMetadata': 'metadata', './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
+  './components/BrandMetadata': 'metadata', './components/AppUpdates': 'app-updates', './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
   './modules/messenger/MessengerProvider': 'messenger-provider',
   './modules/messenger/StandaloneMessenger': 'standalone-messenger',
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard', './modules/workspace/WorkspaceHome': 'workspace', './modules/marketplace/MarketplacePage': 'marketplace', './modules/messenger/MessengerPage': 'messenger',

@@ -1,9 +1,25 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { randomUUID } from 'node:crypto';
+
+const appVersion = randomUUID();
+const versionJson = JSON.stringify({ version: appVersion });
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
+  plugins: [react(), {
+    name: 'anordesk-app-version',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'app-version.json', source: versionJson }); },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.split('?')[0] !== '/app-version.json') return next();
+        response.setHeader('Content-Type', 'application/json');
+        response.setHeader('Cache-Control', 'no-store');
+        response.end(versionJson);
+      });
+    },
+  }],
   server: { proxy: { '/ws': { target: 'ws://127.0.0.1:8000', ws: true }, '/api': 'http://127.0.0.1:8000', '/media': 'http://127.0.0.1:8000' } },
   resolve: {
     alias: {

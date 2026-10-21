@@ -42,7 +42,7 @@ export default function StandaloneMessenger() {
     const installed = () => setInstall(null);
     window.addEventListener('beforeinstallprompt', offer);
     window.addEventListener('appinstalled', installed);
-    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/messenger-sw.js', { scope: '/chat' }).catch(() => {});
+    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/messenger-sw.js', { scope: '/chat', updateViaCache: 'none' }).catch(() => {});
     return () => { window.removeEventListener('beforeinstallprompt', offer); window.removeEventListener('appinstalled', installed); };
   }, []);
   if (!user) return <AuthPage />;

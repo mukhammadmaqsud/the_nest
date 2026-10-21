@@ -5,6 +5,7 @@ import MessengerDrawer from './MessengerDrawer';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import AccountActions from '@/modules/profile/AccountActions';
 import { useAuthStore } from '@/store/useAuthStore';
+import { AppRefreshButton } from '@/components/AppUpdates';
 
 export type MessengerSection = 'chats' | 'contacts' | 'blocked';
 
@@ -30,6 +31,7 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
       <div className="chat-navigation-divider" />
       <button type="button" onClick={onProfile}><UserRound size={20} /><span>{t('chat.myProfile')}</span></button>
       <Link to={`${profilePath}?view=settings`} onClick={onClose}><Settings2 size={20} /><span>{t('Settings')}</span></Link>
+      <AppRefreshButton />
       <button type="button" aria-current={section === 'blocked' ? 'page' : undefined} onClick={() => onSection('blocked')}><Ban size={20} /><span>{t('contacts.blocked')}</span></button>
       <div className="chat-navigation-divider" />
       <button type="button" onClick={onInvite}><UserPlus size={20} /><span>{t('chat.invitePeople')}</span></button>

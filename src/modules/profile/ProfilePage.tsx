@@ -8,6 +8,7 @@ import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
 import AccountActions from './AccountActions';
 import ThemeSettings from './ThemeSettings';
+import { AppUpdateSettings } from '@/components/AppUpdates';
 import PublicProfile from './PublicProfile';
 import ProfileHero from './ProfileHero';
 import ProfileShareActions from './ProfileShareActions';
@@ -16,6 +17,7 @@ import { pendingChatReturn } from '@/lib/chatReturn';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
+const editableFields = ['nickname', 'name', 'bio', 'currentGoal', 'phoneNumber', 'phoneVisibility', 'messagePolicy', 'isPublic', 'interests', 'socials'] as const;
 
 function ProfileContent() {
   const navigate = useNavigate();
@@ -110,8 +112,9 @@ function ProfileContent() {
       </>}
 
       {own && editing && <div className="space-y-5 motion-safe:animate-in">
+      <AppUpdateSettings />
       <ThemeSettings />
-      <form onSubmit={save} className={panel}>
+      <form onSubmit={save} className={panel} data-app-unsaved={busy || !!avatar || editableFields.some(field => JSON.stringify(profile[field]) !== JSON.stringify(user.profile[field]))}>
         <div className="mb-7 flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[0.2em] text-accent-soft">{t("Make yourself at home")}</p><h2 className="mt-2 text-xl font-medium text-white">{user.profile.onboardingComplete ? t("Edit your profile") : t("Your first chapter")}</h2></div><button type="button" disabled={busy} onClick={cancel} aria-label={t("Close profile editor")} className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white"><X size={18} /></button></div>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="sm:col-span-2"><span className="flex items-center gap-2 text-xs text-zinc-400"><Camera size={14} className="text-accent-soft" />{t("Avatar · JPG/PNG/WebP, up to 2 MB")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); setMessageError(true); setAvatar(null); setPreview(''); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} className={`${input} file:mr-4 file:rounded-lg file:border-0 file:bg-accent-muted file:px-3 file:py-1 file:text-xs file:text-accent-soft`} /></label>

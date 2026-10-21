@@ -52,6 +52,7 @@ jobs:
       - run: node tests/learning.mjs
       - run: node tests/messenger.mjs
       - run: node tests/chat-app.mjs
+      - run: node tests/app-updates.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
