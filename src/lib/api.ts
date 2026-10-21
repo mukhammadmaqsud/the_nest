@@ -35,6 +35,20 @@ export class ApiError extends Error {
 }
 
 function responseMessage(error: unknown, status: number): string {
+  if (status === 503 && error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
+    const avatarErrors: Record<string, TranslationKey> = {
+      avatar_storage_not_configured: 'profile.photoStorageSetup',
+      avatar_storage_invalid_configuration: 'profile.photoStorageSetup',
+      avatar_storage_invalid_credentials: 'profile.photoStorageAccess',
+      avatar_storage_credentials_rejected: 'profile.photoStorageAccess',
+      avatar_storage_bucket_missing: 'profile.photoStorageBucket',
+      avatar_storage_bucket_private: 'profile.photoStorageBucket',
+      avatar_storage_network_error: 'profile.photoStorageNetwork',
+      avatar_storage_image_conversion_failed: 'profile.photoProcessing',
+      avatar_storage_upload_rejected: 'profile.photoRejected',
+    };
+    if (Object.hasOwn(avatarErrors, error.code)) return t(avatarErrors[error.code]);
+  }
   if (status === 503 && JSON.stringify(error).toLowerCase().includes('avatar storage')) return t('profile.photoUnavailable');
   if (status === 429) return t('error.throttled');
   if (status === 409) return t('error.conflict');

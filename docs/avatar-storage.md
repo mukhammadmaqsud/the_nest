@@ -39,3 +39,5 @@ Profil sozlamasidan rasm yuklang, boshqa ochiq profil/Messenger oynasida ko‘ri
 Avtomatik testlar Supabase HTTP javoblarini mock qiladi: haqiqiy loyiha kalitlari talab qilinmaydi. Dashboard sozlamalari va haqiqiy production upload alohida tekshiriladi.
 
 Upload rad etilsa Render logida `Avatar storage unavailable: reason=… status=…` yozuvi chiqadi. `not_configured`/`invalid_configuration` — server sozlamalari, `invalid_credentials`/`credentials_rejected` — server kaliti, `bucket_missing`/`bucket_private` — bucket, `upload_rejected` — faylni qabul qilishdagi HTTP xatosi, `network_error` — tarmoq, `image_conversion_failed` — rasmni o‘girish muammosi. Javob va loglarda maxfiy kalit yoki Supabase xatosining to‘liq matni berilmaydi.
+
+Profil oynasi ushbu server kodlarini foydalanuvchiga tushunarli xabarga aylantiradi: sozlama/kirish/saqlash joyi muammosida administratorga murojaat qilish, tarmoq uzilishida qayta urinish, rasmni qayta ishlash muammosida boshqa faylni tanlash tavsiya etiladi. Eski server yoki noma’lum kod uchun umumiy xabar saqlanadi; ilova taxminiy sababni aniq sabab sifatida ko‘rsatmaydi.

@@ -36,6 +36,17 @@ try {
     [400, { nickname: ['Nickname is already taken.'] }, 'Bu foydalanuvchi nomi band.'],
     [500, { detail: 'Internal implementation details' }, 'Amalni bajarib bo‘lmadi. Qayta urinib ko‘ring.'],
     [503, { detail: 'Avatar storage is unavailable. Please try again later.' }, 'Rasmni saqlash xizmati hozircha ishlamayapti. Keyinroq qayta urinib ko‘ring.'],
+    [503, { detail: 'Avatar storage is unavailable.', code: 'avatar_storage_not_configured' }, 'Rasm saqlash xizmati hali to‘g‘ri sozlanmagan. Administratorga xabar bering.'],
+    [503, { code: 'avatar_storage_invalid_configuration' }, 'Rasm saqlash xizmati hali to‘g‘ri sozlanmagan. Administratorga xabar bering.'],
+    [503, { code: 'avatar_storage_invalid_credentials' }, 'Rasm saqlash xizmatiga kirish rad etildi. Administrator ulanish kalitini tekshirishi kerak.'],
+    [503, { code: 'avatar_storage_credentials_rejected' }, 'Rasm saqlash xizmatiga kirish rad etildi. Administrator ulanish kalitini tekshirishi kerak.'],
+    [503, { code: 'avatar_storage_bucket_missing' }, 'Profil rasmlarini saqlash joyi mavjud emas yoki yopiq. Administrator sozlamalarni tekshirishi kerak.'],
+    [503, { code: 'avatar_storage_bucket_private' }, 'Profil rasmlarini saqlash joyi mavjud emas yoki yopiq. Administrator sozlamalarni tekshirishi kerak.'],
+    [503, { code: 'avatar_storage_network_error' }, 'Rasm saqlash xizmatiga ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.'],
+    [503, { code: 'avatar_storage_image_conversion_failed' }, 'Rasmni qayta ishlashda xato yuz berdi. Boshqa JPG, PNG yoki WebP rasm tanlang.'],
+    [503, { code: 'avatar_storage_upload_rejected' }, 'Saqlash xizmati rasmni qabul qilmadi. Boshqa rasm bilan urinib ko‘ring; xato takrorlansa administratorga xabar bering.'],
+    [503, { detail: 'Avatar storage is unavailable.', code: 'avatar_storage_future_reason' }, 'Rasmni saqlash xizmati hozircha ishlamayapti. Keyinroq qayta urinib ko‘ring.'],
+    [503, { detail: 'Internal implementation details', code: 'constructor' }, 'Amalni bajarib bo‘lmadi. Qayta urinib ko‘ring.'],
   ]) {
     globalThis.fetch = async () => new Response(JSON.stringify(payload), { status });
     await assert.rejects(api('/auth/login/'), error => error instanceof ApiError && error.status === status && error.message === expected);
