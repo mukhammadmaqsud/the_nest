@@ -40,7 +40,7 @@ def broker_epoch():
 def rate_allowed(user_id, action):
     # Shared Redis counters bound traffic across processes and browser tabs.
     cache = caches['messenger']
-    maximum_per_action = 10 if action == 'contactRequest' else 60 if action == 'send' else 120
+    maximum_per_action = 10 if action == 'contactRequest' else 30 if action == 'open' else 60 if action == 'send' else 120
     for category, maximum in [('all', 180), (action, maximum_per_action)]:
         key = f'messenger:rate:{user_id}:{category}:{int(time.time() // 60)}'
         if not cache.add(key, 1, timeout=70):

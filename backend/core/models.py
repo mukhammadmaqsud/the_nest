@@ -65,6 +65,9 @@ class Profile(SoftDeleteModel):
     current_goal = models.CharField(max_length=240, blank=True)
     is_public = models.BooleanField(default=True)
     onboarding_complete = models.BooleanField(default=False)
+    phone_number = models.CharField(max_length=16, blank=True)
+    phone_visibility = models.CharField(max_length=8, default='nobody', choices=[(value, value) for value in ('nobody', 'contacts', 'everyone')])
+    message_policy = models.CharField(max_length=8, default='everyone', choices=[(value, value) for value in ('everyone', 'requests', 'contacts')])
 
 class Workspace(SoftDeleteModel):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

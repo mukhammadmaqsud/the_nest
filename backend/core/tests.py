@@ -91,7 +91,7 @@ class AccountTests(TestCase):
         csrf = client.get('/api/auth/csrf/').data['csrfToken']
         response = client.post('/api/auth/register/', {'email': 'persistent@example.com', 'nickname': 'persistent', 'name': 'Persistent Member', 'password': 'Strong-pass!2381', 'role': 'STUDENT'}, format='json', HTTP_X_CSRFTOKEN=csrf)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'], timedelta(days=7))
+        self.assertEqual(settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'], timedelta(minutes=15))
         self.assertEqual(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'], timedelta(days=30))
         self.assertEqual(settings.SESSION_COOKIE_AGE, 2_592_000)
         self.assertFalse(settings.SESSION_EXPIRE_AT_BROWSER_CLOSE)

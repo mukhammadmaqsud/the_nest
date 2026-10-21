@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import { flushWorkspace } from '@/lib/workspaceFlush';
 import { t } from '@/i18n';
@@ -8,11 +8,12 @@ import { t } from '@/i18n';
 export default function AccountActions({ compact = false }: { compact?: boolean }) {
   const logout = useAuthStore(state => state.logout);
   const navigate = useNavigate();
+  const standalone = useLocation().pathname.startsWith('/chat');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const signOut = async () => {
     setBusy(true); setError('');
-    try { await flushWorkspace(); await logout(); navigate('/auth', { replace: true }); }
+    try { await flushWorkspace(); await logout(); navigate(standalone ? '/chat' : '/auth', { replace: true }); }
     catch (failure) { setError(failure instanceof Error ? failure.message : t('Could not sign out. Please retry.')); }
     finally { setBusy(false); }
   };

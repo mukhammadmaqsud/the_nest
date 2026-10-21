@@ -206,6 +206,34 @@ class RealtimeMessengerTests(TransactionTestCase):
         finally:
             await self.close_all()
 
+    async def test_http_block_updates_live_clients_and_cannot_be_bypassed_by_socket_frames(self):
+        alice, bob = self.users[:2]
+        one, two = await self.connect(alice), await self.connect(bob)
+        api = AsyncClient()
+        headers = {'Authorization': f'Bearer {self.token(alice)}'}
+        path = f'/api/messenger/blocks/{bob.pk}/'
+        try:
+            opened = await self.request(one, 'open', userId=str(bob.pk))
+            cid = opened['conversation']['id']
+            sent = await self.request(one, 'send', conversationId=cid, body='Earlier', clientId=str(uuid4()))
+            await self.event(two, sent['message']['id'])
+            self.assertEqual((await api.put(path, headers=headers)).status_code, 200)
+            for socket, own in [(one, True), (two, False)]:
+                update = await self.event(socket, predicate=lambda event: event['conversation']['blocked'])
+                self.assertEqual(update['conversation']['blockedByMe'], own)
+                self.assertFalse(update['conversation']['canSend'])
+                denied = await self.request(socket, 'send', conversationId=cid, body='Malicious frame', clientId=str(uuid4()))
+                self.assertEqual(denied['code'], 'forbidden')
+            self.assertEqual(await database_sync_to_async(Message.objects.count)(), 1)
+            self.assertEqual((await api.delete(path, headers=headers)).status_code, 200)
+            for socket in [one, two]:
+                restored = await self.event(socket, predicate=lambda event: not event['conversation']['blocked'])
+                self.assertTrue(restored['conversation']['canSend'])
+            sent = await self.request(two, 'send', conversationId=cid, body='After unblock', clientId=str(uuid4()))
+            self.assertEqual((await self.event(one, sent['message']['id']))['message']['body'], 'After unblock')
+        finally:
+            await self.close_all()
+
     async def test_private_threads_search_permissions_and_sticker_validation(self):
         one, two, outsider = await self.connect(self.users[0]), await self.connect(self.users[1]), await self.connect(self.users[2])
         try:

@@ -1,6 +1,9 @@
 .chat-shell { display:flex; height:100%; min-height:0; background:var(--theme-canvas); color:#f4f4f5; }
 .chat-inbox { display:flex; flex-direction:column; width:320px; flex-shrink:0; min-height:0; border-right:1px solid #ffffff0c; background:#101012; }
 .chat-inbox-header { padding:24px 20px 12px; }
+.chat-inbox-tabs { display:flex; flex-shrink:0; gap:4px; padding:0 12px 12px; border-bottom:1px solid #ffffff08; }
+.chat-inbox-tabs button { flex:1; min-height:40px; padding:6px; border-radius:10px; color:#85858f; font-size:11px; }
+.chat-inbox-tabs button.is-active { color:var(--accent-text); background:var(--accent-muted); }
 .chat-search { display:flex; align-items:center; gap:10px; margin-top:18px; padding:0 12px; border:1px solid #ffffff0a; background:#ffffff03; border-radius:11px; color:#85858f; transition:border-color .16s ease,background .16s ease; }
 .chat-search > svg { flex-shrink:0; }
 .chat-search:focus-within { border-color:var(--accent-border); background:#ffffff05; }

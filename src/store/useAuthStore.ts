@@ -9,6 +9,8 @@ export interface Profile {
   nickname: string; name: string; bio: string; avatar: string | null;
   interests: string[]; socials: Record<string, string>; currentGoal: string;
   isPublic: boolean; onboardingComplete: boolean; focusSeconds: number;
+  phoneNumber?: string; phoneVisibility?: 'nobody' | 'contacts' | 'everyone'; phoneVerified?: boolean;
+  messagePolicy?: 'everyone' | 'requests' | 'contacts';
 }
 export interface AuthUser { id: string; name: string; email: string; role: UserRole; profile: Profile }
 export interface LoginInput { email: string; password: string }

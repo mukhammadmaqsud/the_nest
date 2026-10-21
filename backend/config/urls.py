@@ -5,11 +5,16 @@ from core import views, google_auth
 from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
+from messaging import contacts as address_book
 
 urlpatterns = [
     path('media/avatars/<str:filename>', views.legacy_avatar),
     path('api/messenger/config/', messenger.config),
     path('api/messenger/people/', messenger.people),
+    path('api/messenger/contacts/', address_book.contacts),
+    path('api/messenger/contacts/<int:user_id>/', address_book.contact),
+    path('api/messenger/blocks/', address_book.blocks),
+    path('api/messenger/blocks/<int:user_id>/', address_book.block),
     path('api/auth/google/config/', google_auth.config),
     path('api/auth/google/start/', google_auth.start),
     path('api/auth/google/callback/', google_auth.callback),

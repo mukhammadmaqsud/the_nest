@@ -10,6 +10,26 @@ from core.models import TimestampedModel
 STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later')
 
 
+class SavedContact(TimestampedModel):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_contacts')
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_by_contacts')
+    label = models.CharField(max_length=100, blank=True)
+    favorite = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner', 'person'], name='contact_owner_person_uniq'),
+                       models.CheckConstraint(condition=~Q(owner=F('person')), name='contact_not_self')]
+
+
+class UserBlock(TimestampedModel):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='user_blocks')
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blocked_by_users')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner', 'person'], name='block_owner_person_uniq'),
+                       models.CheckConstraint(condition=~Q(owner=F('person')), name='block_not_self')]
+
+
 class DirectConversationQuerySet(models.QuerySet):
     def for_member(self, user):
         if not user.is_authenticated:

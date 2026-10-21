@@ -10,6 +10,7 @@ import Logo from '@/components/ui/Logo';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 import { learningReturn, rememberLearningReturn } from '@/lib/learningReturn';
 import { pendingProfileReturn } from '@/lib/profileSharing';
+import { pendingChatReturn } from '@/lib/chatReturn';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
@@ -37,7 +38,7 @@ const AuthPage = () => {
     return () => { alive = false; };
   }, [configRetry]);
 
-  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null) || homeForRole(user.role) : profileForRole(user.role)} replace />;
+  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? pendingChatReturn() || pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null) || homeForRole(user.role) : pendingChatReturn() ? '/chat/profile' : profileForRole(user.role)} replace />;
   if (isLoading) return <LoadingScreen />;
 
   const callbackSucceeded = new URLSearchParams(window.location.search).get('google') === 'success';
@@ -46,9 +47,10 @@ const AuthPage = () => {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+    const chatDestination = pendingChatReturn();
     try {
       const account = mode === 'login' ? await login({ email, password }) : await register({ name, nickname, email, password, role });
-      navigate(account.profile.onboardingComplete ? pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role) : profileForRole(account.role), { replace: true });
+      navigate(account.profile.onboardingComplete ? chatDestination || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role) : chatDestination ? '/chat/profile' : profileForRole(account.role), { replace: true });
     } catch (failure) { setError(failure instanceof Error ? failure.message : t("Unable to sign in. Please retry.")); }
   };
 

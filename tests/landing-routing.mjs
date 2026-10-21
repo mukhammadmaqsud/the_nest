@@ -32,6 +32,7 @@ const imports = {
 for (const [path, name] of Object.entries({
   './components/BrandMetadata': 'metadata', './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
   './modules/messenger/MessengerProvider': 'messenger-provider',
+  './modules/messenger/StandaloneMessenger': 'standalone-messenger',
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard', './modules/workspace/WorkspaceHome': 'workspace', './modules/marketplace/MarketplacePage': 'marketplace', './modules/messenger/MessengerPage': 'messenger',
   './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
@@ -43,6 +44,7 @@ const { default: App } = await import(compile('../src/App.tsx', imports));
 const render = path => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(App)));
 try {
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
+  assert.ok(render('/chat').includes('data-test="standalone-messenger"'));
   const html = render('/');
   assert.ok(html.includes('id="landing-main"'), 'root shows landing only after confirming an anonymous session');
   assert.ok(!html.includes('data-test="dashboard"'));

@@ -3,12 +3,12 @@ from uuid import UUID
 from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import BooleanField, Case, F, Q, When
+from django.db.models import BooleanField, Case, Exists, F, OuterRef, Q, When
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from core.models import Profile, Workspace
-from .models import DirectConversation, Message, STICKERS
+from .models import DirectConversation, Message, SavedContact, STICKERS, UserBlock
 
 PAGE = 40
 RELATED = ('member_one__profile', 'member_two__profile', 'last_message', 'last_one', 'last_two', 'pinned_message')
@@ -50,6 +50,8 @@ def search_people(user, query):
         return []
     people = Profile.objects.filter(user__is_active=True, nickname__startswith=term).exclude(
         user=user,
+    ).exclude(user_id__in=UserBlock.objects.filter(owner=user).values('person_id')).exclude(
+        user_id__in=UserBlock.objects.filter(person=user).values('owner_id'),
     ).only('user_id', 'name', 'nickname', 'role', 'is_public', 'avatar').order_by('nickname')[:20]
     return [profile_data(person) for person in people]
 
@@ -100,15 +102,42 @@ def conversation_data(conversation, user_id):
             'listed': bool(last or getattr(conversation, f'kept_{suffix}')), 'clearedThrough': str(conversation.cleared_one if first else conversation.cleared_two),
             'alias': getattr(conversation, f'alias_{suffix}'), 'pinned': getattr(conversation, f'pinned_{suffix}'),
             'canSend': can_send(conversation, user_id), 'requestStatus': request_status,
+            'canRequest': can_request(conversation, user_id),
+            'blocked': is_blocked(conversation), 'blockedByMe': block_flags(conversation)[0 if first else 1],
             'readId': str(read), 'peerReadId': str(conversation.read_two if first else conversation.read_one),
             'unread': request_status == 'incoming' or bool(last and last.sender_id != user_id and last.pk > read and not last.deleted_at)}
 
 
 def can_send(conversation, user_id):
     peer = conversation.member_two if conversation.member_one_id == user_id else conversation.member_one
-    if conversation.contact_state == 'pending':
+    if is_blocked(conversation):
         return False
-    return conversation.contact_state == 'accepted' or peer.profile.is_public
+    if conversation.contact_state == 'pending' or (not peer.profile.is_public and conversation.contact_state != 'accepted'):
+        return False
+    if peer.profile.message_policy == 'contacts':
+        attribute = 'contact_two' if peer.pk == conversation.member_two_id else 'contact_one'
+        return getattr(conversation, attribute, None) if hasattr(conversation, attribute) else SavedContact.objects.filter(owner=peer, person_id=user_id).exists()
+    return conversation.contact_state == 'accepted' or (peer.profile.is_public and peer.profile.message_policy == 'everyone')
+
+
+def block_flags(conversation):
+    if hasattr(conversation, 'block_one'):
+        return bool(conversation.block_one), bool(conversation.block_two)
+    return (UserBlock.objects.filter(owner_id=conversation.member_one_id, person_id=conversation.member_two_id).exists(),
+            UserBlock.objects.filter(owner_id=conversation.member_two_id, person_id=conversation.member_one_id).exists())
+
+
+def is_blocked(conversation):
+    return any(block_flags(conversation))
+
+
+def can_request(conversation, user_id):
+    peer = conversation.member_two if conversation.member_one_id == user_id else conversation.member_one
+    attribute = 'contact_two' if peer.pk == conversation.member_two_id else 'contact_one'
+    contact = getattr(conversation, attribute, None)
+    if contact is None and peer.profile.message_policy == 'contacts':
+        contact = SavedContact.objects.filter(owner=peer, person_id=user_id).exists()
+    return not is_blocked(conversation) and (peer.profile.message_policy != 'contacts' or contact)
 
 
 def accessible(user):
@@ -116,6 +145,11 @@ def accessible(user):
     return DirectConversation.objects.filter(Q(member_one_id=user_id) | Q(member_two_id=user_id)).filter(
         member_one__is_active=True, member_two__is_active=True,
         member_one__profile__is_deleted=False, member_two__profile__is_deleted=False,
+    ).annotate(
+        block_one=Exists(UserBlock.objects.filter(owner_id=OuterRef('member_one_id'), person_id=OuterRef('member_two_id'))),
+        block_two=Exists(UserBlock.objects.filter(owner_id=OuterRef('member_two_id'), person_id=OuterRef('member_one_id'))),
+        contact_one=Exists(SavedContact.objects.filter(owner_id=OuterRef('member_one_id'), person_id=OuterRef('member_two_id'))),
+        contact_two=Exists(SavedContact.objects.filter(owner_id=OuterRef('member_two_id'), person_id=OuterRef('member_one_id'))),
     )
 
 
@@ -212,7 +246,12 @@ def execute(user, action, data):
         if peer_id == user.pk or not Profile.objects.filter(user_id=peer_id, user__is_active=True).exists():
             raise ChatError('not_found')
         one, two = sorted((user.pk, peer_id))
-        conversation, _ = DirectConversation.objects.get_or_create(member_one_id=one, member_two_id=two)
+        if UserBlock.objects.filter(Q(owner=user, person_id=peer_id) | Q(person=user, owner_id=peer_id)).exists():
+            conversation = accessible(user).filter(member_one_id=one, member_two_id=two).first()
+            if not conversation:
+                raise ChatError('not_found')
+        else:
+            conversation, _ = DirectConversation.objects.get_or_create(member_one_id=one, member_two_id=two)
         conversation = get_conversation(user, conversation.pk)
         # Opening a profile is a draft thread. Only a first message adds an inbox entry.
         return {'conversation': conversation_data(conversation, user.pk), **history(conversation, user.pk)}, []
@@ -235,7 +274,11 @@ def execute(user, action, data):
         conversation.save(update_fields=[f'alias_{suffix}', f'pinned_{suffix}', 'version', 'updated_at'])
         return {'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation)
     if action in ('contactRequest', 'contactRespond'):
+        if is_blocked(conversation):
+            raise ChatError('forbidden')
         if action == 'contactRequest':
+            if not can_request(conversation, user.pk):
+                raise ChatError('forbidden')
             if can_send(conversation, user.pk):
                 return {'conversation': conversation_data(conversation, user.pk)}, []
             if conversation.contact_state == 'pending':
@@ -291,7 +334,7 @@ def execute(user, action, data):
         return {'conversation': conversation_data(conversation, user.pk)}, broadcasts(conversation, kind='cleared')
     if action == 'send':
         if not can_send(conversation, user.pk):
-            raise ChatError('request_required')
+            raise ChatError('forbidden' if is_blocked(conversation) or not can_request(conversation, user.pk) else 'request_required')
         body, sticker = data.get('body', ''), data.get('sticker', '')
         if not isinstance(body, str) or not isinstance(sticker, str) or len(body) > 4000:
             raise ChatError('invalid')

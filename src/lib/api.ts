@@ -66,6 +66,7 @@ function responseMessage(error: unknown, status: number): string {
     [/csrf/, 'error.csrf'],
     [/private or does not exist/, 'This profile is private.'],
     [/avatar.*smaller/, 'Choose an avatar smaller than 2 MB.'],
+    [/international phone number/, 'profile.phoneInvalid'],
     [/oversized/, 'error.large'],
   ];
   for (const [pattern, key] of rules) if (pattern.test(message)) return t(key);

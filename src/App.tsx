@@ -12,6 +12,7 @@ import WorkspaceHome from './modules/workspace/WorkspaceHome';
 import Dashboard from './modules/dashboard/Dashboard';
 import MarketplacePage from './modules/marketplace/MarketplacePage';
 import MessengerPage from './modules/messenger/MessengerPage';
+import StandaloneMessenger from './modules/messenger/StandaloneMessenger';
 import MessengerProvider from './modules/messenger/MessengerProvider';
 import TeacherDashboard from './modules/teacher/TeacherDashboard';
 import TeacherCourses from './modules/teacher/TeacherCourses';
@@ -117,6 +118,7 @@ const App = () => (
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />
     <Route path="/auth" element={<AuthPage />} />
+    <Route path="/chat/*" element={<StandaloneMessenger />} />
     <Route path="/u/:nickname" element={<SharedProfileRoute />} />
     <Route path="/marketplace" element={<MarketplacePage />} />
     <Route path="/marketplace/:courseId" element={<MarketplacePage />} />

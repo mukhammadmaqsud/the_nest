@@ -13,10 +13,15 @@ export default function BrandMetadata() {
     : pathname === '/app/norpad' ? 'NorPad' : pathname === '/app/timer' ? t('Timer')
     : pathname.startsWith('/app/marketplace') || pathname.startsWith('/marketplace') ? t('Marketplace')
     : pathname.includes('profile') || pathname.startsWith('/u/') ? t('Profile')
-    : pathname === '/app/messenger' || pathname === '/teacher/messenger' ? t('Messenger')
+    : pathname.startsWith('/chat') || pathname === '/app/messenger' || pathname === '/teacher/messenger' ? t('Messenger')
     : pathname === '/courses' ? t('My Courses') : pathname === '/ai-mentor' ? t('AI Mentor')
     : pathname === '/teacher/students' ? t('Manage Students') : pathname.startsWith('/teacher/courses') ? t('Course Creator')
     : pathname.startsWith('/teacher') ? t('Teacher workspace') : t('Workspace');
-  useEffect(() => { updateBrandMetadata(palette.hex, title); }, [palette.hex, title]);
+  const standalone = pathname.startsWith('/chat');
+  useEffect(() => {
+    updateBrandMetadata(palette.hex, title);
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]');
+    if (manifest) manifest.href = standalone ? '/messenger.webmanifest' : '/manifest.webmanifest';
+  }, [palette.hex, title, standalone]);
   return null;
 }

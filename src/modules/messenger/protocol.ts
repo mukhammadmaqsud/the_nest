@@ -14,6 +14,7 @@ export interface Conversation {
   lastMessage: ChatMessage | null; pinnedMessage: ChatMessage | null;
   readId: string; peerReadId: string; unread: boolean; listed?: boolean; clearedThrough?: string;
   alias?: string; pinned?: boolean; canSend?: boolean; requestStatus?: 'none' | 'incoming' | 'outgoing' | 'accepted' | 'declined';
+  blocked?: boolean; blockedByMe?: boolean; canRequest?: boolean;
 }
 export interface ChatEvent { type: 'conversation.updated'; conversation: Conversation; message: ChatMessage | null; hasUnread?: boolean; kind?: 'sent' | 'synced' | 'updated' | 'edited' | 'deleted' | 'cleared' | 'requested' | 'accepted' | 'declined' }
 export interface HistoryPage { conversation: Conversation; messages: ChatMessage[]; hasMore: boolean }

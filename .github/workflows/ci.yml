@@ -51,6 +51,7 @@ jobs:
       - run: node tests/landing-routing.mjs
       - run: node tests/learning.mjs
       - run: node tests/messenger.mjs
+      - run: node tests/chat-app.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'

@@ -1,9 +1,11 @@
 import json
 import logging
+import re
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction, IntegrityError
+from django.db.models import Q
 from django.middleware.csrf import get_token
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
@@ -48,10 +50,38 @@ class ProfileSerializer(serializers.ModelSerializer):
     currentGoal = serializers.CharField(source='current_goal', required=False, allow_blank=True, max_length=240)
     isPublic = serializers.BooleanField(source='is_public', required=False)
     onboardingComplete = serializers.BooleanField(source='onboarding_complete', required=False)
+    phoneNumber = serializers.CharField(source='phone_number', required=False, allow_blank=True, max_length=40)
+    phoneVisibility = serializers.ChoiceField(source='phone_visibility', choices=['nobody', 'contacts', 'everyone'], required=False)
+    messagePolicy = serializers.ChoiceField(source='message_policy', choices=['everyone', 'requests', 'contacts'], required=False)
+    phoneVerified = serializers.SerializerMethodField()
     class Meta:
         model = Profile
-        fields = ['id', 'nickname', 'name', 'role', 'bio', 'avatar', 'interests', 'socials', 'currentGoal', 'isPublic', 'onboardingComplete', 'focusSeconds']
+        fields = ['id', 'nickname', 'name', 'role', 'bio', 'avatar', 'interests', 'socials', 'currentGoal', 'isPublic', 'onboardingComplete', 'focusSeconds', 'phoneNumber', 'phoneVisibility', 'phoneVerified', 'messagePolicy']
         read_only_fields = ['role']
+    def get_phoneVerified(self, profile):
+        # A manually entered number is never an authentication credential.
+        return False
+    def validate_phoneNumber(self, value):
+        value = re.sub(r'[\s().-]', '', value)
+        if value and not re.fullmatch(r'\+[1-9][0-9]{7,14}', value):
+            raise serializers.ValidationError('Use an international phone number, for example +998901234567.')
+        return value
+    def to_representation(self, profile):
+        data = super().to_representation(profile)
+        viewer = self.context.get('viewer')
+        if getattr(viewer, 'pk', None) != profile.user_id:
+            from messaging.models import SavedContact, UserBlock
+            visible = profile.is_public and profile.phone_visibility == 'everyone'
+            if profile.is_public and profile.phone_visibility == 'contacts' and getattr(viewer, 'is_authenticated', False):
+                visible = SavedContact.objects.filter(owner_id=profile.user_id, person=viewer).exists()
+            if visible and getattr(viewer, 'is_authenticated', False):
+                visible = not UserBlock.objects.filter(Q(owner=viewer, person_id=profile.user_id) | Q(owner_id=profile.user_id, person=viewer)).exists()
+            if not visible:
+                data.pop('phoneNumber', None)
+                data.pop('phoneVerified', None)
+            data.pop('phoneVisibility', None)
+            data.pop('messagePolicy', None)
+        return data
     def get_focusSeconds(self, profile):
         workspace = Workspace.objects.filter(user=profile.user).first()
         if not workspace:
@@ -106,7 +136,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 def user_data(user):
     profile = Profile.objects.get(user=user)
-    return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'profile': ProfileSerializer(profile).data}
+    return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'profile': ProfileSerializer(profile, context={'viewer': user}).data}
 
 def session_response(user, provider='password'):
     token = RefreshToken.for_user(user)
@@ -205,7 +235,7 @@ def me(request):
         serializer = ProfileSerializer(request.user.profile, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-    return Response(user_data(request.user))
+    return Response(user_data(request.user), headers={'Cache-Control': 'private, no-store'})
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -214,8 +244,10 @@ def public_profile(request, nickname):
     if not profile:
         return Response({'detail': 'Profile is private or does not exist.'}, status=404)
     if not profile.is_public and profile.user_id != request.user.pk:
-        return Response({'id': str(profile.user_id), 'nickname': profile.nickname, 'isPublic': False})
-    return Response(ProfileSerializer(profile).data)
+        return Response({'id': str(profile.user_id), 'nickname': profile.nickname, 'isPublic': False}, headers={'Cache-Control': 'private, no-store'})
+    response = Response(ProfileSerializer(profile, context={'viewer': request.user}).data)
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @require_GET

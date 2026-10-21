@@ -12,6 +12,7 @@ import PublicProfile from './PublicProfile';
 import ProfileHero from './ProfileHero';
 import ProfileShareActions from './ProfileShareActions';
 import { pendingProfileReturn } from '@/lib/profileSharing';
+import { pendingChatReturn } from '@/lib/chatReturn';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
@@ -48,7 +49,9 @@ function ProfileContent() {
   const save = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setMessage(''); setMessageError(false);
     const form = new FormData();
-    for (const key of ['nickname', 'name', 'bio', 'currentGoal'] as const) form.append(key, String(profile[key] ?? ''));
+    for (const key of ['nickname', 'name', 'bio', 'currentGoal', 'phoneNumber'] as const) form.append(key, String(profile[key] ?? ''));
+    form.append('phoneVisibility', profile.phoneVisibility ?? 'nobody');
+    form.append('messagePolicy', profile.messagePolicy ?? 'everyone');
     form.append('isPublic', String(profile.isPublic));
     form.append('onboardingComplete', 'true');
     form.append('interests', JSON.stringify((profile.interests ?? []).map(value => value.trim()).filter(Boolean)));
@@ -59,7 +62,7 @@ function ProfileContent() {
       setProfile(useAuthStore.getState().user!.profile);
       setAvatar(null); setPreview(''); setEditing(false); setMessage(t("Your profile is saved."));
       if (!user.profile.onboardingComplete) {
-        const destination = pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null);
+        const destination = pendingChatReturn() || pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null);
         if (destination) navigate(destination, { replace: true });
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : t("Unable to save")); setMessageError(true); }
@@ -112,6 +115,9 @@ function ProfileContent() {
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="sm:col-span-2"><span className="flex items-center gap-2 text-xs text-zinc-400"><Camera size={14} className="text-accent-soft" />{t("Avatar · JPG/PNG/WebP, up to 2 MB")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); setMessageError(true); setAvatar(null); setPreview(''); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} className={`${input} file:mr-4 file:rounded-lg file:border-0 file:bg-accent-muted file:px-3 file:py-1 file:text-xs file:text-accent-soft`} /></label>
           {(['nickname', 'name'] as const).map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(key)}<input required maxLength={key === 'nickname' ? 40 : 100} value={profile[key] ?? ''} onChange={e => setProfile({ ...profile, [key]: e.target.value })} className={input} /></label>)}
+          <label className="text-xs text-zinc-400">{t('profile.phone')}<input type="tel" autoComplete="tel" inputMode="tel" maxLength={40} value={profile.phoneNumber ?? ''} onChange={event => setProfile({ ...profile, phoneNumber: event.target.value })} placeholder="+998 90 123 45 67" className={input} /><span className="mt-2 block text-[11px] leading-5 text-zinc-500">{t('profile.phoneHint')}</span></label>
+          <label className="text-xs text-zinc-400">{t('profile.phoneVisibility')}<select value={profile.phoneVisibility ?? 'nobody'} onChange={event => setProfile({ ...profile, phoneVisibility: event.target.value as Profile['phoneVisibility'] })} className={input}><option value="nobody">{t('profile.onlyMe')}</option><option value="contacts">{t('contacts.title')}</option><option value="everyone">{t('profile.everyone')}</option></select></label>
+          <label className="text-xs text-zinc-400 sm:col-span-2">{t('profile.messagePolicy')}<select value={profile.messagePolicy ?? 'everyone'} onChange={event => setProfile({ ...profile, messagePolicy: event.target.value as Profile['messagePolicy'] })} className={input}><option value="everyone">{t('profile.publicMessages')}</option><option value="requests">{t('profile.requestMessages')}</option><option value="contacts">{t('profile.contactMessages')}</option></select><span className="mt-2 block text-[11px] leading-5 text-zinc-500">{t('profile.privateMessagesHint')}</span></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching goal") : t("Current goal")}<input maxLength={240} value={profile.currentGoal ?? ''} onChange={e => setProfile({ ...profile, currentGoal: e.target.value })} className={input} placeholder={t("What are you working towards?")} /></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{t("Bio")}<textarea maxLength={1000} rows={3} value={profile.bio ?? ''} onChange={e => setProfile({ ...profile, bio: e.target.value })} className={input} placeholder={t("A few words that feel like you…")} /></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching subjects") : t("Interests")} · {t('interestsHint')}<input value={(profile.interests ?? []).join(',')} onChange={e => setProfile({ ...profile, interests: e.target.value.split(',') })} className={input} placeholder={t("Programming, Languages, Design")} /></label>
