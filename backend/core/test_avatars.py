@@ -42,6 +42,7 @@ class AvatarTests(TestCase):
         call = upload.call_args
         self.assertEqual(call.kwargs['headers']['Content-Type'], 'image/webp')
         self.assertEqual(call.kwargs['headers']['apikey'], 'test-service-key')
+        self.assertEqual(call.kwargs['headers']['Authorization'], 'Bearer test-service-key')
         self.assertFalse(call.kwargs['allow_redirects'])
         with Image.open(BytesIO(call.kwargs['data'])) as image:
             self.assertEqual(image.format, 'WEBP')
@@ -53,6 +54,48 @@ class AvatarTests(TestCase):
             self.assertEqual(again.data['avatar'], response.data['profile']['avatar'])
             self.assertTrue(again.data['avatar'].startswith('https://test-project.supabase.co/storage/v1/object/public/avatars/'))
         bucket.assert_called_once()
+
+    @override_settings(SUPABASE_SERVICE_ROLE_KEY='sb_secret_test-server-key')
+    def test_new_secret_keys_upload_without_being_misused_as_bearer_tokens(self):
+        def provider(url, **kwargs):
+            headers = kwargs['headers']
+            self.assertEqual(headers['apikey'], 'sb_secret_test-server-key')
+            if 'Authorization' in headers:
+                return Mock(status_code=401)
+            return Mock(status_code=200, json=Mock(return_value={'public': True}))
+
+        with patch('core.avatar_storage.requests.get', side_effect=provider) as bucket, patch('core.avatar_storage.requests.post', side_effect=provider) as upload:
+            response = self.client.patch('/api/me/', {'avatar': photo()}, format='multipart')
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.avatar.name.startswith('supabase/'))
+        bucket.assert_called_once()
+        upload.assert_called_once()
+        self.assertNotIn('sb_secret_', str(response.data))
+
+    def test_storage_rejections_log_a_safe_reason_and_keep_the_original_photo(self):
+        for status, reason in [(401, 'credentials_rejected'), (403, 'credentials_rejected'), (404, 'bucket_missing'), (500, 'bucket_check_failed')]:
+            response = Mock(status_code=status, text='sensitive provider response: test-service-key')
+            with self.subTest(status=status), self.assertLogs('core.avatar_storage', level='WARNING') as logs, patch('core.avatar_storage.requests.get', return_value=response), patch('core.avatar_storage.requests.post') as upload:
+                result = self.client.patch('/api/me/', {'avatar': photo()}, format='multipart')
+            self.assertEqual(result.status_code, 503)
+            self.assertEqual(result.data['code'], f'avatar_storage_{reason}')
+            self.assertIn(f'reason={reason} status={status}', '\n'.join(logs.output))
+            self.assertNotIn('test-service-key', str(logs.output) + str(result.data))
+            self.assertNotIn('sensitive provider response', str(logs.output) + str(result.data))
+            self.profile.refresh_from_db()
+            self.assertEqual(self.profile.avatar.name, 'avatars/old.png')
+            upload.assert_not_called()
+
+    def test_encoder_failure_does_not_crash_or_replace_the_existing_photo(self):
+        file = photo()
+        with patch('core.avatar_storage.Image.Image.save', side_effect=OSError('encoder unavailable')), patch('core.avatar_storage.requests.post') as upload:
+            response = self.client.patch('/api/me/', {'avatar': file}, format='multipart')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data['code'], 'avatar_storage_image_conversion_failed')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.avatar.name, 'avatars/old.png')
+        upload.assert_not_called()
 
     def test_failed_or_private_bucket_keeps_the_existing_profile_photo(self):
         for metadata in [Mock(status_code=404), Mock(status_code=200, json=Mock(return_value={'public': False})), Mock(status_code=200, json=Mock(return_value=[]))]:
@@ -124,5 +167,8 @@ class AvatarTests(TestCase):
     def test_bad_storage_configuration_fails_safely(self):
         for url in ['http://test-project.supabase.co', 'https://example.com', 'https://test-project.supabase.co:bad', 'https://test-project.supabase.co/private']:
             with self.subTest(url=url), override_settings(SUPABASE_URL=url):
+                with self.assertRaises(AvatarStorageUnavailable): storage_configuration()
+        for key in ['sb_publishable_public-key', 'sb_secret_key\nwith-newline', 'kalit-noto‘g‘ri']:
+            with self.subTest(key=key), override_settings(SUPABASE_SERVICE_ROLE_KEY=key):
                 with self.assertRaises(AvatarStorageUnavailable): storage_configuration()
         self.assertEqual(AvatarStorage().url('avatars/old.png'), '/media/avatars/old.png')

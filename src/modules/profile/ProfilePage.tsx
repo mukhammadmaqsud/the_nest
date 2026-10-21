@@ -25,6 +25,7 @@ function ProfileContent() {
   const dailyGoal = useTimerStore(s => s.dailyGoalMinutes);
   const [profile, setProfile] = useState<Partial<Profile>>(user.profile);
   const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [avatar, setAvatar] = useState<File | null>(null);
@@ -37,7 +38,7 @@ function ProfileContent() {
     let alive = true;
     if (!own) void api<Partial<Profile>>(`/profiles/${nickname}/`).then(result => {
       if (alive) { setProfile(result); setLoadedNickname(nickname); }
-    }).catch(error => { if (alive) setMessage(error.message); });
+    }).catch(error => { if (alive) { setMessage(error.message); setMessageError(true); } });
     return () => { alive = false; };
   }, [nickname, own]);
   useEffect(() => {
@@ -45,7 +46,7 @@ function ProfileContent() {
   }, [preview]);
 
   const save = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setMessage('');
+    event.preventDefault(); setBusy(true); setMessage(''); setMessageError(false);
     const form = new FormData();
     for (const key of ['nickname', 'name', 'bio', 'currentGoal'] as const) form.append(key, String(profile[key] ?? ''));
     form.append('isPublic', String(profile.isPublic));
@@ -61,10 +62,10 @@ function ProfileContent() {
         const destination = pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null);
         if (destination) navigate(destination, { replace: true });
       }
-    } catch (error) { setMessage(error instanceof Error ? error.message : t("Unable to save")); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : t("Unable to save")); setMessageError(true); }
     finally { setBusy(false); }
   };
-  const cancel = () => { setProfile(user.profile); setAvatar(null); setPreview(''); setEditing(false); setMessage(''); };
+  const cancel = () => { setProfile(user.profile); setAvatar(null); setPreview(''); setEditing(false); setMessage(''); setMessageError(false); };
   const visible = own || profile.isPublic;
   const focusSeconds = own ? history.reduce((sum, session) => sum + session.focusSeconds, 0) : profile.focusSeconds ?? 0;
   const interests = (profile.interests ?? []).map(value => value.trim()).filter(Boolean);
@@ -91,7 +92,7 @@ function ProfileContent() {
 
       {own && !editing && !user.profile.onboardingComplete && <button onClick={() => setEditing(true)} className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-accent bg-accent-muted px-4 py-3 text-left text-sm text-accent-soft">{t('Complete your profile')}<ArrowUpRight size={16} /></button>}
 
-      {message && <p role="status" className="mt-5 rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-4 text-sm text-accent-soft">{message}</p>}
+      {message && <p role={messageError ? 'alert' : 'status'} className={`mt-5 rounded-2xl border p-4 text-sm ${messageError ? 'border-rose-400/20 bg-rose-400/[0.06] text-rose-200' : 'border-[var(--accent-border)] bg-accent-muted text-accent-soft'}`}>{message}</p>}
 
       {visible && !editing && <>
         {!isTeacher && <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
@@ -109,7 +110,7 @@ function ProfileContent() {
       <form onSubmit={save} className={panel}>
         <div className="mb-7 flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[0.2em] text-accent-soft">{t("Make yourself at home")}</p><h2 className="mt-2 text-xl font-medium text-white">{user.profile.onboardingComplete ? t("Edit your profile") : t("Your first chapter")}</h2></div><button type="button" disabled={busy} onClick={cancel} aria-label={t("Close profile editor")} className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white"><X size={18} /></button></div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="flex items-center gap-2 text-xs text-zinc-400"><Camera size={14} className="text-accent-soft" />{t("Avatar · JPG/PNG/WebP, up to 2 MB")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} className={`${input} file:mr-4 file:rounded-lg file:border-0 file:bg-accent-muted file:px-3 file:py-1 file:text-xs file:text-accent-soft`} /></label>
+          <label className="sm:col-span-2"><span className="flex items-center gap-2 text-xs text-zinc-400"><Camera size={14} className="text-accent-soft" />{t("Avatar · JPG/PNG/WebP, up to 2 MB")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); setMessageError(true); setAvatar(null); setPreview(''); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} className={`${input} file:mr-4 file:rounded-lg file:border-0 file:bg-accent-muted file:px-3 file:py-1 file:text-xs file:text-accent-soft`} /></label>
           {(['nickname', 'name'] as const).map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(key)}<input required maxLength={key === 'nickname' ? 40 : 100} value={profile[key] ?? ''} onChange={e => setProfile({ ...profile, [key]: e.target.value })} className={input} /></label>)}
           <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching goal") : t("Current goal")}<input maxLength={240} value={profile.currentGoal ?? ''} onChange={e => setProfile({ ...profile, currentGoal: e.target.value })} className={input} placeholder={t("What are you working towards?")} /></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{t("Bio")}<textarea maxLength={1000} rows={3} value={profile.bio ?? ''} onChange={e => setProfile({ ...profile, bio: e.target.value })} className={input} placeholder={t("A few words that feel like you…")} /></label>
