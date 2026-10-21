@@ -76,5 +76,44 @@ try {
   assert.equal(store.getState().user, null);
   assert.equal(store.getState().sessionError, null);
   assert.equal(store.getState().isLoading, false);
+
+  // A failed explicit login cannot keep an old account looking authenticated.
+  store.setState({ user: session.user, accessToken: session.accessToken, isAuthenticated: true });
+  mock.api = async () => { throw new ApiError('wrong password', 401); };
+  await assert.rejects(store.getState().login({ email: 'alice@example.com', password: 'incorrect' }), error => error.status === 401);
+  assert.equal(store.getState().isAuthenticated, false);
+  assert.equal(store.getState().user, null);
+  assert.equal(store.getState().accessToken, null);
+  assert.equal(mock.token, null);
+  assert.equal(store.getState().isLoading, false);
+
+  // Nor may an older refresh or sign-in overwrite the current login attempt.
+  mock.restore = () => new Promise(resolve => { complete = resolve; });
+  const pendingRestore = store.getState().initialize();
+  await assert.rejects(store.getState().login({ email: 'alice@example.com', password: 'incorrect' }), error => error.status === 401);
+  complete(session); await pendingRestore;
+  assert.equal(store.getState().isAuthenticated, false);
+  assert.equal(store.getState().user, null);
+
+  let finishOldLogin;
+  mock.api = () => new Promise(resolve => { finishOldLogin = resolve; });
+  const oldLogin = store.getState().login({ email: 'alice@example.com', password: 'correct' });
+  const staleLoginRejected = assert.rejects(oldLogin, error => error.status === 401);
+  const bobSession = { accessToken: 'bob-token', user: { ...session.user, id: 'bob' } };
+  mock.api = async () => bobSession;
+  await store.getState().login({ email: 'bob@example.com', password: 'correct' });
+  finishOldLogin(session); await staleLoginRejected;
+  assert.equal(store.getState().user.id, 'bob');
+  assert.equal(mock.token, 'bob-token');
+
+  mock.api = () => new Promise(resolve => { finishOldLogin = resolve; });
+  const loginBeforeLogout = store.getState().login({ email: 'alice@example.com', password: 'correct' });
+  const loggedOutLoginRejected = assert.rejects(loginBeforeLogout, error => error.status === 401);
+  mock.api = async () => undefined;
+  await store.getState().logout();
+  finishOldLogin(session); await loggedOutLoginRejected;
+  assert.equal(store.getState().isAuthenticated, false);
+  assert.equal(store.getState().user, null);
+  assert.equal(mock.token, null);
 } finally { delete globalThis.__sessionTest; }
 console.log('PASS: restored sessions, shared startup request, offline/server retries, expired cookies and logout races');

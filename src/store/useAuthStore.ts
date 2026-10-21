@@ -48,14 +48,18 @@ export const useAuthStore = create<AuthState>((set) => {
     set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
   });
   const authenticate = async (path: string, input: LoginInput) => {
-    sessionRevision++;
-    set({ isLoading: true, isInitializing: false, sessionError: null });
+    const revision = ++sessionRevision;
+    // Explicit sign-in must stand on the submitted credentials, even if an old
+    // account or session restore was present before this attempt.
+    setAccessToken(null);
+    set({ user: null, accessToken: null, isAuthenticated: false, isLoading: true, isInitializing: false, sessionError: null });
     try {
       const session = await api<Session>(path, { method: 'POST', body: JSON.stringify(input) });
+      if (revision !== sessionRevision) throw new ApiError(t('error.expired'), 401);
       setAccessToken(session.accessToken, session.user.id);
       set({ ...session, isAuthenticated: true });
       return session.user;
-    } finally { set({ isLoading: false }); }
+    } finally { if (revision === sessionRevision) set({ isLoading: false }); }
   };
   return {
     user: null, isAuthenticated: false, accessToken: null, isLoading: true, isInitializing: true, sessionError: null,
@@ -87,8 +91,9 @@ export const useAuthStore = create<AuthState>((set) => {
       return initializing;
     },
     logout: async () => {
+      const revision = ++sessionRevision;
       await api('/auth/logout/', { method: 'POST' });
-      sessionRevision++;
+      if (revision !== sessionRevision) return;
       setAccessToken(null);
       set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
     },

@@ -408,6 +408,8 @@
   "Unable to load sign-in options.": "Unable to load sign-in options.",
   "Google sign-in was cancelled.": "Google sign-in was cancelled.",
   "Google sign-in is currently unavailable.": "Google sign-in is currently unavailable.",
+  "Enter the password you created for AnorDesk.": "Enter the password you created for AnorDesk.",
+  "Create a separate password for your AnorDesk account.": "Create a separate password for your AnorDesk account.",
   "Redirecting to Google…": "Redirecting to Google…",
   "Your Google session could not be restored. Please sign in again.": "Your Google session could not be restored. Please sign in again.",
   "Preparing sign-in…": "Preparing sign-in…",

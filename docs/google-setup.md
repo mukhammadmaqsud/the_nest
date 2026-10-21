@@ -36,7 +36,11 @@ Render → xizmat → **Environment** da OAuth uchun quyidagi to‘rtta o‘zgar
 | `GOOGLE_FRONTEND_URL` | `https://anordesk.uz` |
 | `GOOGLE_REDIRECT_URI` | Ixtiyoriy override: `https://anordesk.uz/api/auth/google/callback/`; berilmasa `GOOGLE_FRONTEND_URL`dan hosil qilinadi |
 
-Credentiallar to‘liq bo‘lsa, Google-only rejim standart ravishda yoqiladi. `GOOGLE_AUTH_ONLY=1` bu rejimni aniq belgilashi mumkin; Google login konfiguratsiyasi bo‘lmasa avvalgi kirish saqlanadi.
+Hozircha oddiy email/parol kirishini saqlash uchun `GOOGLE_AUTH_ONLY=0` qo‘ying. Bu forma AnorDesk hisobining parolini tekshiradi; Google hisobining egasi yoki Gmail manzili haqiqiyligini tasdiqlamaydi. Google tasdig‘i faqat Google OAuth orqali olinadi.
+
+Kalitlarni kiritib, Google orqali kirish ishlaganini tekshirgach `GOOGLE_AUTH_ONLY=1` qo‘ying. Bu rejim sozlama yetishmaganda ham parolli kirishga qaytmaydi: Google vaqtincha ishlamasa, login/register yopiq qoladi va sahifada xizmat mavjud emasligi ko‘rsatiladi. Shuning uchun hozirgi parolli hisoblar Google bilan bog‘lana olishini tekshirmasdan Google-only rejimini yoqmang. `GOOGLE_AUTH_ONLY` berilmagan eski o‘rnatishda kalitlar bo‘lmasa oddiy kirish saqlanadi; kalitlar to‘liq bo‘lsa Google-only standart bo‘ladi.
+
+`https://anordesk.uz/api/auth/google/config/` javobidagi `enabled: true` kalitlar borligini bildiradi, lekin Google client/secret yoki redirect URI to‘g‘riligini o‘zi tasdiqlamaydi. Yangi brauzer sessiyasida Google tugmasi orqali kirib tekshiring. Google-only rejimiga o‘tgach `googleOnly: true` bo‘lishi kerak. AnorDesk formasi Google parolini so‘ramaydi — u faqat Google’ning o‘z sahifasida kiritiladi.
 
 `DATABASE_URL` doimiy PostgreSQL bazasiga ulangan bo‘lishi kerak. Production’da ephemeral SQLite ishlatmang: qayta deploy yozuvlarni yo‘qotishi mumkin. Mavjud `DJANGO_SECRET_KEY`, allowed hosts, CORS va CSRF origin sozlamalarini saqlang. Google secret frontendga kerak emas; Vercel’dagi `/api/*` rewrite backendga boradi.
 

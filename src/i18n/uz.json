@@ -408,6 +408,8 @@
   "Unable to load sign-in options.": "Kirish usullarini yuklab bo‘lmadi.",
   "Google sign-in was cancelled.": "Google orqali kirish bekor qilindi.",
   "Google sign-in is currently unavailable.": "Google orqali kirish hozircha ishlamayapti.",
+  "Enter the password you created for AnorDesk.": "AnorDesk uchun yaratgan parolingizni kiriting.",
+  "Create a separate password for your AnorDesk account.": "AnorDesk hisobingiz uchun alohida parol yarating.",
   "Redirecting to Google…": "Google sahifasiga o‘tilmoqda…",
   "Your Google session could not be restored. Please sign in again.": "Google sessiyasini tiklab bo‘lmadi. Iltimos, qayta kiring.",
   "Preparing sign-in…": "Kirish tayyorlanmoqda…",

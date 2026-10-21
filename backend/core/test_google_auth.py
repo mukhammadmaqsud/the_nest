@@ -97,6 +97,20 @@ class GoogleAuthTests(TestCase):
         self.assertEqual(self.client.post('/api/auth/login/', {'email': 'fake@gmail.com', 'password': 'anything'}).status_code, 403)
         self.assertEqual(self.client.post('/api/auth/register/', {'email': 'fake@gmail.com', 'password': 'anything'}).status_code, 403)
 
+    @override_settings(GOOGLE_CLIENT_ID='', GOOGLE_CLIENT_SECRET='')
+    def test_missing_google_credentials_do_not_reopen_password_authentication(self):
+        user = get_user_model().objects.create_user(username='local-only', email='local@gmail.com', password='Correct-local-password!82')
+        Profile.objects.create(user=user, name='Local', nickname='local-only')
+        legacy = session_response(user)
+        self.assertEqual(self.client.get('/api/auth/google/config/').data, {'enabled': False, 'googleOnly': True})
+        self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 503)
+        self.assertEqual(self.client.post('/api/auth/login/', {'email': user.email, 'password': 'Correct-local-password!82'}).status_code, 403)
+        self.assertEqual(self.client.post('/api/auth/register/', {'email': 'unverified@gmail.com', 'password': 'Anything!123'}).status_code, 403)
+        self.client.cookies['anordesk_refresh'] = legacy.cookies['anordesk_refresh'].value
+        self.assertEqual(self.client.post('/api/auth/refresh/').status_code, 401)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {legacy.data['accessToken']}")
+        self.assertEqual(self.client.get('/api/workspace/').status_code, 401)
+
     def test_old_password_sessions_cannot_bypass_google_only_after_linking(self):
         user = get_user_model().objects.create_user(username='legacy', email='legacy@gmail.com', password='Old-password-123')
         Profile.objects.create(user=user, name='Legacy', nickname='legacy')

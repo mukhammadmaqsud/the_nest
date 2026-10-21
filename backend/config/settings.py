@@ -85,11 +85,14 @@ SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000')) if IS_RE
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # Google OAuth is activated only when deployment credentials are configured.
-GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
-GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '').strip()
+GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
 GOOGLE_FRONTEND_URL = os.getenv('GOOGLE_FRONTEND_URL', 'https://anordesk.uz').rstrip('/')
 GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/api/auth/google/callback/')
-GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '1') == '1' and bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+# A deliberate Google-only policy must never silently allow password sign-in
+# when a deployment is missing its OAuth credentials. Unconfigured legacy
+# deployments keep their existing mode until that policy is explicitly enabled.
+GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '1' if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET else '0') == '1'
 
 CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema')
 
