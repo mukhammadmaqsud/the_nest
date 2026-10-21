@@ -2,14 +2,16 @@ import { t, formatNumber, type TranslationKey } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { learningReturn } from '@/lib/learningReturn';
-import { ArrowUpRight, Camera, Check, Clock3, Globe, LockKeyhole, Settings2, Sparkles, Target, Trophy, X } from 'lucide-react';
+import { ArrowUpRight, Camera, Check, Clock3, Globe, Settings2, Sparkles, Target, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
 import AccountActions from './AccountActions';
 import ThemeSettings from './ThemeSettings';
-import ProfileAvatar from './ProfileAvatar';
 import PublicProfile from './PublicProfile';
+import ProfileHero from './ProfileHero';
+import ProfileShareActions from './ProfileShareActions';
+import { pendingProfileReturn } from '@/lib/profileSharing';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
@@ -55,7 +57,10 @@ function ProfileContent() {
       await updateProfile(form);
       setProfile(useAuthStore.getState().user!.profile);
       setAvatar(null); setPreview(''); setEditing(false); setMessage(t("Your profile is saved."));
-      if (!user.profile.onboardingComplete && user.role === 'STUDENT' && learningReturn()) navigate(learningReturn()!, { replace: true });
+      if (!user.profile.onboardingComplete) {
+        const destination = pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null);
+        if (destination) navigate(destination, { replace: true });
+      }
     } catch (error) { setMessage(error instanceof Error ? error.message : t("Unable to save")); }
     finally { setBusy(false); }
   };
@@ -66,7 +71,7 @@ function ProfileContent() {
   const avatarUrl = preview || profile.avatar;
 
   if (!own && loadedNickname !== nickname) return <div className="p-10 text-accent-soft">{message || t("Opening profile…")}</div>;
-  if (!own) return <PublicProfile profile={profile} viewerTeacher={user.role === 'TEACHER'} />;
+  if (!own) return <div className="h-full overflow-y-auto"><PublicProfile profile={profile} viewerTeacher={user.role === 'TEACHER'} /></div>;
 
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] theme-ambient profile-ambient" />
@@ -79,19 +84,10 @@ function ProfileContent() {
         </div>}
       </div>
 
-      {!editing && <section className="relative overflow-hidden rounded-2xl border border-[var(--accent-border)] bg-[#111115] shadow-[0_16px_60px_rgba(0,0,0,0.2)]">
-        <div className="relative h-20 overflow-hidden theme-surface sm:h-28">
-          <div className="absolute -right-10 -top-28 h-96 w-96 rounded-full border border-white/15" /><div className="absolute right-16 -top-16 h-72 w-72 rounded-full border border-white/10" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_0%,transparent,rgba(0,0,0,0.4))]" />
-        </div>
-        <div className="relative px-5 pb-5 sm:px-6">
-          {visible && <ProfileAvatar url={avatarUrl} name={profile.name} className="relative -mt-8 h-16 w-16 rounded-2xl border-4 border-[#111115] text-2xl font-medium sm:h-20 sm:w-20" />}
-          <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div className="min-w-0"><p className="mb-1.5 break-all text-xs text-accent-soft">@{profile.nickname ?? nickname}</p>{visible && <h2 className="break-words text-2xl font-medium tracking-tight text-white sm:text-3xl">{profile.name || t("Your next chapter")}</h2>}<p className="mt-2 flex items-center gap-2 text-xs text-zinc-500">{visible ? <><span className="h-1.5 w-1.5 rounded-full bg-accent" />{isTeacher ? t('Teacher') : t('Student')}</> : <><LockKeyhole size={13} />{t("This profile is private.")}</>}</p></div>
-            {own && <Link to={isTeacher ? '/teacher' : '/app/timer'} className="flex w-fit items-center gap-2 rounded-full bg-accent px-5 py-3 text-xs font-semibold text-accent-foreground shadow-[0_0_24px_var(--accent-glow)] transition-all duration-300 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transform-none">{isTeacher ? t("Teacher workspace") : t("Make time for your goal")}<ArrowUpRight size={15} /></Link>}
-          </div>
-        </div>
-      </section>}
+      {!editing && <ProfileHero profile={{ ...profile, role: user.role, avatar: avatarUrl }} actions={<>
+        <ProfileShareActions profile={profile} />
+        <Link to={isTeacher ? '/teacher' : '/app/timer'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-medium text-accent-foreground transition hover:brightness-110">{isTeacher ? t('Teacher workspace') : t('Make time for your goal')}<ArrowUpRight size={15} /></Link>
+      </>} />}
 
       {own && !editing && !user.profile.onboardingComplete && <button onClick={() => setEditing(true)} className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-accent bg-accent-muted px-4 py-3 text-left text-sm text-accent-soft">{t('Complete your profile')}<ArrowUpRight size={16} /></button>}
 

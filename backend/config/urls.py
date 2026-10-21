@@ -7,6 +7,7 @@ from courses import api_views as learning
 from messaging import views as messenger
 
 urlpatterns = [
+    path('media/avatars/<str:filename>', views.legacy_avatar),
     path('api/messenger/config/', messenger.config),
     path('api/messenger/people/', messenger.people),
     path('api/auth/google/config/', google_auth.config),

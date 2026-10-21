@@ -3,7 +3,7 @@ import { legacyPadRoute } from '@/lib/brandMigration';
 import { workspaceNavigation } from '@/lib/workspaceNavigation';
 import { t } from '@/i18n';
 import type { ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
 import LandingPage from './modules/landing/LandingPage';
@@ -20,6 +20,7 @@ import CourseViewer from './modules/courses/CourseViewer';
 import CourseProgressSync from './modules/courses/CourseProgressSync';
 import Timer from './modules/timer/Timer';
 import ProfilePage from './modules/profile/ProfilePage';
+import SharedProfilePage from './modules/profile/SharedProfilePage';
 import WorkspaceSync from './components/WorkspaceSync';
 import LoadingScreen from './components/ui/LoadingScreen';
 import { useAuthStore, type UserRole } from './store/useAuthStore';
@@ -70,6 +71,7 @@ const ProtectedRoute = ({ role }: { role: UserRole }) => {
 };
 
 const moduleFromPath = (pathname: string, role: UserRole) => {
+  if (pathname.startsWith('/u/')) return role === 'TEACHER' ? 'teacher-profile' : 'profile';
   const item = workspaceNavigation(role).find(item => item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`));
   if (item) return item.id;
   if (role === 'TEACHER') {
@@ -87,6 +89,14 @@ const AppShell = ({ role, children }: { role: UserRole; children: ReactNode }) =
   const navigate = useNavigate();
   const activeModule = moduleFromPath(location.pathname, role);
   return <WorkspaceSync>{role === 'STUDENT' && <CourseProgressSync />}<MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+};
+
+const SharedProfileRoute = () => {
+  const user = useAuthStore(state => state.user);
+  const { nickname } = useParams();
+  if (user && user.profile.nickname === nickname) return <Navigate to={user.role === 'TEACHER' ? '/teacher/profile' : '/profile'} replace />;
+  const profile = <SharedProfilePage key={`${nickname}:${user?.id ?? 'guest'}`} />;
+  return user ? <AppShell role={user.role}>{profile}</AppShell> : profile;
 };
 
 const LegacyRedirect = ({ to }: { to: string }) => {
@@ -107,11 +117,11 @@ const App = () => (
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />
     <Route path="/auth" element={<AuthPage />} />
+    <Route path="/u/:nickname" element={<SharedProfileRoute />} />
     <Route path="/marketplace" element={<MarketplacePage />} />
     <Route path="/marketplace/:courseId" element={<MarketplacePage />} />
     <Route element={<ProtectedRoute role="STUDENT" />}>
       <Route path="/profile" element={<AppShell role="STUDENT"><ProfilePage /></AppShell>} />
-      <Route path="/u/:nickname" element={<AppShell role="STUDENT"><ProfilePage /></AppShell>} />
       <Route path="/app" element={<AppShell role="STUDENT"><Dashboard /></AppShell>} />
       <Route path="/app/workspace" element={<AppShell role="STUDENT"><WorkspaceHome /></AppShell>} />
       <Route path="/app/workspace/courses/:courseId/learn/:lessonId?" element={<AppShell role="STUDENT"><CourseViewer /></AppShell>} />

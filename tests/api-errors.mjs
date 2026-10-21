@@ -35,6 +35,7 @@ try {
     [400, { password: ['This password is too short. It must contain at least 8 characters.'] }, 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.'],
     [400, { nickname: ['Nickname is already taken.'] }, 'Bu foydalanuvchi nomi band.'],
     [500, { detail: 'Internal implementation details' }, 'Amalni bajarib bo‘lmadi. Qayta urinib ko‘ring.'],
+    [503, { detail: 'Avatar storage is unavailable. Please try again later.' }, 'Rasmni saqlash xizmati hozircha ishlamayapti. Keyinroq qayta urinib ko‘ring.'],
   ]) {
     globalThis.fetch = async () => new Response(JSON.stringify(payload), { status });
     await assert.rejects(api('/auth/login/'), error => error instanceof ApiError && error.status === status && error.message === expected);

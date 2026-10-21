@@ -27,7 +27,7 @@ const landing = compile('../src/modules/landing/LandingPage.tsx', { '@/component
 const stub = name => moduleUrl(`import {createElement} from ${JSON.stringify(import.meta.resolve('react'))}; export default function Mock({children}) { return createElement('div', {'data-test': ${JSON.stringify(name)}}, children); }`);
 const imports = {
   './modules/landing/LandingPage': landing,
-  './store/useAuthStore': moduleUrl('export const useAuthStore = () => globalThis.__landingAuth;'),
+  './store/useAuthStore': moduleUrl('export const useAuthStore = selector => selector ? selector(globalThis.__landingAuth) : globalThis.__landingAuth;'),
 };
 for (const [path, name] of Object.entries({
   './components/BrandMetadata': 'metadata', './components/ui/LoadingScreen': 'loading', './layouts/MainLayout': 'layout', './components/WorkspaceSync': 'sync',
@@ -35,6 +35,7 @@ for (const [path, name] of Object.entries({
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard', './modules/workspace/WorkspaceHome': 'workspace', './modules/marketplace/MarketplacePage': 'marketplace', './modules/messenger/MessengerPage': 'messenger',
   './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
+  './modules/profile/SharedProfilePage': 'shared-profile',
   './modules/teacher/TeacherCourses': 'teacher-courses', './modules/teacher/TeacherCourseEditor': 'course-editor', './modules/courses/CourseViewer': 'course-viewer',
   './modules/courses/CourseProgressSync': 'course-progress-sync',
 })) imports[path] = stub(name);
@@ -65,7 +66,10 @@ try {
   for (const role of ['STUDENT', 'TEACHER']) {
     globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role, profile: { onboardingComplete: true } } };
     assert.ok(!render('/').includes('id="landing-main"'), `${role}: returning users must not see landing`);
+    assert.ok(render('/u/someone').includes('data-test="shared-profile"'), `${role}: canonical shared profiles work across account roles`);
   }
+  globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
+  assert.ok(render('/u/someone').includes('data-test="shared-profile"'), 'anonymous visitors can open a shared public profile');
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'STUDENT', profile: { onboardingComplete: true } } };
   assert.ok(render('/app').includes('data-test="dashboard"'));
   assert.ok(!render('/app').includes('data-test="workspace"'), 'Home must not render the Workspace library');

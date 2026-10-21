@@ -59,7 +59,7 @@ class Profile(SoftDeleteModel):
     nickname = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=100)
     bio = models.TextField(max_length=1000, blank=True)
-    avatar = models.ImageField(upload_to='avatars/', blank=True)
+    avatar = models.ImageField(upload_to='avatars/', blank=True, max_length=300)
     interests = models.JSONField(default=list)
     socials = models.JSONField(default=dict)
     current_goal = models.CharField(max_length=240, blank=True)

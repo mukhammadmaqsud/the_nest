@@ -35,6 +35,7 @@ export class ApiError extends Error {
 }
 
 function responseMessage(error: unknown, status: number): string {
+  if (status === 503 && JSON.stringify(error).toLowerCase().includes('avatar storage')) return t('profile.photoUnavailable');
   if (status === 429) return t('error.throttled');
   if (status === 409) return t('error.conflict');
   if (status >= 500) return t('error.generic');
@@ -59,7 +60,8 @@ function responseMessage(error: unknown, status: number): string {
 
 async function request(url: string, options: RequestInit): Promise<Response> {
   try {
-    const timeout = AbortSignal.timeout(20_000);
+    const uploadingAvatar = options.body instanceof FormData && options.body.has('avatar');
+    const timeout = AbortSignal.timeout(uploadingAvatar ? 45_000 : 20_000);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     return await fetch(url, { ...options, signal });
   }

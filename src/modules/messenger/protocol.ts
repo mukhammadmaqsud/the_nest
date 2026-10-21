@@ -1,4 +1,4 @@
-export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' | null; isPublic?: boolean }
+export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' | null; isPublic?: boolean; avatar?: string | null }
 export const personName = (person: ChatPerson) => person.name || `@${person.username}`;
 export const conversationName = (conversation: Conversation) => conversation.alias || personName(conversation.peer);
 export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';

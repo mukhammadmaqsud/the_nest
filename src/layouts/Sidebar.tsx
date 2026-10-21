@@ -8,6 +8,8 @@ import {
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
+import ProfileAvatar from '@/modules/profile/ProfileAvatar';
+import AccountActions from '@/modules/profile/AccountActions';
 import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavigation';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -143,20 +145,20 @@ const Sidebar: React.FC<SidebarProps> = ({
             <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500 transition hover:text-accent-soft">{t("Account")}</button>
             <div className={`flex items-center gap-2 rounded-xl border px-2 py-2.5 transition-all duration-300 ${activeModule.includes('profile') ? 'border-accent bg-accent-muted' : 'border-transparent hover:border-[var(--accent-border)] hover:bg-accent-muted'}`}>
               <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 ring-accent" aria-label={t("Open your profile")}>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent bg-accent-muted text-xs font-semibold uppercase text-accent-soft">
-                {user.profile.avatar ? <img src={user.profile.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name.slice(0, 1)}
-              </span>
+              <ProfileAvatar url={user.profile.avatar} name={user.name} className="h-11 w-11 rounded-full border border-accent text-xs font-semibold uppercase" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-zinc-300">{user.name}</span>
                 <span className="block text-[9px] uppercase tracking-wider text-zinc-600">{user.role === 'TEACHER' ? t('Teacher') : t('Student')}</span>
               </span>
               </button>
+              <AccountActions compact />
             </div>
           </div>
         )}
         {collapsed && (
-          <div>
-          <button onClick={() => navigate(user?.role === 'TEACHER' ? '/teacher/profile' : '/profile')} aria-label={t("Open your profile")} title={t("Account")} className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full border border-accent bg-accent-muted text-sm font-medium text-accent-soft">{user?.profile.avatar ? <img src={user.profile.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user?.name.slice(0, 1)}</button>
+          <div className="flex flex-col items-center gap-1">
+          <button onClick={() => navigate(user?.role === 'TEACHER' ? '/teacher/profile' : '/profile')} aria-label={t("Open your profile")} title={t("Account")} className="mb-1 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft"><ProfileAvatar url={user?.profile.avatar} name={user?.name} className="h-9 w-9 rounded-full border border-accent text-sm font-medium" /></button>
+          <AccountActions compact />
           </div>
         )}
 

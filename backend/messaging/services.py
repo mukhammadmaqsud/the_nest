@@ -32,9 +32,12 @@ def integer(value):
 
 
 def profile_data(profile):
-    # Do not expose email addresses, private bios, or arbitrary media URLs.
-    return {'id': str(profile.user_id), 'name': profile.name if profile.is_public else '',
+    # Private accounts expose no photograph, name, role, or biography.
+    result = {'id': str(profile.user_id), 'name': profile.name if profile.is_public else '',
             'username': profile.nickname, 'role': profile.role if profile.is_public else None, 'isPublic': profile.is_public}
+    if profile.is_public and profile.avatar:
+        result['avatar'] = profile.avatar.url
+    return result
 
 
 def search_people(user, query):
@@ -47,7 +50,7 @@ def search_people(user, query):
         return []
     people = Profile.objects.filter(user__is_active=True, nickname__startswith=term).exclude(
         user=user,
-    ).only('user_id', 'name', 'nickname', 'role', 'is_public').order_by('nickname')[:20]
+    ).only('user_id', 'name', 'nickname', 'role', 'is_public', 'avatar').order_by('nickname')[:20]
     return [profile_data(person) for person in people]
 
 

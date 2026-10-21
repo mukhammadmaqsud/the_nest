@@ -14,6 +14,7 @@ import RoleBadge from '@/components/ui/RoleBadge';
 import ConversationActions from './ConversationActions';
 import RenameConversation from './RenameConversation';
 import ContactRequest from './ContactRequest';
+import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import './messenger.css';
 
 const emojis = ['😊', '😂', '❤️', '👍', '👏', '🔥', '✨', '🎉', '💯', '🤝', '🙏', '💪', '🤔', '🙌', '😍', '🙂', '👋', '✅', '🎯', '📚', '🧠', '☕', '🌱', '🍎', '😎', '🥳', '💡', '🚀', '📝', '⏰', '🌸', '🤍'];
@@ -27,7 +28,7 @@ function messageDay(value: string) {
   return formatDate(date, { day: '2-digit', month: '2-digit', ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
 }
 function PersonAvatar({ person }: { person: ChatPerson }) {
-  return <span aria-hidden="true" className="chat-avatar">{person.isPublic === false ? <LockKeyhole size={18} /> : Array.from(person.name || person.username)[0]?.toUpperCase()}</span>;
+  return person.isPublic === false ? <span aria-hidden="true" className="chat-avatar"><LockKeyhole size={18} /></span> : <ProfileAvatar url={person.avatar} name={person.name || person.username} className="chat-avatar" />;
 }
 
 function InboxNotice({ view, retry }: { view: ReturnType<typeof inboxView>; retry: () => void }) {

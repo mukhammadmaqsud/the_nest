@@ -1,4 +1,5 @@
 import json
+import logging
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -12,11 +13,15 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django.views.decorators.csrf import csrf_protect
 from django.conf import settings
+from django.views.decorators.http import require_GET
+from django.views.static import serve
 from django.middleware.csrf import CsrfViewMiddleware
 from functools import wraps
 from .models import Profile, Workspace
 from .workspace_schema import canonical_workspace, legacy_workspace, LEGACY_REFRESH_COOKIE
 from .workspace_validation import validate_workspace
+
+logger = logging.getLogger(__name__)
 
 class AuthBootstrapThrottle(AnonRateThrottle):
     scope = 'bootstrap'
@@ -55,7 +60,30 @@ class ProfileSerializer(serializers.ModelSerializer):
     def validate_avatar(self, file):
         if file.size > 2 * 1024 * 1024:
             raise serializers.ValidationError('Avatar must be smaller than 2 MB.')
+        if file.image.format not in ('JPEG', 'PNG', 'WEBP'):
+            raise serializers.ValidationError('Choose a JPG, PNG or WebP avatar.')
+        if max(file.image.size) > 4096:
+            raise serializers.ValidationError('Avatar dimensions must be at most 4096 x 4096 pixels.')
         return file
+    def update(self, instance, validated_data):
+        previous = instance.avatar.name if instance.avatar else ''
+        storage = instance.avatar.storage
+        try:
+            with transaction.atomic():
+                updated = super().update(instance, validated_data)
+        except Exception:
+            # A failed file upload must not leave an unsaved FieldFile on the
+            # cached profile or poison a caller's surrounding transaction.
+            instance.refresh_from_db()
+            raise
+        if previous and updated.avatar.name != previous:
+            def cleanup_previous():
+                try:
+                    storage.delete(previous)
+                except Exception:
+                    logger.warning('Previous avatar cleanup was deferred.')
+            transaction.on_commit(cleanup_previous)
+        return updated
     def validate_nickname(self, value):
         value = value.lower()
         if Profile.objects.all_with_deleted().filter(nickname=value).exclude(pk=self.instance.pk).exists():
@@ -180,6 +208,7 @@ def me(request):
     return Response(user_data(request.user))
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def public_profile(request, nickname):
     profile = Profile.objects.filter(nickname=nickname.lower(), user__is_active=True).first()
     if not profile:
@@ -187,6 +216,16 @@ def public_profile(request, nickname):
     if not profile.is_public and profile.user_id != request.user.pk:
         return Response({'id': str(profile.user_id), 'nickname': profile.nickname, 'isPublic': False})
     return Response(ProfileSerializer(profile).data)
+
+
+@require_GET
+def legacy_avatar(request, filename):
+    # Existing local avatars may still exist. Unlike Django's debug-only static()
+    # helper, this narrow route also works with the production ASGI server.
+    if filename.rsplit('.', 1)[-1].lower() not in ('jpg', 'jpeg', 'png', 'webp', 'gif'):
+        from django.http import Http404
+        raise Http404
+    return serve(request, filename, document_root=settings.MEDIA_ROOT / 'avatars')
 
 @api_view(['GET', 'PUT', 'DELETE'])
 def workspace(request):

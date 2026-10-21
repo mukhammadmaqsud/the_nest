@@ -19,10 +19,16 @@ function compile(path, extra = {}) {
   return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 }
 imports['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
+const authStub = `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`;
 const { default: BottomNav } = await import(compile('../src/layouts/BottomNav.tsx'));
 const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', {
   '@/components/ui/Logo': compile('../src/components/ui/Logo.tsx'),
-  '@/store/useAuthStore': `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`,
+  '@/modules/profile/ProfileAvatar': compile('../src/modules/profile/ProfileAvatar.tsx'),
+  '@/modules/profile/AccountActions': compile('../src/modules/profile/AccountActions.tsx', {
+    '@/store/useAuthStore': authStub,
+    '@/lib/workspaceFlush': `data:text/javascript,export async function flushWorkspace(){}`,
+  }),
+  '@/store/useAuthStore': authStub,
 }));
 const studentRoutes = ['/app', '/app/norpad', '/app/timer', '/app/workspace', '/app/messenger', '/app/marketplace'];
 const teacherRoutes = ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger'];
@@ -39,6 +45,7 @@ for (const [role, path] of [
   globalThis.__navAuth = { user: { name: 'Member', role, profile: { avatar: null } } };
   const sidebar = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(Sidebar, { activeModule: role === 'TEACHER' ? 'teacher-dashboard' : 'dashboard', collapsed: false, onNavigate() {}, onToggle() {} })));
   const sidebarHome = sidebar.split('<nav')[1].match(/<button\b[^>]*>[\s\S]*?<\/button>/)[0];
+  assert.ok(sidebar.includes('aria-label="Hisobdan chiqish"'), 'desktop account row has a sign-out button');
   assert.ok(sidebarHome.includes('lucide-house'), 'desktop uses the same home icon');
   const glyph = html => [...html.matchAll(/<path d="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(glyph(homeLink), glyph(sidebarHome), 'desktop and mobile home icon paths match');
