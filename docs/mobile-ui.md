@@ -2,7 +2,7 @@
 
 Shared controls use the same accent tokens, 12 px control corners, 44 px minimum touch targets and 22 px mobile page headings (28 px on desktop). Form text remains 16 px to prevent iOS zoom. Dialog headers remain fixed while their bodies scroll; compact profile/share dialogs have a 360 px maximum width. Sharing destinations occupy one grid row, including native sharing when supported. Phone settings drawers fit their contents, and phone chat stickers are 124 px wide.
 
-The profile displays the phone number without a verification warning. The account form still explains that SMS verification is unavailable; the server continues to report `phoneVerified: false`. Entered phone numbers are not authentication credentials.
+Phone numbers are optional contact information, saved without SMS verification. Neither the account form nor public/compact profiles show verification prompts or warnings. Phone visibility remains controlled by the owner. The server's compatibility field `phoneVerified` stays false; entered phone numbers are not authentication credentials. SMS is used only for invitations through the user's own phone composer; AnorDesk uses no SMS gateway.
 
 `BackNavigationProvider` and `useBackLayer` give transient views real router history entries at the current URL. History stores only opaque UI identifiers, preserving unrelated router state. Escape and browser/Android Back dismiss one layer: selection, nested dialog, profile, conversation, then inbox. Messenger settings return through subsection, settings, menu and inbox. The same mechanism covers the mobile platform menu, NorPad's editor/library and notebook actions, Timer panels, course curriculum and teacher creation/editing forms.
 
