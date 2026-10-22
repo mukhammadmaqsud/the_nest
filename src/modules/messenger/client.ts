@@ -75,6 +75,8 @@ export class MessengerClient {
           this.finishWaiters();
         } else if (frame.type === 'conversation.updated' && this.ready) {
           this.onEvent(frame as unknown as ChatEvent);
+        } else if (frame.type === 'permissions.changed' && this.ready) {
+          this.onReady();
         } else if (typeof frame.id === 'string') {
           const pending = this.pending.get(frame.id);
           if (!pending) return;

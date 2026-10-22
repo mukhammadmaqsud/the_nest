@@ -87,6 +87,7 @@ class ContactsTests(TestCase):
         self.assertEqual(len({row['user']['id'] for row in first.data['contacts'] + second.data['contacts']}), 45)
 
     def test_blocking_stops_both_senders_and_requests_but_preserves_history(self):
+        SavedContact.objects.create(owner=self.users[1], person=self.users[0])
         result, _ = execute(self.users[0], 'open', {'userId': self.users[1].pk})
         conversation = result['conversation']['id']
         execute(self.users[0], 'send', {'conversationId': conversation, 'body': 'Earlier', 'clientId': str(uuid4())})

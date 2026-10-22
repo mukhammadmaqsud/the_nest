@@ -25,7 +25,15 @@ teacher = User.objects.create(username='legacy-teacher')
 student = User.objects.create(username='legacy-student')
 thread = Conversation.objects.create(student=student, teacher=teacher)
 message = Message.objects.create(conversation=thread, sender=student, body='Preserve this legacy message')
+call_command('migrate', 'core', '0013', verbosity=0)
+legacy_apps = MigrationExecutor(connection).loader.project_state([('core', '0013_profile_message_policy_profile_phone_number_and_more')]).apps
+LegacyProfile = legacy_apps.get_model('core', 'Profile')
+LegacyProfile.objects.create(user_id=teacher.pk, nickname='legacy-teacher', name='Teacher', message_policy='everyone')
+LegacyProfile.objects.create(user_id=student.pk, nickname='legacy-student', name='Student', message_policy='contacts')
 call_command('migrate', verbosity=0)
+from core.models import Profile
+assert Profile.objects.get(user_id=teacher.pk).message_policy == 'requests'
+assert Profile.objects.get(user_id=student.pk).message_policy == 'contacts'
 from messaging.models import DirectConversation
 restored = DirectConversation.objects.select_related('last_message').get(pk=thread.pk)
 assert restored.member_one_id == teacher.pk

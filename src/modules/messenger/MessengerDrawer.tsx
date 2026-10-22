@@ -1,20 +1,42 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, X } from 'lucide-react';
 import { t } from '@/i18n';
 
 // This panel belongs to Messenger. A non-modal dialog keeps the platform
 // navigation usable and avoids the viewport-wide backdrop of showModal().
-export default function MessengerDrawer({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export default function MessengerDrawer({ children, onClose, open = true, title = t('chat.navigation'), onBack, page = 'menu' }: { children: ReactNode; onClose: () => void; open?: boolean; title?: string; onBack?: () => void; page?: string }) {
   const layer = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   const titleId = useId();
+  const [present, setPresent] = useState(open);
   useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
+    if (open) {
+      if (present) return;
+      const frame = window.requestAnimationFrame(() => setPresent(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (!present) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || layer.current?.closest('[data-chat-motion="reduced"]');
+    const timer = window.setTimeout(() => setPresent(false), reduced ? 0 : 200);
+    return () => window.clearTimeout(timer);
+  }, [open, present]);
+  useEffect(() => {
+    if (!present) return;
     const element = dialog.current!;
     const surface = layer.current!;
     const previous = document.activeElement as HTMLElement | null;
     element.show();
+    return () => {
+      const restore = surface.contains(document.activeElement) || document.activeElement === document.body;
+      element.close();
+      if (restore && previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [present]);
+  useEffect(() => {
+    if (!present || !open) return;
+    const surface = layer.current!;
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault(); close.current();
@@ -27,16 +49,17 @@ export default function MessengerDrawer({ children, onClose }: { children: React
     return () => {
       document.removeEventListener('keydown', escape);
       document.removeEventListener('focusin', leave);
-      const restore = surface.contains(document.activeElement) || document.activeElement === document.body;
-      element.close();
-      if (restore && previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, []);
-  return <div ref={layer} className="chat-navigation-layer">
+  }, [present, open]);
+  useEffect(() => {
+    if (present && open) dialog.current?.querySelector<HTMLButtonElement>('header button')?.focus({ preventScroll: true });
+  }, [page, present, open]);
+  if (!present) return null;
+  return <div ref={layer} className="chat-navigation-layer" data-state={open ? 'open' : 'closing'}>
     <button type="button" className="chat-navigation-scrim" aria-hidden="true" tabIndex={-1} onClick={onClose} />
-    <dialog ref={dialog} aria-labelledby={titleId} aria-modal="false" className="chat-navigation-dialog">
-      <header><h2 id={titleId}>{t('chat.navigation')}</h2><button type="button" aria-label={t('chat.close')} onClick={onClose}><X size={21} /></button></header>
-      <div className="chat-navigation-content">{children}</div>
+    <dialog ref={dialog} aria-labelledby={titleId} aria-modal="false" className={`chat-navigation-dialog ${page === 'menu' ? '' : 'is-settings'}`}>
+      <header>{onBack && <button type="button" aria-label={t('messengerSettings.back')} onClick={onBack}><ArrowLeft size={19} /></button>}<h2 id={titleId}>{title}</h2><button type="button" aria-label={t('chat.close')} onClick={onClose}><X size={20} /></button></header>
+      <div key={page} className="chat-navigation-content">{children}</div>
     </dialog>
   </div>;
 }

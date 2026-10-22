@@ -21,7 +21,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from config.asgi import application
 from core.models import GoogleIdentity, Profile, Workspace
-from .models import DirectConversation, Message
+from .models import DirectConversation, Message, SavedContact
 from .services import ChatError, execute
 
 
@@ -32,6 +32,9 @@ class RealtimeMessengerTests(TransactionTestCase):
             user = get_user_model().objects.create_user(username=f'chat-{name}')
             Profile.objects.create(user=user, name=name.title(), nickname=f'chat-{name}', is_public=name != 'private')
             self.users.append(user)
+        # These existing send/edit/history tests use established public contacts.
+        SavedContact.objects.bulk_create([SavedContact(owner=owner, person=person) for owner in self.users[:3]
+                                         for person in self.users[:3] if owner != person])
         self.sockets = []
         prefix = f'chat-test-{uuid4().hex}'
         self.settings_override = override_settings(GOOGLE_AUTH_ONLY=False, CACHES={**settings.CACHES, 'messenger': {
@@ -203,6 +206,28 @@ class RealtimeMessengerTests(TransactionTestCase):
             sent = await self.request(alice, 'send', conversationId=conversation_id, body='Still connected after idle', clientId=str(uuid4()))
             received = await self.event(bob, sent['message']['id'])
             self.assertEqual(received['message']['body'], 'Still connected after idle')
+        finally:
+            await self.close_all()
+
+    async def test_messenger_privacy_changes_invalidate_both_live_clients_and_recheck_permissions(self):
+        sender, owner = self.users[:2]
+        one, two = await self.connect(sender), await self.connect(owner)
+        try:
+            cid = (await self.request(one, 'open', userId=str(owner.pk)))['conversation']['id']
+            sent = await self.request(one, 'send', conversationId=cid, body='Earlier consent', clientId=str(uuid4()))
+            await self.event(two, sent['message']['id'])
+            await SavedContact.objects.filter(owner=owner, person=sender).adelete()
+            response = await AsyncClient().patch('/api/me/', {'messagePolicy': 'contacts'}, content_type='application/json', headers={'Authorization': f'Bearer {self.token(owner)}'})
+            self.assertEqual(response.status_code, 200)
+            for socket in (one, two):
+                for _ in range(20):
+                    if (await socket.receive_json_from(timeout=3)).get('type') == 'permissions.changed':
+                        break
+                else:
+                    self.fail('Missing live permission invalidation')
+            self.assertFalse((await self.request(one, 'history', conversationId=cid))['conversation']['canSend'])
+            denied = await self.request(one, 'send', conversationId=cid, body='Forged permission', clientId=str(uuid4()), canSend=True)
+            self.assertEqual(denied['code'], 'forbidden')
         finally:
             await self.close_all()
 
@@ -440,6 +465,9 @@ class RealtimeMessengerTests(TransactionTestCase):
             found = execute(actor, 'search', {'query': f'@NEW-{role}'})[0]['users']
             self.assertEqual(found[0]['role'], role)
             opened, _ = execute(actor, 'open', {'userId': str(user.pk)})
+            self.assertFalse(opened['conversation']['canSend'])
+            execute(actor, 'contactRequest', {'conversationId': opened['conversation']['id']})
+            execute(user, 'contactRespond', {'conversationId': opened['conversation']['id'], 'accept': True})
             execute(actor, 'send', {'conversationId': opened['conversation']['id'], 'body': 'Hello', 'clientId': str(uuid4())})
             self.assertEqual(len(execute(user, 'inbox', {})[0]['conversations']), 1)
 
@@ -553,6 +581,7 @@ class RealtimeMessengerTests(TransactionTestCase):
         for index in range(4):
             peer = get_user_model().objects.create_user(username=f'pin-page-{index}')
             Profile.objects.create(user=peer, nickname=f'pin-page-{index}', name='Peer')
+            SavedContact.objects.create(owner=peer, person=actor)
             cid = execute(actor, 'open', {'userId': str(peer.pk)})[0]['conversation']['id']
             execute(actor, 'send', {'conversationId': cid, 'body': 'Hello', 'clientId': str(uuid4())})
             ids.append(cid)

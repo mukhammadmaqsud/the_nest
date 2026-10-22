@@ -18,7 +18,7 @@ export default function PublicProfile({ profile, viewerTeacher, authenticated = 
   const chat = useOptionalMessenger();
   const teacher = profile.role === 'TEACHER';
   const privateAccount = profile.isPublic === false;
-  const relationship = useProfileRelationship(profile.id, privateAccount);
+  const relationship = useProfileRelationship(profile.id, true);
   const conversation = profileConversation(privateAccount, relationship, authenticated);
   const interests = (profile.interests ?? []).filter(value => value.trim());
   const link = publicProfileUrl(profile.nickname ?? '');

@@ -139,10 +139,15 @@ def can_send(conversation, user_id):
         return False
     if conversation.contact_state == 'pending' or (not peer.profile.is_public and conversation.contact_state != 'accepted'):
         return False
+    attribute = 'contact_two' if peer.pk == conversation.member_two_id else 'contact_one'
+    contact = getattr(conversation, attribute, None)
+    if contact is None:
+        contact = SavedContact.objects.filter(owner=peer, person_id=user_id).exists()
     if peer.profile.message_policy == 'contacts':
-        attribute = 'contact_two' if peer.pk == conversation.member_two_id else 'contact_one'
-        return getattr(conversation, attribute, None) if hasattr(conversation, attribute) else SavedContact.objects.filter(owner=peer, person_id=user_id).exists()
-    return conversation.contact_state == 'accepted' or (peer.profile.is_public and peer.profile.message_policy == 'everyone')
+        return bool(contact)
+    # Public visibility is not permission to write. Only the recipient saving
+    # the sender, or an accepted conversation, permits direct messages.
+    return conversation.contact_state == 'accepted' or (peer.profile.is_public and bool(contact))
 
 
 def block_flags(conversation):

@@ -1,5 +1,6 @@
 """Owner-scoped address book and blocking. Saving a contact grants no access."""
 import logging
+import asyncio
 from io import BytesIO
 
 from asgiref.sync import async_to_sync
@@ -19,6 +20,28 @@ from .services import broadcasts, get_conversation, profile_data
 
 logger = logging.getLogger(__name__)
 PAGE = 40
+
+
+def publish_profile_change(user_id):
+    # One invalidation per affected account, without loading message history or
+    # issuing a separate permission query for every old conversation.
+    pairs = DirectConversation.objects.filter(Q(member_one_id=user_id) | Q(member_two_id=user_id)).values_list('member_one_id', 'member_two_id')
+    recipients = {user_id}
+    for first, second in pairs.iterator(chunk_size=200):
+        recipients.update((first, second))
+    layer = get_channel_layer()
+    if not layer:
+        return
+
+    async def notify():
+        ids = list(recipients)
+        for start in range(0, len(ids), 40):
+            await asyncio.gather(*(layer.group_send(f'messenger.user.{identifier}',
+                {'type': 'chat.event', 'payload': {'type': 'permissions.changed'}}) for identifier in ids[start:start + 40]))
+    try:
+        async_to_sync(notify)()
+    except Exception as error:
+        logger.warning('Messenger settings notification deferred (%s)', type(error).__name__)
 
 
 class AddressBookThrottle(UserRateThrottle):

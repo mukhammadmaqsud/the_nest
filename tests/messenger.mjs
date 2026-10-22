@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { mergeConversation, mergeMessages, websocketUrl, compareIds, inboxView } from '../src/modules/messenger/protocol.ts';
 import { profileConversation } from '../src/modules/messenger/profileConversation.ts';
+import { parseAppearance } from '../src/modules/messenger/appearance.ts';
 
 const approvedPrivate = { version: 2, canSend: true, requestStatus: 'accepted' };
 assert.equal(profileConversation(true, approvedPrivate).label, 'chat.startConversation');
@@ -15,6 +16,10 @@ assert.equal(profileConversation(true, { version: 0, canSend: false, requestStat
 assert.equal(profileConversation(true, null).label, 'chat.openConversation', 'unknown permission must not claim another request is required');
 assert.equal(profileConversation(true, null, false).label, 'chat.requestConversation');
 assert.equal(profileConversation(false, approvedPrivate).label, 'profile.message');
+assert.equal(profileConversation(false, { version: 0, requestStatus: 'none', canSend: false, canRequest: true }).label, 'chat.requestConversation');
+assert.equal(profileConversation(false, { version: 1, requestStatus: 'outgoing' }).label, 'chat.requestSent');
+assert.deepEqual(parseAppearance('{"fontSize":16,"animations":false}'), { fontSize:16, animations:false });
+for (const raw of [null, 'bad json', 'null', '{"fontSize":"999px","animations":"off"}', '{"fontSize":1000}']) assert.deepEqual(parseAppearance(raw), { fontSize:15, animations:true });
 
 assert.equal(inboxView('connecting','loading',0),'loading');
 assert.equal(inboxView('connected','loading',0),'loading','a ready socket does not prove the inbox is empty');
@@ -120,6 +125,7 @@ try{
  assert.equal(globalThis.__messengerDirectoryRequests.length,0,'offline typing must not queue network requests');
  navigator.onLine=true;client.wake();await tick();const restored=FakeSocket.instances.at(-1);assert.notEqual(restored,socket);
  restored.open();restored.receive({type:'ready',userId:'alice'});assert.equal(boots,2,'reconnect triggers authoritative history reload');
+ const beforeSettings=boots;restored.receive({type:'permissions.changed'});assert.equal(boots,beforeSettings+1,'privacy changes reload authoritative inbox and active history');
  globalThis.__messengerAuth={user:{id:'bob'},accessToken:'other-account-token'};
  restored.receive({type:'conversation.updated',conversation,message:text});assert.equal(events.length,1,'old account socket cannot leak events after account switch');
  await assert.rejects(client.request('send',{conversationId:'1'}),error=>error.code==='offline');

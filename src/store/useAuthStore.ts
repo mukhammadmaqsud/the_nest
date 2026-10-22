@@ -104,7 +104,10 @@ export const useAuthStore = create<AuthState>((set) => {
       set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
     },
     updateProfile: async data => {
+      const revision = sessionRevision;
+      const owner = useAuthStore.getState().user?.id;
       const user = await api<AuthUser>('/me/', { method: 'PATCH', body: data instanceof FormData ? data : JSON.stringify(data) });
+      if (revision !== sessionRevision || owner !== user.id || useAuthStore.getState().user?.id !== owner) throw new ApiError(t('error.expired'), 401);
       set({ user });
     },
   };

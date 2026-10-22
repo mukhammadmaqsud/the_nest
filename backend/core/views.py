@@ -5,13 +5,13 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction, IntegrityError
-from django.db.models import Q
+from django.db.models import F, Q
 from django.middleware.csrf import get_token
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django.views.decorators.csrf import csrf_protect
 from django.conf import settings
@@ -31,6 +31,14 @@ class AuthBootstrapThrottle(AnonRateThrottle):
 
 class AuthThrottle(AnonRateThrottle):
     scope = 'auth'
+
+
+class ProfileWriteThrottle(UserRateThrottle):
+    scope = 'profile_write'
+    rate = '60/min'
+
+    def allow_request(self, request, view):
+        return request.method == 'GET' or super().allow_request(request, view)
 
 def require_csrf(view):
     @wraps(view)
@@ -66,8 +74,13 @@ class ProfileSerializer(serializers.ModelSerializer):
         if value and not re.fullmatch(r'\+[1-9][0-9]{7,14}', value):
             raise serializers.ValidationError('Use an international phone number, for example +998901234567.')
         return value
+    def validate_messagePolicy(self, value):
+        # Older installed clients may still submit "everyone". It must not bypass requests.
+        return 'requests' if value == 'everyone' else value
     def to_representation(self, profile):
         data = super().to_representation(profile)
+        if data.get('messagePolicy') == 'everyone':
+            data['messagePolicy'] = 'requests'
         viewer = self.context.get('viewer')
         if getattr(viewer, 'pk', None) != profile.user_id:
             from messaging.models import SavedContact, UserBlock
@@ -98,9 +111,16 @@ class ProfileSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         previous = instance.avatar.name if instance.avatar else ''
         storage = instance.avatar.storage
+        permissions_changed = any(key in validated_data and validated_data[key] != getattr(instance, key)
+                                  for key in ('message_policy', 'is_public', 'phone_visibility'))
         try:
             with transaction.atomic():
                 updated = super().update(instance, validated_data)
+                if permissions_changed:
+                    from messaging.models import DirectConversation
+                    from messaging.contacts import publish_profile_change
+                    DirectConversation.objects.for_member(instance.user).update(version=F('version') + 1)
+                    transaction.on_commit(lambda: publish_profile_change(instance.user_id))
         except Exception:
             # A failed file upload must not leave an unsaved FieldFile on the
             # cached profile or poison a caller's surrounding transaction.
@@ -230,6 +250,7 @@ def logout(request):
     return response
 
 @api_view(['GET', 'PATCH'])
+@throttle_classes([ProfileWriteThrottle])
 def me(request):
     if request.method == 'PATCH':
         serializer = ProfileSerializer(request.user.profile, data=request.data, partial=True)

@@ -106,6 +106,17 @@ try {
   assert.equal(store.getState().user.id, 'bob');
   assert.equal(mock.token, 'bob-token');
 
+  store.setState({ user: session.user, isAuthenticated: true });
+  let finishProfile;
+  mock.api = () => new Promise(resolve => { finishProfile = resolve; });
+  const lateProfile = store.getState().updateProfile({ bio: 'old account edit' });
+  const rejectedProfile = assert.rejects(lateProfile, error => error.status === 401);
+  mock.api = async () => bobSession;
+  await store.getState().login({ email: 'bob@example.com', password: 'correct' });
+  finishProfile(session.user);
+  await rejectedProfile;
+  assert.equal(store.getState().user.id, 'bob', 'a late settings save cannot replace the current account');
+
   mock.api = () => new Promise(resolve => { finishOldLogin = resolve; });
   const loginBeforeLogout = store.getState().login({ email: 'alice@example.com', password: 'correct' });
   const loggedOutLoginRejected = assert.rejects(loginBeforeLogout, error => error.status === 401);
