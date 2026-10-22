@@ -32,6 +32,7 @@ export default function MessengerDrawer({ children, onClose, open = true, title 
     const surface = layer.current!;
     const previous = document.activeElement as HTMLElement | null;
     element.show();
+    element.focus({ preventScroll: true });
     return () => {
       const restore = surface.contains(document.activeElement) || document.activeElement === document.body;
       element.close();
@@ -50,12 +51,12 @@ export default function MessengerDrawer({ children, onClose, open = true, title 
     };
   }, [present, open]);
   useEffect(() => {
-    if (present && open) dialog.current?.querySelector<HTMLButtonElement>('header button')?.focus({ preventScroll: true });
+    if (present && open) dialog.current?.focus({ preventScroll: true });
   }, [page, present, open]);
   if (!present) return null;
-  return <div ref={layer} className="chat-navigation-layer" data-state={open ? 'open' : 'closing'}>
+  return <div ref={layer} className={`chat-navigation-layer ${page !== 'menu' ? 'is-settings-layer' : ''}`} data-state={open ? 'open' : 'closing'}>
     <button type="button" className="chat-navigation-scrim" aria-hidden="true" tabIndex={-1} onClick={onClose} />
-    <dialog ref={dialog} aria-labelledby={titleId} aria-modal="false" className={`chat-navigation-dialog ${page === 'menu' ? '' : page === 'settings' ? 'is-settings is-settings-home' : 'is-settings'}`}>
+    <dialog ref={dialog} tabIndex={-1} aria-labelledby={titleId} aria-modal="false" className={`chat-navigation-dialog ${page === 'menu' ? '' : page === 'settings' ? 'is-settings is-settings-home' : 'is-settings'}`}>
       <header>{onBack && <button type="button" aria-label={t('messengerSettings.back')} onClick={() => onBack()}><ArrowLeft size={19} /></button>}<h2 id={titleId}>{title}</h2><button type="button" aria-label={t('chat.close')} onClick={onClose}><X size={20} /></button></header>
       <div key={page} className="chat-navigation-content">{children}</div>
     </dialog>

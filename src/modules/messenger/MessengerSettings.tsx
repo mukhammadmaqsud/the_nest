@@ -7,6 +7,9 @@ import { AppUpdateSettings } from '@/components/AppUpdates';
 import type { MessengerAppearance } from './appearance';
 import { settingsTitles, type MessengerSettingsPage } from './settingsNavigation';
 import SettingsSelect from './SettingsSelect';
+import { useLocation } from 'react-router-dom';
+import { ContactEditor, ContactsPanel } from './Contacts';
+import type { ChatPerson } from './protocol';
 
 function useSaveSettings() {
   const update = useAuthStore(state => state.updateProfile);
@@ -77,13 +80,23 @@ function MessengerPrivacy() {
   </form>;
 }
 
-export default function MessengerSettings({ page, onPage, onBlocked, appearance, onAppearance }: {
-  page: MessengerSettingsPage; onPage: (page: MessengerSettingsPage) => void; onBlocked: () => void;
+function MessengerBlocked() {
+  const { pathname } = useLocation();
+  const [editing, setEditing] = useState<ChatPerson | null>(null);
+  return <div className="chat-settings-blocked">
+    <ContactsPanel query="" blockedOnly onOpen={setEditing} onEdit={setEditing} />
+    {editing && <ContactEditor person={editing} initiallyBlocked profilePath={`${pathname.startsWith('/chat') ? '/chat' : ''}/u/${editing.username}`} onClose={() => setEditing(null)} />}
+  </div>;
+}
+
+export default function MessengerSettings({ page, onPage, appearance, onAppearance }: {
+  page: MessengerSettingsPage; onPage: (page: MessengerSettingsPage) => void;
   appearance: MessengerAppearance; onAppearance: (value: MessengerAppearance) => void;
 }) {
   const user = useAuthStore(state => state.user)!;
   if (page === 'account') return <MessengerAccount />;
   if (page === 'privacy') return <MessengerPrivacy />;
+  if (page === 'blocked') return <MessengerBlocked />;
   if (page === 'updates') return <div className="chat-settings-updates"><AppUpdateSettings /></div>;
   if (page === 'appearance') return <div className="chat-settings-form">
     <SettingsSelect label={t('messengerSettings.textSize')} value={String(appearance.fontSize)}
@@ -93,9 +106,9 @@ export default function MessengerSettings({ page, onPage, onBlocked, appearance,
     <label className="chat-settings-toggle"><span>{t('messengerSettings.animations')}<small>{t('messengerSettings.animationsHint')}</small></span><input type="checkbox" checked={appearance.animations} onChange={event => onAppearance({ ...appearance, animations: event.target.checked })} /></label>
     <p className="chat-settings-hint">{t('messengerSettings.deviceHint')}</p>
   </div>;
-  const rows = [{ page: 'account', icon: UserRound }, { page: 'privacy', icon: LockKeyhole }, { page: 'appearance', icon: MessageCircle }, { page: 'updates', icon: Download }] as const;
+  const groups = [[{ page: 'account', icon: UserRound }, { page: 'privacy', icon: LockKeyhole }, { page: 'appearance', icon: MessageCircle }], [{ page: 'blocked', icon: Ban }, { page: 'updates', icon: Download }]] as const;
   return <>
-    <button className="chat-navigation-account" type="button" onClick={() => onPage('account')}><ProfileAvatar url={user.profile.avatar} name={user.profile.name} className="h-12 w-12 rounded-2xl text-xl" /><span><strong>{user.profile.name}</strong><small>@{user.profile.nickname}</small></span></button>
-    <nav className="chat-settings-links" aria-label={t('messengerSettings.title')}>{rows.map(({ page: destination, icon: Icon }) => <button type="button" key={destination} onClick={() => onPage(destination)}><Icon size={19} /><span>{t(settingsTitles[destination])}</span><ChevronRight size={15} /></button>)}<button type="button" onClick={onBlocked}><Ban size={19} /><span>{t('contacts.blocked')}</span><ChevronRight size={15} /></button></nav>
+    <button className="chat-navigation-account" type="button" onClick={() => onPage('account')}><ProfileAvatar url={user.profile.avatar} name={user.profile.name} className="h-14 w-14 rounded-2xl text-xl" /><span><strong>{user.profile.name}</strong>{user.profile.phoneNumber && <small className="chat-settings-phone">{user.profile.phoneNumber}</small>}<small>@{user.profile.nickname}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
+    <nav className="chat-settings-links" aria-label={t('messengerSettings.title')}>{groups.map((rows, index) => <div className="chat-settings-group" key={index}>{rows.map(({ page: destination, icon: Icon }) => <button type="button" key={destination} onClick={() => onPage(destination)}><span className="chat-settings-link-icon"><Icon size={18} /></span><span>{t(settingsTitles[destination])}</span><ChevronRight size={15} aria-hidden="true" /></button>)}</div>)}</nav>
   </>;
 }

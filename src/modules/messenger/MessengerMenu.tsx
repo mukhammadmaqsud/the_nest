@@ -24,7 +24,7 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
     { id: 'contacts', label: t('contacts.title'), icon: Users },
   ] as const;
   return <MessengerDrawer open={open} onClose={onClose} page={page} title={page === 'menu' ? t('chat.navigation') : t(settingsTitles[page])} onBack={page === 'menu' ? undefined : destination => onPage(destination ?? (page === 'settings' ? 'menu' : 'settings'))}>
-    {page !== 'menu' ? <MessengerSettings page={page} onPage={onPage} onBlocked={() => onSection('blocked')} appearance={appearance} onAppearance={onAppearance} /> : <>
+    {page !== 'menu' ? <MessengerSettings page={page} onPage={onPage} appearance={appearance} onAppearance={onAppearance} /> : <>
     <button type="button" className="chat-navigation-account" onClick={onProfile}>
       <ProfileAvatar url={user.profile.avatar} name={user.profile.name} className="h-11 w-11 rounded-2xl text-xl" />
       <span><strong>{user.profile.name}</strong><small>@{user.profile.nickname}</small></span>
@@ -35,7 +35,7 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
       <div className="chat-navigation-divider" />
       <button type="button" onClick={onProfile}><UserRound size={20} /><span>{t('chat.myProfile')}</span></button>
       <button type="button" onClick={() => onPage('settings')}><Settings2 size={20} /><span>{t('Settings')}</span></button>
-      <button type="button" aria-current={section === 'blocked' ? 'page' : undefined} onClick={() => onSection('blocked')}><Ban size={20} /><span>{t('contacts.blocked')}</span></button>
+      <button type="button" onClick={() => onPage('blocked')}><Ban size={20} /><span>{t('contacts.blocked')}</span></button>
       <div className="chat-navigation-divider" />
       <button type="button" onClick={onInvite}><UserPlus size={20} /><span>{t('chat.invitePeople')}</span></button>
       <Link to={standalone ? user.role === 'TEACHER' ? '/teacher' : '/app' : '/chat'} onClick={onClose}><ExternalLink size={20} /><span>{t(standalone ? 'chat.openAnorDesk' : 'chat.standalone')}</span></Link>
