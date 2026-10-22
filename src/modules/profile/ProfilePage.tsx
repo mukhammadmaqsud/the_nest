@@ -91,9 +91,9 @@ function ProfileContent() {
         </div>}
       </div>
 
-      {!editing && <ProfileHero profile={{ ...profile, role: user.role, avatar: avatarUrl }} actions={<>
-        <ProfileShareActions profile={profile} />
-        <Link to={isTeacher ? '/teacher' : '/app/timer'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-medium text-accent-foreground transition hover:brightness-110">{isTeacher ? t('Teacher workspace') : t('Make time for your goal')}<ArrowUpRight size={15} /></Link>
+      {!editing && <ProfileHero profile={{ ...profile, role: user.role, avatar: avatarUrl }} actionsClassName="grid grid-cols-[auto_minmax(0,1fr)] items-stretch gap-2 sm:flex sm:gap-2.5" actions={<>
+        <ProfileShareActions profile={profile} className="self-stretch" />
+        <Link to={isTeacher ? '/teacher' : '/app/timer'} className="inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl bg-accent px-2 py-2 text-center text-xs font-medium leading-4 text-accent-foreground transition hover:brightness-110 sm:gap-2 sm:px-4"><span className="[text-wrap:balance]">{isTeacher ? t('Teacher workspace') : t('Make time for your goal')}</span><ArrowUpRight size={15} className="shrink-0" /></Link>
       </>} />}
 
       {own && !editing && !user.profile.onboardingComplete && <button onClick={() => setEditing(true)} className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-accent bg-accent-muted px-4 py-3 text-left text-sm text-accent-soft">{t('Complete your profile')}<ArrowUpRight size={16} /></button>}
