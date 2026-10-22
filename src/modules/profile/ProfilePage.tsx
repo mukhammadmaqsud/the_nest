@@ -2,7 +2,7 @@ import { t, formatNumber, type TranslationKey } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { learningReturn } from '@/lib/learningReturn';
-import { ArrowUpRight, Camera, Check, Clock3, Globe, Settings2, Sparkles, Target, Trophy, X } from 'lucide-react';
+import { ArrowUpRight, Camera, Check, Clock3, Globe, MessageCircle, Settings2, Sparkles, Target, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
@@ -17,11 +17,11 @@ import { pendingChatReturn } from '@/lib/chatReturn';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
-const editableFields = ['nickname', 'name', 'bio', 'currentGoal', 'phoneNumber', 'phoneVisibility', 'messagePolicy', 'isPublic', 'interests', 'socials'] as const;
+const editableFields = ['nickname', 'name', 'bio', 'currentGoal', 'isPublic', 'interests', 'socials'] as const;
 
 function ProfileContent() {
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   const { nickname } = useParams();
   const user = useAuthStore(s => s.user)!;
   const updateProfile = useAuthStore(s => s.updateProfile);
@@ -52,9 +52,7 @@ function ProfileContent() {
   const save = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setMessage(''); setMessageError(false);
     const form = new FormData();
-    for (const key of ['nickname', 'name', 'bio', 'currentGoal', 'phoneNumber'] as const) form.append(key, String(profile[key] ?? ''));
-    form.append('phoneVisibility', profile.phoneVisibility ?? 'nobody');
-    form.append('messagePolicy', profile.messagePolicy === 'contacts' ? 'contacts' : 'requests');
+    for (const key of ['nickname', 'name', 'bio', 'currentGoal'] as const) form.append(key, String(profile[key] ?? ''));
     form.append('isPublic', String(profile.isPublic));
     form.append('onboardingComplete', 'true');
     form.append('interests', JSON.stringify((profile.interests ?? []).map(value => value.trim()).filter(Boolean)));
@@ -114,14 +112,14 @@ function ProfileContent() {
       {own && editing && <div className="space-y-5 motion-safe:animate-in">
       <AppUpdateSettings />
       <ThemeSettings />
+      <Link to={`${pathname.startsWith('/chat') ? '/chat' : user.role === 'TEACHER' ? '/teacher/messenger' : '/app/messenger'}?settings=privacy`} className={`${panel} group flex items-start gap-4 transition-colors hover:border-[var(--accent-border)]`}>
+        <MessageCircle size={21} className="mt-0.5 shrink-0 text-accent-soft" /><span className="min-w-0 flex-1"><span className="block text-base font-medium text-zinc-200">{t('messengerSettings.title')}</span><span className="mt-2 block text-xs leading-6 text-zinc-400">{t('messengerSettings.profileHint')}</span></span><ArrowUpRight size={18} className="mt-1 shrink-0 text-zinc-500 transition-colors group-hover:text-accent-soft" />
+      </Link>
       <form onSubmit={save} className={panel} data-app-unsaved={busy || !!avatar || editableFields.some(field => JSON.stringify(profile[field]) !== JSON.stringify(user.profile[field]))}>
         <div className="mb-7 flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[0.2em] text-accent-soft">{t("Make yourself at home")}</p><h2 className="mt-2 text-xl font-medium text-white">{user.profile.onboardingComplete ? t("Edit your profile") : t("Your first chapter")}</h2></div><button type="button" disabled={busy} onClick={cancel} aria-label={t("Close profile editor")} className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white"><X size={18} /></button></div>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="sm:col-span-2"><span className="flex items-center gap-2 text-xs text-zinc-400"><Camera size={14} className="text-accent-soft" />{t("Avatar · JPG/PNG/WebP, up to 2 MB")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); setMessageError(true); setAvatar(null); setPreview(''); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} className={`${input} file:mr-4 file:rounded-lg file:border-0 file:bg-accent-muted file:px-3 file:py-1 file:text-xs file:text-accent-soft`} /></label>
           {(['nickname', 'name'] as const).map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(key)}<input required maxLength={key === 'nickname' ? 40 : 100} value={profile[key] ?? ''} onChange={e => setProfile({ ...profile, [key]: e.target.value })} className={input} /></label>)}
-          <label className="text-xs text-zinc-400">{t('profile.phone')}<input type="tel" autoComplete="tel" inputMode="tel" maxLength={40} value={profile.phoneNumber ?? ''} onChange={event => setProfile({ ...profile, phoneNumber: event.target.value })} placeholder="+998 90 123 45 67" className={input} /><span className="mt-2 block text-[11px] leading-5 text-zinc-500">{t('profile.phoneHint')}</span></label>
-          <label className="text-xs text-zinc-400">{t('profile.phoneVisibility')}<select value={profile.phoneVisibility ?? 'nobody'} onChange={event => setProfile({ ...profile, phoneVisibility: event.target.value as Profile['phoneVisibility'] })} className={input}><option value="nobody">{t('profile.onlyMe')}</option><option value="contacts">{t('contacts.title')}</option><option value="everyone">{t('profile.everyone')}</option></select></label>
-          <label className="text-xs text-zinc-400 sm:col-span-2">{t('profile.messagePolicy')}<select value={profile.messagePolicy === 'contacts' ? 'contacts' : 'requests'} onChange={event => setProfile({ ...profile, messagePolicy: event.target.value as Profile['messagePolicy'] })} className={input}><option value="requests">{t('messengerSettings.contactsRequests')}</option><option value="contacts">{t('profile.contactMessages')}</option></select><span className="mt-2 block text-[11px] leading-5 text-zinc-500">{t('messengerSettings.requestHint')}</span></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching goal") : t("Current goal")}<input maxLength={240} value={profile.currentGoal ?? ''} onChange={e => setProfile({ ...profile, currentGoal: e.target.value })} className={input} placeholder={t("What are you working towards?")} /></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{t("Bio")}<textarea maxLength={1000} rows={3} value={profile.bio ?? ''} onChange={e => setProfile({ ...profile, bio: e.target.value })} className={input} placeholder={t("A few words that feel like you…")} /></label>
           <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching subjects") : t("Interests")} · {t('interestsHint')}<input value={(profile.interests ?? []).join(',')} onChange={e => setProfile({ ...profile, interests: e.target.value.split(',') })} className={input} placeholder={t("Programming, Languages, Design")} /></label>

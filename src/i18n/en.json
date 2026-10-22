@@ -674,6 +674,7 @@
   "chat.openConversation": "Open conversation",
   "chat.viewRequest": "View request",
   "appUpdate.title": "Update app",
+  "messengerSettings.profileHint": "Manage your phone number, message requests and number visibility in Messenger settings.",
   "messengerSettings.title": "Messenger settings",
   "messengerSettings.account": "My account",
   "messengerSettings.privacy": "Privacy and security",

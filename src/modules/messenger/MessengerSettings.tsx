@@ -6,6 +6,7 @@ import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import { AppUpdateSettings } from '@/components/AppUpdates';
 import type { MessengerAppearance } from './appearance';
 import { settingsTitles, type MessengerSettingsPage } from './settingsNavigation';
+import SettingsSelect from './SettingsSelect';
 
 function useSaveSettings() {
   const update = useAuthStore(state => state.updateProfile);
@@ -64,9 +65,13 @@ function MessengerPrivacy() {
   const dirty = fields.isPublic !== profile.isPublic || fields.phoneVisibility !== (profile.phoneVisibility ?? 'nobody') || fields.messagePolicy !== (profile.messagePolicy === 'contacts' ? 'contacts' : 'requests');
   return <form className="chat-settings-form" data-app-unsaved={dirty || state.busy} onSubmit={event => { event.preventDefault(); void state.save(fields); }}>
     <div className="chat-settings-info"><ShieldCheck size={21} /><p>{t('messengerSettings.requestHint')}</p></div>
-    <label>{t('profile.messagePolicy')}<select value={fields.messagePolicy} onChange={event => { setFields({ ...fields, messagePolicy: event.target.value as 'requests' | 'contacts' }); state.changed(); }}><option value="requests">{t('messengerSettings.contactsRequests')}</option><option value="contacts">{t('profile.contactMessages')}</option></select></label>
+    <SettingsSelect label={t('profile.messagePolicy')} value={fields.messagePolicy} disabled={state.busy}
+      options={[{ value: 'requests', label: t('messengerSettings.contactsRequests') }, { value: 'contacts', label: t('profile.contactMessages') }]}
+      onChange={messagePolicy => { setFields({ ...fields, messagePolicy }); state.changed(); }} />
     <label className="chat-settings-toggle"><span>{t('Public profile')}<small>{t('messengerSettings.visibilityHint')}</small></span><input type="checkbox" checked={fields.isPublic} onChange={event => { setFields({ ...fields, isPublic: event.target.checked }); state.changed(); }} /></label>
-    <label>{t('profile.phoneVisibility')}<select value={fields.phoneVisibility} onChange={event => { setFields({ ...fields, phoneVisibility: event.target.value as Profile['phoneVisibility'] & string }); state.changed(); }}><option value="nobody">{t('profile.onlyMe')}</option><option value="contacts">{t('contacts.title')}</option><option value="everyone">{t('profile.everyone')}</option></select></label>
+    <SettingsSelect label={t('profile.phoneVisibility')} value={fields.phoneVisibility} disabled={state.busy}
+      options={[{ value: 'nobody', label: t('profile.onlyMe') }, { value: 'contacts', label: t('contacts.title') }, { value: 'everyone', label: t('profile.everyone') }]}
+      onChange={phoneVisibility => { setFields({ ...fields, phoneVisibility }); state.changed(); }} />
     <p className="chat-settings-hint">{t('profile.privateMessagesHint')}</p>
     <SaveStatus {...state} />
   </form>;
@@ -81,7 +86,9 @@ export default function MessengerSettings({ page, onPage, onBlocked, appearance,
   if (page === 'privacy') return <MessengerPrivacy />;
   if (page === 'updates') return <div className="chat-settings-updates"><AppUpdateSettings /></div>;
   if (page === 'appearance') return <div className="chat-settings-form">
-    <label>{t('messengerSettings.textSize')}<select value={appearance.fontSize} onChange={event => onAppearance({ ...appearance, fontSize: Number(event.target.value) as MessengerAppearance['fontSize'] })}><option value={14}>{t('messengerSettings.small')}</option><option value={15}>{t('messengerSettings.normal')}</option><option value={16}>{t('messengerSettings.large')}</option></select></label>
+    <SettingsSelect label={t('messengerSettings.textSize')} value={String(appearance.fontSize)}
+      options={[{ value: '14', label: t('messengerSettings.small') }, { value: '15', label: t('messengerSettings.normal') }, { value: '16', label: t('messengerSettings.large') }]}
+      onChange={value => onAppearance({ ...appearance, fontSize: Number(value) as MessengerAppearance['fontSize'] })} />
     <div className="chat-settings-preview" style={{ fontSize: appearance.fontSize }}>{t('messengerSettings.preview')}</div>
     <label className="chat-settings-toggle"><span>{t('messengerSettings.animations')}<small>{t('messengerSettings.animationsHint')}</small></span><input type="checkbox" checked={appearance.animations} onChange={event => onAppearance({ ...appearance, animations: event.target.checked })} /></label>
     <p className="chat-settings-hint">{t('messengerSettings.deviceHint')}</p>

@@ -674,6 +674,7 @@
   "chat.openConversation": "Suhbatni ochish",
   "chat.viewRequest": "So‘rovni ko‘rish",
   "appUpdate.title": "Ilovani yangilash",
+  "messengerSettings.profileHint": "Telefon raqami, yozish ruxsatlari va raqamingiz ko‘rinishini Messenger sozlamalarida boshqaring.",
   "messengerSettings.title": "Messenger sozlamalari",
   "messengerSettings.account": "Mening hisobim",
   "messengerSettings.privacy": "Maxfiylik va xavfsizlik",
