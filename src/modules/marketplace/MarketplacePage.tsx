@@ -74,7 +74,7 @@ export default function MarketplacePage() {
           </Link>
         </header>
       )}
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10">
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8 lg:px-10">
         {courseId ? (
           <>
             <Link to={base} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400">
@@ -86,7 +86,7 @@ export default function MarketplacePage() {
               <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
                 <div className="min-w-0">
                   <p className="text-xs text-accent-soft">{t('course.freeBeta')}</p>
-                  <h1 className="mt-3 break-words text-3xl font-semibold tracking-tight sm:text-4xl">
+                  <h1 className="app-page-title mt-3 break-words font-semibold tracking-tight">
                     {detail.data.title}
                   </h1>
                   <p className="mt-3 text-sm text-zinc-400">
@@ -155,7 +155,7 @@ export default function MarketplacePage() {
             <header className="flex flex-col justify-between gap-5 border-b border-white/[0.07] pb-6 sm:flex-row sm:items-end">
               <div>
                 <p className="mb-2 text-xs text-accent-soft">{t('course.freeBeta')}</p>
-                <h1 className="text-3xl font-semibold tracking-tight">{t('Marketplace')}</h1>
+                <h1 className="app-page-title font-semibold tracking-tight">{t('Marketplace')}</h1>
                 <p className="mt-2 text-sm text-zinc-400">{t('course.catalogIntro')}</p>
               </div>
               <label className="relative block w-full sm:max-w-xs">

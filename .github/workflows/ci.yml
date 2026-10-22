@@ -48,6 +48,7 @@ jobs:
       - run: node tests/workspace-devices.mjs
       - run: node tests/theme-store.mjs
       - run: node tests/bottom-nav.mjs
+      - run: node tests/back-navigation.mjs
       - run: node tests/landing-routing.mjs
       - run: node tests/learning.mjs
       - run: node tests/messenger.mjs

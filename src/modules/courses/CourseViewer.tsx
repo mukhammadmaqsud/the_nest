@@ -8,6 +8,7 @@ import { buttonClass, secondaryClass } from './courseStyles';
 import CourseVideo from './CourseVideo';
 import LessonQuestions from './LessonQuestions';
 import useLessonProgress from './useLessonProgress';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 function LessonContent({
   lesson,
@@ -140,6 +141,8 @@ export default function CourseViewer() {
     false,
   );
   const [completed, setCompleted] = useState<string[]>([]);
+  const [curriculumOpen, setCurriculumOpen] = useState(false);
+  useBackLayer(curriculumOpen, () => setCurriculumOpen(false), 20);
   const recordCompletion = useCallback(
     (id: string) => setCompleted((value) => (value.includes(id) ? value : [...value, id])),
     [],
@@ -175,11 +178,11 @@ export default function CourseViewer() {
           <>
             <header className="mb-6">
               <p className="text-xs text-zinc-500">{course.teacher.name}</p>
-              <h1 className="mt-2 break-words text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="app-page-title mt-2 break-words font-semibold tracking-tight">
                 {course.title}
               </h1>
             </header>
-            <details className="mb-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 lg:hidden">
+            <details open={curriculumOpen} onToggle={event => setCurriculumOpen(event.currentTarget.open)} className="mb-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 lg:hidden">
               <summary className="cursor-pointer text-sm font-medium text-zinc-200">
                 {t('course.curriculum')}{' '}
                 <span className="ml-2 text-xs text-zinc-500">

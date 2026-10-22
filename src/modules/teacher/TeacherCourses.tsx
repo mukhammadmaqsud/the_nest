@@ -6,12 +6,14 @@ import { api } from '@/lib/api';
 import { useLearningResource, type CourseDetail, type CoursePage } from '@/modules/courses/api';
 import { CourseCard, Pagination, ResourceStatus } from '@/modules/courses/CourseUI';
 import { buttonClass, courseError, fieldClass, secondaryClass } from '@/modules/courses/courseStyles';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 export default function TeacherCourses() {
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useBackLayer(creating, () => busy ? false : setCreating(false), 20);
   const resource = useLearningResource<CoursePage>(`/teacher/courses/?page=${page}`);
   const navigate = useNavigate();
   const create = async (event: FormEvent<HTMLFormElement>) => {
@@ -33,10 +35,10 @@ export default function TeacherCourses() {
   };
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8 lg:px-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-4 sm:pb-6">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{t('course.teacherCourses')}</h1>
+            <h1 className="app-page-title font-semibold tracking-tight">{t('course.teacherCourses')}</h1>
             <p className="mt-2 text-sm text-zinc-400">{t('course.teacherIntro')}</p>
           </div>
           <button
@@ -102,7 +104,7 @@ export default function TeacherCourses() {
                   ))}
                 </div>
               ) : (
-                <p className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-zinc-400">
+                <p className="rounded-2xl border border-dashed border-white/10 p-5 sm:p-8 text-center text-sm text-zinc-400">
                   {t('course.noTeacherCourses')}
                 </p>
               )}

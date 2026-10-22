@@ -6,6 +6,7 @@ import { useNorPadStore } from '@/store/useNorPadStore';
 import NotesList  from './NotesList';
 import Editor     from './Editor';
 import EmptyState from './EmptyState';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -31,6 +32,14 @@ const NorPad: React.FC = () => {
   // If no note is selected, force the sidebar open so the user can navigate.
   // We never trap the user in an empty editor with no visible note list.
   const showSidebar = sidebarOpen || !activeNote;
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 767px)');
+    const changed = () => setMobile(viewport.matches);
+    viewport.addEventListener('change', changed);
+    return () => viewport.removeEventListener('change', changed);
+  }, []);
+  useBackLayer(mobile && !!activeNote && !showSidebar, () => setSidebarOpen(true), 10);
 
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
   const openNote = () => {

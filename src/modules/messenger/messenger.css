@@ -323,3 +323,39 @@
 @media(max-width:680px) { .chat-navigation-dialog:not(.is-settings) { width:min(280px,calc(100% - 40px)); } }
 .chat-shell[data-chat-motion=reduced] * { animation:none !important; transition:none !important; scroll-behavior:auto; }
 @media(prefers-reduced-motion:reduce) { .chat-shell * { animation:none !important; transition:none !important; scroll-behavior:auto; } }
+
+/* Compact phone surfaces keep their content size instead of filling the screen. */
+@media(max-width:680px) {
+  .chat-navigation-dialog { height:fit-content; max-height:100%; bottom:auto; border-radius:0 18px 18px 0; }
+  .chat-navigation-dialog.is-settings { width:min(336px,calc(100% - 24px)); }
+  .chat-navigation-dialog.is-settings-home { width:min(296px,calc(100% - 40px)); }
+  .chat-navigation-account { padding:12px 14px; gap:10px; }
+  .chat-settings-links { padding:6px; gap:1px; }
+  .chat-settings-links button { min-height:44px; padding:8px 10px; font-size:12px; }
+  .chat-settings-form { padding:16px 14px; gap:14px; }
+  .chat-settings-info { padding:10px; font-size:11px; }
+  .chat-thread-header { min-height:60px; padding-block:6px; }
+  .chat-inbox-header { padding:10px 12px 12px; }
+  .chat-inbox-toolbar h1 { font-size:17px; }
+  .chat-search { margin-top:8px; }
+  .chat-composer { padding:8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .chat-message-scroll { padding:8px 10px 12px; }
+  .chat-message-row { margin-block:6px; }
+  .chat-sticker-art { width:124px; }
+  .chat-sticker-art.is-preview { width:70px; }
+  .chat-sticker-art.is-focus { width:164px; padding:10px; border-radius:16px; }
+  .chat-profile-identity { gap:5px; padding-bottom:14px; }
+  .chat-profile-identity > :first-child { width:56px; height:56px; border-radius:18px; font-size:23px; }
+  .chat-profile-identity h3 { margin-top:3px; font-size:17px; }
+  .chat-profile-identity > p { font-size:11px; }
+  .chat-profile-actions { gap:6px; padding-bottom:14px; }
+  .chat-profile-action { min-height:60px; padding:8px 4px; gap:6px; border-radius:12px; font-size:10px; }
+  .chat-profile-action > svg { width:18px; height:18px; }
+  .chat-profile-detail { padding:8px 0; gap:10px; }
+  .chat-profile-detail p,.chat-profile-detail a { margin-top:3px; line-height:1.6; }
+  .chat-profile-interests { padding:4px 0 8px 27px; }
+  .chat-profile-private-hint { padding:12px 0 0; font-size:11px; line-height:1.7; }
+  .chat-profile-full { margin-top:12px; padding-top:8px; min-height:44px; font-size:11px; }
+  .chat-delete-surface { padding:18px; }
+}
+@container messenger (max-width:680px) { .chat-thread-header { min-height:60px; padding-block:6px; } }

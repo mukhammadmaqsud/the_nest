@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import React, { useState, useRef } from 'react';
+import { useBackLayer } from '@/lib/useBackLayer';
 import {
   Plus,
   Trash2,
@@ -31,7 +32,7 @@ const NoteRow: React.FC<NoteRowProps> = ({ note, isActive, onSelect, onDelete })
       <FileText size={14} strokeWidth={1.5} className={`mt-0.5 shrink-0 ${isActive ? 'text-accent-soft' : 'text-zinc-600 group-hover:text-accent-soft'}`} />
       <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-medium md:text-[12px] ${isActive ? 'text-zinc-200' : 'text-zinc-400 group-hover:text-zinc-200'}`}>{note.title || t("Untitled")}</span><span className="mt-1 block text-[10px] tabular-nums text-zinc-600">{relativeTime(note.updatedAt)}</span></span>
     </button>
-    <button onClick={onDelete} aria-label={t('deleteNamedNote', { name: note.title || t('untitled note') })} title={t("Delete note")} className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-50 transition-all hover:bg-red-400/10 hover:text-red-400 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"><Trash2 size={12} /></button>
+    <button onClick={onDelete} aria-label={t('deleteNamedNote', { name: note.title || t('untitled note') })} title={t("Delete note")} className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-50 transition-all hover:bg-red-400/10 hover:text-red-400 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent-soft sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"><Trash2 size={12} /></button>
   </div>
 );
 // ─── Notebook Section ─────────────────────────────────────────────────────────
@@ -62,6 +63,9 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
   onDeleteNotebook,
 }) => {
   const [isRenaming, setIsRenaming]   = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  useBackLayer(isRenaming, () => setIsRenaming(false), 40);
+  useBackLayer(actionsOpen, () => setActionsOpen(false), 50);
   const [renameVal,  setRenameVal]    = useState(notebook.title);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,7 +90,7 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
 
       >
         {/* Chevron */}
-        <button onClick={onToggle} aria-expanded={isOpen} aria-label={t('toggleNotebook', { name: notebook.title })} className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-500 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white">
+        <button onClick={onToggle} aria-expanded={isOpen} aria-label={t('toggleNotebook', { name: notebook.title })} className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-500 focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent-soft">
           {isOpen
             ? <ChevronDown  size={13} strokeWidth={2} />
             : <ChevronRight size={13} strokeWidth={2} />
@@ -106,13 +110,13 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
             onBlur={commitRename}
             onKeyDown={(e) => {
               if (e.key === 'Enter')  { e.preventDefault(); commitRename(); }
-              if (e.key === 'Escape') { setIsRenaming(false); }
+              if (e.key === 'Escape') { e.preventDefault(); setIsRenaming(false); }
             }}
             onClick={(e) => e.stopPropagation()}
             className="flex-1 min-w-0 bg-zinc-800 border border-accent rounded px-1.5 text-[12px] text-zinc-200 outline-none"
           />
         ) : (
-          <button onClick={onToggle} aria-expanded={isOpen} className="flex-1 min-w-0 text-left text-[12px] font-medium text-zinc-300 truncate rounded focus-visible:outline focus-visible:outline-1 focus-visible:outline-white">
+          <button onClick={onToggle} aria-expanded={isOpen} className="flex-1 min-w-0 text-left text-[12px] font-medium text-zinc-300 truncate rounded focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent-soft">
             {notebook.title}
           </button>
         )}
@@ -151,9 +155,9 @@ const NotebookSection: React.FC<NotebookSectionProps> = ({
           </div>
         )}
 
-        {!isRenaming && <details name="notebook-actions" className="relative shrink-0 md:hidden"
+        {!isRenaming && <details name="notebook-actions" open={actionsOpen} onToggle={event => setActionsOpen(event.currentTarget.open)} className="relative shrink-0 md:hidden"
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
-          onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+          onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); setActionsOpen(false); event.currentTarget.querySelector('summary')?.focus(); } }}>
           <summary aria-label={t('notebookActions', { name: notebook.title })} className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft [&::-webkit-details-marker]:hidden"><MoreHorizontal size={19} /></summary>
           <div className="absolute right-0 top-full z-40 mt-1 w-56 rounded-xl border border-white/10 bg-[#19191e] p-1 shadow-xl">
             <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onAddNote(); }} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-200 hover:bg-white/5"><Plus size={16} className="shrink-0" />{t('New note in this notebook')}</button>
@@ -256,6 +260,7 @@ const NotesList: React.FC<{ onOpenNote?: () => void; onClose?: () => void }> = (
   const [closedNotebooks, setClosedNotebooks] = useState<Set<string>>(new Set());
   // Inline new-notebook creation mode
   const [isCreatingNotebook, setIsCreatingNotebook] = useState(false);
+  useBackLayer(isCreatingNotebook, () => setIsCreatingNotebook(false), 30);
 
   const toggleNotebook = (id: string) => {
     setClosedNotebooks((prev) => {

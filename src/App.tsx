@@ -1,4 +1,5 @@
 import BrandMetadata from './components/BrandMetadata';
+import { BackNavigationProvider } from './components/BackNavigation';
 import AppUpdateNotice from './components/AppUpdates';
 import { legacyPadRoute } from '@/lib/brandMigration';
 import { workspaceNavigation } from '@/lib/workspaceNavigation';
@@ -114,7 +115,7 @@ const RoleAwareFallback = () => {
 
 const App = () => (
   <div className="h-full w-full min-w-0" onContextMenu={event => event.preventDefault()}>
-  <BrandMetadata />
+  <BackNavigationProvider><BrandMetadata />
   <AppUpdateNotice />
   <SessionGate><MessengerProvider><Routes>
     <Route path="/" element={<EntryPage />} />
@@ -151,7 +152,7 @@ const App = () => (
       <Route path="/teacher/messenger" element={<AppShell role="TEACHER"><MessengerPage /></AppShell>} />
     </Route>
     <Route path="*" element={<RoleAwareFallback />} />
-  </Routes></MessengerProvider></SessionGate>
+  </Routes></MessengerProvider></SessionGate></BackNavigationProvider>
   </div>
 );
 

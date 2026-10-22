@@ -14,9 +14,10 @@ import ProfileHero from './ProfileHero';
 import ProfileShareActions from './ProfileShareActions';
 import { pendingProfileReturn } from '@/lib/profileSharing';
 import { pendingChatReturn } from '@/lib/chatReturn';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
-const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-6';
+const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-6';
 const editableFields = ['nickname', 'name', 'bio', 'currentGoal', 'isPublic', 'interests', 'socials'] as const;
 
 function ProfileContent() {
@@ -70,6 +71,7 @@ function ProfileContent() {
     finally { setBusy(false); }
   };
   const cancel = () => { setProfile(user.profile); setAvatar(null); setPreview(''); setEditing(false); setMessage(''); setMessageError(false); };
+  useBackLayer(own && editing, cancel, 10);
   const visible = own || profile.isPublic;
   const focusSeconds = own ? history.reduce((sum, session) => sum + session.focusSeconds, 0) : profile.focusSeconds ?? 0;
   const interests = (profile.interests ?? []).map(value => value.trim()).filter(Boolean);

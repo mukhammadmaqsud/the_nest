@@ -3,6 +3,7 @@ import { Eraser, LockKeyhole, Pencil, Pin, Trash2, UserPlus, UserRound } from 'l
 import { t } from '@/i18n';
 import RoleBadge from '@/components/ui/RoleBadge';
 import { conversationName, type Conversation } from './protocol';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 export default function ConversationActions({ conversation, anchor, connected, onClose, onRename, onPin, onClear, onDelete, onProfile, onContact }: {
   conversation: Conversation; anchor: DOMRect; connected: boolean;
@@ -10,6 +11,7 @@ export default function ConversationActions({ conversation, anchor, connected, o
   onProfile: () => void; onContact: () => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
+  useBackLayer(true, onClose, 70);
   useLayoutEffect(() => {
     const element = menu.current;
     if (!element) return;

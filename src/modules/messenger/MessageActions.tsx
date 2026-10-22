@@ -2,12 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Copy, Pencil, Pin, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import type { ChatMessage } from './protocol';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 export default function MessageActions({ message, anchor, mine, connected, pinned, onClose, onEdit, onDelete, onAct }: {
   message: ChatMessage; anchor: DOMRect; mine: boolean; connected: boolean; pinned: boolean;
   onClose: () => void; onEdit: () => void; onDelete: () => void; onAct: (action: 'pin' | 'delete', unpin?: boolean) => Promise<void>;
 }) {
   const menu = useRef<HTMLDivElement>(null);
+  useBackLayer(true, onClose, 70);
   const [copyState, setCopyState] = useState<'idle' | 'done' | 'error'>('idle');
   useLayoutEffect(() => {
     const element = menu.current;

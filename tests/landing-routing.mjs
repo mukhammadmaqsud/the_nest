@@ -23,9 +23,11 @@ function compile(path, imports = {}) {
 }
 const logo = compile('../src/components/ui/Logo.tsx');
 base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
+base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const landing = compile('../src/modules/landing/LandingPage.tsx', { '@/components/ui/Logo': logo });
 const stub = name => moduleUrl(`import {createElement} from ${JSON.stringify(import.meta.resolve('react'))}; export default function Mock({children}) { return createElement('div', {'data-test': ${JSON.stringify(name)}}, children); }`);
 const imports = {
+  './components/BackNavigation': compile('../src/components/BackNavigation.tsx', { '@/lib/backStack': new URL('../src/lib/backStack.ts', import.meta.url).href }),
   './modules/landing/LandingPage': landing,
   './store/useAuthStore': moduleUrl('export const useAuthStore = selector => selector ? selector(globalThis.__landingAuth) : globalThis.__landingAuth;'),
 };

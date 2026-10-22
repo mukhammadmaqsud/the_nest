@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 const nativePopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 
@@ -53,6 +54,7 @@ export default function SettingsSelect<Value extends string>({ label, value, opt
     close();
     trigger.current?.focus({ preventScroll: true });
   };
+  useBackLayer(open, close, 200);
   useEffect(() => {
     if (!open) return;
     // Keep the popup anchored while its drawer finishes opening, then only

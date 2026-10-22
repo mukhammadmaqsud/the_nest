@@ -4,14 +4,16 @@ import { ArrowRight, ArrowUpRight, Check, Globe2, Menu, NotebookPen, ShoppingBag
 import { Link } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
 import { t } from '@/i18n';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 const brand = { '--accent': '#be123c', '--accent-hex': '#be123c', '--accent-rgb': '190 18 60', '--accent-text': '#fda4af' } as CSSProperties;
-const cta = 'motion-press inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#be123c] px-6 text-sm font-semibold text-white transition duration-300 hover:bg-[#9f1239] hover:shadow-[0_0_24px_rgba(190,18,60,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#be123c] motion-reduce:transition-none';
+const cta = 'motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#be123c] px-6 text-sm font-semibold text-white transition duration-300 hover:bg-[#9f1239] hover:shadow-[0_0_24px_rgba(190,18,60,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#be123c] motion-reduce:transition-none';
 
 const navigation = [{ href: '#home', label: 'Home' }, { href: '#features', label: 'Features' }, { href: '#rooms', label: 'Rooms' }, { href: '#ecosystem', label: t('landing.ecosystemNav') }];
 
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
+  useBackLayer(menuOpen, () => setMenuOpen(false), 20);
   const scrollRoot = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
   // The app body doesn't scroll; observe this page's own scroll viewport.
@@ -24,7 +26,7 @@ export default function LandingPage() {
   return <div ref={scrollRoot} style={brand} className="brand-pomegranate h-[100dvh] w-full overflow-y-auto scroll-smooth bg-[#080909] text-zinc-100 selection:bg-[#be123c]/20 motion-reduce:scroll-auto">
     <a href="#landing-main" className="sr-only z-50 rounded-lg bg-[#be123c] p-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('landing.skip')}</a>
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#080909]/85 backdrop-blur-xl">
-      <nav aria-label={t('landing.navigation')} className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <nav aria-label={t('landing.navigation')} className="mx-auto flex h-16 md:h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" aria-label="AnorDesk"><Logo /></Link>
         <div className="hidden items-center gap-8 md:flex">{navigation.map(item => <a key={item.href} href={item.href} className="text-sm text-zinc-400 transition hover:text-[#fda4af] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be123c]">{item.label}</a>)}</div>
         <div className="flex items-center gap-2">
@@ -42,7 +44,7 @@ export default function LandingPage() {
           <motion.p {...reveal(0)} className="mx-auto flex w-fit items-center gap-2 rounded-full border border-[#be123c]/20 bg-[#be123c]/5 px-4 py-2 text-xs text-[#fda4af]"><span className="h-1.5 w-1.5 rounded-full bg-[#be123c]" />{t('landing.eyebrow')}</motion.p>
           <motion.h1 {...reveal(0.08)} className="mx-auto mt-7 max-w-4xl text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-[1.08] tracking-[-0.055em]"><span className="text-[#fda4af]">AnorDesk</span> — {t('landing.researchHeadline')}</motion.h1>
           <motion.p {...reveal(0.16)} className="mx-auto mt-7 max-w-xl text-base leading-7 text-zinc-400 sm:text-lg sm:leading-8">{t('landing.description')}</motion.p>
-          <motion.div {...reveal(0.24)} className="mt-9 flex flex-wrap justify-center gap-4"><Link to="/auth" className={cta}>{t('landing.start')}<ArrowRight size={17} /></Link><Link to="/marketplace" className="motion-press inline-flex min-h-12 items-center gap-2 px-4 text-sm text-zinc-300 transition hover:text-white">{t('course.explore')}<ArrowUpRight size={16} /></Link></motion.div>
+          <motion.div {...reveal(0.24)} className="mt-9 flex flex-wrap justify-center gap-4"><Link to="/auth" className={cta}>{t('landing.start')}<ArrowRight size={17} /></Link><Link to="/marketplace" className="motion-press inline-flex min-h-11 items-center gap-2 px-4 text-sm text-zinc-300 transition hover:text-white">{t('course.explore')}<ArrowUpRight size={16} /></Link></motion.div>
           <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">{[t('landing.private'), t('landing.intentional'), t('landing.devices')].map(label => <span key={label} className="flex items-center gap-1.5"><Check size={12} className="text-[#fda4af]/80" />{label}</span>)}</div>
 
           <motion.div {...reveal(0)} className="relative mx-auto mt-16 max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#101212] text-left shadow-[0_24px_100px_#0008] sm:rounded-3xl" aria-label={t('landing.preview')}>
@@ -55,8 +57,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="features" className="scroll-mt-20 border-t border-white/[0.06] px-5 py-24 sm:px-8">
-        <div className="mx-auto max-w-6xl"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">{t('landing.features')}</p><h2 className="mt-4 max-w-xl text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.featuresTitle')}</h2></motion.div>
+      <section id="features" className="scroll-mt-20 border-t border-white/[0.06] px-5 py-14 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-6xl"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">{t('landing.features')}</p><h2 className="mt-4 max-w-xl text-2xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.featuresTitle')}</h2></motion.div>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             {[
               { icon: NotebookPen, title: 'NorPad', description: t('landing.notesDescription'), tags: [t('landing.notebooks'), t('landing.formatting'), t('landing.autosave')], upcoming: false },
@@ -71,13 +73,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="rooms" className="scroll-mt-24 border-t border-white/[0.06] px-5 py-24 sm:px-8">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-20"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">Rooms · {t('Coming soon')}</p><h2 className="mt-4 text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.roomsTitle')}</h2><p className="mt-6 text-base leading-8 text-zinc-400">{t('landing.roomsBody')}</p><a href="#ecosystem" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-[#fda4af]">{t('landing.viewEcosystem')}<ArrowRight size={16} /></a></motion.div>
-          <motion.div {...reveal(0.12)} className="rounded-3xl border border-[#be123c]/15 bg-[radial-gradient(ellipse_at_top_right,rgba(190,18,60,0.07),transparent_70%)] p-6 sm:p-8"><div className="mb-6 flex items-center justify-between gap-3"><h3 className="text-sm font-medium text-zinc-300">{t('landing.roomTopics')}</h3><Users size={18} className="text-[#fda4af]" /></div>{[t('landing.topicCode'), t('landing.topicLanguages'), t('landing.topicResearch')].map(topic => <div key={topic} className="mt-3 flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-[#101212] px-4 py-5"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 font-mono text-xs text-[#fda4af]"><Users size={18} /></span><span className="flex-1 text-sm text-zinc-300">{topic}</span><span className="text-[10px] text-zinc-500">{t('Coming soon')}</span></div>)}<p className="mt-5 text-xs leading-6 text-zinc-500">{t('landing.roomsPreview')}</p></motion.div>
+      <section id="rooms" className="scroll-mt-24 border-t border-white/[0.06] px-5 py-14 sm:px-8 sm:py-24">
+        <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-8 sm:gap-12 lg:grid-cols-2 lg:gap-20"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">Rooms · {t('Coming soon')}</p><h2 className="mt-4 text-2xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.roomsTitle')}</h2><p className="mt-6 text-base leading-8 text-zinc-400">{t('landing.roomsBody')}</p><a href="#ecosystem" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-[#fda4af]">{t('landing.viewEcosystem')}<ArrowRight size={16} /></a></motion.div>
+          <motion.div {...reveal(0.12)} className="rounded-2xl border border-[#be123c]/15 bg-[radial-gradient(ellipse_at_top_right,rgba(190,18,60,0.07),transparent_70%)] p-4 sm:p-8"><div className="mb-6 flex items-center justify-between gap-3"><h3 className="text-sm font-medium text-zinc-300">{t('landing.roomTopics')}</h3><Users size={18} className="text-[#fda4af]" /></div>{[t('landing.topicCode'), t('landing.topicLanguages'), t('landing.topicResearch')].map(topic => <div key={topic} className="mt-3 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#101212] px-3 py-3 sm:px-4 sm:py-5"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 font-mono text-xs text-[#fda4af]"><Users size={18} /></span><span className="min-w-0 flex-1 break-words text-xs sm:text-sm text-zinc-300">{topic}</span><span className="text-[10px] text-zinc-500">{t('Coming soon')}</span></div>)}<p className="mt-5 text-xs leading-6 text-zinc-500">{t('landing.roomsPreview')}</p></motion.div>
         </div>
       </section>
 
-      <section id="ecosystem" className="relative isolate scroll-mt-24 overflow-hidden border-t border-white/[0.06] px-5 py-24 sm:px-8 sm:py-32">
+      <section id="ecosystem" className="relative isolate scroll-mt-24 overflow-hidden border-t border-white/[0.06] px-5 py-14 sm:px-8 sm:py-32">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_50%,rgba(190,18,60,0.07),transparent_65%)]" />
         <div className="mx-auto max-w-5xl text-center">
           <motion.div {...reveal()} className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#be123c]/20 bg-[#be123c]/5 text-[#fda4af] shadow-[0_0_40px_rgba(190,18,60,0.08)]"><Globe2 size={30} strokeWidth={1.25} aria-hidden /></motion.div>
@@ -91,7 +93,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="about" className="scroll-mt-24 border-t border-white/[0.06] px-5 py-24 sm:px-8"><div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2 md:gap-20"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">{t('landing.community')}</p><h2 className="mt-4 text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.communityTitle')}</h2></motion.div><motion.div {...reveal(0.12)}><p className="text-base leading-8 text-zinc-300">{t('landing.communityBody')}</p><p className="mt-6 text-sm leading-7 text-zinc-500">{t('landing.communityNote')}</p></motion.div></div></section>
+      <section id="about" className="scroll-mt-24 border-t border-white/[0.06] px-5 py-14 sm:px-8 sm:py-24"><div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2 md:gap-20"><motion.div {...reveal()}><p className="text-xs font-medium uppercase tracking-[0.2em] text-[#fda4af]">{t('landing.community')}</p><h2 className="mt-4 text-2xl font-medium leading-tight tracking-tight sm:text-4xl">{t('landing.communityTitle')}</h2></motion.div><motion.div {...reveal(0.12)}><p className="text-base leading-8 text-zinc-300">{t('landing.communityBody')}</p><p className="mt-6 text-sm leading-7 text-zinc-500">{t('landing.communityNote')}</p></motion.div></div></section>
 
       <section className="border-t border-white/[0.06] bg-[radial-gradient(ellipse_at_50%_100%,rgba(190,18,60,0.08),transparent_70%)] px-5 py-24 text-center"><motion.div {...reveal()}><h2 className="text-3xl font-medium tracking-tight sm:text-4xl">{t('landing.finalTitle')}</h2><p className="mt-4 text-sm leading-7 text-zinc-400">{t('landing.finalBody')}</p><Link to="/auth" className={`${cta} mt-8`}>{t('landing.start')}<ArrowRight size={17} /></Link></motion.div></section>
     </main>

@@ -4,10 +4,12 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { t } from '@/i18n';
 import type { UserRole } from '@/store/useAuthStore';
 import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavigation';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 export default function BottomNav({ role, hasUnread = false }: { role?: UserRole; hasUnread?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  useBackLayer(menuOpen, () => menuRef.current?.hidePopover(), 250);
   const { pathname } = useLocation();
   const profileItem: WorkspaceNavItem = { id: 'profile', to: role === 'TEACHER' ? '/teacher/profile' : '/profile', label: t('Profile'), icon: UserRound };
   const allItems = workspaceNavigation(role);
@@ -30,7 +32,7 @@ export default function BottomNav({ role, hasUnread = false }: { role?: UserRole
     </NavLink>)}
     {role !== 'TEACHER' && <button type="button" popoverTarget="mobile-menu" aria-expanded={menuOpen} aria-controls="mobile-menu" aria-haspopup="dialog" className={`mobile-menu-toggle motion-press flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent-soft min-[360px]:text-[11px] ${menuActive || menuOpen ? 'text-accent-soft' : 'text-zinc-400'}`}><span className={`relative flex h-8 w-10 items-center justify-center rounded-xl ${menuActive || menuOpen ? 'bg-accent-muted' : ''}`}><svg aria-hidden="true" focusable="false" className="mobile-menu-glyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 6h18" /><path d="M3 12h18" /><path d="M3 18h18" /></svg>{hasUnread && <span className="chat-unread-dot" aria-label={t('chat.unread')} role="img" />}</span>{t('Menu')}</button>}
   </nav>
-  {role !== 'TEACHER' && <div ref={menuRef} id="mobile-menu" popover="auto" role="dialog" aria-label={t('Menu')} inert={!menuOpen} onToggle={event => setMenuOpen(event.newState === 'open')} className="mobile-overflow">
+  {role !== 'TEACHER' && <div ref={menuRef} id="mobile-menu" popover="auto" role="dialog" aria-label={t('Menu')} inert={!menuOpen} onBeforeToggle={event => setMenuOpen(event.newState === 'open')} className="mobile-overflow">
       <nav aria-label={t('Menu')} className="mobile-overflow-list">
         {menuItems.map(({ id, to, label, icon: Icon, end }) => <NavLink key={id} to={to} end={end} onClick={() => menuRef.current?.hidePopover()} className="mobile-overflow-link relative"><Icon aria-hidden="true" size={18} strokeWidth={1.7} className="shrink-0" /><span className="min-w-0 truncate">{label}</span>{hasUnread && id === 'messenger' && <span className="chat-unread-dot" aria-label={t('chat.unread')} role="img" />}</NavLink>)}
       </nav>

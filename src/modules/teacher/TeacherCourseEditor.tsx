@@ -12,6 +12,7 @@ import {
 } from '@/modules/courses/api';
 import { ResourceStatus } from '@/modules/courses/CourseUI';
 import { buttonClass, courseError, fieldClass, secondaryClass } from '@/modules/courses/courseStyles';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 type Mutate = (path: string, method: 'POST' | 'PATCH', data: Record<string, unknown>) => Promise<boolean>;
 
@@ -110,6 +111,8 @@ function SectionEditor({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  useBackLayer(renaming, () => busy ? false : setRenaming(false), 30);
+  useBackLayer(editing !== null, () => busy ? false : setEditing(null), 40);
   const base = `/teacher/courses/${courseId}/sections/${section.id}/`;
   const rename = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -246,7 +249,7 @@ export default function TeacherCourseEditor() {
   };
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-9">
+      <div className="mx-auto max-w-5xl px-4 py-4 sm:px-8 sm:py-8">
         <Link
           to="/teacher/courses"
           className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400"
@@ -257,7 +260,7 @@ export default function TeacherCourseEditor() {
         <ResourceStatus {...resource} />
         {course && (
           <>
-            <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.07] pb-6">
+            <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.07] pb-4 sm:pb-6">
               <div className="min-w-0">
                 <p className="mb-2 text-xs text-accent-soft">
                   {t(
@@ -269,7 +272,7 @@ export default function TeacherCourseEditor() {
                   )}{' '}
                   · {t('course.freeBeta')}
                 </p>
-                <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+                <h1 className="app-page-title break-words font-semibold tracking-tight">
                   {course.title}
                 </h1>
               </div>

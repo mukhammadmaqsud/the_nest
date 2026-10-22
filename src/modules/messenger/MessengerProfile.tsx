@@ -40,27 +40,27 @@ export default function MessengerProfile({ person, profilePath, blocked, onClose
   const conversation = profileConversation(concealed, relationship);
   const name = concealed ? `@${profile?.nickname}` : profile?.name || `@${person.username}`;
   const focusSeconds = own ? history.reduce((total, row) => total + row.focusSeconds, 0) : profile?.focusSeconds ?? 0;
-  return <Modal title={t(own ? 'chat.myProfile' : 'Profile')} onClose={onClose}>
+  return <Modal compact title={t(own ? 'chat.myProfile' : 'Profile')} onClose={onClose}>
     {!profile ? error ? <div className="chat-profile-state" role="alert"><p>{t('chat.profileUnavailable')}</p><button type="button" onClick={() => { setError(false); setRetry(value => value + 1); }}>{t('Retry')}</button></div> : <div className="chat-profile-state" role="status"><LoaderCircle size={24} className="animate-spin" /><p>{t('Opening profile…')}</p></div> : <>
       <div className="chat-profile-identity">
         {concealed ? <span className="chat-profile-private-avatar"><LockKeyhole size={28} /></span> : <ProfileAvatar url={profile.avatar} name={name} className="h-20 w-20 rounded-[26px] text-3xl" />}
-        <h3>{name}</h3><p>@{profile.nickname}</p>
+        <h3>{name}</h3>{!concealed && <p>@{profile.nickname}</p>}
         {concealed ? <span className="chat-profile-privacy"><LockKeyhole size={12} />{t('chat.privateAccount')}</span> : <RoleBadge role={profile.role ?? null} />}
       </div>
       <div className="chat-profile-actions">
         {own ? <button type="button" onClick={onEdit} className="chat-profile-action"><Pencil size={20} />{t('Edit profile')}</button> : <button type="button" disabled={blocked || relationship?.blocked} onClick={onMessage} className="chat-profile-action"><MessageCircle size={20} />{t(conversation.label)}</button>}
         <ProfileShareActions profile={profile} compact />
-        {own ? <Link to={profilePath} onClick={onClose} className="chat-profile-action"><UserRound size={20} />{t('Profile')}</Link> : <button type="button" onClick={() => onContact({ id: person.id, username: profile.nickname ?? person.username, name: concealed ? '' : profile.name ?? '', role: concealed ? null : profile.role ?? null, avatar: concealed ? null : profile.avatar, isPublic: profile.isPublic })} className="chat-profile-action"><UserRound size={20} />{t('contacts.contact')}</button>}
+        {own ? <Link to={profilePath} className="chat-profile-action"><UserRound size={20} />{t('Profile')}</Link> : <button type="button" onClick={() => onContact({ id: person.id, username: profile.nickname ?? person.username, name: concealed ? '' : profile.name ?? '', role: concealed ? null : profile.role ?? null, avatar: concealed ? null : profile.avatar, isPublic: profile.isPublic })} className="chat-profile-action"><UserRound size={20} />{t('contacts.contact')}</button>}
       </div>
       {concealed ? <p className="chat-profile-private-hint">{t(conversation.hint)}</p> : <div className="chat-profile-details">
-        {profile.phoneNumber && <section className="chat-profile-detail"><Phone size={17} /><div><span>{t('profile.phone')}</span><a href={`tel:${profile.phoneNumber}`}>{profile.phoneNumber}</a><small>{t('profile.phoneUnverified')}</small></div></section>}
+        {profile.phoneNumber && <section className="chat-profile-detail"><Phone size={17} /><div><span>{t('profile.phone')}</span><a href={`tel:${profile.phoneNumber}`}>{profile.phoneNumber}</a></div></section>}
         {profile.bio && <section className="chat-profile-detail"><UserRound size={17} /><div><span>{t('Bio')}</span><p>{profile.bio}</p></div></section>}
         {profile.currentGoal && <section className="chat-profile-detail"><Target size={17} /><div><span>{t(profile.role === 'TEACHER' ? 'Teaching goal' : 'Current goal')}</span><p>{profile.currentGoal}</p></div></section>}
         {!!profile.interests?.length && <div className="chat-profile-interests">{profile.interests.filter(value => value.trim()).map((value, index) => <span key={index}>{value}</span>)}</div>}
         {profile.role !== 'TEACHER' && <section className="chat-profile-detail"><Clock3 size={17} /><div><span>{t('Focus Time')}</span><p>{formatNumber(focusSeconds / 3600, { maximumFractionDigits: 1 })} {t('hoursShort')}</p></div></section>}
         {Object.entries(profile.socials ?? {}).filter(([, url]) => /^https?:\/\//i.test(url)).map(([key, url]) => <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="chat-profile-social"><Globe size={17} /><span>{t(`social.${key}` as TranslationKey)}</span><ArrowUpRight size={15} /></a>)}
       </div>}
-      <Link to={profilePath} onClick={onClose} className="chat-profile-full">{t('chat.fullProfile')}<ArrowUpRight size={16} /></Link>
+      <Link to={profilePath} className="chat-profile-full">{t('chat.fullProfile')}<ArrowUpRight size={16} /></Link>
     </>}
   </Modal>;
 }

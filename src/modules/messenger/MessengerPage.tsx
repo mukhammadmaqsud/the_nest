@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, LockKeyhole, Menu, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, UserPlus, Sticker as StickerIcon, WifiOff, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { useBackLayer } from '@/lib/useBackLayer';
 import { formatDate, t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { compareIds, conversationName, inboxView, personName, stickerIds, type ChatMessage, type ChatPerson, type Conversation, type StickerId } from './protocol';
@@ -63,17 +64,21 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   const ownProfilePath = standalone ? '/chat/profile' : teacher ? '/teacher/profile' : '/profile';
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<MessengerSection>('chats');
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const [menuPage, setMenuPage] = useState<MessengerMenuPage>('menu');
   const [params, setParams] = useSearchParams();
-  const linkedSettings = linkedSettingsPage(params.get('settings'));
+  const [navigationOpen, setNavigationOpen] = useState(() => linkedSettingsPage(params.get('settings')) !== null);
+  const [menuPage, setMenuPage] = useState<MessengerMenuPage>(() => linkedSettingsPage(params.get('settings')) ?? 'menu');
   const clearSettingsLink = () => {
     if (!params.has('settings')) return;
     const next = new URLSearchParams(params); next.delete('settings');
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state: window.history.state?.usr });
   };
   const closeNavigation = () => { setNavigationOpen(false); clearSettingsLink(); };
   const openNavigationPage = (page: MessengerMenuPage) => { setMenuPage(page); setNavigationOpen(true); clearSettingsLink(); };
+  useEffect(() => {
+    if (!params.has('settings')) return;
+    const next = new URLSearchParams(params); next.delete('settings');
+    setParams(next, { replace: true, state: window.history.state?.usr });
+  }, [params, setParams]);
   const [appearance, setAppearance] = useMessengerAppearance(user.id);
   const [viewingProfile, setViewingProfile] = useState<ChatPerson | null>(null);
   const [addingContact, setAddingContact] = useState<'contact' | 'invite' | null>(null);
@@ -83,8 +88,9 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [searchAttempt, setSearchAttempt] = useState(0);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const { drafts, setDrafts } = chat;
   const [pickerTab, setPickerTab] = useState<'emoji' | 'sticker'>('sticker');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [selected, setSelected] = useState<ChatMessage | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ conversationId: string; peerName: string; messageId?: string; clearHistory?: boolean } | null>(null);
@@ -120,6 +126,9 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
   const ownPerson: ChatPerson = { id: user.id, name: user.profile.name, username: user.profile.nickname, role: user.role, avatar: user.profile.avatar, isPublic: user.profile.isPublic };
+  useBackLayer(!!chat.activeId, chat.back, 10);
+  useBackLayer(!!editing, () => setEditing(null), 50);
+  useBackLayer(pickerOpen, () => picker.current?.close(), 110);
   const sectionTitle = t(tab === 'chats' ? 'Messenger' : tab === 'contacts' ? 'contacts.title' : 'contacts.blocked');
 
   const setViewing = chat.setViewing;
@@ -214,7 +223,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`} data-chat-motion={appearance.animations ? 'full' : 'reduced'} style={{ '--chat-font-size': `${appearance.fontSize}px` } as CSSProperties} data-app-unsaved={Object.values(drafts).some(value => !!value) || !!editing || chat.pending.length > 0}>
     <aside className="chat-inbox" aria-label={t('chat.conversations')}>
       <header className="chat-inbox-header">
-        <div className="chat-inbox-toolbar"><button type="button" className="chat-icon-button" aria-label={t('chat.navigation')} aria-haspopup="dialog" aria-expanded={navigationOpen || linkedSettings !== null} onClick={() => openNavigationPage('menu')}><Menu size={22} /></button><h1>{sectionTitle}</h1><button type="button" className="chat-icon-button chat-invite-button" aria-label={t('chat.invitePeople')} title={t('chat.invitePeople')} onClick={() => setAddingContact('invite')}><UserPlus size={20} /></button></div>
+        <div className="chat-inbox-toolbar"><button type="button" className="chat-icon-button" aria-label={t('chat.navigation')} aria-haspopup="dialog" aria-expanded={navigationOpen} onClick={() => openNavigationPage('menu')}><Menu size={22} /></button><h1>{sectionTitle}</h1><button type="button" className="chat-icon-button chat-invite-button" aria-label={t('chat.invitePeople')} title={t('chat.invitePeople')} onClick={() => setAddingContact('invite')}><UserPlus size={20} /></button></div>
         <label className="chat-search"><Search size={16} strokeWidth={1.7} aria-hidden="true" /><input value={query} maxLength={41} onChange={event => { setQuery(event.target.value); setPeople([]); setSearching(!!event.target.value.trim()); setSearchError(false); }} placeholder={t('chat.searchPlaceholder')} aria-label={t('chat.search')} autoComplete="off" autoCapitalize="none" spellCheck={false} />{query && <button aria-label={t('chat.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}</label>
       </header>
       {tab !== 'chats' && <button type="button" className="chat-section-back" onClick={() => { setTab('chats'); setQuery(''); }}><ArrowLeft size={15} />{t('chat.back')}</button>}
@@ -279,7 +288,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
         </div>
         {editing && <div className="chat-edit-banner"><Pencil size={16} /><div><strong>{t('chat.edit')}</strong><p>{editing.body}</p></div><button className="chat-icon-button" aria-label={t('chat.cancelEdit')} onClick={() => setEditing(null)}><X size={17} /></button></div>}
         <>{conversation?.canSend === false ? conversation.blocked || conversation.canRequest === false ? <div className="chat-contact-request" role="status"><LockKeyhole size={22} /><p className="text-sm text-zinc-400">{t(conversation.blockedByMe ? 'contacts.youBlocked' : 'contacts.messagesRestricted')}</p>{conversation.blockedByMe && <button onClick={() => setEditingContact({ person: conversation.peer, blocked: true })}>{t('contacts.manage')}</button>}</div> : <ContactRequest key={conversation.id} conversation={conversation} connected={connected} onAction={(action, data) => chat.conversationAction(action, conversation.id, data)} /> : <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
-          <button type="button" className="chat-icon-button" disabled={!connected} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); }}><Smile size={23} strokeWidth={1.6} /></button>
+          <button type="button" className="chat-icon-button" disabled={!connected} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); setPickerOpen(true); }}><Smile size={23} strokeWidth={1.6} /></button>
           <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(connected ? 'chat.write' : 'chat.offlineComposer')} value={composerText} maxLength={4000} rows={1} disabled={!connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
             if (event.key === 'Escape' && editing) { event.preventDefault(); setEditing(null); }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); void send(); }
@@ -289,7 +298,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
       </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p></div>}
     </section>
 
-    <dialog ref={picker} className="chat-dialog chat-picker" aria-label={t('chat.openPicker')} onClick={event => { if (event.target === event.currentTarget) picker.current?.close(); }}>
+    <dialog ref={picker} className="chat-dialog chat-picker" aria-label={t('chat.openPicker')} onClose={() => setPickerOpen(false)} onCancel={event => { event.preventDefault(); picker.current?.close(); }} onClick={event => { if (event.target === event.currentTarget) picker.current?.close(); }}>
       <div className="chat-dialog-surface"><header className="flex items-center gap-2 border-b border-white/[0.06] p-3"><button className={`chat-picker-tab ${pickerTab === 'emoji' ? 'is-active' : ''}`} onClick={() => setPickerTab('emoji')}><Smile size={17} />{t('chat.emojis')}</button><button disabled={!!editing} className={`chat-picker-tab ${pickerTab === 'sticker' ? 'is-active' : ''}`} onClick={() => setPickerTab('sticker')}><StickerIcon size={17} />{t('chat.stickers')}</button><button className="chat-icon-button ml-auto" aria-label={t('chat.close')} onClick={() => picker.current?.close()}><X size={19} /></button></header>
         {pickerTab === 'emoji' ? <div key="emoji" className="chat-emoji-grid">{emojis.map(emoji => <button key={emoji} aria-label={emoji} onClick={() => {
           if (!chat.activeId) return;
@@ -305,7 +314,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
     {conversationMenu && menuConversation && <ConversationActions key={menuConversation.id} conversation={menuConversation} anchor={conversationMenu.anchor} onProfile={() => { setViewingProfile(menuConversation.peer); setConversationMenu(null); }} onContact={() => { setEditingContact({ person: menuConversation.peer, blocked: !!menuConversation.blockedByMe }); setConversationMenu(null); }} connected={connected} onClose={() => setConversationMenu(null)} onRename={() => { setRenaming(menuConversation); setConversationMenu(null); }} onPin={() => { void chat.conversationAction('chatPreferences', menuConversation.id, { pinned: !menuConversation.pinned }); setConversationMenu(null); }} onClear={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation), clearHistory: true }); setConversationMenu(null); }} onDelete={() => { setDeleteTarget({ conversationId: menuConversation.id, peerName: conversationName(menuConversation) }); setConversationMenu(null); }} />}
     {renaming && <RenameConversation key={renaming.id} conversation={renaming} onClose={() => setRenaming(null)} onSave={alias => chat.conversationAction('chatPreferences', renaming.id, { alias })} />}
     {deleteTarget && <DeleteConfirmation peerName={deleteTarget.peerName} conversation={!deleteTarget.messageId} clearHistory={deleteTarget.clearHistory} onClose={() => setDeleteTarget(null)} onConfirm={everyone => deleteTarget.messageId ? chat.messageAction('delete', deleteTarget.conversationId, deleteTarget.messageId, everyone).then(Boolean) : chat.deleteConversation(deleteTarget.conversationId, everyone, deleteTarget.clearHistory)} />}
-    <MessengerMenu open={navigationOpen || linkedSettings !== null} page={linkedSettings ?? menuPage} onPage={openNavigationPage} appearance={appearance} onAppearance={setAppearance} section={tab} standalone={standalone} onClose={closeNavigation} onSection={section => { setTab(section); setQuery(''); if (section !== 'chats') chat.back(); closeNavigation(); }} onProfile={() => { closeNavigation(); setViewingProfile(ownPerson); }} onAddContact={() => { closeNavigation(); setAddingContact('contact'); }} onInvite={() => { closeNavigation(); setAddingContact('invite'); }} onInstall={onInstall ? () => { closeNavigation(); onInstall(); } : undefined} />
+    <MessengerMenu open={navigationOpen} page={menuPage} onPage={openNavigationPage} appearance={appearance} onAppearance={setAppearance} section={tab} standalone={standalone} onClose={closeNavigation} onSection={section => { setTab(section); setQuery(''); if (section !== 'chats') chat.back(); closeNavigation(); }} onProfile={() => { closeNavigation(); setViewingProfile(ownPerson); }} onAddContact={() => { closeNavigation(); setAddingContact('contact'); }} onInvite={() => { closeNavigation(); setAddingContact('invite'); }} onInstall={onInstall ? () => { closeNavigation(); onInstall(); } : undefined} />
     {viewingProfile && <MessengerProfile key={`${viewingProfile.id}:${viewingProfile.username}`} person={viewingProfile} blocked={!!chat.conversations.find(row => row.peer.id === viewingProfile.id)?.blocked} profilePath={viewingProfile.id === user.id ? ownProfilePath : profilePath(viewingProfile)} onEdit={() => { setViewingProfile(null); setMenuPage('account'); setNavigationOpen(true); }} onClose={() => setViewingProfile(null)} onMessage={() => { void chat.open(viewingProfile.id); setViewingProfile(null); }} onContact={person => { setEditingContact({ person, blocked: !!chat.conversations.find(row => row.peer.id === person.id)?.blockedByMe }); setViewingProfile(null); }} />}
     {addingContact && <NewContact initialInvite={addingContact === 'invite'} search={chat.search} profilePath={profilePath} onClose={() => setAddingContact(null)} />}
     {editingContact && <ContactEditor person={editingContact.person} initiallyBlocked={editingContact.blocked} profilePath={profilePath(editingContact.person)} onClose={() => setEditingContact(null)} />}

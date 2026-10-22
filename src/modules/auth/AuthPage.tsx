@@ -69,11 +69,11 @@ const AuthPage = () => {
           </div>
           <div aria-hidden="true" className="h-px w-16 bg-gradient-to-r from-rose-400/50 to-transparent" />
         </div>
-        <div className="flex min-h-[640px] items-center p-7 sm:p-12">
+        <div className="flex min-h-0 items-center p-5 sm:min-h-[640px] sm:p-12">
           <div className="w-full">
-            <Logo iconClassName="h-12 w-12" className="mb-9 lg:hidden" />
+            <Logo iconClassName="h-12 w-12" className="mb-6 lg:hidden" />
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent-soft">{t("Welcome to AnorDesk")}</p>
-            <h2 className="mt-3 text-3xl font-medium tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
+            <h2 className="mt-3 text-2xl sm:text-3xl font-medium tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
             <p className="mt-2 text-sm text-zinc-500">{t("Your notes. Your focus. Your own space.")}</p>
             <div className="mt-7 space-y-4">
               {!google && !configError && <p role="status" className="text-sm text-zinc-400">{t('Preparing sign-in…')}</p>}

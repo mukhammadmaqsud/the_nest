@@ -23,7 +23,7 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
     { id: 'chats', label: t('chat.conversations'), icon: MessageCircle },
     { id: 'contacts', label: t('contacts.title'), icon: Users },
   ] as const;
-  return <MessengerDrawer open={open} onClose={onClose} page={page} title={page === 'menu' ? t('chat.navigation') : t(settingsTitles[page])} onBack={page === 'menu' ? undefined : () => onPage(page === 'settings' ? 'menu' : 'settings')}>
+  return <MessengerDrawer open={open} onClose={onClose} page={page} title={page === 'menu' ? t('chat.navigation') : t(settingsTitles[page])} onBack={page === 'menu' ? undefined : destination => onPage(destination ?? (page === 'settings' ? 'menu' : 'settings'))}>
     {page !== 'menu' ? <MessengerSettings page={page} onPage={onPage} onBlocked={() => onSection('blocked')} appearance={appearance} onAppearance={onAppearance} /> : <>
     <button type="button" className="chat-navigation-account" onClick={onProfile}>
       <ProfileAvatar url={user.profile.avatar} name={user.profile.name} className="h-11 w-11 rounded-2xl text-xl" />

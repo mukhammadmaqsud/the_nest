@@ -20,7 +20,7 @@ function AccountMessenger({ children }: { children: ReactNode }) {
     const timer = setTimeout(dismissNotification, 6000);
     return () => clearTimeout(timer);
   }, [notificationId, dismissNotification]);
-  return <MessengerContext.Provider value={chat}>{children}
+  return <MessengerContext.Provider value={chat}><div className="contents" data-app-unsaved={Object.values(chat.drafts).some(value => !!value) || chat.pending.length > 0}>{children}</div>
     {notification && <aside className="chat-toast" role="status" aria-live="polite">
       <button className="chat-toast-open" onClick={() => { chat.dismissNotification(); navigate(standalone ? '/chat' : teacher ? '/teacher/messenger' : '/app/messenger'); void chat.open(notification.peer.id); }}>
         <span className="chat-toast-icon"><MessageCircle size={21} /></span><span className="min-w-0"><strong>{personName(notification.peer)}</strong><span>{notification.contactRequest ? t('chat.requestNotification') : notification.sticker ? t(`chat.sticker.${notification.sticker}`) : notification.body}</span></span>

@@ -105,7 +105,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   return <section className="relative isolate flex h-full min-w-0 flex-col bg-[var(--theme-canvas)]">
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 theme-ambient transition-opacity duration-[1800ms] motion-reduce:transition-none ${typing ? 'opacity-35' : 'opacity-15'}`} />
     <header className="flex h-14 shrink-0 items-center gap-2 px-3 md:h-16 md:gap-3 sm:px-8">
-      <button onClick={onToggleSidebar} aria-label={sidebarOpen ? t("Hide notes list") : t("Show notes list")} aria-expanded={sidebarOpen} title={t("Toggle library")} className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><PanelLeft size={17} strokeWidth={1.5} /></button>
+      <button onClick={onToggleSidebar} aria-label={sidebarOpen ? t("Hide notes list") : t("Show notes list")} aria-expanded={sidebarOpen} title={t("Toggle library")} className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft"><PanelLeft size={17} strokeWidth={1.5} /></button>
       <span className="max-w-[35%] truncate text-xs text-zinc-500">{notebook}</span><span className="shrink-0 text-zinc-700">/</span><span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{title || t("Untitled")}</span>
       <Feather size={15} strokeWidth={1.5} className="ml-auto shrink-0 text-accent-soft opacity-60" />
     </header>

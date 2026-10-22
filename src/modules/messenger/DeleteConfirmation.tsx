@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { LoaderCircle, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 export default function DeleteConfirmation({ peerName, conversation = false, clearHistory = false, onClose, onConfirm }: {
   peerName: string; conversation?: boolean; clearHistory?: boolean; onClose: () => void; onConfirm: (everyone: boolean) => Promise<boolean>;
@@ -9,6 +10,7 @@ export default function DeleteConfirmation({ peerName, conversation = false, cle
   const [everyone, setEveryone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  useBackLayer(true, () => busy ? false : onClose());
   useLayoutEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className="chat-delete-dialog" aria-labelledby="delete-chat-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }} onClick={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
     <div className="chat-delete-surface">

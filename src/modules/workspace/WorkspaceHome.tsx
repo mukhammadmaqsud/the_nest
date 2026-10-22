@@ -21,10 +21,10 @@ export default function WorkspaceHome() {
     return <Navigate to={courseDestination(legacyCourse, legacyLesson)} replace />;
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8 lg:px-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-4 sm:pb-6">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{t('Workspace')}</h1>
+            <h1 className="app-page-title font-semibold tracking-tight">{t('Workspace')}</h1>
             <p className="mt-2 text-sm text-zinc-400">{t('course.workspaceIntro')}</p>
           </div>
           <Link to="/app/marketplace" className={secondaryClass}>
@@ -51,7 +51,7 @@ export default function WorkspaceHome() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-white/10 p-5 sm:p-8 text-center">
                   <p className="text-sm leading-6 text-zinc-400">{t('course.noEnrolled')}</p>
                   <Link to="/app/marketplace" className={`${buttonClass} mt-4`}>
                     {t('course.explore')}

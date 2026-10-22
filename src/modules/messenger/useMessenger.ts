@@ -23,6 +23,7 @@ export function useMessengerController() {
   const [openError, setOpenError] = useState<string | null>(null);
   const [hasUnread, setHasUnread] = useState(false);
   const [notification, setNotification] = useState<ChatNotification | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const client = useRef<MessengerClient | null>(null);
   const active = useRef<string | null>(null);
   const latestRead = useRef<Record<string, string>>({});
@@ -240,7 +241,7 @@ export function useMessengerController() {
   }, [loadHistory]);
   const dismissNotification = useCallback(() => setNotification(null), []);
   return {
-    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError,
+    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError, drafts, setDrafts,
     clearOpenError: () => setOpenError(null), retryOpen: () => { if (lastOpenedPeer.current) void open(lastOpenedPeer.current); },
     hasUnread, notification, dismissNotification, setViewing, edit, deleteConversation, conversationAction,
     select, open, send, messageAction, read, clearError: () => setError(null), retry: () => {

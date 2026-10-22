@@ -118,7 +118,7 @@ const Dashboard: React.FC = () => {
         <div className="min-w-0 max-w-full">
           <p className="mb-2 text-xs font-medium text-accent-soft">{t('Dashboard')}</p>
           <p className="text-sm text-zinc-500">{greeting}</p>
-          <h1 className="mt-1 text-2xl md:text-3xl font-semibold text-zinc-100 tracking-tight break-words">
+          <h1 className="app-page-title mt-1 font-semibold text-zinc-100 tracking-tight break-words">
             {user?.name.trim() || t('Learner')}
           </h1>
           <p className="text-zinc-500 text-sm mt-1">

@@ -7,6 +7,7 @@ import Controls from './Controls';
 import DailyGoal from './DailyGoal';
 import { useState } from 'react';
 import { Settings2, Check, ChevronDown } from 'lucide-react';
+import { useBackLayer } from '@/lib/useBackLayer';
 
 export default function Timer() {
   const { mode, timeLeft, isRunning, hasStarted, settings, task, setTask, announcement, start, history, updateSettings } = useTimerStore();
@@ -15,12 +16,14 @@ export default function Timer() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const showSettings = settingsOpen && !isRunning;
   const showHistory = historyOpen && !isRunning;
+  useBackLayer(showSettings, () => setSettingsOpen(false), 20);
+  useBackLayer(showHistory, () => setHistoryOpen(false), 20);
   const modeLabel = mode === 'pomodoro' ? t('Pomodoro') : mode === 'shortBreak' ? t('Short Break') : t('Long Break');
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 theme-ambient opacity-[var(--theme-ambient-opacity)]" />
     <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-4 py-3 sm:px-10 sm:py-6">
       <header className="flex w-full items-center justify-between gap-4">
-        <h1 className="text-lg font-medium text-zinc-200">{t('Timer')}</h1>
+        <h1 className="app-page-title text-zinc-200">{t('Timer')}</h1>
         <button onClick={() => setSettingsOpen(value => !value)} disabled={isRunning} title={isRunning ? t('Pause your session to open settings') : t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft disabled:opacity-30"><Settings2 size={16} />{t('Timer settings')}</button>
       </header>
       <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">

@@ -31,7 +31,7 @@ const ModeSelector: React.FC = () => {
             onClick={() => setMode(id)}
             className={[
               'min-w-0 px-2 py-2 rounded-lg text-xs font-medium sm:px-3 sm:text-[13px]',
-              'transition-all duration-200 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none',
+              'transition-all duration-200 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft motion-reduce:transition-none',
               isActive
                 ? 'bg-accent-muted text-accent-soft'
                 : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]',

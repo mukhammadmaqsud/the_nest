@@ -97,6 +97,5 @@ export default function MessengerSettings({ page, onPage, onBlocked, appearance,
   return <>
     <button className="chat-navigation-account" type="button" onClick={() => onPage('account')}><ProfileAvatar url={user.profile.avatar} name={user.profile.name} className="h-12 w-12 rounded-2xl text-xl" /><span><strong>{user.profile.name}</strong><small>@{user.profile.nickname}</small></span></button>
     <nav className="chat-settings-links" aria-label={t('messengerSettings.title')}>{rows.map(({ page: destination, icon: Icon }) => <button type="button" key={destination} onClick={() => onPage(destination)}><Icon size={19} /><span>{t(settingsTitles[destination])}</span><ChevronRight size={15} /></button>)}<button type="button" onClick={onBlocked}><Ban size={19} /><span>{t('contacts.blocked')}</span><ChevronRight size={15} /></button></nav>
-    <p className="chat-settings-hint chat-settings-footer">AnorDesk Messenger</p>
   </>;
 }

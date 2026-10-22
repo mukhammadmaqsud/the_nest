@@ -18,6 +18,7 @@ function compile(path, extra = {}) {
   for (const [key, value] of Object.entries({ ...imports, ...extra })) code = code.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
   return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 }
+imports['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 imports['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 const authStub = `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`;
 const { default: BottomNav } = await import(compile('../src/layouts/BottomNav.tsx'));
