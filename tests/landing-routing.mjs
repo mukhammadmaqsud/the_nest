@@ -95,5 +95,9 @@ try {
   assert.ok(render('/teacher').includes('data-test="teacher"'));
   assert.ok(render('/teacher/messenger').includes('data-test="messenger"'));
   assert.ok(!render('/app/messenger').includes('data-test="messenger"'), 'teachers use their own Messenger route');
+  for (const [role, routes] of [['STUDENT', [['/app','dashboard'],['/app/norpad','norpad'],['/app/timer','timer'],['/app/messenger','messenger']]], ['TEACHER', [['/teacher','teacher'],['/teacher/messenger','messenger']]]]) {
+    globalThis.__landingAuth = { isLoading:false, isAuthenticated:true, user:{role,profile:{onboardingComplete:false}} };
+    for(const [path, name] of routes) assert.ok(render(path).includes(`data-test="${name}"`),`${path}: an incomplete profile must not block navigation`);
+  }
 } finally { delete globalThis.__landingAuth; }
 console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');

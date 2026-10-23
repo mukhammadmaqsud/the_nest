@@ -89,10 +89,12 @@ export function extractPlainText(tiptapJson: string): string {
 function walkNodes(nodes: unknown[]): string {
   return nodes
     .map((node) => {
+      if (!node || typeof node !== 'object') return '';
       const n = node as { text?: string; content?: unknown[]; type?: string };
-      if (n.text) return n.text;
-      if (n.content) return walkNodes(n.content as unknown[]);
-      return '';
+      if (typeof n.text === 'string') return n.text;
+      if (n.type === 'hardBreak') return '\n';
+      const text = Array.isArray(n.content) ? walkNodes(n.content) : '';
+      return ['paragraph', 'heading', 'codeBlock'].includes(n.type ?? '') ? `${text}\n` : text;
     })
-    .join(' ');
+    .join('');
 }

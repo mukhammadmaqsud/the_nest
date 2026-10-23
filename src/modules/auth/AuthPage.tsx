@@ -14,7 +14,6 @@ import { pendingChatReturn } from '@/lib/chatReturn';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
-const profileForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher/profile' : '/profile';
 
 const AuthPage = () => {
   const navigate = useNavigate();
@@ -38,7 +37,7 @@ const AuthPage = () => {
     return () => { alive = false; };
   }, [configRetry]);
 
-  if (!isLoading && isAuthenticated && user) return <Navigate to={user.profile.onboardingComplete ? pendingChatReturn() || pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null) || homeForRole(user.role) : pendingChatReturn() ? '/chat/profile' : profileForRole(user.role)} replace />;
+  if (!isLoading && isAuthenticated && user) return <Navigate to={pendingChatReturn() || pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null) || homeForRole(user.role)} replace />;
   if (isLoading) return <LoadingScreen />;
 
   const callbackSucceeded = new URLSearchParams(window.location.search).get('google') === 'success';
@@ -50,7 +49,7 @@ const AuthPage = () => {
     const chatDestination = pendingChatReturn();
     try {
       const account = mode === 'login' ? await login({ email, password }) : await register({ name, nickname, email, password, role });
-      navigate(account.profile.onboardingComplete ? chatDestination || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role) : chatDestination ? '/chat/profile' : profileForRole(account.role), { replace: true });
+      navigate(chatDestination || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role), { replace: true });
     } catch (failure) { setError(failure instanceof Error ? failure.message : t("Unable to sign in. Please retry.")); }
   };
 
@@ -107,8 +106,8 @@ const AuthPage = () => {
               </fieldset>}
               {mode === 'register' && <label className="block text-xs text-zinc-500">{t("Nickname")}<input required pattern="[a-z0-9_-]+" maxLength={40} value={nickname} onChange={event => setNickname(event.target.value.toLowerCase())} placeholder={t("your_nickname")} className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-accent" /></label>}
               {mode === 'register' && <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Full name")}</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Your name")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
-              <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
-              <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t("At least 8 characters")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
+              <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
+              <label className="block"><span className="mb-2 block text-[11px] font-medium uppercase tracking-wider text-zinc-500">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t(mode === 'register' ? 'At least 8 characters' : 'Password')} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
               <button type="submit" disabled={isLoading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_28px_var(--accent-glow)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">
                 {isLoading ? t("Preparing your space…") : mode === 'login' ? t("Enter AnorDesk") : t("Create account")}{!isLoading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />}
               </button>

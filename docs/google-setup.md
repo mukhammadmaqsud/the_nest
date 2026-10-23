@@ -22,7 +22,7 @@ Google faqat foydalanuvchini tasdiqlaydi. NorPad yozuvlari, papkalar va Focus Ti
    ```
 
    Oxiridagi `/` ham muhim. Server authorization-code oqimida JavaScript origin talab qilinmaydi; maydonni to‘ldirsangiz origin `https://anordesk.uz` bo‘ladi.
-7. Client ID va Client secretni oling. **Secretni chatga, GitHub’ga yoki frontend `VITE_*` o‘zgaruvchisiga kiritmang.**
+7. Client ID va Client secretni oling. Mavjud `AnorDesk Web` clienti bo‘lsa, yangisini yaratish shart emas. Secret saqlanmagan bo‘lsa, o‘sha clientdagi **Add secret** orqali yangisini yarating va Render’dagi qiymatni yangilang. **Secretni chatga, GitHub’ga yoki frontend `VITE_*` o‘zgaruvchisiga kiritmang.**
 
 ## Render’da sozlash
 
@@ -36,9 +36,9 @@ Render → xizmat → **Environment** da OAuth uchun quyidagi to‘rtta o‘zgar
 | `GOOGLE_FRONTEND_URL` | `https://anordesk.uz` |
 | `GOOGLE_REDIRECT_URI` | Ixtiyoriy override: `https://anordesk.uz/api/auth/google/callback/`; berilmasa `GOOGLE_FRONTEND_URL`dan hosil qilinadi |
 
-Hozircha oddiy email/parol kirishini saqlash uchun `GOOGLE_AUTH_ONLY=0` qo‘ying. Bu forma AnorDesk hisobining parolini tekshiradi; Google hisobining egasi yoki Gmail manzili haqiqiyligini tasdiqlamaydi. Google tasdig‘i faqat Google OAuth orqali olinadi.
+Oddiy email/parol kirishini ham saqlash uchun `GOOGLE_AUTH_ONLY=0` qo‘ying. Bu standart rejim: Google kalitlarini kiritish mavjud parolli kirishni o‘chirmaydi. Forma AnorDesk hisobining parolini tekshiradi; Google hisobining egasi yoki Gmail manzili haqiqiyligini tasdiqlamaydi. Google tasdig‘i faqat Google OAuth orqali olinadi.
 
-Kalitlarni kiritib, Google orqali kirish ishlaganini tekshirgach `GOOGLE_AUTH_ONLY=1` qo‘ying. Bu rejim sozlama yetishmaganda ham parolli kirishga qaytmaydi: Google vaqtincha ishlamasa, login/register yopiq qoladi va sahifada xizmat mavjud emasligi ko‘rsatiladi. Shuning uchun hozirgi parolli hisoblar Google bilan bog‘lana olishini tekshirmasdan Google-only rejimini yoqmang. `GOOGLE_AUTH_ONLY` berilmagan eski o‘rnatishda kalitlar bo‘lmasa oddiy kirish saqlanadi; kalitlar to‘liq bo‘lsa Google-only standart bo‘ladi.
+Faqat Google orqali kirish ataylab kerak bo‘lsa, avval mavjud parolli hisoblar Google bilan bog‘lana olishini tekshiring, keyin `GOOGLE_AUTH_ONLY=1` qo‘ying. Bu aniq yoqilgan rejim sozlama yetishmaganda ham parolli kirishga qaytmaydi: Google vaqtincha ishlamasa, login/register yopiq qoladi va sahifada xizmat mavjud emasligi ko‘rsatiladi.
 
 `https://anordesk.uz/api/auth/google/config/` javobidagi `enabled: true` kalitlar borligini bildiradi, lekin Google client/secret yoki redirect URI to‘g‘riligini o‘zi tasdiqlamaydi. Yangi brauzer sessiyasida Google tugmasi orqali kirib tekshiring. Google-only rejimiga o‘tgach `googleOnly: true` bo‘lishi kerak. AnorDesk formasi Google parolini so‘ramaydi — u faqat Google’ning o‘z sahifasida kiritiladi.
 
@@ -66,7 +66,7 @@ Saqlang va backendni qayta deploy qiling. Build `python manage.py migrate` ni ba
 
 ## Tekshirish
 
-1. Google bilan kiring va profilni to‘ldiring.
+1. Google bilan kiring. Profilni to‘ldirish ixtiyoriy; barcha ruxsat etilgan bo‘limlar darhol ochiladi.
 2. Ayni Google akkaunt bilan telefon va kompyuterda kiring.
 3. Telefonda yozuv/papka yarating; kompyuterda sahifani qayta yuklamasdan ko‘rinishini tekshiring.
 4. Har ikkala qurilmada turli yozuvlarni, keyin ayni yozuvni tahrirlang; matnlar yo‘qolmasin.
@@ -85,7 +85,9 @@ Render’da oldindan saqlangan env qiymatlari koddagi defaultlarni bosib ketadi.
 
 ## Hisobga kirgandan keyin saytni qayta ochish
 
-`/` sahifasi avval HttpOnly refresh cookie orqali sessiyani tiklaydi. Kirgan foydalanuvchi o‘z roliga mos ish maydoniga o‘tadi; profil hali to‘ldirilmagan bo‘lsa, profil sahifasi ochiladi. Sessiya yo‘q yoki muddati tugagan bo‘lsa landing ko‘rinadi. Internet/server vaqtincha ishlamasa, bu hisobdan chiqish deb qabul qilinmaydi: qayta urinish tugmasi chiqadi.
+`/` sahifasi avval HttpOnly refresh cookie orqali sessiyani tiklaydi. Kirgan foydalanuvchi profil to‘liqligidan qat’i nazar o‘z roliga mos ish maydoniga o‘tadi. Tugallanmagan profil uchun yopish mumkin bo‘lgan eslatma chiqadi; u bo‘limlarni to‘sib qo‘ymaydi. Sessiya yo‘q yoki muddati tugagan bo‘lsa landing ko‘rinadi. Internet/server vaqtincha ishlamasa, bu hisobdan chiqish deb qabul qilinmaydi: qayta urinish tugmasi chiqadi.
+
+Email bilan kirish eski yoki Google bilan bog‘langan hisobning ichki username’iga bog‘liq emas; email registri hisobga olinmaydi. Parolsiz Google hisobiga parol bilan kirib bo‘lmaydi. Takroriy email egasi noaniq bo‘lsa, hisob avtomatik tanlanmaydi. Bir nechta tab qo‘llaydigan brauzerlarda Web Locks refresh-cookie yangilanishini navbatga qo‘yadi. Eskirgan CSRF cookie/token sabab rad etilgan so‘rov yangi token bilan faqat bir marta qaytariladi; boshqa ruxsat xatolari qayta yuborilmaydi va boshqa hisobga o‘tishda eski so‘rov ijro etilmaydi.
 
 Web app manifest’da `start_url=/app` va `display=standalone` belgilangan. Telefon va kompyuterda o‘rnatilgan ilova shu kirish nuqtasidan foydalanuvchining roliga mos yo‘naltiriladi. Manifest va ikonalar Vercel SPA rewrite’idan chiqarilgan. Eski bosh sahifa shortcutlari ham `/` dagi sessiya tekshiruvidan foydalanadi. Bu o‘zgarish offline autentifikatsiya yoki service worker cache’ini qo‘shmaydi.
 

@@ -62,6 +62,8 @@ interface NorPadState {
   updateNote:    (id: string, patch: NotePatch)   => void;
   deleteNote:    (id: string)                     => void;
   setActiveNote: (id: string | null)              => void;
+  moveNote: (id: string, notebookId: string | null) => void;
+  duplicateNote: (id: string) => void;
   addGuide: () => void;
 }
 
@@ -206,6 +208,21 @@ export const useNorPadStore = create<NorPadState>()(
           ),
         }));
       },
+
+      moveNote: (id, notebookId) => set(state => {
+        if (notebookId !== null && !state.notebooks.some(book => book.id === notebookId)) return state;
+        return {
+          notes: state.notes.map(note => note.id === id ? { ...note, notebookId, updatedAt: Date.now() } : note),
+          activeNotebookId: state.activeNoteId === id ? notebookId : state.activeNotebookId,
+        };
+      }),
+
+      duplicateNote: id => set(state => {
+        const source = state.notes.find(note => note.id === id);
+        if (!source) return state;
+        const copy = { ...makeNote(source.notebookId), title: t('norpad.copyTitle', { title: source.title || t('Untitled') }), content: source.content };
+        return { notes: [copy, ...state.notes], activeNoteId: copy.id, activeNotebookId: copy.notebookId };
+      }),
 
       deleteNote: (id) => {
         set((state) => {

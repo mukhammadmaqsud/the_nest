@@ -30,6 +30,23 @@ assert.equal(s().notes[0].notebookId, null, 'unfiled header explicitly clears co
 s().createNote(notebook);
 assert.equal(s().notes[0].notebookId, notebook, 'explicit notebook button wins');
 const preserved = s().activeNoteId;
+s().updateNote(preserved, { title: 'Private lesson', content: JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Keep this highlighted text', marks: [{ type: 'highlight', attrs: { color: '#bbf7d0' } }] }] }] }) });
+const originalNote = { ...s().notes.find(note => note.id === preserved) };
+s().duplicateNote(preserved);
+const duplicate = s().notes.find(note => note.id === s().activeNoteId);
+assert.notEqual(duplicate.id, originalNote.id);
+assert.equal(duplicate.content, originalNote.content, 'duplication preserves complete rich text and highlight colors');
+assert.equal(duplicate.notebookId, originalNote.notebookId);
+assert.deepEqual(s().notes.find(note => note.id === preserved), originalNote, 'duplication never modifies the source');
+s().createNotebook('Destination');
+const destination = s().activeNotebookId;
+s().moveNote(duplicate.id, destination);
+assert.equal(s().notes.find(note => note.id === duplicate.id).notebookId, destination);
+assert.equal(s().activeNotebookId, destination, 'moving the active page updates creation context');
+s().moveNote(duplicate.id, 'missing-notebook');
+assert.equal(s().notes.find(note => note.id === duplicate.id).notebookId, destination, 'unknown destination cannot orphan a page');
+s().moveNote(duplicate.id, null);
+assert.equal(s().notes.find(note => note.id === duplicate.id).notebookId, null);
 s().deleteNotebook(notebook);
 assert.equal(s().notes.find(note => note.id === preserved).notebookId, null, 'deleting a notebook preserves its notes');
 assert.ok(JSON.parse(storage.get('anordesk-pad')).state.notes.some(note => note.id === preserved));
@@ -48,4 +65,12 @@ assert.equal(s().notes.length, afterGuide, 'adding the guide repeatedly must not
 assert.ok(originals.every(original => s().notes.some(note => JSON.stringify(note) === original)), 'guides never modify existing notes');
 s().deleteNotebook('norpad-guide-v1');
 assert.ok(s().notes.some(note => note.title && note.notebookId === null), 'guide notes behave like ordinary notes');
-console.log('PASS: contextual note creation, unfiled header, explicit notebook and deletion persistence');
+const utilsSource = readFileSync(new URL('../src/modules/norpad/utils.ts', import.meta.url), 'utf8');
+const utilsCompiled = ts.transpileModule(utilsSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href));
+const { extractPlainText } = await import(`data:text/javascript;base64,${Buffer.from(utilsCompiled).toString('base64')}`);
+const markedText = JSON.stringify({ type: 'doc', content: [
+  { type: 'paragraph', content: [{ type: 'text', text: 'High', marks: [{ type: 'highlight', attrs: { color: '#bfdbfe' } }] }, { type: 'text', text: 'lighted word' }] },
+  { type: 'paragraph', content: [{ type: 'text', text: 'Next line' }, { type: 'hardBreak' }, { type: 'text', text: 'After break' }] },
+] });
+assert.equal(extractPlainText(markedText), 'Highlighted word\nNext line\nAfter break', 'search and previews preserve whole words split across formatting marks and separate paragraphs');
+console.log('PASS: note creation, duplication, move, safe notebook deletion, guides and rich-text search');

@@ -195,6 +195,8 @@ def register(request):
         candidate = get_user_model()(username=email, email=email, first_name=name)
         validate_password(password, candidate)
         with transaction.atomic():
+            if get_user_model().objects.filter(email__iexact=email).exists():
+                return Response({'detail': 'Email or nickname is already registered.'}, status=400)
             user = get_user_model().objects.create_user(username=email, email=email, password=password)
             Profile.objects.create(user=user, name=name, nickname=nickname, role=role)
         return session_response(user)
@@ -213,8 +215,12 @@ def login(request):
         return Response({'detail': 'Please sign in with Google.'}, status=403)
     if not isinstance(request.data, dict) or not isinstance(request.data.get('password', ''), str):
         return Response({'detail': 'Invalid login details.'}, status=400)
-    user = authenticate(username=str(request.data.get('email', '')).strip().lower(), password=request.data.get('password', ''))
-    if not user:
+    email = str(request.data.get('email', '')).strip().lower()
+    # Older accounts and Google-linked accounts may use an internal username.
+    # The sign-in form accepts email; ambiguous email ownership must fail closed.
+    matches = list(get_user_model().objects.filter(email__iexact=email).values_list('username', flat=True)[:2])
+    user = authenticate(username=matches[0] if len(matches) == 1 else email, password=request.data.get('password', '')) if len(matches) < 2 else None
+    if not user or not Profile.objects.filter(user=user).exists():
         return Response({'detail': 'Email or password is incorrect.'}, status=401)
     return session_response(user)
 

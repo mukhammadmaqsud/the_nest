@@ -33,6 +33,13 @@ interface QuickActionProps {
   onClick?: () => void;
 }
 
+function studyDuration(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(total / 60);
+  if (minutes < 1) return `${formatNumber(total)} ${t('secondsShort')}`;
+  return [minutes >= 60 ? `${formatNumber(Math.floor(minutes / 60))} ${t('hoursShort')}` : '', minutes % 60 ? `${formatNumber(minutes % 60)} ${t('minutesShort')}` : ''].filter(Boolean).join(' ');
+}
+
 // ─── Stat Card ───────────────────────────────────────────────────────────────
 
 const StatCard: React.FC<StatCardProps> = ({ icon: Icon, label, value, sub, accent }) => (
@@ -99,7 +106,7 @@ const Dashboard: React.FC = () => {
   const notes = useNorPadStore(state => state.notes);
   const minutes = Math.floor(totals.focusSeconds / 60);
   const completion = Math.min(100, Math.round(minutes / dailyGoalMinutes * 100));
-  const recentTasks = history.slice(0, 4).map(session => ({ label: session.task, done: true }));
+  const recentTasks = history.slice(0, 4);
   const recentNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   let streak = 0;
   const day = new Date();
@@ -202,26 +209,11 @@ const Dashboard: React.FC = () => {
           </h2>
           <div className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl p-4 space-y-3">
             {recentTasks.length === 0 && <p className="text-sm text-zinc-500">{t('No sessions yet')}</p>}
-            {recentTasks.map((task, i) => (
-              <div key={i} className="flex items-start gap-3 group cursor-default">
-                <CheckCircle2
-                  size={16}
-                  className={[
-                    'mt-0.5 flex-shrink-0 transition-colors',
-                    task.done
-                      ? 'text-accent'
-                      : 'text-zinc-700 group-hover:text-zinc-500',
-                  ].join(' ')}
-                  strokeWidth={task.done ? 2.5 : 1.5}
-                />
-                <span
-                  className={[
-                    'min-w-0 break-words text-sm',
-                    task.done ? 'text-zinc-500 line-through' : 'text-zinc-300',
-                  ].join(' ')}
-                >
-                  {task.label}
-                </span>
+            {recentTasks.map(session => (
+              <div key={session.id} className="flex items-start gap-3">
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent-soft" />
+                <div className="min-w-0 flex-1"><p className="break-words text-sm text-zinc-300">{session.task}</p><p className="mt-1 text-[11px] text-zinc-500">{formatDate(session.completedAt, { month: 'short', day: 'numeric' })}</p></div>
+                <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent-muted px-2 py-1 text-xs tabular-nums text-accent-soft"><Clock size={12} aria-hidden="true" />{studyDuration(session.focusSeconds)}</span>
               </div>
             ))}
           </div>

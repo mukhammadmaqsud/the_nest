@@ -20,6 +20,7 @@ function expireSession(generation: number) {
   onSessionExpired?.();
 }
 let csrfToken = '';
+let csrfRequest: Promise<void> | null = null;
 let refreshing: Promise<{ accessToken: string; user: unknown }> | null = null;
 export const setAccessToken = (token: string | null, userId: string | null = null) => {
   accessToken = token;
@@ -83,14 +84,23 @@ async function request(url: string, options: RequestInit): Promise<Response> {
   catch (error) { throw new ApiError(t(error instanceof Error && error.name === 'TimeoutError' ? 'error.timeout' : 'error.network'), 0); }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
+async function loadCsrf() {
+  if (!csrfRequest) csrfRequest = (async () => {
+    const response = await request(apiUrl('/auth/csrf/'), { credentials: 'include' });
+    if (!response.ok) throw new ApiError(t('error.csrf'), response.status);
+    const token = (await response.json()).csrfToken;
+    if (typeof token !== 'string' || !token) throw new ApiError(t('error.csrf'), 403);
+    csrfToken = token;
+  })().finally(() => { csrfRequest = null; });
+  return csrfRequest;
+}
+
+export async function api<T>(path: string, options: RequestInit = {}, retry = true, csrfRetry = true): Promise<T> {
   const requestGeneration = authGeneration;
   const requestAccount = accountId;
   const method = options.method ?? 'GET';
   if (method !== 'GET' && !csrfToken) {
-    const response = await request(apiUrl('/auth/csrf/'), { credentials: 'include' });
-    if (!response.ok) throw new ApiError(t('error.csrf'), response.status);
-    csrfToken = (await response.json()).csrfToken;
+    await loadCsrf();
   }
   if (requestAccount && accountId !== requestAccount) throw new ApiError(t('error.expired'), 401);
   const headers = new Headers(options.headers);
@@ -106,11 +116,25 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
       if (error instanceof ApiError && error.status === 401) expireSession(requestGeneration);
       throw error;
     }
-    return api<T>(path, options, false);
+    return api<T>(path, options, false, csrfRetry);
   }
   if (response.status === 401 && !path.startsWith('/auth/')) expireSession(requestGeneration);
   if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
+    const body = await response.text();
+    let error: { detail?: string; code?: string } = {};
+    try { error = JSON.parse(body); } catch { if (/CSRF verification failed/i.test(body)) error = { code: 'csrf_failed' }; }
+    const rejectedCsrf = response.status === 403 && (error?.code === 'csrf_failed' || (typeof error?.detail === 'string' && /^CSRF\b/i.test(error.detail)));
+    if (rejectedCsrf) {
+      csrfToken = '';
+      // CSRF rejection happens before the operation. Retry it once with a fresh
+      // cookie/token pair, and never replay a request for a superseded account.
+      if (csrfRetry && method !== 'GET') {
+        await loadCsrf();
+        if (requestGeneration !== authGeneration) throw new ApiError(t('error.expired'), 401);
+        return api<T>(path, options, retry, false);
+      }
+      error = { detail: 'CSRF verification failed.' };
+    }
     throw new ApiError(responseMessage(error, response.status), response.status, error);
   }
   return response.status === 204 ? undefined as T : response.json();
@@ -120,7 +144,16 @@ export async function restoreSession() {
   if (!refreshing) {
     const generation = authGeneration;
     const expectedAccount = accountId;
-    refreshing = api<{ accessToken: string; user: { id: string } }>('/auth/refresh/', { method: 'POST' }, false)
+    const refresh = () => {
+      if (generation !== authGeneration) throw new ApiError(t('error.expired'), 401);
+      return api<{ accessToken: string; user: { id: string } }>('/auth/refresh/', { method: 'POST' }, false);
+    };
+    // Tabs share the refresh cookie. Serializing rotation prevents one tab from
+    // submitting the cookie just invalidated by another tab's refresh.
+    const pending = typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('anordesk-session-refresh', refresh)
+      : Promise.resolve().then(refresh);
+    refreshing = pending
       .then(session => {
         // Another tab may have replaced the shared refresh cookie with another
         // account. Never replay this account's workspace PUT using that token.

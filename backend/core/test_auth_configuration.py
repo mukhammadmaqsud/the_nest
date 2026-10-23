@@ -15,7 +15,8 @@ class GooglePolicyConfigurationTests(SimpleTestCase):
             ('temporary-password-mode', '0', '', '', False),
             ('temporary-password-with-google', '0', 'test-client', 'test-secret', False),
             ('unconfigured-existing-install', None, '', '', False),
-            ('configured-default', None, 'test-client', 'test-secret', True),
+            ('configured-default', None, 'test-client', 'test-secret', False),
+            ('explicit-only-configured', '1', 'test-client', 'test-secret', True),
             ('whitespace-is-not-configured', None, '  ', '  ', False),
         ]
         for name, policy, client_id, secret, expected in scenarios:

@@ -39,6 +39,7 @@ jobs:
       - run: node tests/branding.mjs
       - run: node tests/google-sign-in.mjs
       - run: node tests/api-errors.mjs
+      - run: node tests/auth-recovery.mjs
       - run: node tests/auth-session.mjs
       - run: node tests/workspace-flush.mjs
       - run: node tests/norpad-store.mjs

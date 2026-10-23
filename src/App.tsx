@@ -57,19 +57,14 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
 const EntryPage = () => {
   const { user, isAuthenticated } = useAuthStore();
   if (!isAuthenticated || !user) return <LandingPage />;
-  const destination = user.profile.onboardingComplete ? homeForRole(user.role)
-    : user.role === 'TEACHER' ? '/teacher/profile' : '/profile';
-  return <Navigate to={destination} replace />;
+  return <Navigate to={homeForRole(user.role)} replace />;
 };
 
 const ProtectedRoute = ({ role }: { role: UserRole }) => {
-  const { pathname } = useLocation();
   const { user, isAuthenticated, isLoading } = useAuthStore();
   if (isLoading) return <LoadingScreen />;
   if (!isAuthenticated || !user) return <Navigate to="/auth" replace />;
   if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
-  const profilePath = role === 'TEACHER' ? '/teacher/profile' : '/profile';
-  if (!user.profile.onboardingComplete && pathname !== profilePath) return <Navigate to={profilePath} replace />;
   return <Outlet />;
 };
 

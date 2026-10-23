@@ -11,7 +11,7 @@ export default function Modal({ title, children, onClose, compact = false }: { t
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
     element.showModal();
-    element.focus({ preventScroll: true });
+    (element.querySelector<HTMLElement>('[data-autofocus]') ?? element).focus({ preventScroll: true });
     return () => { element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
   return <dialog ref={dialog} tabIndex={-1} aria-labelledby={titleId} onCancel={event => { event.stopPropagation(); event.preventDefault(); onClose(); }} onKeyDown={event => {
