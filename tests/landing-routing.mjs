@@ -36,7 +36,7 @@ for (const [path, name] of Object.entries({
   './modules/messenger/MessengerProvider': 'messenger-provider',
   './modules/messenger/StandaloneMessenger': 'standalone-messenger',
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard', './modules/workspace/WorkspaceHome': 'workspace', './modules/marketplace/MarketplacePage': 'marketplace', './modules/messenger/MessengerPage': 'messenger',
-  './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer',
+  './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer', './modules/ruby/RubyAI': 'ruby',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
   './modules/profile/SharedProfilePage': 'shared-profile',
   './modules/teacher/TeacherCourses': 'teacher-courses', './modules/teacher/TeacherCourseEditor': 'course-editor', './modules/courses/CourseViewer': 'course-viewer',

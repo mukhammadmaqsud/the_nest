@@ -197,6 +197,7 @@ input, textarea:not(.norpad-title), select {
   .mobile-overflow-link:nth-child(1) { --menu-open-delay: 90ms; --menu-close-delay: 0ms; --menu-idle-delay: -0.8s; }
   .mobile-overflow-link:nth-child(2) { --menu-open-delay: 45ms; --menu-close-delay: 30ms; --menu-idle-delay: -2.2s; margin-inline-end: 48px; }
   .mobile-overflow-link:nth-child(3) { --menu-open-delay: 0ms; --menu-close-delay: 60ms; --menu-idle-delay: -3.6s; }
+  .mobile-overflow-link:nth-child(4) { --menu-open-delay: 0ms; --menu-close-delay: 90ms; --menu-idle-delay: -1.4s; margin-inline-end: 48px; }
   .mobile-overflow:popover-open .mobile-overflow-link {
     opacity: 1;
     transform: none;

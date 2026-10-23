@@ -97,6 +97,13 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 # keeps password sign-in available unless Google-only mode is explicitly enabled.
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '0') == '1'
 
+# Gemini is separate from OAuth. No provider call is made until explicitly enabled.
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip()
+RUBY_AI_ENABLED = os.getenv('RUBY_AI_ENABLED', '0') == '1'
+RUBY_AI_DAILY_LIMIT = int(os.getenv('RUBY_AI_DAILY_LIMIT', '10'))
+RUBY_AI_GLOBAL_DAILY_LIMIT = int(os.getenv('RUBY_AI_GLOBAL_DAILY_LIMIT', '200'))
+
 CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema')
 
 # A shared broker is required in production. In-memory layers are test overrides only.

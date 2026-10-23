@@ -35,5 +35,11 @@ services:
         value: https://anordesk.uz
       - key: GOOGLE_AUTH_ONLY
         value: "0"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: RUBY_AI_ENABLED
+        sync: false
       - key: COOKIE_SAMESITE
         value: None

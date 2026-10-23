@@ -43,6 +43,7 @@ jobs:
       - run: node tests/auth-session.mjs
       - run: node tests/workspace-flush.mjs
       - run: node tests/norpad-store.mjs
+      - run: node tests/ruby-ai.mjs
       - run: node tests/norpad-title.mjs
       - run: node tests/workspace-sync.mjs
       - run: node tests/workspace-merge.mjs

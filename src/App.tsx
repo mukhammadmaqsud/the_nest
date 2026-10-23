@@ -10,6 +10,7 @@ import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
 import LandingPage from './modules/landing/LandingPage';
 import NorPad from './modules/norpad/NorPad';
+import RubyAI from './modules/ruby/RubyAI';
 import WorkspaceHome from './modules/workspace/WorkspaceHome';
 import Dashboard from './modules/dashboard/Dashboard';
 import MarketplacePage from './modules/marketplace/MarketplacePage';
@@ -27,10 +28,10 @@ import SharedProfilePage from './modules/profile/SharedProfilePage';
 import WorkspaceSync from './components/WorkspaceSync';
 import LoadingScreen from './components/ui/LoadingScreen';
 import { useAuthStore, type UserRole } from './store/useAuthStore';
-import { BookOpen, Bot, Clock3 } from 'lucide-react';
+import { BookOpen, Clock3 } from 'lucide-react';
 
 const Placeholder = ({ name }: { name: string }) => {
-  const Icon = name === t('AI Mentor') ? Bot : name === t('My Courses') || name === t('Course Creator') ? BookOpen : Clock3;
+  const Icon = name === t('My Courses') || name === t('Course Creator') ? BookOpen : Clock3;
   return <div key={name} className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent-muted text-accent-soft"><Icon size={24} strokeWidth={1.5} /></div>
     <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
@@ -126,6 +127,7 @@ const App = () => (
       <Route path="/app/workspace" element={<AppShell role="STUDENT"><WorkspaceHome /></AppShell>} />
       <Route path="/app/workspace/courses/:courseId/learn/:lessonId?" element={<AppShell role="STUDENT"><CourseViewer /></AppShell>} />
       <Route path="/app/norpad" element={<AppShell role="STUDENT"><NorPad /></AppShell>} />
+      <Route path="/app/ruby" element={<AppShell role="STUDENT"><RubyAI /></AppShell>} />
       <Route path="/app/timer" element={<AppShell role="STUDENT"><Timer /></AppShell>} />
       <Route path="/app/messenger" element={<AppShell role="STUDENT"><MessengerPage /></AppShell>} />
       <Route path="/app/marketplace" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
@@ -134,7 +136,7 @@ const App = () => (
       <Route path="/timer" element={<LegacyRedirect to="/app/timer" />} />
       <Route path="/messenger" element={<LegacyRedirect to="/app/messenger" />} />
       <Route path="/courses" element={<LegacyRedirect to="/app/workspace" />} />
-      <Route path="/ai-mentor" element={<AppShell role="STUDENT"><Placeholder name={t("AI Mentor")} /></AppShell>} />
+      <Route path="/ai-mentor" element={<LegacyRedirect to="/app/ruby" />} />
     </Route>
     <Route element={<ProtectedRoute role="TEACHER" />}>
       <Route path="/teacher/profile" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />

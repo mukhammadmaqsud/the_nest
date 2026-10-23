@@ -2,12 +2,15 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 from core import views, google_auth
+from core import ruby_ai
 from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
 from messaging import contacts as address_book
 
 urlpatterns = [
+    path('api/ruby/config/', ruby_ai.config),
+    path('api/ruby/study/', ruby_ai.study),
     path('media/avatars/<str:filename>', views.legacy_avatar),
     path('api/messenger/config/', messenger.config),
     path('api/messenger/people/', messenger.people),

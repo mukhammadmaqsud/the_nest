@@ -10,7 +10,7 @@ export default function BrandMetadata() {
   const palette = pathname === '/' || pathname === '/auth' || pathname.startsWith('/marketplace') ? ACCENT_PRESETS.pomegranate : accent;
   const title = pathname === '/' ? undefined : pathname === '/auth' ? t('Sign in')
     : pathname === '/app' ? t('Dashboard') : pathname === '/app/workspace' ? t('Workspace')
-    : pathname === '/app/norpad' ? 'NorPad' : pathname === '/app/timer' ? t('Timer')
+    : pathname === '/app/norpad' ? 'NorPad' : pathname === '/app/ruby' ? 'Ruby AI' : pathname === '/app/timer' ? t('Timer')
     : pathname.startsWith('/app/marketplace') || pathname.startsWith('/marketplace') ? t('Marketplace')
     : pathname.includes('profile') || pathname.startsWith('/u/') ? t('Profile')
     : pathname.startsWith('/chat') || pathname === '/app/messenger' || pathname === '/teacher/messenger' ? t('Messenger')
