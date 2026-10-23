@@ -3,9 +3,10 @@
 Keep AnorDesk's existing warm theme and compact mobile composer. Use a small,
 rounded geometric cube consistently in navigation, the header and answers. The
 four modes, in order, are Umumiy, Mentor, Reja and Mashq. Select them from the
-compact picker in the composer's lower left. Its anchored menu includes brief
-descriptions and a selected checkmark, works with keyboard navigation, and closes
-with outside click, Escape or one mobile Back step. The empty composer stays
+unframed text picker in the composer's lower left. The neutral composer has a
+soft 24px radius and a circular send action; the menu uses compact neutral rows,
+short descriptions and a small selected checkmark. The anchored menu supports
+keyboard navigation and closes with outside click, Escape or one mobile Back step. The empty composer stays
 under 100px tall; the menu scrolls within the available viewport on short screens.
 
 The browser sends a mode identifier; the server selects its own role from

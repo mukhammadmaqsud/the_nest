@@ -27,7 +27,9 @@ Keep simple readable replies, varied suggestions and saved conversation history.
 
 The four modes are **Umumiy, Mentor, Reja, Mashq**. The server owns their distinct roles. Legacy `explain` and `summary` conversations map to Mentor.
 
-The composer starts as a single-line field with a short placeholder. A compact mode picker sits inside the lower left, opposite the send button. Its menu opens upward, anchored to the left, with an icon, brief explanation and selected checkmark for each mode. Use the existing menu palette, a rounded 18px panel and 12px rows, with subtle opening motion. Do not add model versions or thinking levels to this role selector.
+The composer starts as a single-line field with a short placeholder. Give it a softly raised neutral surface, a 24px radius and a quiet hairline border. Focus remains neutral; do not surround the composer with an accent outline when the mode selector is open. Keep the send action circular, with a neutral disabled state and the saved accent when ready to send.
+
+A text-and-chevron mode picker sits inside the lower left, opposite the send button. It has no permanent frame or colored fill. Its upward-opening menu is a compact 280px neutral panel with 54px rows, light 18px icons, readable single-line descriptions and a reserved checkmark column. Indicate selection with the checkmark and icon; use a faint neutral hover/focus surface rather than large accent-colored cards. Keep 44px touch targets, existing keyboard navigation and subtle opening motion. Do not add model versions or thinking levels to this role selector.
 
 Keep the empty composer under 100px tall on phones. Text expands only when needed, up to 96px on phones and 120px on larger layouts, with internal scrolling after that. The popup must fit the visual viewport, scroll on short screens, support keyboard navigation and close one step at a time with Back/Escape. Keep the send button reachable and shrink the field again after deleting text. Show the character counter near the limit; retain the provider and privacy information below the composer.
 
