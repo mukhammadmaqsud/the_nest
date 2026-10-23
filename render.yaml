@@ -34,6 +34,6 @@ services:
       - key: GOOGLE_FRONTEND_URL
         value: https://anordesk.uz
       - key: GOOGLE_AUTH_ONLY
-        value: "1"
+        value: "0"
       - key: COOKIE_SAMESITE
         value: None
