@@ -11,6 +11,8 @@ unregister();
 setWorkspaceFlush(async () => { assert.equal(saved, 'new note', 'old cleanup cannot unregister the next editor'); });
 await flushWorkspace();
 newer();
+setWorkspaceFlush(async pull => { assert.equal(pull, true, 'trash restoration can pull the new server revision through normal sync'); });
+await flushWorkspace(true);
 setWorkspaceFlush(null);
 await flushWorkspace();
 console.log('PASS: immediate logout captures pending edits; editor cleanup preserves the new registration');

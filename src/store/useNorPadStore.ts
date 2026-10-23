@@ -163,17 +163,16 @@ export const useNorPadStore = create<NorPadState>()(
       },
 
       deleteNotebook: (id) => {
-        // Moves the notebook's notes to "Unfiled" (notebookId: null) before removing
+        // UI calls this only after the server has safely archived the complete notebook.
         set((state) => {
-          const notes = state.notes.map((n) =>
-            n.notebookId === id ? { ...n, notebookId: null } : n
-          );
+          const notes = state.notes.filter(n => n.notebookId !== id);
           const notebooks = state.notebooks.filter((nb) => nb.id !== id);
           const nextActiveNotebook =
             state.activeNotebookId === id
               ? null
               : state.activeNotebookId;
-          return { notebooks, notes, activeNotebookId: nextActiveNotebook };
+          return { notebooks, notes, activeNotebookId: nextActiveNotebook,
+            activeNoteId: notes.some(note => note.id === state.activeNoteId) ? state.activeNoteId : null };
         });
       },
 

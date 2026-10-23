@@ -106,6 +106,13 @@ class RubyStudyTests(TestCase):
         self.assertEqual(payload['contents'][0]['parts'][0]['text'], 'Old question')
         self.assertIn('Language: en', payload['systemInstruction']['parts'][0]['text'])
 
+    def test_repeated_comprehension_question_is_not_shown_twice_or_retried(self):
+        response = self.ask(history=[{'role': 'user', 'text': 'Previous question'}, {'role': 'model', 'text': json.dumps(REPLY)}])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['reply']['question'], '')
+        self.assertEqual(response.data['reply']['sections'], REPLY['sections'])
+        self.provider.assert_called_once()
+
     @override_settings(RUBY_AI_DAILY_LIMIT=2, RUBY_AI_GLOBAL_DAILY_LIMIT=3)
     def test_user_and_global_daily_caps_prevent_extra_provider_calls(self):
         self.assertEqual(self.ask().status_code, 200)

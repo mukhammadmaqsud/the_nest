@@ -3,12 +3,16 @@ from django.conf.urls.static import static
 from django.urls import path
 from core import views, google_auth
 from core import ruby_ai
+from core import norpad_trash
 from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
 from messaging import contacts as address_book
 
 urlpatterns = [
+    path('api/norpad/trash/', norpad_trash.trash),
+    path('api/norpad/trash/move/', norpad_trash.move),
+    path('api/norpad/trash/<int:archive_id>/', norpad_trash.item),
     path('api/ruby/config/', ruby_ai.config),
     path('api/ruby/study/', ruby_ai.study),
     path('media/avatars/<str:filename>', views.legacy_avatar),

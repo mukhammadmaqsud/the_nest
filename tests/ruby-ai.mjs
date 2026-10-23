@@ -25,6 +25,16 @@ globalThis.__rubyFlush = () => { flushed++; };
 imports['@/lib/workspaceFlush'] = uri('export const flushPendingEditor = () => globalThis.__rubyFlush();');
 imports['@/modules/ruby/ruby'] = compile('../src/modules/ruby/ruby.ts');
 const { replyDocument, studyHistory } = await import(imports['@/modules/ruby/ruby']);
+imports['./ruby'] = imports['@/modules/ruby/ruby'];
+const { pickIdeas } = await import(compile('../src/modules/ruby/ideas.ts'));
+let recentIdeas = {}, ideasHistory = [];
+for (let i = 0; i < 12; i++) {
+  const next = pickIdeas(recentIdeas, () => 0);
+  recentIdeas = next.recent; ideasHistory.push(next.ideas);
+}
+for (const mode of ['explain', 'summary', 'plan', 'practice']) {
+  for (let start = 0; start <= 6; start++) assert.equal(new Set(ideasHistory.slice(start, start + 6).map(set => set[mode])).size, 6, 'suggestions exhaust each mode’s topics before repeating');
+}
 const { useNorPadStore: pad } = await import(imports['./useNorPadStore']);
 const { ApiError } = await import(imports['@/lib/api']);
 const { useRubyStore: ruby, hasUnsavedRubyWork } = await import(compile('../src/store/useRubyStore.ts'));

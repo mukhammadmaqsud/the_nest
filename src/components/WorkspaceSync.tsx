@@ -110,9 +110,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
               acceptRemote(remote);
             }
           }
-          if (alive) setStatus(t('Syncing changes from your other device…'));
+          if (alive) throw new ApiError(t('error.conflict'), 409);
         } catch (error) {
-          if (alive) setStatus(t('Offline · changes preserved on this device. Retrying…'));
+          if (alive) setStatus(t(error instanceof ApiError && error.status === 409 ? 'Syncing changes from your other device…' : 'Offline · changes preserved on this device. Retrying…'));
           throw error;
         }
       })();
@@ -140,7 +140,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         retain();
         setLoadedUserId(userId);
         setLoadError(null);
-        setWorkspaceFlush(() => sync());
+        setWorkspaceFlush((pull = false) => sync(pull));
         let ticks = 0;
         interval = setInterval(() => { if (alive) void sync(++ticks % 3 === 0).catch(() => {}); }, 1500);
       } catch (error) {

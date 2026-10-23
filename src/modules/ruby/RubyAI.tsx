@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, BookOpen, Check, ChevronRight, Copy, Gem, ListChecks, LoaderCircle, NotebookPen, Plus, RotateCw, Sparkles, Target } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, ChevronRight, Copy, Gem, ListChecks, LoaderCircle, NotebookPen, Plus, RotateCw, Shuffle, Sparkles, Target } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { t } from '@/i18n';
 import { hasUnsavedRubyWork, useRubyStore } from '@/store/useRubyStore';
+import { useAuthStore } from '@/store/useAuthStore';
+import { nextIdeas } from './ideas';
 import { rubyModes, replyText, type RubyMode, type RubyTurn } from './ruby';
 import Modal from '@/components/ui/Modal';
 import './ruby.css';
@@ -40,6 +42,8 @@ function Answer({ turn }: { turn: RubyTurn }) {
 
 export default function RubyAI() {
   const { draft, mode, turns, busy, error, setDraft, setMode, send, clear } = useRubyStore();
+  const account = useAuthStore(state => state.user!.id);
+  const [ideas, setIdeas] = useState(() => nextIdeas(account));
   const [config, setConfig] = useState<Config | null>(null);
   const [failed, setFailed] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -59,7 +63,7 @@ export default function RubyAI() {
   }, [draft]);
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [turns.length, busy]);
   const submit = (event?: FormEvent) => { event?.preventDefault(); if (config?.enabled) void send(); };
-  const start = (next: RubyMode) => { setMode(next); setDraft(t(`ruby.example.${next}`)); field.current?.focus({ preventScroll: true }); };
+  const start = (next: RubyMode) => { setMode(next); setDraft(t(`ruby.idea.${ideas[next]}.prompt`)); field.current?.focus({ preventScroll: true }); };
   return <div className="ruby-page" data-app-unsaved={hasUnsavedRubyWork()}>
     <header className="ruby-header"><div className="ruby-wordmark"><span><Gem size={22} /></span><div><h1>Ruby AI<span>·</span></h1><p>{t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={busy || (!turns.length && !draft)} onClick={() => setConfirmClear(true)}><Plus size={21} /></button></header>
     <div className="ruby-scroll" ref={scroll}>
@@ -67,7 +71,8 @@ export default function RubyAI() {
         {!turns.length && <section className="ruby-welcome">
           <div className="ruby-orb" aria-hidden="true"><Gem size={32} /></div>
           <p className="ruby-eyebrow">{t('ruby.eyebrow')}</p><h2>{t('ruby.welcome')}</h2><p className="ruby-intro">{t('ruby.intro')}</p>
-          <div className="ruby-starters">{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} onClick={() => start(item)} disabled={busy}><span className="ruby-starter-icon"><Icon size={20} /></span><span><strong>{t(`ruby.mode.${item}`)}</strong><small>{t(`ruby.description.${item}`)}</small></span><ChevronRight size={16} /></button>; })}</div>
+          <div className="ruby-ideas-heading"><span>{t('ruby.ideas')}</span><button type="button" disabled={busy} onClick={() => setIdeas(nextIdeas(account))}><Shuffle size={15} />{t('ruby.shuffleIdeas')}</button></div>
+          <div className="ruby-starters">{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} onClick={() => start(item)} disabled={busy}><span className="ruby-starter-icon"><Icon size={20} /></span><span><strong>{t(`ruby.mode.${item}`)}</strong><small>{t(`ruby.idea.${ideas[item]}.title`)}</small></span><ChevronRight size={16} /></button>; })}</div>
         </section>}
         {turns.map(turn => <Answer key={turn.id} turn={turn} />)}
         {busy && <div className="ruby-thinking" role="status"><LoaderCircle size={17} className="motion-safe:animate-spin" /><span>{t('ruby.thinking')}</span></div>}
@@ -79,11 +84,11 @@ export default function RubyAI() {
       {error && <p className="ruby-notice is-error" role="alert">{error}</p>}
       <form className="ruby-composer" onSubmit={submit} aria-label={t('ruby.questionForm')}>
         <div className="ruby-modes" role="group" aria-label={t('ruby.chooseMode')}>{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} disabled={busy} aria-pressed={mode === item} onClick={() => setMode(item)}><Icon size={15} /><span>{t(`ruby.mode.${item}`)}</span></button>; })}</div>
-        <div className="ruby-input-row"><textarea ref={field} className="ruby-input" rows={2} maxLength={4000} readOnly={busy} value={draft} onChange={event => setDraft(event.target.value)} placeholder={t(`ruby.placeholder.${mode}`)} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} /><button type="submit" className="ruby-send" disabled={!config?.enabled || busy || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button></div>
+        <div className="ruby-input-row"><textarea ref={field} className="ruby-input" rows={2} maxLength={4000} readOnly={busy} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.ideaPlaceholder', { idea: t(`ruby.idea.${ideas[mode]}.title`) })} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} /><button type="submit" className="ruby-send" disabled={!config?.enabled || busy || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button></div>
         <div className="ruby-input-footer"><span>{t('ruby.privateContext')}</span><span className="tabular-nums">{draft.length}/4000</span></div>
       </form>
       <div className="ruby-footnote"><span>{t('ruby.powered')}</span><details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details></div>
     </div></div>
-    {confirmClear && <Modal compact title={t('ruby.newChat')} onClose={() => setConfirmClear(false)}><p className="text-sm leading-6 text-zinc-400">{t('ruby.clearHint')}</p><div className="mt-5 flex justify-end gap-2"><button className="app-button app-button-secondary" onClick={() => setConfirmClear(false)}>{t('Cancel')}</button><button className="app-button app-button-primary" onClick={() => { clear(); setConfirmClear(false); }}>{t('ruby.startNew')}</button></div></Modal>}
+    {confirmClear && <Modal compact title={t('ruby.newChat')} onClose={() => setConfirmClear(false)}><p className="text-sm leading-6 text-zinc-400">{t('ruby.clearHint')}</p><div className="mt-5 flex justify-end gap-2"><button className="app-button app-button-secondary" onClick={() => setConfirmClear(false)}>{t('Cancel')}</button><button className="app-button app-button-primary" onClick={() => { clear(); setIdeas(nextIdeas(account)); setConfirmClear(false); }}>{t('ruby.startNew')}</button></div></Modal>}
   </div>;
 }

@@ -4,6 +4,8 @@ Ruby AI is a Gemini-backed learning workflow, not a separately trained model. It
 
 Students open `/app/ruby` through the desktop navigation or mobile Menu. The former `/ai-mentor` URL redirects there. A response can be copied or explicitly saved to an unfiled NorPad page with its headings and paragraphs. Reopening a saved response reuses the page. Existing notes are preserved.
 
+Starter suggestions have six different topics per mode, covering several subjects. Each mode exhausts its six suggestions before repeating one. Opening Ruby, starting a new conversation or choosing Shuffle rotates them; there is no timer and shuffling never overwrites a draft. Only recent public suggestion IDs are stored in browser session storage, separately per account and language. Suggestions make no provider requests. Server instructions ask for context-appropriate examples and varied presentation while retaining correct facts. An identical comprehension question already present in the submitted conversation history is omitted without another model call. This reduces repetition; it does not guarantee that a generative model never repeats wording.
+
 ## Connect Gemini
 
 1. Create a separate Gemini API key in [Google AI Studio](https://aistudio.google.com/api-keys). Google OAuth Client ID/secret cannot be used as this key. For a free start, use a project without paid billing enabled. Check the project's actual free quota, supported region and applicable audience requirements in [Gemini terms](https://ai.google.dev/gemini-api/terms).

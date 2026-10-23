@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { migrateWorkspaceData, toLegacyWorkspace, isLegacyWorkspace } from '../src/lib/brandMigration.ts';
+import { flushWorkspace } from '../src/lib/workspaceFlush.ts';
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const clone = value => JSON.parse(JSON.stringify(value));
 const storage = new Map();
@@ -19,16 +20,18 @@ let remote = { data: { norpad: { notes: [n('a', 'original'), n('b', 'original')]
 let reads = 0;
 let offline = false;
 let legacyWire = false;
+let alwaysConflict = false;
 const respond = value => clone(legacyWire ? { ...value, data: toLegacyWorkspace(value.data) } : value);
 let periodic, cleanup;
 const pad = makeStore({ addGuide() {}, notes: [n('previous-account', 'Previous account private text')], notebooks: [] });
 const timer = makeStore({ tick() {} });
-class ApiError extends Error { constructor(status) { super('request failed'); this.status = status; } }
+class ApiError extends Error { constructor(messageOrStatus, status = messageOrStatus) { super('request failed'); this.status = status; } }
 globalThis.__devices = { pad, timer, ApiError,
   useEffect: effect => { cleanup = effect(); }, useState: value => [value, () => {}],
   api: async (_, options) => {
     if (offline) throw new ApiError(0);
     if (!options) { reads++; return respond(remote); }
+    if (alwaysConflict) throw new ApiError(409);
     const submitted = JSON.parse(options.body);
     if (legacyWire) assert.ok(isLegacyWorkspace(submitted.data), 'new frontend uses the supported wire format during a backend rollout');
     submitted.data = migrateWorkspaceData(submitted.data);
@@ -113,6 +116,15 @@ try {
   remote.data.norpad.notes.push(n('upgraded','Backend upgraded')); remote.revision++;
   for(let i=0;i<3;i++){periodic();await settle();}
   assert.ok(pad.getState().notes.some(note=>note.id==='upgraded'));
+  pad.setState({notes:[...pad.getState().notes,n('pending-trash','Last draft must be saved before trash')]});
+  alwaysConflict = true;
+  await assert.rejects(flushWorkspace(true), error => error.status === 409, 'exhausted conflict retries must not report a successful save before a destructive action');
+  assert.ok(storage.get('anordesk-outbox-alice').includes('Last draft must be saved before trash'));
+  assert.ok(!remote.data.norpad.notes.some(note=>note.id==='pending-trash'));
+  alwaysConflict = false;
+  await flushWorkspace(true);
+  assert.ok(remote.data.norpad.notes.some(note=>note.id==='pending-trash'));
+  assert.equal(storage.has('anordesk-outbox-alice'), false);
   cleanup();
 } finally {
   globalThis.setInterval = oldInterval; globalThis.clearInterval = oldClear;
