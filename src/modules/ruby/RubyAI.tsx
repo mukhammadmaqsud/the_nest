@@ -15,6 +15,13 @@ import './ruby.css';
 const icons = { explain: BookOpen, summary: BookOpen, plan: ListChecks, practice: Target };
 interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number }
 
+function resizeInput(input: HTMLTextAreaElement | null) {
+  if (!input) return;
+  const maximum = parseFloat(getComputedStyle(input).maxHeight) || 120;
+  input.style.height = '0px';
+  input.style.height = `${Math.min(maximum, input.scrollHeight)}px`;
+}
+
 export default function RubyAI() {
   const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
   const account = useAuthStore(state => state.user!.id);
@@ -40,8 +47,18 @@ export default function RubyAI() {
   }, [history, narrow]);
   useEffect(() => {
     void initialize();
-    const observer = new ResizeObserver(entries => setNarrow(entries[0].contentRect.width <= 900));
+    let inputWidth = -1;
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === root.current) setNarrow(entry.contentRect.width <= 900);
+        if (entry.target === field.current) {
+          const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+          if (width !== inputWidth) { inputWidth = width; resizeInput(field.current); }
+        }
+      }
+    });
     observer.observe(root.current!);
+    if (field.current) observer.observe(field.current);
     const wake = () => { if (document.visibilityState !== 'hidden') { const state = useRubyStore.getState(); void state.refresh(); if (state.conversationId && !state.sending) void state.open(state.conversationId, true); } };
     window.addEventListener('online', wake); window.addEventListener('focus', wake); document.addEventListener('visibilitychange', wake);
     return () => { observer.disconnect(); window.removeEventListener('online', wake); window.removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake); };
@@ -57,9 +74,7 @@ export default function RubyAI() {
     return () => controller.abort();
   }, [retry]);
   useLayoutEffect(() => {
-    const input = field.current;
-    if (!input) return;
-    input.style.height = 'auto'; input.style.height = `${Math.min(176, Math.max(64, input.scrollHeight))}px`;
+    resizeInput(field.current);
   }, [draft]);
   useEffect(() => {
     following.current = true;
@@ -96,8 +111,8 @@ export default function RubyAI() {
       {error && <p className="ruby-notice is-error" role="alert">{error}</p>}
       <form className="ruby-composer" onSubmit={submit} aria-label={t('ruby.questionForm')}>
         <div className="ruby-modes" role="group" aria-label={t('ruby.chooseMode')}>{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} disabled={busy} aria-pressed={mode === item} onClick={() => setMode(item)}><Icon size={15} /><span>{t(`ruby.mode.${item}`)}</span></button>; })}</div>
-        <div className="ruby-input-row"><textarea ref={field} className="ruby-input" rows={2} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.ideaPlaceholder', { idea: t(`ruby.idea.${ideas[mode]}.title`) })} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} /><button type="submit" className="ruby-send" disabled={!config?.enabled || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button></div>
-        <div className="ruby-input-footer"><span>{t('ruby.privateContext')}</span><span className="tabular-nums">{draft.length}/4000</span></div>
+        <div className="ruby-input-row"><textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} /><button type="submit" className="ruby-send" disabled={!config?.enabled || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button></div>
+        {draft.length >= 3200 && <div className="ruby-input-footer"><span className="tabular-nums">{draft.length}/4000</span></div>}
       </form>
       <div className="ruby-footnote"><span>{t('ruby.powered')}</span><details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details></div>
     </div></div>

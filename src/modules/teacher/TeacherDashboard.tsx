@@ -10,7 +10,7 @@ export default function TeacherDashboard() {
   const user = useAuthStore((state) => state.user);
   const resource = useLearningResource<CoursePage>('/teacher/courses/');
   return (
-    <div className="classic-page h-full overflow-y-auto bg-[var(--theme-canvas)] px-4 py-4 sm:px-8 sm:py-8 lg:px-12">
+    <div className="h-full overflow-y-auto bg-[var(--theme-canvas)] px-4 py-4 sm:px-8 sm:py-8 lg:px-12">
       <div className="mx-auto max-w-5xl">
         <p className="text-xs text-accent-soft">{t('Teacher workspace')}</p>
         <h1 className="app-page-title mt-3 font-semibold tracking-tight">

@@ -74,7 +74,7 @@ export default function MarketplacePage() {
           </Link>
         </header>
       )}
-      <div className="app-page">
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8 lg:px-10">
         {courseId ? (
           <>
             <Link to={base} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400">
@@ -187,7 +187,7 @@ export default function MarketplacePage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="rounded-xl border border-white/10 px-6 py-12 text-left text-sm text-zinc-400">
+                    <p className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
                       {t('course.noCatalog')}
                     </p>
                   )}

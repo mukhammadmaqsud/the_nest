@@ -44,7 +44,7 @@ export function CourseCard({
     ? Math.min(100, Math.round((course.completedLessons / course.lessonCount) * 100))
     : 0;
   return (
-    <article className="app-panel flex min-w-0 flex-col overflow-hidden">
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025]">
       {course.coverUrl ? (
         <img
           src={course.coverUrl}
@@ -56,7 +56,7 @@ export function CourseCard({
       ) : (
         <div
           aria-hidden="true"
-          className="flex aspect-[16/8] items-center justify-center bg-[var(--ui-raised)] text-zinc-400"
+          className="flex aspect-[16/8] items-center justify-center bg-accent-muted text-accent-soft"
         >
           <BookOpen size={34} strokeWidth={1.3} />
         </div>
@@ -64,7 +64,7 @@ export function CourseCard({
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-3 text-xs">
           <span className="truncate text-zinc-400">{course.teacher.name || course.teacher.nickname}</span>
-          <span className="rounded-md bg-white/5 px-2 py-1 text-zinc-300">
+          <span className="rounded-full bg-accent-muted px-2.5 py-1 text-accent-soft">
             {t('course.free')}
           </span>
         </div>

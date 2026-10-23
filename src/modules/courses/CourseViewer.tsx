@@ -165,7 +165,7 @@ export default function CourseViewer() {
     );
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
-      <div className="app-page max-w-7xl">
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-8">
         <Link
           to={teacher ? `/teacher/courses/${courseId}` : '/app/workspace'}
           className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400"

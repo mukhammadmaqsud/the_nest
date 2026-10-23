@@ -1,64 +1,40 @@
 # AnorDesk interface
 
-## Direction: a quiet study workspace
+## Current direction: preserve the familiar AnorDesk style
 
-AnorDesk is a place to study, keep notebooks, follow courses and talk to classmates. The interface should feel like a familiar desk: tools stay in predictable places and the work takes priority. Ruby belongs to the same workspace; it is a conversation, not a showcase for AI effects.
+The user prefers the original dashboard, profiles and timer. The full platform should follow that established presentation: dark neutral surfaces, rounded controls, selected-accent highlights and restrained ambient color. Do not replace it with a flat slate palette or square controls in a future redesign without a new request.
 
-Dashboard and profile pages retain their original presentation at the user’s request. Their scoped tokens and maintenance rule are documented below.
+## Palette and typography
 
-## Tokens
+- Canvas: `#0a0a0a`.
+- Profile surface: `#131318`.
+- Menus and dialogs: `#1b1b20`.
+- Primary text: `#f4f4f5`.
+- Supporting text: `#a1a1aa`.
+- Default accent: `#be123c`; retain all seven saved personal themes.
 
-- Canvas: `#15181c` — the uninterrupted work area.
-- Surface: `#1c2025` — navigation, forms and tool panels.
-- Raised surface: `#252a31` — menus and selected controls.
-- Border: `#343b44` — a boundary only where it clarifies structure.
-- Ink: `#edf0f3` — readable primary text.
-- Secondary ink: `#a9b2bf` — supporting information.
+Use the original Inter/system interface stack and Tailwind zinc neutrals. Theme choices continue to control accent colors, gradients and glow. Notebook paper choices and Messenger appearance preferences remain independent. There is no separate dashboard/profile palette override now: all modules share the original foundation again.
 
-The existing pomegranate accent remains the default. All seven saved accent choices remain available; accent colors mark selection and primary actions, rather than coloring every surface. Messenger themes and notebook paper colors remain personal choices.
+## Controls and layout
 
-Onest, self hosted under the OFL, is the shared interface family outside the preserved dashboard and profile pages. Body text is 14–16px, supporting text 12–13px, page headings 24px (22px on phones), and reading text has a 1.7 line height. Controls use an 8px radius, work panels 12px and dialogs 16px. Touch targets remain at least 44px.
+Primary and secondary buttons use a 12px radius, centered labels, consistent padding and at least 44px touch targets. Icons do not shrink beside long labels. Icon buttons use 44px targets and rounded corners. Secondary controls use a subtle neutral surface; selected controls use the user's accent. Disabled buttons remain legible and do not show a busy cursor unless they are actually busy.
 
-## Layout
+Keep the original dashboard cards, profile cover and overlapping avatar, and the timer's gradient progress ring. Preserve the same-row profile actions on phones. Keep the anchored mobile overflow menu, scoped full-height Messenger menu, centered Messenger settings, and one-step Back/Escape behavior. Warmth comes from existing accent treatments, not from making every empty state larger.
 
-Left align names, headings, lists and writing. Use one page title with nearby actions, followed by the actual work. Navigation stays narrow; content expands. Dialogs center within their workspace on desktop and fit the available phone viewport. Bottom navigation and the keyboard must never cover the composer.
+## Ruby
 
-```
-navigation | page title                  actions
-           | quiet supporting information
-           |
-           | actual notes / lesson / conversation
-```
+Keep simple readable replies, varied suggestions and saved conversation history. Do not restore the gem orb, arbitrary section numbering or large answer frames.
 
-Ruby uses a modest welcome and short suggested questions. Answers are readable text with simple headings, not a stack of numbered cards. NorPad keeps its colored notebook tree and paper customization. The timer's digits are its focal point. Profiles prioritize identity and two clear actions. Courses use actual cover images and progress.
+The Uzbek mode label is **O‘rganish**; the English label is **Learn**. The internal `explain` mode is unchanged so existing conversations and provider context still work.
 
-## Interaction and language
+The composer starts as a single-line field with a short placeholder. Mode buttons sit above its border. Text expands the field only when needed, up to 96px on phones and 120px on larger layouts, with internal scrolling after that. Keep the send button reachable and shrink the field again after deleting text. Show the character counter near the limit; retain the provider and privacy information below the composer.
 
-- One name per action, sentence case, no decorative labels or uppercase tracking.
-- One primary action per area; secondary actions have quiet surfaces.
-- Motion explains opening, expanding, sending and saving. Keep the original ambient accents on dashboard and profiles; avoid adding them to the redesigned tools. Respect reduced motion.
-- Preserve saved data, account boundaries, drafts, chat requests, history and one-step Back/Escape behavior.
-- Empty states point to a useful next action. Do not invent activity, customer counts or features.
-- Focus is visible; text contrast and phone layouts are checked with real content.
+## Preserve behavior
 
-## Review before implementation
+Never lose drafts, change account boundaries, bypass conversation requests or reset saved preferences for a visual change. Retain Ruby history and cross-mode context, smooth answer reveal and reduced motion, NorPad notebook colors and trash restore, optional profile completion, real session durations, and keyboard-aware mobile layout.
 
-For the redesigned tools, a dark canvas with bright cards and gradients would repeat the design the user rejected. Use a neutral slate canvas and normal list structure instead. Keep the distinctive pomegranate identity in the logo and chosen accent, notebook colors in the library, and personality in precise Uzbek writing. Remove the gem orb, numbered answer sections, floating decorative shapes and pill-shaped navigation fan. Avoid making every page a grid of the same cards.
+## Source and maintenance
 
-## Maintenance
+The public frontend-design guidance and its license are in `.agents/skills/frontend-design/`. User preferences take precedence over its aesthetic suggestions.
 
-Shared tokens live in `src/styles/globals.css`, common controls in `src/styles/mobile.css`, and typography in Tailwind's font family. Module styles define only their own layout and content. New screens should reuse these rules rather than introduce another palette or control shape.
-
-Design guidance: `.agents/skills/frontend-design/SKILL.md`; third-party source and license are included alongside it.
-
-## Review after implementation
-
-Checked the public landing, sign-in, dashboard, NorPad, Ruby, timer, profile and editor, Workspace, Marketplace, course viewer, teacher pages and Messenger at 320, 390, 768 and 1440px. The second pass removed oversized mobile Ruby suggestions and corrected the empty conversation's automatic scroll. Profile actions remain on the same row; Messenger settings stay centered within its own workspace and its menu fills that workspace's height.
-
-Behavior checks cover saved Ruby conversations and cross-mode context, gradual replies and reduced motion, notebook name/color synchronization and trash restore, draft retention, and Back/Escape through menus and selectors. Existing Node regression suites, production build and lint pass. Course-video provider availability depends on the external host; the existing retry and open-video controls remain available.
-
-## User preference: retain the original dashboard and profiles
-
-The user preferred the dashboard and profile presentation from before the redesign. Restore those layouts, including the profile cover, overlapping avatar, rounded statistic cards and accent treatments. This applies to student/teacher dashboards, own/public profiles and profile appearance settings. Keep the existing mobile action row, session durations, optional profile completion, conversation relationship checks and sharing behavior.
-
-`src/styles/classic-pages.css` scopes the original palette, typography and radii to `.classic-page`. Tailwind neutral/radius utilities inherit those local tokens with unchanged defaults elsewhere. Ruby, NorPad, Messenger, sign-in, courses and global navigation retain their redesign. Do not flatten these restored pages in a future consistency pass without a new user request.
+Shared theme utilities live in `src/styles/globals.css`, common controls in `src/styles/mobile.css`, and module-specific layouts beside their components. Extend existing controls and colors instead of inventing another visual system.

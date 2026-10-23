@@ -58,7 +58,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
         <ProfileCompletionNotice profilePath={role === 'TEACHER' ? '/teacher/profile' : '/profile'} />
         {/* Content area — each module manages its own padding and scroll */}
         <div className="min-h-0 flex-1 overflow-hidden">
-          <div key={pathname} className="h-full min-h-0 min-w-0 ">
+          <div key={pathname} className="h-full min-h-0 min-w-0 motion-safe:animate-page-enter">
             {children}
           </div>
         </div>

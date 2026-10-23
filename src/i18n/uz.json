@@ -814,7 +814,7 @@
   "ruby.eyebrow": "O‘rganish uchun o‘z makoningiz",
   "ruby.welcome": "Nimani o‘rganamiz?",
   "ruby.intro": "Mavzuni yozing yoki savoldan boshlang. Reja va konspektni shu suhbatda davom ettirish mumkin.",
-  "ruby.mode.explain": "Tushuntir",
+  "ruby.mode.explain": "O‘rganish",
   "ruby.mode.summary": "Konspekt",
   "ruby.mode.plan": "Reja",
   "ruby.mode.practice": "Mashq",
@@ -878,7 +878,7 @@
   "ruby.ideas": "Boshlash uchun",
   "ruby.shuffleIdeas": "Boshqa g‘oyalar",
   "ruby.ideaPlaceholder": "Masalan: {idea}",
-  "ruby.followUp": "Shu mavzu bo‘yicha keyingi savolingiz…",
+  "ruby.followUp": "Keyingi savolingiz…",
   "ruby.idea.fractions.title": "Kasrlar nega kerak?",
   "ruby.idea.fractions.prompt": "Kasrlarni kundalik xarajat misolida sodda tushuntir va bitta kichik mashq ber.",
   "ruby.idea.sky.title": "Osmon nega ko‘k?",
@@ -974,5 +974,6 @@
   "design.aboutTitle": "Oddiy vositalar. O‘zingizga mos tartib.",
   "design.aboutBody": "AnorDesk’da ishlashning bitta majburiy usuli yo‘q. Qayd yozing, kurs o‘ting yoki vaqt ajrating. Profilingizni keyinroq to‘ldirishingiz ham mumkin.",
   "design.startTitle": "Daftaringizni ochamizmi?",
-  "design.authHint": "Qaydlar va suhbatlaringizni davom ettiring."
+  "design.authHint": "Qaydlar va suhbatlaringizni davom ettiring.",
+  "ruby.promptPlaceholder": "Savolingizni yozing…"
 }

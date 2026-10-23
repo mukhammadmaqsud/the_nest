@@ -118,7 +118,7 @@ const Dashboard: React.FC = () => {
     hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
 
   return (
-    <div className="classic-page h-full overflow-y-auto scrollbar-thin px-4 py-5 md:p-6">
+    <div className="h-full overflow-y-auto scrollbar-thin px-4 py-5 md:p-6">
     <div className="max-w-5xl mx-auto space-y-5 md:space-y-8">
       {/* ── Greeting ── */}
       <div className="flex items-end justify-between flex-wrap gap-4">

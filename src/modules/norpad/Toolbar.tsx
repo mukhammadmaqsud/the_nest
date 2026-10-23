@@ -53,7 +53,7 @@ export const ToolbarButton: React.FC<ToolbarButtonProps> = ({
       'norpad-toolbar-button flex shrink-0 items-center justify-center w-11 h-11 md:w-8 md:h-8 rounded-lg [&>svg]:h-4 [&>svg]:w-4 md:[&>svg]:h-3.5 md:[&>svg]:w-3.5',
       'transition-all duration-150 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft',
       isActive
-        ? 'bg-accent-muted text-accent-soft  ring-1 ring-inset ring-accent'
+        ? 'bg-accent-muted text-accent-soft shadow-[0_0_12px_var(--accent-muted)] ring-1 ring-inset ring-accent'
         : 'text-zinc-400 hover:text-accent-soft hover:bg-accent-muted',
       disabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
     ].join(' ')}

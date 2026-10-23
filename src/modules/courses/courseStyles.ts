@@ -2,7 +2,7 @@ import { t } from '@/i18n';
 import { ApiError } from '@/lib/api';
 
 export const fieldClass =
-  'app-field';
+  'w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 text-zinc-100 outline-none transition focus:border-accent placeholder:text-zinc-600';
 export const buttonClass = 'app-button app-button-primary';
 export const secondaryClass = 'app-button app-button-secondary';
 

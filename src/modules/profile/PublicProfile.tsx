@@ -28,7 +28,7 @@ export default function PublicProfile({ profile, viewerTeacher, authenticated = 
     if (profile.id) void chat?.open(profile.id);
   };
   const panel = 'rounded-2xl border border-white/[0.075] bg-[#121215] p-4 sm:p-6';
-  return <div className="classic-page bg-[var(--theme-canvas)]">
+  return <div className="bg-[var(--theme-canvas)]">
     <main className="mx-auto max-w-4xl px-4 pb-10 pt-5 sm:px-8 sm:pt-8">
       <button className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-white" onClick={() => { if (window.history.state?.idx > 0) navigate(-1); else navigate(standalone ? '/chat' : authenticated ? viewerTeacher ? '/teacher/messenger' : '/app/messenger' : '/'); }}><ArrowLeft size={17} />{t(authenticated ? 'chat.back' : 'Back to home')}</button>
       <ProfileHero profile={profile} conceal={privateAccount} actions={<>

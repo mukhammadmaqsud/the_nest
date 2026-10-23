@@ -1,7 +1,3 @@
-@font-face {
-  font-family: 'Onest'; font-style: normal; font-weight: 100 900;
-  font-display: swap; src: url('/fonts/onest-variable.woff2') format('woff2');
-}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -12,7 +8,7 @@
    via document.documentElement.style.setProperty
 ───────────────────────────────────────────── */
 :root {
-  /* Shared palette; accent selection is applied before React mounts. */
+  /* Default: Pomegranate */
   --accent:        #be123c;
   --accent-rgb:    190 18 60;
   --accent-foreground: #ffffff;
@@ -20,14 +16,7 @@
   --accent-secondary: #fb7185;
   --accent-tertiary: #fb7185;
   --accent-highlight-muted: transparent;
-  --theme-canvas: #15181c;
-  --ui-panel: #1c2025;
-  --ui-raised: #252a31;
-  --ui-border: #343b44;
-  --ui-text: #edf0f3;
-  --ui-muted: #a9b2bf;
-  --ui-radius: 12px;
-  --ui-control-radius: 8px;
+  --theme-canvas: #0a0a0a;
   --theme-chrome: none;
   --theme-ambient-opacity: 0.3;
   --accent-secondary-muted: rgba(251, 113, 133, 0.12);
@@ -78,10 +67,7 @@
   }
 
   body {
-    @apply text-zinc-100 font-sans;
-    background: var(--theme-canvas);
-    font-size: 14px;
-    line-height: 1.5;
+    @apply bg-[#0a0a0a] text-zinc-100 font-sans;
     margin: 0;
     padding: 0;
     min-height: 100dvh;
@@ -122,9 +108,11 @@ input, textarea:not(.norpad-title), select {
   .text-accent-soft   { color: var(--accent-text); }
   .text-accent-foreground { color: var(--accent-foreground); }
   .ring-accent        { --tw-ring-color: var(--accent-border); }
-  .theme-surface { background: var(--ui-panel); }
-  .theme-chrome { background: var(--ui-panel); }
-  .theme-ambient { background: none; }
+  .glow-accent        { box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(0,0,0,0.6); }
+  .glow-accent-sm     { box-shadow: 0 0 8px var(--accent-glow); }
+  .theme-surface     { background-image: var(--accent-gradient); }
+  .theme-chrome      { background-image: var(--theme-chrome); }
+  .theme-ambient     { background-image: radial-gradient(ellipse at 15% 25%, var(--accent-muted), transparent 60%), radial-gradient(ellipse at 80% 30%, color-mix(in srgb, var(--accent-tertiary) 12%, transparent), transparent 55%), radial-gradient(ellipse at 75% 80%, var(--accent-secondary-muted), transparent 60%), radial-gradient(ellipse at 95% 95%, var(--accent-highlight-muted), transparent 30%); }
 
   /* Fade the profile glow before its bounded layer ends. */
   .profile-ambient {
@@ -143,7 +131,7 @@ input, textarea:not(.norpad-title), select {
 
   /* ── Sidebar transition ── */
   .sidebar-collapsed { width: 68px; }
-  .sidebar-expanded  { width: 224px; }
+  .sidebar-expanded  { width: 240px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -238,7 +226,7 @@ input, textarea:not(.norpad-title), select {
 .tiptap p.is-editor-empty:first-child::before { color: #3f3f46; content: attr(data-placeholder); float: left; height: 0; pointer-events: none; }
 
 /* NorPad reading canvas: scoped so editor typography never leaks into the shell. */
-.norpad-prose { font-family: 'Onest', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
+.norpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
 .norpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
 @media (max-width: 767px) {
   .norpad-prose p { font-size: 16px; line-height: 1.8; margin-bottom: 1em; }
@@ -266,5 +254,23 @@ input, textarea:not(.norpad-title), select {
   --accent-glow: rgba(190, 18, 60, 0.28);
   --accent-secondary: #fb7185;
   --accent-tertiary: #fb7185;
-  --theme-canvas: #15181c;
+  --theme-canvas: #0c080b;
+}
+[data-theme='cyberpunk'] .theme-workspace {
+  background-image: linear-gradient(rgba(34, 211, 238, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(232, 121, 249, .035) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+[data-theme='cyberpunk'] .theme-chrome {
+  box-shadow: inset 0 -1px 0 rgba(34, 211, 238, .25), 0 0 22px rgba(232, 121, 249, .06);
+}
+[data-theme='cyberpunk'] .theme-chrome::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 18px;
+  width: 42px;
+  height: 3px;
+  background: #22d3ee;
+  box-shadow: -48px 0 0 #e879f9, -96px 0 0 #facc15;
+  pointer-events: none;
 }

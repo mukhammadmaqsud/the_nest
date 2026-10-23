@@ -1,1 +1,0 @@
-Onest variable font from https://github.com/google/fonts/tree/main/ofl/onest, downloaded 2026-10-23. Converted without subsetting from the original variable TTF to WOFF2. Copyright and SIL Open Font License are preserved in OFL.txt. Served locally; the interface makes no Google Fonts request.

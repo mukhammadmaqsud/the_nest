@@ -814,7 +814,7 @@
   "ruby.eyebrow": "Your space to understand",
   "ruby.welcome": "What are we learning?",
   "ruby.intro": "Ask a question or name a topic. Continue with a plan or notes in the same conversation.",
-  "ruby.mode.explain": "Explain",
+  "ruby.mode.explain": "Learn",
   "ruby.mode.summary": "Summary",
   "ruby.mode.plan": "Study plan",
   "ruby.mode.practice": "Practice",
@@ -878,7 +878,7 @@
   "ruby.ideas": "A place to start",
   "ruby.shuffleIdeas": "More ideas",
   "ruby.ideaPlaceholder": "For example: {idea}",
-  "ruby.followUp": "Your next question on this topic…",
+  "ruby.followUp": "Your next question…",
   "ruby.idea.fractions.title": "Why do fractions matter?",
   "ruby.idea.fractions.prompt": "Explain fractions using everyday spending and give me one short practice question.",
   "ruby.idea.sky.title": "Why is the sky blue?",
@@ -974,5 +974,6 @@
   "design.aboutTitle": "Simple tools. Your own routine.",
   "design.aboutBody": "There is no required way to use AnorDesk. Take notes, follow a course or make time to focus. You can finish setting up your profile later.",
   "design.startTitle": "Ready to open your notebook?",
-  "design.authHint": "Continue with your notes and conversations."
+  "design.authHint": "Continue with your notes and conversations.",
+  "ruby.promptPlaceholder": "Ask a question…"
 }

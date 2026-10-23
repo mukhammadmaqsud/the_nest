@@ -80,7 +80,7 @@ function ProfileContent() {
   if (!own && loadedNickname !== nickname) return <div className="p-10 text-accent-soft">{message || t("Opening profile…")}</div>;
   if (!own) return <div className="h-full overflow-y-auto"><PublicProfile profile={profile} viewerTeacher={user.role === 'TEACHER'} /></div>;
 
-  return <div className="classic-page relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
+  return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] theme-ambient profile-ambient" />
     <div className="mx-auto max-w-4xl px-4 py-5 sm:px-8 sm:py-8">
       <div className="mb-5 flex items-center justify-between gap-3">
