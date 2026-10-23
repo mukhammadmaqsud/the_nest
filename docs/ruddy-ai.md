@@ -9,6 +9,9 @@ short descriptions and a small selected checkmark. The anchored menu supports
 keyboard navigation and closes with outside click, Escape or one mobile Back step. The empty composer stays
 under 100px tall; the menu scrolls within the available viewport on short screens.
 
+The conversation sidebar starts closed on both desktop and mobile and opens from
+the history button in the header. Saved conversations remain available there.
+
 The browser sends a mode identifier; the server selects its own role from
 `backend/core/ruddy_prompts.py`. Umumiy is conversational, Mentor teaches with
 tables, lists and callouts, Reja produces actionable schedules, and Mashq runs

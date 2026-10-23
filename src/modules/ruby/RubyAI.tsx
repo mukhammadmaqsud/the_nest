@@ -33,7 +33,7 @@ export default function RubyAI() {
   const [checking, setChecking] = useState(true);
   const [retry, setRetry] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [history, setHistory] = useState(() => innerWidth >= 1100);
+  const [history, setHistory] = useState(false);
   const [narrow, setNarrow] = useState(() => innerWidth < 1100);
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);

@@ -25,6 +25,8 @@ Keep the original dashboard cards, profile cover and overlapping avatar, and the
 
 Keep simple readable replies, varied suggestions and saved conversation history. Do not restore the gem orb, arbitrary section numbering or large answer frames.
 
+The conversation sidebar starts closed on every screen size. Open it only from the header's history button, so the conversation gets the available space by default.
+
 The four modes are **Umumiy, Mentor, Reja, Mashq**. The server owns their distinct roles. Legacy `explain` and `summary` conversations map to Mentor.
 
 The composer starts as a single-line field with a short placeholder. Give it a softly raised neutral surface, a 24px radius and a quiet hairline border. Focus remains neutral; do not surround the composer with an accent outline when the mode selector is open. Keep the send action circular, with a neutral disabled state and the saved accent when ready to send.
