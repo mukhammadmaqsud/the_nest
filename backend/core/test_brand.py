@@ -50,3 +50,29 @@ class BrandMigrationTests(TestCase):
         self.workspace.refresh_from_db()
         self.assertEqual(self.workspace.data, saved)
         self.assertEqual(self.workspace.revision, revision)
+
+    def test_notebook_colors_round_trip_and_reset_with_old_and_current_clients(self):
+        book = {'id': 'colored', 'title': 'Lessons', 'createdAt': 1, 'color': '#22d3ee'}
+        data = {'norpad': {'notebooks': [book], 'notes': []}}
+        saved = self.client.put('/api/workspace/', {'data': data, 'revision': self.workspace.revision}, format='json', HTTP_X_WORKSPACE_SCHEMA='norpad-v1')
+        self.assertEqual(saved.status_code, 200)
+        old = self.client.get('/api/workspace/').data
+        self.assertEqual(old['data'][LEGACY_PAD_KEY]['notebooks'][0]['color'], '#22d3ee')
+        old['data'][LEGACY_PAD_KEY]['notebooks'][0]['title'] = 'Renamed on another device'
+        self.assertEqual(self.client.put('/api/workspace/', old, format='json').status_code, 200)
+        current = self.client.get('/api/workspace/', HTTP_X_WORKSPACE_SCHEMA='norpad-v1').data
+        self.assertEqual(current['data']['norpad']['notebooks'][0]['color'], '#22d3ee')
+        del current['data']['norpad']['notebooks'][0]['color']
+        self.assertEqual(self.client.put('/api/workspace/', current, format='json', HTTP_X_WORKSPACE_SCHEMA='norpad-v1').status_code, 200)
+        self.workspace.refresh_from_db()
+        self.assertNotIn('color', self.workspace.data['norpad']['notebooks'][0])
+
+    def test_invalid_notebook_colors_do_not_replace_saved_content(self):
+        initial = deepcopy(self.workspace.data)
+        for color in ['#fff', 'red', None, 123, {}, '#12345678', 'url(https://example.invalid)', '#123456\n']:
+            with self.subTest(color=color):
+                data = {'norpad': {'notebooks': [{'id': 'bad', 'title': 'Invalid', 'color': color}], 'notes': []}}
+                result = self.client.put('/api/workspace/', {'data': data, 'revision': self.workspace.revision}, format='json', HTTP_X_WORKSPACE_SCHEMA='norpad-v1')
+                self.assertEqual(result.status_code, 400)
+                self.workspace.refresh_from_db()
+                self.assertEqual(self.workspace.data, initial)

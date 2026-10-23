@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { isNotebookColor } from '../src/lib/notebookColors.ts';
+
+for (const invalid of ['#fff', 'red', null, '#12345678', '#123456\n', 'url(https://example.invalid)']) assert.equal(isNotebookColor(invalid), false);
 
 const storage = new Map();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) } });
@@ -8,6 +11,7 @@ globalThis.window = { localStorage: globalThis.localStorage };
 const source = readFileSync(new URL('../src/store/useNorPadStore.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href))
+  .replaceAll("'@/lib/notebookColors'", JSON.stringify(new URL('../src/lib/notebookColors.ts', import.meta.url).href))
   .replaceAll("'zustand'", JSON.stringify(import.meta.resolve('zustand')))
   .replaceAll("'zustand/middleware'", JSON.stringify(import.meta.resolve('zustand/middleware')));
 const { useNorPadStore: store } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
@@ -17,6 +21,16 @@ const unfiled = s().activeNoteId;
 assert.equal(s().notes[0].notebookId, null);
 s().createNotebook('Work');
 const notebook = s().activeNotebookId;
+const beforeSettings = JSON.stringify(s().notes);
+s().updateNotebook(notebook, { title: '  Study notes  ', color: '#22D3EE' });
+assert.equal(s().notebooks.find(book => book.id === notebook).title, 'Study notes');
+assert.equal(s().notebooks.find(book => book.id === notebook).color, '#22d3ee');
+assert.equal(JSON.parse(storage.get('anordesk-pad')).state.notebooks.find(book => book.id === notebook).color, '#22d3ee');
+assert.equal(JSON.stringify(s().notes), beforeSettings, 'notebook settings must not alter its pages');
+s().updateNotebook(notebook, { color: 'url(https://example.invalid)' });
+assert.equal(s().notebooks.find(book => book.id === notebook).color, '#22d3ee', 'invalid CSS must never enter a notebook color');
+s().updateNotebook(notebook, { color: undefined });
+assert.equal('color' in s().notebooks.find(book => book.id === notebook), false, 'automatic color removes the saved override');
 s().createNote();
 assert.equal(s().notes[0].notebookId, notebook);
 s().setActiveNote(unfiled);
@@ -38,8 +52,9 @@ assert.notEqual(duplicate.id, originalNote.id);
 assert.equal(duplicate.content, originalNote.content, 'duplication preserves complete rich text and highlight colors');
 assert.equal(duplicate.notebookId, originalNote.notebookId);
 assert.deepEqual(s().notes.find(note => note.id === preserved), originalNote, 'duplication never modifies the source');
-s().createNotebook('Destination');
+s().createNotebook('Destination', '#fb923c');
 const destination = s().activeNotebookId;
+assert.equal(s().notebooks.find(book => book.id === destination).color, '#fb923c', 'new notebooks accept a selected color');
 s().moveNote(duplicate.id, destination);
 assert.equal(s().notes.find(note => note.id === duplicate.id).notebookId, destination);
 assert.equal(s().activeNotebookId, destination, 'moving the active page updates creation context');

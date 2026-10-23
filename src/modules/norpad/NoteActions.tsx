@@ -5,7 +5,7 @@ import Modal from '@/components/ui/Modal';
 import { flushPendingEditor } from '@/lib/workspaceFlush';
 import { useNorPadStore, type Note } from '@/store/useNorPadStore';
 import EditorPopover from './EditorPopover';
-import { notebookColor } from './appearance';
+import { notebookColor } from '@/lib/notebookColors';
 import { moveToTrash } from './trash';
 
 export default function NoteActions({ note, onOpenNote }: { note: Note; onOpenNote?: () => void }) {
@@ -29,8 +29,8 @@ export default function NoteActions({ note, onOpenNote }: { note: Note; onOpenNo
       <button className="norpad-menu-item is-danger" onClick={() => { flushPendingEditor(); setError(''); setAction('delete'); }}><Trash2 size={18} />{t('norpad.moveToTrash')}</button>
     </EditorPopover>
     {action === 'move' && <Modal compact title={t('norpad.movePage')} onClose={() => setAction(null)}>
-      <div className="norpad-destinations">{[{ id: null, title: t('norpad.unfiled') }, ...notebooks].map(book => <button type="button" key={book.id ?? 'unfiled'} aria-pressed={note.notebookId === book.id} onClick={() => { flushPendingEditor(); moveNote(note.id, book.id); setAction(null); }}>
-        <span className="norpad-cover is-small" style={{ '--book-color': book.id ? notebookColor(book.id) : 'var(--accent-text)' } as CSSProperties}>{book.id ? <NotebookPen size={18} /> : <FileText size={18} />}</span><span>{book.title}</span>{note.notebookId === book.id && <Check size={17} className="text-accent-soft" />}
+      <div className="norpad-destinations">{[{ id: null, title: t('norpad.unfiled'), color: undefined }, ...notebooks].map(book => <button type="button" key={book.id ?? 'unfiled'} aria-pressed={note.notebookId === book.id} onClick={() => { flushPendingEditor(); moveNote(note.id, book.id); setAction(null); }}>
+        <span className="norpad-cover is-small" style={{ '--book-color': book.id ? notebookColor(book.id, book.color) : 'var(--accent-text)' } as CSSProperties}>{book.id ? <NotebookPen size={18} /> : <FileText size={18} />}</span><span>{book.title}</span>{note.notebookId === book.id && <Check size={17} className="text-accent-soft" />}
       </button>)}</div>
     </Modal>}
     {action === 'delete' && <Modal compact title={t('norpad.moveToTrash')} onClose={() => setAction(null)}>

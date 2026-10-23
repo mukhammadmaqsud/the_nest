@@ -10,7 +10,7 @@ from rest_framework.throttling import UserRateThrottle
 from .models import Workspace, WorkspaceArchive
 from .views import require_csrf
 from .workspace_schema import canonical_workspace
-from .workspace_validation import validate_workspace
+from .workspace_validation import validate_workspace, valid_notebook_color
 
 
 class TrashThrottle(UserRateThrottle):
@@ -68,6 +68,8 @@ def restored_payload(row, book_ids):
         parent = payload.get('notebookId')
         result.update(content=payload.get('content', ''), notebookId=parent if parent in book_ids else None,
                       updatedAt=payload.get('updatedAt', date))
+    elif valid_notebook_color(payload.get('color')):
+        result['color'] = payload['color']
     return result
 
 

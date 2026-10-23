@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { isNotebookColor } from '@/lib/notebookColors';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -8,6 +9,7 @@ export interface Notebook {
   id:        string;
   title:     string;
   createdAt: number;
+  color?:    string;
 }
 
 export interface Note {
@@ -25,8 +27,8 @@ export type NotePatch = Partial<Pick<Note, 'title' | 'content'>>;
 
 // ─── Factories ───────────────────────────────────────────────────────────────
 
-function makeNotebook(title: string): Notebook {
-  return { id: crypto.randomUUID(), title, createdAt: Date.now() };
+function makeNotebook(title: string, color?: string): Notebook {
+  return { id: crypto.randomUUID(), title, createdAt: Date.now(), ...(isNotebookColor(color) ? { color: color.toLowerCase() } : {}) };
 }
 
 function makeNote(notebookId: string | null): Note {
@@ -52,8 +54,8 @@ interface NorPadState {
   activeNoteId:      string | null;
 
   // ── Notebook actions ──
-  createNotebook:  (title?: string)               => void;
-  renameNotebook:  (id: string, title: string)    => void;
+  createNotebook:  (title?: string, color?: string) => void;
+  updateNotebook:  (id: string, patch: Partial<Pick<Notebook, 'title' | 'color'>>) => void;
   deleteNotebook:  (id: string)                   => void;
   setActiveNotebook: (id: string | null)          => void;
 
@@ -146,21 +148,26 @@ export const useNorPadStore = create<NorPadState>()(
 
       // ── Notebook ─────────────────────────────────────────────────────────
 
-      createNotebook: (title = t("New Notebook")) => {
-        const notebook = makeNotebook(title);
+      createNotebook: (title = t("New Notebook"), color) => {
+        const notebook = makeNotebook(title, color);
         set((state) => ({
           notebooks:        [notebook, ...state.notebooks],
           activeNotebookId: notebook.id,
         }));
       },
 
-      renameNotebook: (id, title) => {
-        set((state) => ({
-          notebooks: state.notebooks.map((nb) =>
-            nb.id === id ? { ...nb, title } : nb
-          ),
-        }));
-      },
+      updateNotebook: (id, patch) => set(state => {
+        if ((patch.title !== undefined && !patch.title.trim()) || (patch.color !== undefined && !isNotebookColor(patch.color))) return state;
+        return { notebooks: state.notebooks.map(book => {
+          if (book.id !== id) return book;
+          const next = { ...book, title: patch.title?.trim() ?? book.title };
+          if ('color' in patch) {
+            if (patch.color === undefined) delete next.color;
+            else next.color = patch.color.toLowerCase();
+          }
+          return next;
+        }) };
+      }),
 
       deleteNotebook: (id) => {
         // UI calls this only after the server has safely archived the complete notebook.

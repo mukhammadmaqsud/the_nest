@@ -1,6 +1,11 @@
 """Validate saved snapshots before they can hydrate the frontend stores."""
 import math
+import re
 from rest_framework import serializers
+
+
+def valid_notebook_color(value):
+    return isinstance(value, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', value) is not None
 
 
 def validate_workspace(data):
@@ -35,7 +40,9 @@ def validate_workspace(data):
             fail()
         ids = set()
         for entry in entries:
-            obj(entry, ['id', 'title', 'createdAt'] + (['content', 'notebookId', 'updatedAt'] if key == 'notes' else []))
+            obj(entry, ['id', 'title', 'createdAt'] + (['content', 'notebookId', 'updatedAt'] if key == 'notes' else ['color']))
+            if key == 'notebooks' and 'color' in entry and not valid_notebook_color(entry['color']):
+                fail()
             text(entry.get('id'), 200)
             if not entry['id'] or entry['id'] in ids:
                 fail()

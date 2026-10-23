@@ -6,6 +6,7 @@ const uri = source => `data:text/javascript;base64,${Buffer.from(source).toStrin
 const imports = {
   'zustand': import.meta.resolve('zustand'), 'zustand/middleware': import.meta.resolve('zustand/middleware'),
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
+  '@/lib/notebookColors': new URL('../src/lib/notebookColors.ts', import.meta.url).href,
 };
 function compile(path) {
   let code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;

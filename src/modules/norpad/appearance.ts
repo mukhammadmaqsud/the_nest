@@ -24,10 +24,3 @@ export function usePaperAppearance(account: string) {
   };
   return [value, update] as const;
 }
-
-const coverColors = ['#fb7185', '#60a5fa', '#a78bfa', '#4ade80', '#fbbf24', '#22d3ee'];
-export function notebookColor(id: string) {
-  let hash = 0;
-  for (const char of id) hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0;
-  return coverColors[Math.abs(hash) % coverColors.length];
-}

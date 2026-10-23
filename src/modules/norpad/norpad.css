@@ -57,6 +57,19 @@
 .norpad-library-empty { display:flex; align-items:center; flex-direction:column; gap:14px; padding:32px 12px; text-align:center; color:var(--accent-text); }
 .norpad-library-empty h2 { font-size:12px; color:#a1a1aa; font-weight:500; }
 .norpad-cover { display:grid; place-items:center; width:32px; height:36px; flex-shrink:0; border:1px solid color-mix(in srgb,var(--book-color) 35%,transparent); border-left:3px solid var(--book-color); border-radius:4px 8px 8px 4px; background:color-mix(in srgb,var(--book-color) 13%,var(--norpad-panel,#1a1a20)); color:var(--book-color); }
+.norpad-notebook-preview { display:flex; align-items:center; gap:12px; min-width:0; margin-bottom:20px; }
+.norpad-notebook-preview .norpad-cover { width:40px; height:44px; }
+.norpad-notebook-preview strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:500; color:#e4e4e7; }
+.norpad-color-field { margin-top:20px; }
+.norpad-color-field legend { margin-bottom:8px; font-size:12px; color:#a1a1aa; }
+.norpad-color-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.norpad-color-options button { display:grid; place-items:center; min-height:44px; border:1px solid #ffffff0c; border-radius:10px; transition:background .15s ease,border-color .15s ease; }
+.norpad-color-options button:hover { background:#ffffff08; }
+.norpad-color-options button[aria-pressed=true] { background:color-mix(in srgb,var(--book-color) 10%,transparent); border-color:var(--book-color); }
+.norpad-color-options button > span { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--book-color); color:#111827; }
+.norpad-color-auto { display:flex; align-items:center; gap:9px; width:100%; min-height:44px; margin-top:6px; padding:8px 10px; border-radius:8px; font-size:12px; color:#a1a1aa; text-align:left; }
+.norpad-color-auto > span { flex:1; }
+.norpad-color-auto:hover,.norpad-color-auto[aria-pressed=true] { color:var(--accent-text); background:var(--accent-muted); }
 .norpad-trash-intro { display:flex; align-items:center; gap:12px; color:#a1a1aa; font-size:12px; line-height:1.6; }
 .norpad-trash-intro > p { flex:1; }
 .norpad-trash-intro > span { font-size:11px; color:var(--accent-text); }

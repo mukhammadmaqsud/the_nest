@@ -926,5 +926,17 @@
   "ruby.idea.statistics.title": "O‘rtacha qiymat va mediana",
   "ruby.idea.statistics.prompt": "O‘rtacha qiymat bilan medianani farqlashga oid kichik ma’lumotli mashq ber.",
   "ruby.idea.critical.title": "Dalilni tekshirish",
-  "ruby.idea.critical.prompt": "Da’vo bilan dalilni ajratish bo‘yicha qisqa mashq ber. Avval o‘zim baholab ko‘ray."
+  "ruby.idea.critical.prompt": "Da’vo bilan dalilni ajratish bo‘yicha qisqa mashq ber. Avval o‘zim baholab ko‘ray.",
+  "norpad.notebookSettings": "Daftar sozlamalari",
+  "norpad.notebookName": "Daftar nomi",
+  "norpad.notebookColor": "Daftar rangi",
+  "norpad.automaticColor": "Avtomatik rang",
+  "norpad.color.rose": "Pushti",
+  "norpad.color.blue": "Ko‘k",
+  "norpad.color.purple": "Binafsha",
+  "norpad.color.green": "Yashil",
+  "norpad.color.amber": "Sariq",
+  "norpad.color.cyan": "Havorang",
+  "norpad.color.orange": "To‘q sariq",
+  "norpad.color.slate": "Kulrang"
 }

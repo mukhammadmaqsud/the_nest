@@ -40,6 +40,9 @@ class NorPadTrashTests(TestCase):
         return method(f'/api/norpad/trash/{row}/', {'revision': self.revision() if revision is None else revision}, format='json')
 
     def test_notebook_and_pages_move_and_restore_together_without_schema_changes(self):
+        self.book['color'] = '#22d3ee'
+        self.workspace.data['norpad']['notebooks'] = [self.book]
+        self.workspace.save()
         self.assertEqual(self.move().status_code, 200)
         self.assertEqual(self.workspace.data['norpad']['notes'], self.notes)  # instance refresh is explicit
         listed = self.listing()

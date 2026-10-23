@@ -926,5 +926,17 @@
   "ruby.idea.statistics.title": "Mean versus median",
   "ruby.idea.statistics.prompt": "Give me a small data exercise to distinguish the mean from the median.",
   "ruby.idea.critical.title": "Evaluate an argument",
-  "ruby.idea.critical.prompt": "Give me a short exercise separating claims from evidence. Let me evaluate it first."
+  "ruby.idea.critical.prompt": "Give me a short exercise separating claims from evidence. Let me evaluate it first.",
+  "norpad.notebookSettings": "Notebook settings",
+  "norpad.notebookName": "Notebook name",
+  "norpad.notebookColor": "Notebook color",
+  "norpad.automaticColor": "Automatic color",
+  "norpad.color.rose": "Rose",
+  "norpad.color.blue": "Blue",
+  "norpad.color.purple": "Purple",
+  "norpad.color.green": "Green",
+  "norpad.color.amber": "Amber",
+  "norpad.color.cyan": "Cyan",
+  "norpad.color.orange": "Orange",
+  "norpad.color.slate": "Slate"
 }

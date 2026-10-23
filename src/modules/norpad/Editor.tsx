@@ -17,6 +17,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { usePaperAppearance } from './appearance';
 import PaperControls from './PaperControls';
 import NoteActions from './NoteActions';
+import { notebookColor } from '@/lib/notebookColors';
 
 interface EditorProps { note: Note; sidebarOpen: boolean; onToggleSidebar: () => void }
 
@@ -26,7 +27,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   const updateNote = useNorPadStore(s => s.updateNote);
   const account = useAuthStore(state => state.user!.id);
   const [paper, setPaper] = usePaperAppearance(account);
-  const notebook = useNorPadStore(s => s.notebooks.find(n => n.id === note.notebookId)?.title ?? t("Unfiled"));
+  const notebook = useNorPadStore(s => s.notebooks.find(n => n.id === note.notebookId));
   const [title, setTitle] = useState(note.title);
   const [words, setWords] = useState(0);
   const [typing, setTyping] = useState(false);
@@ -112,7 +113,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 theme-ambient transition-opacity duration-[1800ms] motion-reduce:transition-none ${typing ? 'opacity-35' : 'opacity-15'}`} />
     <header className="flex h-14 shrink-0 items-center gap-2 px-3 md:h-16 md:gap-3 sm:px-8">
       <button onClick={onToggleSidebar} aria-label={sidebarOpen ? t("Hide notes list") : t("Show notes list")} aria-expanded={sidebarOpen} title={t("Toggle library")} className="norpad-tool"><ArrowLeft size={19} className="norpad-back-arrow" /><PanelLeft size={18} className="norpad-panel-icon" /></button>
-      <NotebookPen size={15} className="hidden shrink-0 text-accent-soft sm:block" aria-hidden="true" /><span className="max-w-[30%] truncate text-xs text-zinc-400">{notebook}</span><span className="shrink-0 text-zinc-700">/</span><span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{title || t("Untitled")}</span>
+      <NotebookPen size={15} className="hidden shrink-0 text-accent-soft sm:block" style={notebook ? { color: notebookColor(notebook.id, notebook.color) } : undefined} aria-hidden="true" /><span className="max-w-[30%] truncate text-xs text-zinc-400">{notebook?.title ?? t("Unfiled")}</span><span className="shrink-0 text-zinc-700">/</span><span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{title || t("Untitled")}</span>
       <PaperControls value={paper} onChange={setPaper} /><NoteActions note={note} />
     </header>
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
