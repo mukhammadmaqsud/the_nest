@@ -127,7 +127,7 @@ const App = () => (
       <Route path="/app/workspace" element={<AppShell role="STUDENT"><WorkspaceHome /></AppShell>} />
       <Route path="/app/workspace/courses/:courseId/learn/:lessonId?" element={<AppShell role="STUDENT"><CourseViewer /></AppShell>} />
       <Route path="/app/norpad" element={<AppShell role="STUDENT"><NorPad /></AppShell>} />
-      <Route path="/app/ruby" element={<AppShell role="STUDENT"><RubyAI /></AppShell>} />
+      <Route path="/app/ruddy" element={<AppShell role="STUDENT"><RubyAI /></AppShell>} />
       <Route path="/app/timer" element={<AppShell role="STUDENT"><Timer /></AppShell>} />
       <Route path="/app/messenger" element={<AppShell role="STUDENT"><MessengerPage /></AppShell>} />
       <Route path="/app/marketplace" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
@@ -136,7 +136,8 @@ const App = () => (
       <Route path="/timer" element={<LegacyRedirect to="/app/timer" />} />
       <Route path="/messenger" element={<LegacyRedirect to="/app/messenger" />} />
       <Route path="/courses" element={<LegacyRedirect to="/app/workspace" />} />
-      <Route path="/ai-mentor" element={<LegacyRedirect to="/app/ruby" />} />
+      <Route path="/app/ruby" element={<LegacyRedirect to="/app/ruddy" />} />
+      <Route path="/ai-mentor" element={<LegacyRedirect to="/app/ruddy" />} />
     </Route>
     <Route element={<ProtectedRoute role="TEACHER" />}>
       <Route path="/teacher/profile" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />

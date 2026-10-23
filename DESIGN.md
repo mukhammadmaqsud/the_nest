@@ -21,7 +21,7 @@ Primary and secondary buttons use a 12px radius, centered labels, consistent pad
 
 Keep the original dashboard cards, profile cover and overlapping avatar, and the timer's gradient progress ring. Preserve the same-row profile actions on phones. Keep the anchored mobile overflow menu, scoped full-height Messenger menu, centered Messenger settings, and one-step Back/Escape behavior. Warmth comes from existing accent treatments, not from making every empty state larger.
 
-## Ruby
+## RuddyAI
 
 Keep simple readable replies, varied suggestions and saved conversation history. Do not restore the gem orb, arbitrary section numbering or large answer frames.
 
@@ -31,7 +31,7 @@ The composer starts as a single-line field with a short placeholder. Mode button
 
 ## Preserve behavior
 
-Never lose drafts, change account boundaries, bypass conversation requests or reset saved preferences for a visual change. Retain Ruby history and cross-mode context, smooth answer reveal and reduced motion, NorPad notebook colors and trash restore, optional profile completion, real session durations, and keyboard-aware mobile layout.
+Never lose drafts, change account boundaries, bypass conversation requests or reset saved preferences for a visual change. Retain RuddyAI history and cross-mode context, smooth answer reveal and reduced motion, NorPad notebook colors and trash restore, optional profile completion, real session durations, and keyboard-aware mobile layout.
 
 ## Source and maintenance
 

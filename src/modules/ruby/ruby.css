@@ -56,7 +56,31 @@
 .ruby-answer-section { margin-top:24px; }
 .ruby-answer-section h3 { display:flex; align-items:baseline; gap:10px; font-size:16px; line-height:1.5; font-weight:600; overflow-wrap:anywhere; }
 .ruby-answer-section h3 > span { color:var(--accent-text); font-size:10px; font-variant-numeric:tabular-nums; }
-.ruby-answer-section > p { margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.8; color:#c4c4cc; user-select:text; }
+.ruddy-markdown { min-width:0; margin-top:8px; overflow-wrap:anywhere; font-size:15px; line-height:1.8; color:var(--ui-text); user-select:text; }
+.ruddy-markdown > :first-child { margin-top:0; }
+.ruddy-markdown p,.ruddy-markdown ul,.ruddy-markdown ol,.ruddy-markdown pre,.ruddy-markdown blockquote,.ruddy-markdown .ruddy-table { margin-block:12px; }
+.ruddy-markdown > :last-child { margin-bottom:0; }
+.ruddy-markdown ul { list-style:disc; padding-left:24px; }
+.ruddy-markdown ol { list-style:decimal; padding-left:24px; }
+.ruddy-markdown li { padding-left:3px; margin-block:4px; }
+.ruddy-markdown li > p { margin-block:4px; }
+.ruddy-markdown strong { font-weight:600; color:var(--ui-text); }
+.ruddy-markdown h1,.ruddy-markdown h2,.ruddy-markdown h3,.ruddy-markdown h4 { display:block; margin:20px 0 8px; font-size:16px; line-height:1.5; font-weight:600; letter-spacing:normal; }
+.ruddy-markdown blockquote { border-left:3px solid var(--accent-border); border-radius:0 8px 8px 0; background:var(--accent-muted); padding:10px 14px; }
+.ruddy-markdown blockquote > :first-child { margin-top:0; }
+.ruddy-markdown blockquote > :last-child { margin-bottom:0; }
+.ruddy-table { max-width:100%; overflow:auto; overscroll-behavior-x:contain; border:1px solid var(--ui-border); border-radius:10px; scrollbar-width:thin; }
+.ruddy-table:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.ruddy-table table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; line-height:1.6; }
+.ruddy-table th,.ruddy-table td { min-width:110px; padding:10px 12px; vertical-align:top; border-bottom:1px solid var(--ui-border); }
+.ruddy-table th { font-weight:600; background:var(--ui-raised); }
+.ruddy-table tr:last-child td { border-bottom:0; }
+.ruddy-markdown a { color:var(--accent-text); text-decoration:underline; text-underline-offset:3px; }
+.ruddy-markdown code { border-radius:4px; padding:2px 4px; background:var(--ui-raised); font-size:.87em; }
+.ruddy-markdown pre { max-width:100%; overflow:auto; padding:14px; border-radius:10px; background:var(--ui-raised); line-height:1.6; }
+.ruddy-markdown pre code { padding:0; background:transparent; white-space:pre; overflow-wrap:normal; }
+.ruddy-markdown hr { margin-block:20px; border-color:var(--ui-border); }
+.ruby-check .ruddy-markdown { font-size:13px; color:var(--ui-muted); }
 .ruby-check { margin-top:24px; padding:0 0 0 14px; border-left:2px solid var(--accent-border); color:var(--ui-muted); }
 .ruby-check > svg { margin-top:3px; flex-shrink:0; }
 .ruby-check > p { font-size:13px; line-height:1.7; overflow-wrap:anywhere; user-select:text; }

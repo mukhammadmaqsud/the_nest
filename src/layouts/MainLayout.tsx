@@ -27,7 +27,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
   const hasUnread = useOptionalMessenger()?.hasUnread ?? false;
   const timerEnabled = role === 'STUDENT';
   const messenger = activeModule === 'messenger' || activeModule === 'teacher-messenger';
-  const writing = messenger || activeModule === 'norpad' || activeModule === 'ruby';
+  const writing = messenger || activeModule === 'norpad' || activeModule === 'ruddy';
   const [viewport, setViewport] = useState<{ height: number; keyboard: boolean } | null>(null);
 
   useEffect(() => {

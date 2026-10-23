@@ -144,3 +144,25 @@ class RubyHistoryTests(TestCase):
             response = self.client.post('/api/ruby/study/', {'mode': 'plan', 'language': 'uz', 'prompt': 'Plan', **body}, format='json')
             self.assertEqual(response.status_code, 400)
         self.provider.assert_not_called()
+
+    def test_legacy_completed_turn_replays_through_ruddy_without_generating(self):
+        conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Old conversation')
+        RubyStudyTurn.objects.create(id=self.request_id, conversation=conversation, prompt='Django', mode='explain', language='uz', status='COMPLETE', reply=DJANGO_REPLY)
+        response = self.client.post('/api/ruddy/study/', {'conversationId': self.id, 'requestId': self.request_id, 'mode': 'mentor', 'language': 'uz', 'prompt': 'Django'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['conversation']['turns'][0]['mode'], 'mentor')
+        self.assertEqual(response.data['reply'], DJANGO_REPLY)
+        self.provider.assert_not_called()
+
+    def test_practice_report_receives_all_attempts_in_a_short_round(self):
+        conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Five question round')
+        for index in range(6):
+            RubyStudyTurn.objects.create(conversation=conversation, prompt='Django quiz' if index == 0 else f'Actual answer {index}', mode='practice', language='uz', status='COMPLETE', reply=DJANGO_REPLY)
+        self.assertEqual(self.ask(mode='practice', prompt='Finish and show my weaknesses').status_code, 200)
+        payload = self.provider.call_args.kwargs['json']
+        contents = payload['contents']
+        self.assertEqual([item['parts'][0]['text'] for item in contents if item['role'] == 'user'], ['Django quiz', *[f'Actual answer {index}' for index in range(1, 6)], 'Finish and show my weaknesses'])
+        self.assertLessEqual(sum(len(part['text']) for item in contents[:-1] for part in item['parts']), 18000)
+        instruction = payload['systemInstruction']['parts'][0]['text']
+        self.assertIn('learner\'s actual answer', instruction)
+        self.assertIn('exclude it', instruction)

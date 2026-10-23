@@ -1,0 +1,25 @@
+# RuddyAI
+
+Keep AnorDesk's existing warm theme and compact mobile composer. Use a small,
+rounded geometric cube consistently in navigation, the header and answers. The
+four visible modes, in order, are Umumiy, Mentor, Reja and Mashq.
+
+The browser sends a mode identifier; the server selects its own role from
+`backend/core/ruddy_prompts.py`. Umumiy is conversational, Mentor teaches with
+tables, lists and callouts, Reja produces actionable schedules, and Mashq runs
+short interactive rounds followed by an evidence-based weakness report.
+
+Answers keep the existing saved JSON envelope, with Markdown inside bodies.
+Render Markdown without raw HTML or remote images, constrain tables on small
+screens, and preserve formatting when copying an answer to NorPad. Keep smooth
+answer reveal and reduced-motion support.
+
+Existing conversations, request IDs and quota counters remain valid. Legacy
+explain/summary modes map to Mentor; old URLs redirect or alias to RuddyAI.
+Internal `ruby` model, settings and storage names remain compatibility identifiers.
+No provider keys, automatic paid retries, private notes or chats are introduced.
+
+Verify mode injection, cross-mode follow-ups, quiz context, old request replay,
+Markdown safety/export, authentication and quotas, plus compact mobile layouts.
+Provider fixtures verify integration; model wording and grading still require
+evaluation with real learning material.

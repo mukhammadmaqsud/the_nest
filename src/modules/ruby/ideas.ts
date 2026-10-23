@@ -2,8 +2,8 @@ import { language } from '@/i18n';
 import { rubyModes, type RubyMode } from './ruby';
 
 const pools = {
-  explain: ['fractions', 'sky', 'electricity', 'inflation', 'memory', 'gravity'],
-  summary: ['history', 'article', 'lecture', 'biology', 'literature', 'geography'],
+  mentor: ['fractions', 'sky', 'electricity', 'inflation', 'memory', 'gravity'],
+  general: ['email', 'compare', 'checklist', 'translate', 'budget', 'weekend'],
   plan: ['exam', 'reading', 'maths', 'presentation', 'revision', 'habit'],
   practice: ['percentages', 'logic', 'chemistry', 'spelling', 'statistics', 'critical'],
 } as const;

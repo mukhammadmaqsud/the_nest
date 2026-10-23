@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Gem, NotebookPen } from 'lucide-react';
+import { Check, Copy, NotebookPen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
+import RuddyIcon from '@/components/ui/RuddyIcon';
+import Markdown from './Markdown';
 import { useRubyStore } from '@/store/useRubyStore';
 import { replyText, type RubyTurn } from './ruby';
 
@@ -42,12 +44,12 @@ export default function Answer({ turn }: { turn: RubyTurn }) {
   return <article className="ruby-turn">
     <div className="ruby-question"><span>{t(`ruby.mode.${turn.mode}`)}</span><p>{turn.prompt}</p></div>
     <div className="ruby-answer" data-revealing={revealing}>
-      <div className="ruby-answer-brand"><Gem size={17} /><span>Ruby AI</span>{revealing && <button type="button" onClick={done}>{t('ruby.showFullAnswer')}</button>}</div>
+      <div className="ruby-answer-brand"><RuddyIcon size={17} /><span>RuddyAI</span>{revealing && <button type="button" onClick={done}>{t('ruby.showFullAnswer')}</button>}</div>
       {revealing && <div className="sr-only">{replyText(turn.reply)}</div>}
       <div aria-hidden={revealing || undefined}>
         {text[0] && <h2>{text[0]}</h2>}
-        {turn.reply.sections.map((_, index) => (text[1 + index * 2] || text[2 + index * 2]) && <section key={index} className={`ruby-answer-section ${revealing ? 'ruby-reveal-part' : ''}`}><h3>{text[1 + index * 2]}</h3><p>{text[2 + index * 2]}</p></section>)}
-        {text.at(-1) && <div className={`ruby-check ${revealing ? 'ruby-reveal-part' : ''}`}><p>{text.at(-1)}</p></div>}
+        {turn.reply.sections.map((_, index) => (text[1 + index * 2] || text[2 + index * 2]) && <section key={index} className={`ruby-answer-section ${revealing ? 'ruby-reveal-part' : ''}`}>{text[1 + index * 2] && <h3>{text[1 + index * 2]}</h3>}<Markdown>{text[2 + index * 2]}</Markdown></section>)}
+        {text.at(-1) && <div className={`ruby-check ${revealing ? 'ruby-reveal-part' : ''}`}><Markdown>{text.at(-1)!}</Markdown></div>}
       </div>
       {!revealing && <div className="ruby-answer-actions">
         <span className="ruby-saved"><Check size={14} />{t('ruby.savedInHistory')}</span>

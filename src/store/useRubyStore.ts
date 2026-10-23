@@ -4,7 +4,7 @@ import { language, t, type TranslationKey } from '@/i18n';
 import { useAuthStore } from './useAuthStore';
 import { useNorPadStore } from './useNorPadStore';
 import { flushPendingEditor } from '@/lib/workspaceFlush';
-import { replyDocument, type RubyMode, type RubyTurn, type RubyConversation, type RubyConversationDetail, type RubyPending } from '@/modules/ruby/ruby';
+import { normalizeMode, replyDocument, type RubyMode, type RubyTurn, type RubyConversation, type RubyConversationDetail, type RubyPending } from '@/modules/ruby/ruby';
 
 interface RubyState {
   draft: string; mode: RubyMode; turns: RubyTurn[]; busy: boolean; sending: boolean; loading: boolean; error: string;
@@ -15,7 +15,7 @@ interface RubyState {
   rename: (id: string, title: string) => Promise<void>; remove: (id: string) => Promise<void>;
   send: () => Promise<void>; clear: () => void; save: (id: string) => string | null; finishReveal: (id: string) => void;
 }
-const empty = () => ({ draft: '', mode: 'explain' as RubyMode, turns: [] as RubyTurn[], busy: false, sending: false, loading: false, error: '', conversationId: null as string | null, title: '', pending: null as RubyPending | null, animatedId: null as string | null });
+const empty = () => ({ draft: '', mode: 'general' as RubyMode, turns: [] as RubyTurn[], busy: false, sending: false, loading: false, error: '', conversationId: null as string | null, title: '', pending: null as RubyPending | null, animatedId: null as string | null });
 const initial = () => ({ ...empty(), conversations: [] as RubyConversation[], next: null as string | null, historyBusy: false, historyError: '', initialized: false });
 let controller: AbortController | null = null;
 let selection = 0, accountGeneration = 0, listRevision = 0, readRevision = 0;
@@ -38,6 +38,7 @@ const currentAccount = (owner: string | undefined, generation: number) => !!owne
 
 export const useRubyStore = create<RubyState>((set, get) => {
   const receive = (value: RubyConversationDetail, animate = false) => {
+    value = { ...value, turns: value.turns.map(turn => ({ ...turn, mode: normalizeMode(turn.mode) })), pending: value.pending ? { ...value.pending, mode: normalizeMode(value.pending.mode) } : null };
     const previous = get();
     const latest = value.turns.at(-1);
     const fresh = animate && latest && !previous.turns.some(turn => turn.id === latest.id);
@@ -53,7 +54,7 @@ export const useRubyStore = create<RubyState>((set, get) => {
   };
   const stash = () => { const state = get(); drafts.set(state.conversationId ?? 'new', { draft: state.draft, mode: state.mode }); };
   return {
-    ...initial(), setDraft: draft => set({ draft }), setMode: mode => set({ mode, error: '' }),
+    ...initial(), setDraft: draft => set({ draft }), setMode: mode => set({ mode: normalizeMode(mode), error: '' }),
     finishReveal: id => { if (get().animatedId === id) set({ animatedId: null }); },
     initialize: async () => {
       const owner = useAuthStore.getState().user?.id;
@@ -68,7 +69,7 @@ export const useRubyStore = create<RubyState>((set, get) => {
       const revision = ++listRevision;
       set({ historyBusy: true });
       try {
-        const value = await api<{ items: RubyConversation[]; next: string | null }>(`/ruby/conversations/${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+        const value = await api<{ items: RubyConversation[]; next: string | null }>(`/ruddy/conversations/${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
         if (currentAccount(owner, generation) && revision === listRevision) set(state => ({ conversations: cursor ? [...new Map([...state.conversations, ...value.items].map(item => [item.id, item])).values()] : value.items, next: value.next, historyError: '' }));
       } catch (error) { if (currentAccount(owner, generation) && revision === listRevision) set({ historyError: message(error) }); }
       finally { if (currentAccount(owner, generation) && revision === listRevision) set({ historyBusy: false }); }
@@ -85,8 +86,11 @@ export const useRubyStore = create<RubyState>((set, get) => {
       const revision = selection;
       const reading = ++readRevision;
       try {
-        const value = await api<RubyConversationDetail>(`/ruby/conversations/${encodeURIComponent(id)}/`);
-        if (currentAccount(owner, generation) && revision === selection && reading === readRevision && get().conversationId === id) receive(value, quiet);
+        const value = await api<RubyConversationDetail>(`/ruddy/conversations/${encodeURIComponent(id)}/`);
+        if (currentAccount(owner, generation) && revision === selection && reading === readRevision && get().conversationId === id) {
+          if (!quiet && !drafts.has(id)) set({ mode: normalizeMode(value.pending?.mode ?? value.turns.at(-1)?.mode ?? 'general') });
+          receive(value, quiet);
+        }
       } catch (error) {
         if (!currentAccount(owner, generation) || revision !== selection || reading !== readRevision) return;
         if (error instanceof ApiError && error.status === 404) { remember(owner, null); set({ ...empty(), error: t('ruby.historyMissing') }); void get().refresh(); }
@@ -111,13 +115,13 @@ export const useRubyStore = create<RubyState>((set, get) => {
       remember(owner, id); drafts.delete(id); drafts.delete('new');
       set({ conversationId: id, draft: '', busy: true, sending: true, error: '', animatedId: null, pending: { id: requestId, mode, prompt, status: 'PENDING', errorCode: '' } });
       try {
-        const value = await api<{ conversation: RubyConversationDetail }>('/ruby/study/', { method: 'POST', signal: controller.signal, body: JSON.stringify({ mode, language, prompt, conversationId: id, requestId }) });
+        const value = await api<{ conversation: RubyConversationDetail }>('/ruddy/study/', { method: 'POST', signal: controller.signal, body: JSON.stringify({ mode, language, prompt, conversationId: id, requestId }) });
         if (currentAccount(owner, generation) && revision === selection) receive(value.conversation, true);
       } catch (error) {
         if (!currentAccount(owner, generation) || revision !== selection) return;
         // A lost HTTP response may still have committed. Read it; never auto-retry generation.
         try {
-          const saved = await api<RubyConversationDetail>(`/ruby/conversations/${id}/`);
+          const saved = await api<RubyConversationDetail>(`/ruddy/conversations/${id}/`);
           if (!currentAccount(owner, generation) || revision !== selection) return;
           receive(saved, true);
           if (!saved.turns.some(turn => turn.id === requestId) && saved.pending?.status !== 'PENDING') set({ draft, error: message(error), busy: false });
@@ -131,14 +135,14 @@ export const useRubyStore = create<RubyState>((set, get) => {
     },
     rename: async (id, title) => {
       const owner = useAuthStore.getState().user?.id, generation = accountGeneration;
-      const value = await api<RubyConversationDetail>(`/ruby/conversations/${id}/`, { method: 'PATCH', body: JSON.stringify({ title }) });
+      const value = await api<RubyConversationDetail>(`/ruddy/conversations/${id}/`, { method: 'PATCH', body: JSON.stringify({ title }) });
       if (!currentAccount(owner, generation)) return;
       if (get().conversationId === id) set({ title: value.title });
       await get().refresh();
     },
     remove: async id => {
       const owner = useAuthStore.getState().user?.id, generation = accountGeneration;
-      await api(`/ruby/conversations/${id}/`, { method: 'DELETE' });
+      await api(`/ruddy/conversations/${id}/`, { method: 'DELETE' });
       if (!currentAccount(owner, generation)) return;
       if (get().conversationId === id) get().clear();
       drafts.delete(id);
@@ -152,7 +156,7 @@ export const useRubyStore = create<RubyState>((set, get) => {
       if (turn.noteId && pad.notes.some(note => note.id === turn.noteId)) return turn.noteId;
       flushPendingEditor(); pad.createNote(null);
       const noteId = useNorPadStore.getState().activeNoteId!;
-      pad.updateNote(noteId, { title: turn.reply.title, content: replyDocument(turn.reply) });
+      pad.updateNote(noteId, { title: turn.reply.title || turn.prompt.slice(0, 120), content: replyDocument(turn.reply) });
       exports.set(id, noteId);
       set(state => ({ turns: state.turns.map(item => item.id === id ? { ...item, noteId } : item) }));
       return noteId;

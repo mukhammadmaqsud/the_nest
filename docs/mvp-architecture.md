@@ -108,7 +108,7 @@ Mobil interfeys matni tasodifan tanlanmasligi uchun global `user-select: none` i
 
 ## Stage 2 uchun tayyor chegaralar
 
-`Organization` va nullable Course.organization markazga tegishlilikni keyin qo‘shish imkonini beradi. Lekin FK’ning o‘zi tenant isolation emas: Stage 2’da membership, rollar va organization bo‘yicha scope qoidalari alohida joriy qilinadi. Classes, subscriptions, class news/discussions, voice rooms va PDF reading progress hozir yaratilmagan; ular User/Organization/Course bilan yangi bog‘lanishlar orqali ulanadi. Qo‘shimcha migratsiyalar bo‘ladi, mavjud xarid, chat va yozuv jadvallarini buzib qayta tuzish maqsad qilinmaydi. Ruby AI’ning dastlabki o‘quv oqimi `/app/ruby`da mavjud: u foydalanuvchi yuborgan matn bilan ishlaydi, kurs yoki shaxsiy yozuvlarni avtomatik o‘qimaydi. Gemini ulanishi va limitlar [ruby-ai.md](ruby-ai.md)da yozilgan.
+`Organization` va nullable Course.organization markazga tegishlilikni keyin qo‘shish imkonini beradi. Lekin FK’ning o‘zi tenant isolation emas: Stage 2’da membership, rollar va organization bo‘yicha scope qoidalari alohida joriy qilinadi. Classes, subscriptions, class news/discussions, voice rooms va PDF reading progress hozir yaratilmagan; ular User/Organization/Course bilan yangi bog‘lanishlar orqali ulanadi. Qo‘shimcha migratsiyalar bo‘ladi, mavjud xarid, chat va yozuv jadvallarini buzib qayta tuzish maqsad qilinmaydi. RuddyAI’ning dastlabki o‘quv oqimi `/app/ruddy`da mavjud: u foydalanuvchi yuborgan matn bilan ishlaydi, kurs yoki shaxsiy yozuvlarni avtomatik o‘qimaydi. Gemini ulanishi va limitlar [ruby-ai.md](ruby-ai.md)da yozilgan.
 
 ## Tekshiruv va migratsiya
 

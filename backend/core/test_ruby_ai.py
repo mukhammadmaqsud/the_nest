@@ -78,7 +78,8 @@ class RubyStudyTests(TestCase):
         self.provider.assert_not_called()
 
     def test_each_mode_uses_server_style_schema_and_never_attaches_private_account_data(self):
-        for mode in ('explain', 'summary', 'plan', 'practice'):
+        from .ruddy_prompts import MODE_INSTRUCTIONS
+        for mode in ('general', 'mentor', 'plan', 'practice'):
             caches['messenger'].clear()
             response = self.ask(mode=mode)
             self.assertEqual(response.status_code, 200)
@@ -90,13 +91,48 @@ class RubyStudyTests(TestCase):
             self.assertFalse(kwargs['allow_redirects'])
             payload = kwargs['json']
             self.assertEqual(payload['contents'], [{'role': 'user', 'parts': [{'text': 'Fotosintezni tushuntir'}]}])
-            self.assertIn('Ruby AI', payload['systemInstruction']['parts'][0]['text'])
+            self.assertIn('RuddyAI', payload['systemInstruction']['parts'][0]['text'])
             self.assertIn('Language: uz', payload['systemInstruction']['parts'][0]['text'])
+            instruction = payload['systemInstruction']['parts'][0]['text']
+            self.assertIn(MODE_INSTRUCTIONS[mode], instruction)
+            for other in set(MODE_INSTRUCTIONS) - {mode}:
+                self.assertNotIn(MODE_INSTRUCTIONS[other], instruction)
+            self.assertNotIn('no HTML, Markdown', instruction)
             self.assertEqual(payload['generationConfig']['maxOutputTokens'], 2048)
             self.assertNotIn('tools', payload)
             self.assertNotIn('PRIVATE-NOTE-DO-NOT-SEND', json.dumps(payload))
             self.assertNotIn('+998901111111', json.dumps(payload))
             self.assertNotIn('test-server-only-key', json.dumps(payload))
+
+    def test_conversational_and_markdown_answers_keep_the_saved_envelope(self):
+        replies = [
+            ('general', {'title': '', 'sections': [{'heading': '', 'body': 'A short, natural reply.'}], 'question': ''}),
+            ('mentor', {'title': 'Fractions', 'sections': [{'heading': 'Compare', 'body': '**Fractions** are parts.\n\n| Part | Value |\n| --- | --- |\n| Half | 1/2 |\n\n- Compare equal wholes.\n\n> **💡 MUHIM:** Keep the whole the same.'}], 'question': ''}),
+            ('plan', {'title': 'Study schedule', 'sections': [{'heading': '', 'body': '| Day | Task | Duration | Result |\n| --- | --- | --- | --- |\n| Monday | Models | 30 min | One model |'}], 'question': ''}),
+            ('practice', {'title': 'Results', 'sections': [{'heading': 'Weaknesses / Must review', 'body': '| Question | Your answer | Correct | Verdict | Exact error |\n| --- | --- | --- | --- | --- |\n| 1 | 3 | 4 | Incorrect | Missed one term |\n\n**Must review:** addition of fractions.'}], 'question': ''}),
+        ]
+        for mode, reply in replies:
+            with self.subTest(mode=mode):
+                caches['messenger'].clear()
+                self.provider.return_value = result(reply)
+                response = self.client.post('/api/ruddy/study/', {'mode': mode, 'language': 'en', 'prompt': 'Continue'}, format='json')
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data['reply'], reply)
+
+    def test_old_modes_map_to_mentor_and_aliases_share_auth_and_quota(self):
+        self.assertEqual(APIClient().get('/api/ruddy/config/').status_code, 401)
+        for mode in ('explain', 'summary'):
+            self.assertEqual(self.ask(mode=mode).status_code, 200)
+            self.assertIn('ACTIVE MODE: MENTOR', self.provider.call_args.kwargs['json']['systemInstruction']['parts'][0]['text'])
+        self.assertEqual(self.client.post('/api/ruddy/study/', {'mode': 'general', 'language': 'uz', 'prompt': 'Salom'}, format='json').status_code, 200)
+        self.assertEqual(self.ask(mode='general').status_code, 429)
+        self.assertEqual(self.provider.call_count, 3, 'a new URL cannot bypass shared limits')
+
+    def test_practice_keeps_a_repeated_question_when_a_hint_is_requested(self):
+        history = [{'role': 'user', 'text': 'Quiz me'}, {'role': 'model', 'text': json.dumps(REPLY)}]
+        response = self.ask(mode='practice', prompt='Can I have a hint?', history=history)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['reply']['question'], REPLY['question'])
 
     def test_only_explicit_history_is_forwarded_and_latest_question_is_last(self):
         history = [{'role': 'user', 'text': 'Old question'}, {'role': 'model', 'text': 'Old answer'}]

@@ -14,6 +14,11 @@ urlpatterns = [
     path('api/norpad/trash/', norpad_trash.trash),
     path('api/norpad/trash/move/', norpad_trash.move),
     path('api/norpad/trash/<int:archive_id>/', norpad_trash.item),
+    path('api/ruddy/config/', ruby_ai.config),
+    path('api/ruddy/study/', ruby_ai.study),
+    path('api/ruddy/conversations/', ruby_history.conversations),
+    path('api/ruddy/conversations/<uuid:conversation_id>/', ruby_history.conversation),
+    # Compatibility: share views, ownership checks and rate limits.
     path('api/ruby/config/', ruby_ai.config),
     path('api/ruby/study/', ruby_ai.study),
     path('api/ruby/conversations/', ruby_history.conversations),

@@ -24,6 +24,8 @@ imports['./useNorPadStore'] = compile('../src/store/useNorPadStore.ts');
 let flushed = 0;
 globalThis.__rubyFlush = () => { flushed++; };
 imports['@/lib/workspaceFlush'] = uri('export const flushPendingEditor = () => globalThis.__rubyFlush();');
+for (const dependency of ['unified', 'remark-parse', 'remark-gfm']) imports[dependency] = import.meta.resolve(dependency);
+imports['./markdown'] = compile('../src/modules/ruby/markdown.ts');
 imports['@/modules/ruby/ruby'] = compile('../src/modules/ruby/ruby.ts');
 const { replyDocument, studyHistory } = await import(imports['@/modules/ruby/ruby']);
 imports['./ruby'] = imports['@/modules/ruby/ruby'];
@@ -33,7 +35,7 @@ for (let i = 0; i < 12; i++) {
   const next = pickIdeas(recentIdeas, () => 0);
   recentIdeas = next.recent; ideasHistory.push(next.ideas);
 }
-for (const mode of ['explain', 'summary', 'plan', 'practice']) {
+for (const mode of ['general', 'mentor', 'plan', 'practice']) {
   for (let start = 0; start <= 6; start++) assert.equal(new Set(ideasHistory.slice(start, start + 6).map(set => set[mode])).size, 6, 'suggestions exhaust each mode’s topics before repeating');
 }
 const { useNorPadStore: pad } = await import(imports['./useNorPadStore']);
@@ -54,8 +56,8 @@ try {
   let payload, studyCalls = 0;
   const conversations = new Map();
   const fake = async (path, options) => {
-    if (path === '/ruby/conversations/') return { items: [...conversations.values()].map(({turns: _turns, pending: _pending, ...item}) => item), next: null };
-    if (path === '/ruby/study/') {
+    if (path === '/ruddy/conversations/') return { items: [...conversations.values()].map(({turns: _turns, pending: _pending, ...item}) => item), next: null };
+    if (path === '/ruddy/study/') {
       studyCalls++; payload = JSON.parse(options.body);
       const saved = conversations.get(payload.conversationId) ?? { id: payload.conversationId, title: payload.prompt, updatedAt: '2026-10-23', turnCount: 0, turns: [], pending: null };
       if (!saved.turns.some(turn => turn.id === payload.requestId)) saved.turns.push({id: payload.requestId, prompt: payload.prompt, mode: payload.mode, reply});
@@ -72,7 +74,7 @@ try {
   state().setDraft('Explain my topic'); await state().send();
   assert.equal(state().turns.length, 1); assert.equal(state().draft, '');
   assert.equal(hasUnsavedRubyWork(), false, 'answers are durable automatically and no longer require a NorPad save');
-  assert.equal(payload.mode, 'explain'); assert.equal(payload.prompt, 'Explain my topic');
+  assert.equal(payload.mode, 'general'); assert.equal(payload.prompt, 'Explain my topic');
   assert.ok(payload.conversationId && payload.requestId); assert.equal('history' in payload,false,'context is loaded from the owned server conversation');
   assert.ok([...storage.keys()].every(key => !storage.get(key).includes('First line')), 'browser storage contains selected IDs, never conversation text');
   const conversationId = state().conversationId;
@@ -83,7 +85,8 @@ try {
   assert.equal(hasUnsavedRubyWork(), false, 'saved answers do not block app refresh');
   const document = JSON.parse(pad.getState().notes[0].content);
   assert.equal(document.content[0].content[0].text, '<img src=x onerror=alert(1)>', 'provider markup is stored as text, never executable HTML');
-  assert.equal(document.content[2].content[0].text, 'Second **line**');
+  assert.equal(document.content[1].content.find(node => node.text === 'line').text, 'line');
+  assert.deepEqual(document.content[1].content.find(node => node.text === 'line').marks, [{ type: 'bold' }], 'Markdown formatting survives NorPad export');
   assert.equal(replyDocument(reply), pad.getState().notes[0].content);
   state().clear(); assert.equal(state().turns.length,0);
   await state().open(conversationId);assert.equal(state().turns.length,1);assert.equal(state().animatedId,null,'old answers reopen in full');
@@ -100,16 +103,27 @@ try {
   assert.deepEqual(history.map(item => item.role), ['user', 'model', 'user', 'model', 'user', 'model']);
   assert.deepEqual(studyHistory([{ ...turns[0], reply: { ...reply, title: 'x'.repeat(8000) } }]), [], 'oversized context is not sent');
 
-  globalThis.__rubyApi = async (path,options) => { if(path==='/ruby/study/')throw new ApiError('generic', 429, { code: 'ruby_busy' });return fake(path,options); };
+  globalThis.__rubyApi = async (path,options) => { if(path==='/ruddy/study/')throw new ApiError('generic', 429, { code: 'ruby_busy' });return fake(path,options); };
   state().setDraft('Keep this question'); await state().send();
   assert.equal(state().draft, 'Keep this question'); assert.equal(state().turns.length, 1); assert.equal(state().busy, false); assert.ok(state().error.includes('Gemini'));
   assert.equal(hasUnsavedRubyWork(), true, 'failed questions remain protected drafts');
   state().setDraft('Read a committed answer after a lost HTTP response');
   const beforeRecovery=studyCalls;
-  globalThis.__rubyApi=async(path,options)=>{if(path==='/ruby/study/'){await fake(path,options);throw new ApiError('network',0);}return fake(path,options);};
+  globalThis.__rubyApi=async(path,options)=>{if(path==='/ruddy/study/'){await fake(path,options);throw new ApiError('network',0);}return fake(path,options);};
   await state().send();assert.equal(state().turns.length,2);assert.equal(state().draft,'');assert.equal(studyCalls,beforeRecovery+1,'lost responses are read back without automatically repeating generation');
   globalThis.__rubyApi=fake;
   await state().remove(conversationId);assert.equal(state().conversationId,null);assert.equal(conversations.has(conversationId),false);
+  for (const mode of ['general', 'mentor', 'plan', 'practice']) {
+    state().setMode(mode); state().setDraft('Mode request: ' + mode); await state().send();
+    assert.equal(payload.mode, mode, 'the selected mode reaches the backend on every request');
+    assert.equal('systemInstruction' in payload, false, 'roles remain server-owned');
+  }
+  const legacy = conversations.get(state().conversationId);
+  legacy.turns[0].mode = 'explain';
+  legacy.pending = { id: crypto.randomUUID(), mode: 'summary', prompt: 'Legacy draft', status: 'FAILED', errorCode: 'ruby_unavailable' };
+  await state().open(legacy.id);
+  assert.equal(state().turns[0].mode, 'mentor'); assert.equal(state().mode, 'mentor');
+  assert.equal(state().draft, 'Legacy draft', 'old failed requests remain recoverable');
   let resolveHistory;
   globalThis.__rubyApi=async()=>new Promise(resolve=>{resolveHistory=resolve;});
   const loading=state().refresh();account('charlie');resolveHistory({items:[{id:'bob-private',title:'Bob private history'}],next:null});await loading;
@@ -119,4 +133,4 @@ try {
 } finally {
   for (const key of ['__rubyAuth', '__rubyListeners', '__rubyApi', '__rubyFlush', 'localStorage', 'window']) delete globalThis[key];
 }
-console.log('PASS: bounded study history, plain-text NorPad export, no duplicate saves, quota draft recovery and no cross-account AI response leaks');
+console.log('PASS: bounded study history, formatted NorPad export, no duplicate saves, quota draft recovery and no cross-account AI response leaks');

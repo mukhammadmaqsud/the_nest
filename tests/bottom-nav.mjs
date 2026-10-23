@@ -19,6 +19,7 @@ function compile(path, extra = {}) {
   return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 }
 imports['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
+imports['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx');
 imports['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 const authStub = `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`;
 const { default: BottomNav } = await import(compile('../src/layouts/BottomNav.tsx'));
@@ -31,7 +32,7 @@ const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', 
   }),
   '@/store/useAuthStore': authStub,
 }));
-const studentRoutes = ['/app', '/app/norpad', '/app/timer', '/app/workspace', '/app/messenger', '/app/marketplace', '/app/ruby'];
+const studentRoutes = ['/app', '/app/norpad', '/app/timer', '/app/workspace', '/app/messenger', '/app/marketplace', '/app/ruddy'];
 const teacherRoutes = ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger'];
 for (const [role, path] of [
   ...[...studentRoutes, '/profile'].map(path => ['STUDENT', path]),
@@ -57,13 +58,13 @@ for (const [role, path] of [
   assert.deepEqual(role === 'STUDENT' ? mobileLabels : mobileLabels.slice(0, -1), role === 'STUDENT' ? desktopLabels.slice(0, 4) : desktopLabels, 'quick access labels share the desktop definition');
   if (role === 'STUDENT') {
     assert.ok(homeLink.includes('Bosh sahifa'));
-    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'NorPad', 'Timer', 'Workspace', 'Messenger', 'Marketplace', 'Ruby AI'], 'tools include Ruby without displacing mobile quick access');
+    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'NorPad', 'Timer', 'Workspace', 'Messenger', 'Marketplace', 'RuddyAI'], 'tools include Ruby without displacing mobile quick access');
     assert.ok(html.includes('aria-haspopup="dialog"'), 'remaining pages are reachable through the mobile menu');
     const overflow = html.slice(bar.length);
-    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/app/ruby', '/profile'], 'Ruby is reachable from the mobile menu');
+    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/app/ruddy', '/profile'], 'Ruby is reachable from the mobile menu');
     assert.ok(overflow.includes('popover="auto"'), 'overflow is a light-dismiss popover');
     assert.ok(!desktopNav.includes('Kutilmoqda'), 'student tools have no stale upcoming badges');
-    assert.ok(desktopNav.includes('Ruby AI') && !desktopNav.includes('Kurslar'), 'Ruby has its own destination; personal course content stays in Workspace');
+    assert.ok(desktopNav.includes('RuddyAI') && !desktopNav.includes('Kurslar'), 'Ruby has its own destination; personal course content stays in Workspace');
   }
 
   const activeCount = (bar.match(/aria-current="page"/g) ?? []).length;

@@ -1,4 +1,4 @@
-"""Durable, account-scoped Ruby conversations; no other platform data is used."""
+"""Durable, account-scoped RuddyAI conversations; no other platform data is used."""
 import json
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
@@ -15,6 +15,7 @@ from rest_framework.throttling import UserRateThrottle
 from .models import RubyConversation, RubyStudyTurn
 from .ruby_ai import RubyError, enabled, generate, reserve_request, StrictSerializer
 from .views import require_csrf
+from .ruddy_prompts import normalize_mode
 
 MAX_TURNS = 100
 PENDING_TTL = timedelta(seconds=90)
@@ -55,16 +56,19 @@ def detail(conversation):
     if pending and complete and pending.created_at < complete[-1].created_at:
         pending = None
     return {**summary(conversation, len(complete)),
-            'turns': [{'id': str(turn.pk), 'mode': turn.mode, 'prompt': turn.prompt, 'reply': turn.reply} for turn in complete],
-            'pending': {'id': str(pending.pk), 'mode': pending.mode, 'prompt': pending.prompt, 'status': pending.status, 'errorCode': pending.error_code} if pending else None}
+            'turns': [{'id': str(turn.pk), 'mode': normalize_mode(turn.mode), 'prompt': turn.prompt, 'reply': turn.reply} for turn in complete],
+            'pending': {'id': str(pending.pk), 'mode': normalize_mode(pending.mode), 'prompt': pending.prompt, 'status': pending.status, 'errorCode': pending.error_code} if pending else None}
 
 
-def conversation_context(conversation):
+def conversation_context(conversation, mode='general'):
     """Latest turns across all modes, plus a bounded opening-topic anchor."""
     turns = list(conversation.turns.filter(status='COMPLETE'))
     history, size = [], 0
     selected = set()
-    for turn in reversed(turns[-3:]):
+    # A five-question quiz needs its attempts and feedback, not just three turns.
+    # Carry other modes too so a quiz can use material from a Mentor lesson.
+    window = 10 if normalize_mode(mode) == 'practice' else 3
+    for turn in reversed(turns[-window:]):
         text = json.dumps(turn.reply, ensure_ascii=False)
         length = len(text) + len(turn.prompt)
         if len(text) > 7000 or size + length > 18000:
@@ -127,7 +131,7 @@ def persistent_study(user, data):
                 raise RubyError('ruby_in_progress', 409) from None
         expire_pending(conversation)
         turn = RubyStudyTurn.objects.filter(pk=data['requestId']).first()
-        if turn and (turn.conversation_id != conversation.pk or (turn.prompt, turn.mode, turn.language) != (data['prompt'], data['mode'], data['language'])):
+        if turn and (turn.conversation_id != conversation.pk or (turn.prompt, normalize_mode(turn.mode), turn.language) != (data['prompt'], data['mode'], data['language'])):
             raise RubyError('ruby_request_changed', 409)
         if turn and turn.status == 'COMPLETE':
             return private({'reply': turn.reply, 'conversation': detail(conversation)})
@@ -148,7 +152,7 @@ def persistent_study(user, data):
             except IntegrityError:
                 raise RubyError('ruby_request_changed', 409) from None
         conversation.save(update_fields=['updated_at'])
-        context = conversation_context(conversation)
+        context = conversation_context(conversation, data['mode'])
         attempt = turn.attempt
     try:
         reply = generate({**data, 'history': context})

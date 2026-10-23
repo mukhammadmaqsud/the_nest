@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, BookOpen, ChevronRight, Gem, ListChecks, LoaderCircle, PanelLeft, Plus, RotateCw, Shuffle, Target } from 'lucide-react';
+import { ArrowUp, BookOpen, ChevronRight, MessageCircle, ListChecks, LoaderCircle, PanelLeft, Plus, RotateCw, Shuffle, Target } from 'lucide-react';
+import RuddyIcon from '@/components/ui/RuddyIcon';
 import { api } from '@/lib/api';
 import { t } from '@/i18n';
 import { hasUnsavedRubyWork, useRubyStore } from '@/store/useRubyStore';
@@ -12,7 +13,7 @@ import Answer from './Answer';
 import History from './History';
 import './ruby.css';
 
-const icons = { explain: BookOpen, summary: BookOpen, plan: ListChecks, practice: Target };
+const icons = { general: MessageCircle, mentor: BookOpen, plan: ListChecks, practice: Target };
 interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number }
 
 function resizeInput(input: HTMLTextAreaElement | null) {
@@ -70,7 +71,7 @@ export default function RubyAI() {
   }, [busy, sending, conversationId, open, refresh]);
   useEffect(() => {
     const controller = new AbortController();
-    void api<Config>('/ruby/config/', { signal: controller.signal }).then(value => { setConfig(value); setFailed(false); }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
+    void api<Config>('/ruddy/config/', { signal: controller.signal }).then(value => { setConfig(value); setFailed(false); }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
   }, [retry]);
   useLayoutEffect(() => {
@@ -91,7 +92,7 @@ export default function RubyAI() {
     {history && narrow && <button className="ruby-history-backdrop" aria-label={t('chat.close')} onClick={() => setHistory(false)} />}
     <History visible={history} onClose={() => setHistory(false)} onNew={newChat} onSelect={id => { void open(id); if (narrow) setHistory(false); }} />
     <div className="ruby-page" inert={history && narrow} aria-hidden={history && narrow || undefined} data-app-unsaved={hasUnsavedRubyWork()}>
-    <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} onClick={() => setHistory(value => !value)}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><Gem size={22} /></span><div><h1>Ruby AI</h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
+    <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} onClick={() => setHistory(value => !value)}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><RuddyIcon size={22} /></span><div><h1>RuddyAI</h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
     <div className="ruby-scroll" ref={scroll} onScroll={event => { const element = event.currentTarget; following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100; }}>
       <div className="ruby-content" ref={content}>
         {loading && <div className="ruby-thinking" role="status"><LoaderCircle size={18} className="motion-safe:animate-spin" />{t('ruby.conversationLoading')}</div>}
@@ -110,7 +111,7 @@ export default function RubyAI() {
       {config && !config.enabled && <div role="status" className="ruby-notice"><p>{t('ruby.notConfigured')}</p><button type="button" className="app-icon-button" disabled={checking} aria-label={t('ruby.checkConnection')} title={t('ruby.checkConnection')} onClick={() => { setChecking(true); setRetry(value => value + 1); }}><RotateCw size={16} className={checking ? 'motion-safe:animate-spin' : ''} /></button></div>}
       {error && <p className="ruby-notice is-error" role="alert">{error}</p>}
       <form className="ruby-composer" onSubmit={submit} aria-label={t('ruby.questionForm')}>
-        <div className="ruby-modes" role="group" aria-label={t('ruby.chooseMode')}>{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} disabled={busy} aria-pressed={mode === item} onClick={() => setMode(item)}><Icon size={15} /><span>{t(`ruby.mode.${item}`)}</span></button>; })}</div>
+        <div className="ruby-modes" role="group" aria-label={t('ruby.chooseMode')}>{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} disabled={busy || loading} aria-pressed={mode === item} title={t(`ruby.description.${item}`)} onClick={() => setMode(item)}><Icon size={15} /><span>{t(`ruby.mode.${item}`)}</span></button>; })}</div>
         <div className="ruby-input-row"><textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} /><button type="submit" className="ruby-send" disabled={!config?.enabled || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button></div>
         {draft.length >= 3200 && <div className="ruby-input-footer"><span className="tabular-nums">{draft.length}/4000</span></div>}
       </form>

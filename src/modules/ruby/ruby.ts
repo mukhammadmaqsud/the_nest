@@ -1,10 +1,15 @@
-export type RubyMode = 'explain' | 'summary' | 'plan' | 'practice';
+import { markdownDocument } from './markdown';
+
+export type RubyMode = 'general' | 'mentor' | 'plan' | 'practice';
 export interface RubyReply { title: string; sections: { heading: string; body: string }[]; question: string }
 export interface RubyTurn { id: string; mode: RubyMode; prompt: string; reply: RubyReply; noteId?: string }
 export interface RubyConversation { id: string; title: string; updatedAt: string; turnCount: number }
 export interface RubyPending { id: string; mode: RubyMode; prompt: string; status: 'PENDING' | 'FAILED'; errorCode: string }
 export interface RubyConversationDetail extends RubyConversation { turns: RubyTurn[]; pending: RubyPending | null }
-export const rubyModes: RubyMode[] = ['explain', 'summary', 'plan', 'practice'];
+export const rubyModes: RubyMode[] = ['general', 'mentor', 'plan', 'practice'];
+export function normalizeMode(mode: string): RubyMode {
+  return mode === 'explain' || mode === 'summary' ? 'mentor' : rubyModes.includes(mode as RubyMode) ? mode as RubyMode : 'general';
+}
 
 export function replyText(reply: RubyReply) {
   return [reply.title, ...reply.sections.map(section => `${section.heading}\n${section.body}`), reply.question].filter(Boolean).join('\n\n');
@@ -23,12 +28,11 @@ export function studyHistory(turns: RubyTurn[]) {
 }
 
 export function replyDocument(reply: RubyReply) {
-  const paragraph = (text: string) => ({ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) });
   return JSON.stringify({ type: 'doc', content: [
     ...reply.sections.flatMap(section => [
-      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: section.heading }] },
-      ...section.body.split('\n').map(paragraph),
+      ...(section.heading ? [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: section.heading }] }] : []),
+      ...markdownDocument(section.body),
     ]),
-    ...(reply.question ? [paragraph(reply.question)] : []),
+    ...markdownDocument(reply.question),
   ] });
 }

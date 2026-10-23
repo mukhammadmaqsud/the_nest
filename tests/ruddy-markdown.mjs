@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { getSchema } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { Table } from '@tiptap/extension-table';
+import TableRow from '@tiptap/extension-table-row';
+import TableHeader from '@tiptap/extension-table-header';
+import TableCell from '@tiptap/extension-table-cell';
+
+const imports = Object.fromEntries(['react/jsx-runtime', 'react-markdown', 'remark-gfm', 'remark-parse', 'unified', 'lucide-react'].map(name => [name, import.meta.resolve(name)]));
+function compile(path) {
+  let source = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  for (const [name, url] of Object.entries(imports)) source = source.replaceAll(`'${name}'`, JSON.stringify(url)).replaceAll(`"${name}"`, JSON.stringify(url));
+  return `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+}
+imports['./markdown'] = compile('../src/modules/ruby/markdown.ts');
+const { markdownUrl } = await import(imports['./markdown']);
+const { replyDocument, normalizeMode, rubyModes } = await import(compile('../src/modules/ruby/ruby.ts'));
+const { default: Markdown } = await import(compile('../src/modules/ruby/Markdown.tsx'));
+const { default: RuddyIcon } = await import(compile('../src/components/ui/RuddyIcon.tsx'));
+const lesson = '**Models** store data.\n\n| Concept | Role |\n| --- | --- |\n| Model | Data |\n| View | Response |\n\n- Define the model.\n- Apply a migration.\n\n> **💡 MUHIM:** A migration changes the schema.\n\n```python\nprint("hello")\n```\n\n[Docs](https://docs.djangoproject.com/)';
+const html = renderToStaticMarkup(createElement(Markdown, null, lesson));
+assert.ok(html.includes('<table>') && html.includes('<th>Concept</th>') && html.includes('<td>Data</td>'));
+assert.ok(html.includes('<blockquote>') && html.includes('<strong>💡 MUHIM:</strong>'));
+assert.ok(html.includes('<ul>') && html.includes('<strong>Models</strong>') && html.includes('language-python'));
+assert.ok(html.includes('tabindex="0"'), 'wide tables can be scrolled using the keyboard');
+assert.ok(html.includes('rel="noopener noreferrer"'));
+const unsafe = renderToStaticMarkup(createElement(Markdown, null, '<script>alert(1)</script>\n\n<img src="https://tracker.invalid/pixel" onerror="alert(2)">\n\n[bad](javascript:alert%281%29) ![alt](https://tracker.invalid/image)\n\n<iframe src="https://tracker.invalid"></iframe>'));
+assert.ok(!/<script|<img|<iframe|onerror=|href="javascript:/i.test(unsafe), 'untrusted Markdown cannot execute HTML, fetch images or open script URLs');
+for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,hello', 'java\nscript:alert(1)', 'vbscript:msgbox(1)']) assert.equal(markdownUrl(url), '');
+for (const url of ['https://example.org/docs', 'mailto:hello@example.org', '/app/norpad', '#review']) assert.equal(markdownUrl(url), url);
+const document = JSON.parse(replyDocument({ title: 'Django', sections: [{ heading: '', body: lesson }], question: '' }));
+const schema = getSchema([StarterKit, Table, TableRow, TableHeader, TableCell]);
+schema.nodeFromJSON(document).check();
+assert.ok(document.content.some(node => node.type === 'table'));
+assert.ok(document.content.some(node => node.type === 'blockquote'));
+assert.ok(document.content.some(node => node.type === 'bulletList'));
+assert.ok(document.content.some(node => node.type === 'codeBlock'));
+assert.deepEqual(rubyModes, ['general', 'mentor', 'plan', 'practice']);
+assert.equal(normalizeMode('explain'), 'mentor'); assert.equal(normalizeMode('summary'), 'mentor');
+assert.ok(renderToStaticMarkup(createElement(RuddyIcon)).includes('lucide-ruddy-ai'));
+console.log('PASS: safe Markdown, tables, callouts, code, structured NorPad export and RuddyAI compatibility');

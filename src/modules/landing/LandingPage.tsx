@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Gem, Menu, MessageCircle, NotebookPen, Timer, X } from 'lucide-react';
+import RuddyIcon from '@/components/ui/RuddyIcon';
+import { ArrowRight, BookOpen, Menu, MessageCircle, NotebookPen, Timer, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
 import { t } from '@/i18n';
@@ -31,7 +32,7 @@ export default function LandingPage() {
       <section id="features" className="landing-container landing-section"><h2>{t('design.toolsTitle')}</h2><div className="landing-tools mt-8">{[
         { icon:NotebookPen, name:'NorPad', description:t('design.notesIntro') },
         { icon:Timer, name:t('Timer'), description:t('design.timerIntro') },
-        { icon:Gem, name:'Ruby AI', description:t('design.rubyIntro') },
+        { icon:RuddyIcon, name:'RuddyAI', description:t('design.rubyIntro') },
         { icon:MessageCircle, name:'Messenger', description:t('design.messengerIntro') },
       ].map(({ icon:Icon, name, description }) => <article key={name}><Icon size={23} strokeWidth={1.5} className="mb-5 text-zinc-400" /><h3 className="text-base font-medium">{name}</h3><p className="mt-3 text-sm leading-7 text-zinc-400">{description}</p></article>)}</div></section>
       <section id="ecosystem" className="landing-container landing-section grid gap-8 md:grid-cols-2"><div><BookOpen size={24} className="mb-5 text-zinc-400" /><h2>{t('design.coursesTitle')}</h2></div><div><p className="max-w-lg text-base leading-8 text-zinc-400">{t('course.catalogIntro')}</p><Link to="/marketplace" className="app-button app-button-secondary mt-5">{t('course.explore')}<ArrowRight size={16} /></Link><p id="rooms" className="mt-8 text-sm leading-7 text-zinc-500">{t('design.roomsNote')}</p></div></section>

@@ -1,4 +1,5 @@
-import { BookOpenCheck, Gem, House, LayoutGrid, MessageCircle, NotebookPen, Store, Timer, Users } from 'lucide-react';
+import { BookOpenCheck, House, LayoutGrid, MessageCircle, NotebookPen, Store, Timer, Users } from 'lucide-react';
+import RuddyIcon from '@/components/ui/RuddyIcon';
 import type { LucideIcon } from 'lucide-react';
 import { t } from '@/i18n';
 import type { UserRole } from '@/store/useAuthStore';
@@ -19,7 +20,7 @@ const studentItems: WorkspaceNavItem[] = [
   { id: 'workspace', to: '/app/workspace', label: t('Workspace'), icon: LayoutGrid },
   { id: 'messenger', to: '/app/messenger', label: t('Messenger'), icon: MessageCircle },
   { id: 'marketplace', to: '/app/marketplace', label: t('Marketplace'), icon: Store },
-  { id: 'ruby', to: '/app/ruby', label: 'Ruby AI', icon: Gem },
+  { id: 'ruddy', to: '/app/ruddy', label: 'RuddyAI', icon: RuddyIcon },
 ];
 
 const teacherItems: WorkspaceNavItem[] = [

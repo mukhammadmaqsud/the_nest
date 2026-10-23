@@ -22,6 +22,7 @@ function compile(path, imports = {}) {
   return moduleUrl(source);
 }
 const logo = compile('../src/components/ui/Logo.tsx');
+base['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx');
 base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const landing = compile('../src/modules/landing/LandingPage.tsx', { '@/components/ui/Logo': logo });
