@@ -11,6 +11,7 @@ import Modal from '@/components/ui/Modal';
 import { useBackLayer } from '@/lib/useBackLayer';
 import Answer from './Answer';
 import History from './History';
+import ModeSelector from './ModeSelector';
 import './ruby.css';
 
 const icons = { general: MessageCircle, mentor: BookOpen, plan: ListChecks, practice: Target };
@@ -111,8 +112,13 @@ export default function RubyAI() {
       {config && !config.enabled && <div role="status" className="ruby-notice"><p>{t('ruby.notConfigured')}</p><button type="button" className="app-icon-button" disabled={checking} aria-label={t('ruby.checkConnection')} title={t('ruby.checkConnection')} onClick={() => { setChecking(true); setRetry(value => value + 1); }}><RotateCw size={16} className={checking ? 'motion-safe:animate-spin' : ''} /></button></div>}
       {error && <p className="ruby-notice is-error" role="alert">{error}</p>}
       <form className="ruby-composer" onSubmit={submit} aria-label={t('ruby.questionForm')}>
-        <div className="ruby-modes" role="group" aria-label={t('ruby.chooseMode')}>{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} disabled={busy || loading} aria-pressed={mode === item} title={t(`ruby.description.${item}`)} onClick={() => setMode(item)}><Icon size={15} /><span>{t(`ruby.mode.${item}`)}</span></button>; })}</div>
-        <div className="ruby-input-row"><textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} /><button type="submit" className="ruby-send" disabled={!config?.enabled || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button></div>
+        <div className="ruby-input-row">
+          <textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} />
+          <div className="ruddy-composer-tools">
+            <ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />
+            <button type="submit" className="ruby-send" disabled={!config?.enabled || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
+          </div>
+        </div>
         {draft.length >= 3200 && <div className="ruby-input-footer"><span className="tabular-nums">{draft.length}/4000</span></div>}
       </form>
       <div className="ruby-footnote"><span>{t('ruby.powered')}</span><details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details></div>

@@ -25,9 +25,11 @@ Keep the original dashboard cards, profile cover and overlapping avatar, and the
 
 Keep simple readable replies, varied suggestions and saved conversation history. Do not restore the gem orb, arbitrary section numbering or large answer frames.
 
-The Uzbek mode label is **O‘rganish**; the English label is **Learn**. The internal `explain` mode is unchanged so existing conversations and provider context still work.
+The four modes are **Umumiy, Mentor, Reja, Mashq**. The server owns their distinct roles. Legacy `explain` and `summary` conversations map to Mentor.
 
-The composer starts as a single-line field with a short placeholder. Mode buttons sit above its border. Text expands the field only when needed, up to 96px on phones and 120px on larger layouts, with internal scrolling after that. Keep the send button reachable and shrink the field again after deleting text. Show the character counter near the limit; retain the provider and privacy information below the composer.
+The composer starts as a single-line field with a short placeholder. A compact mode picker sits inside the lower left, opposite the send button. Its menu opens upward, anchored to the left, with an icon, brief explanation and selected checkmark for each mode. Use the existing menu palette, a rounded 18px panel and 12px rows, with subtle opening motion. Do not add model versions or thinking levels to this role selector.
+
+Keep the empty composer under 100px tall on phones. Text expands only when needed, up to 96px on phones and 120px on larger layouts, with internal scrolling after that. The popup must fit the visual viewport, scroll on short screens, support keyboard navigation and close one step at a time with Back/Escape. Keep the send button reachable and shrink the field again after deleting text. Show the character counter near the limit; retain the provider and privacy information below the composer.
 
 ## Preserve behavior
 

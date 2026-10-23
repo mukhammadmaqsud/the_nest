@@ -92,13 +92,34 @@
 .ruby-composer-inner { max-width:732px; margin-inline:auto; }
 .ruby-composer { min-width:0; }
 
-.ruby-modes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0 0 6px; }
-.ruby-modes > button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:44px; border:1px solid transparent; border-radius:12px; color:var(--ui-muted); font-size:13px; transition:background .16s ease,color .16s ease; }
-.ruby-modes > button[aria-pressed=true] { color:var(--accent-text); background:var(--accent-muted); border-color:var(--accent-border); }
-.ruby-input-row { display:flex; align-items:flex-end; gap:8px; padding:6px; border:1px solid #ffffff14; border-radius:16px; background:#ffffff04; transition:border-color .16s ease; }
+.ruby-input-row { display:flex; flex-direction:column; padding:6px; border:1px solid #ffffff14; border-radius:16px; background:#ffffff04; transition:border-color .16s ease; }
 .ruby-input-row:focus-within { border-color:var(--accent-border); }
-.ruby-input { flex:1; min-width:0; min-height:24px; max-height:120px; resize:none; background:transparent; color:var(--ui-text); font-size:16px; line-height:24px; padding:10px 6px; outline:none; }
+.ruby-input { display:block; width:100%; min-width:0; min-height:40px; max-height:120px; resize:none; background:transparent; color:var(--ui-text); font-size:16px; line-height:24px; padding:8px; outline:none; }
 .ruby-input::placeholder { color:#85858f; }
+.ruddy-composer-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; }
+.ruddy-mode-trigger { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; max-width:calc(100% - 52px); padding:0 12px; border:1px solid var(--ui-border); border-radius:12px; background:var(--ui-raised); color:var(--ui-text); font-size:12px; font-weight:500; line-height:1.4; transition:background .16s ease,border-color .16s ease; }
+.ruddy-mode-trigger > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ruddy-mode-trigger > svg { flex-shrink:0; }
+.ruddy-mode-trigger > svg:first-child { color:var(--accent-text); }
+.ruddy-mode-trigger > svg:last-child { color:var(--ui-muted); transition:transform .16s ease; }
+.ruddy-mode-trigger:hover:not(:disabled),.ruddy-mode-trigger[aria-expanded=true] { background:var(--accent-muted); border-color:var(--accent-border); }
+.ruddy-mode-trigger[aria-expanded=true] > svg:last-child { transform:rotate(180deg); }
+.ruddy-mode-trigger:disabled { opacity:.55; }
+.ruddy-mode-popup { position:fixed; inset:auto; z-index:100; width:296px; max-width:calc(100vw - 24px); max-height:360px; overflow-y:auto; overscroll-behavior:contain; margin:0; padding:6px; border:1px solid var(--ui-border); border-radius:18px; background:var(--ui-panel); color:var(--ui-text); box-shadow:0 12px 40px #0007; scrollbar-width:thin; }
+.ruddy-mode-option { display:flex; align-items:center; gap:10px; min-height:62px; padding:9px 10px; border-radius:12px; cursor:pointer; text-align:left; }
+.ruddy-mode-option[data-active=true] { background:var(--ui-raised); }
+.ruddy-mode-option[aria-selected=true] { background:var(--accent-muted); }
+.ruddy-mode-icon { display:grid; place-items:center; flex-shrink:0; width:30px; height:32px; color:var(--ui-muted); }
+.ruddy-mode-option[aria-selected=true] .ruddy-mode-icon,.ruddy-mode-check { color:var(--accent-text); }
+.ruddy-mode-copy { flex:1; min-width:0; }
+.ruddy-mode-copy strong { display:block; font-size:13px; font-weight:500; line-height:1.5; }
+.ruddy-mode-copy small { display:block; margin-top:2px; font-size:11px; line-height:1.5; color:var(--ui-muted); }
+.ruddy-mode-check { flex-shrink:0; }
+@media(prefers-reduced-motion:no-preference) {
+  .ruddy-mode-popup[data-open=true] { animation:ruddy-picker-enter .16s ease-out; }
+}
+@keyframes ruddy-picker-enter { from { opacity:0; transform:translateY(4px) scale(.98); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) { .ruddy-mode-trigger,.ruddy-mode-trigger > svg { transition:none; } }
 .ruby-send { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; border-radius:12px; background:var(--accent); color:var(--accent-foreground); }
 .ruby-send:disabled { opacity:.35; cursor:default; }
 .ruby-input-footer { display:flex; justify-content:flex-end; padding:4px 4px 0; font-size:10px; line-height:1.5; color:#85858f; }
@@ -132,8 +153,6 @@
   .ruby-starters small { display:none; }
   .ruby-starters > button > svg { display:none; }
   .ruby-composer-wrap { padding:0 10px 6px; }
-  .ruby-modes > button { padding-inline:4px; gap:4px; font-size:12px; }
-  .ruby-modes > button > svg { display:none; }
   .ruby-input { max-height:96px; }
   .ruby-answer { padding:0 0 16px; }
   .ruby-answer h2 { font-size:21px; }
