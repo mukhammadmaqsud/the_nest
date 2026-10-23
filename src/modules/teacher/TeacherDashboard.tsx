@@ -10,8 +10,8 @@ export default function TeacherDashboard() {
   const user = useAuthStore((state) => state.user);
   const resource = useLearningResource<CoursePage>('/teacher/courses/');
   return (
-    <div className="h-full overflow-y-auto bg-[var(--theme-canvas)] px-4 py-4 sm:px-8 sm:py-8 lg:px-12">
-      <div className="mx-auto max-w-5xl">
+    <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
+      <div className="app-page">
         <p className="text-xs text-accent-soft">{t('Teacher workspace')}</p>
         <h1 className="app-page-title mt-3 font-semibold tracking-tight">
           {t('teacherGreeting', { name: user?.name ?? t('Teacher') })}
@@ -55,7 +55,7 @@ export default function TeacherDashboard() {
                 </Link>
               ))}
               {!resource.data.items.length && (
-                <p className="rounded-2xl border border-dashed border-white/10 p-8 text-sm text-zinc-400">
+                <p className="rounded-xl border border-white/10 p-8 text-sm text-zinc-400">
                   {t('course.noTeacherCourses')}
                 </p>
               )}

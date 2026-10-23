@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Gem, NotebookPen, Target } from 'lucide-react';
+import { Check, Copy, Gem, NotebookPen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
 import { useRubyStore } from '@/store/useRubyStore';
@@ -46,8 +46,8 @@ export default function Answer({ turn }: { turn: RubyTurn }) {
       {revealing && <div className="sr-only">{replyText(turn.reply)}</div>}
       <div aria-hidden={revealing || undefined}>
         {text[0] && <h2>{text[0]}</h2>}
-        {turn.reply.sections.map((_, index) => (text[1 + index * 2] || text[2 + index * 2]) && <section key={index} className={`ruby-answer-section ${revealing ? 'ruby-reveal-part' : ''}`}><h3><span>{String(index + 1).padStart(2, '0')}</span>{text[1 + index * 2]}</h3><p>{text[2 + index * 2]}</p></section>)}
-        {text.at(-1) && <div className={`ruby-check ${revealing ? 'ruby-reveal-part' : ''}`}><Target size={18} /><p>{text.at(-1)}</p></div>}
+        {turn.reply.sections.map((_, index) => (text[1 + index * 2] || text[2 + index * 2]) && <section key={index} className={`ruby-answer-section ${revealing ? 'ruby-reveal-part' : ''}`}><h3>{text[1 + index * 2]}</h3><p>{text[2 + index * 2]}</p></section>)}
+        {text.at(-1) && <div className={`ruby-check ${revealing ? 'ruby-reveal-part' : ''}`}><p>{text.at(-1)}</p></div>}
       </div>
       {!revealing && <div className="ruby-answer-actions">
         <span className="ruby-saved"><Check size={14} />{t('ruby.savedInHistory')}</span>

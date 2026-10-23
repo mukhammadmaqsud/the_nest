@@ -35,7 +35,7 @@ export default function TeacherCourses() {
   };
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8 lg:px-10">
+      <div className="app-page">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-4 sm:pb-6">
           <div>
             <h1 className="app-page-title font-semibold tracking-tight">{t('course.teacherCourses')}</h1>
@@ -104,7 +104,7 @@ export default function TeacherCourses() {
                   ))}
                 </div>
               ) : (
-                <p className="rounded-2xl border border-dashed border-white/10 p-5 sm:p-8 text-center text-sm text-zinc-400">
+                <p className="rounded-xl border border-white/10 p-5 sm:p-8 text-left text-sm text-zinc-400">
                   {t('course.noTeacherCourses')}
                 </p>
               )}

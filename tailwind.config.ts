@@ -8,9 +8,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Onest', 'system-ui', 'sans-serif'],
       },
       colors: {
+        zinc: { 50:'#edf0f3', 100:'#e2e7ed', 200:'#d5dce4', 300:'#c7cfd9', 400:'#a9b2bf', 500:'#909aa8', 600:'#778393', 700:'#434c58', 800:'#303741', 900:'#1c2025', 950:'#15181c' },
         accent: {
           DEFAULT: 'rgb(var(--accent-rgb) / <alpha-value>)',
           foreground: 'var(--accent-foreground)',
@@ -19,8 +20,8 @@ const config: Config = {
         },
         // Static fallback tokens — runtime accent is handled via CSS variables
         anordesk: {
-          bg:      '#0a0a0a',
-          surface: '#111111',
+          bg:      '#15181c',
+          surface: '#1c2025',
           border:  'rgba(255,255,255,0.06)',
         },
       },
@@ -39,9 +40,9 @@ const config: Config = {
         },
       },
       borderRadius: {
-        xl:  '0.75rem',
-        '2xl': '1rem',
-        '3xl': '1.5rem',
+        xl:  '0.5rem',
+        '2xl': '0.75rem',
+        '3xl': '1rem',
       },
     },
   },

@@ -7,6 +7,7 @@ import { initTheme } from './store/useThemeStore';
 import App from './App.tsx';
 import './styles/globals.css';
 import './styles/mobile.css';
+import './styles/workspace.css';
 import { useAuthStore } from './store/useAuthStore';
 
 // Apply accent CSS variables before first render (prevents FOUC)

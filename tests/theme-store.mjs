@@ -29,7 +29,7 @@ for (const [key, preset] of Object.entries(ACCENT_PRESETS)) {
   assert.equal(properties.get('--accent-foreground'), preset.foreground);
   assert.equal(properties.get('--accent-secondary'), preset.secondary);
   assert.equal(properties.get('--accent-tertiary'), preset.tertiary ?? preset.secondary);
-  assert.equal(properties.get('--theme-canvas'), preset.canvas ?? '#0a0a0a');
+  assert.equal(properties.get('--theme-canvas'), preset.canvas ?? '#15181c');
   assert.ok(properties.get('--accent-gradient').includes(preset.secondary));
   assert.match(properties.get('--accent-rgb'), /^\d+ \d+ \d+$/);
 }

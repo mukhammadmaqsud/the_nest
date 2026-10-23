@@ -95,7 +95,7 @@ function applyAccentToDom(config: AccentConfig): void {
   root.dataset.theme = config.key;
   root.style.setProperty('--accent-tertiary', tertiary);
   root.style.setProperty('--accent-highlight-muted', config.highlight ? `color-mix(in srgb, ${config.highlight} 4%, transparent)` : 'transparent');
-  root.style.setProperty('--theme-canvas', config.canvas ?? '#0a0a0a');
+  root.style.setProperty('--theme-canvas', config.canvas ?? '#15181c');
   root.style.setProperty('--theme-ambient-opacity', config.key === 'cyberpunk' ? '0.75' : config.key === 'rose' ? '0.5' : '0.3');
   root.style.setProperty('--theme-chrome', neon
     ? `linear-gradient(115deg, color-mix(in srgb, ${config.hex} 8%, transparent), color-mix(in srgb, ${tertiary} 6%, transparent), color-mix(in srgb, ${config.secondary} 8%, transparent))`

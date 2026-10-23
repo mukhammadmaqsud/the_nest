@@ -1,4 +1,4 @@
-.norpad-root { --norpad-panel:color-mix(in srgb,var(--theme-canvas) 75%,#27272e); --ui-panel:var(--norpad-panel); container:norpad / inline-size; min-width:0; background:var(--theme-canvas); }
+.norpad-root { --norpad-panel:#1c2025; --ui-panel:var(--norpad-panel); container:norpad / inline-size; min-width:0; background:var(--theme-canvas); }
 .norpad-library-pane { width:264px; height:100%; flex-shrink:0; overflow:hidden; transition:width .2s ease; }
 .norpad-root[data-library=closed] .norpad-library-pane { width:0; }
 .norpad-library-pane > div { width:264px; height:100%; }
@@ -13,23 +13,23 @@
 .norpad-library-controls { padding:0 12px 8px; flex-shrink:0; }
 .norpad-library-create { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:6px; }
 .norpad-library-create .app-button { min-width:0; min-height:34px; padding:6px 8px; font-size:11px; border-radius:8px; }
-.norpad-library-search { display:flex; align-items:center; gap:7px; margin-top:8px; padding:0 9px; border:1px solid #ffffff0c; border-radius:8px; color:#85858f; background:#0002; }
+.norpad-library-search { display:flex; align-items:center; gap:7px; margin-top:8px; padding:0 9px; border:1px solid #ffffff0c; border-radius:8px; color:#909aa8; background:#0002; }
 .norpad-library-search:focus-within { border-color:var(--accent-border); }
-.norpad-library-search input { width:100%; min-width:0; height:34px; background:none; color:#d4d4d8; outline:none; font-size:12px; }
+.norpad-library-search input { width:100%; min-width:0; height:34px; background:none; color:#c7cfd9; outline:none; font-size:12px; }
 .norpad-library-search input::-webkit-search-cancel-button { display:none; }
 .norpad-library-search button { display:grid; place-items:center; min-width:24px; height:32px; }
 .norpad-library-scroll { flex:1; min-height:0; overflow-y:auto; padding:0 8px 12px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--accent-border) transparent; }
-.norpad-library-label { display:flex; align-items:center; gap:7px; min-height:32px; padding:2px 6px; font-size:10px; font-weight:500; color:#85858f; }
-.norpad-library-label > span { margin-left:auto; font-size:10px; color:#71717a; }
+.norpad-library-label { display:flex; align-items:center; gap:7px; min-height:32px; padding:2px 6px; font-size:10px; font-weight:500; color:#909aa8; }
+.norpad-library-label > span { margin-left:auto; font-size:10px; color:#909aa8; }
 .norpad-notebook { margin-bottom:2px; }
 .norpad-notebook-heading { display:flex; align-items:center; gap:1px; min-width:0; border-radius:7px; transition:background .15s ease; }
 .norpad-notebook-heading:hover,.norpad-notebook-heading:focus-within { background:#ffffff06; }
 .norpad-notebook.is-open > .norpad-notebook-heading { background:#ffffff04; }
 .norpad-notebook-open { display:flex; flex:1; align-items:center; gap:6px; min-width:0; min-height:34px; padding:4px 3px; text-align:left; border-radius:7px; }
-.norpad-notebook-open strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:500; color:#d4d4d8; }
-.norpad-notebook-open small { flex-shrink:0; font-size:10px; color:#71717a; }
+.norpad-notebook-open strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:500; color:#c7cfd9; }
+.norpad-notebook-open small { flex-shrink:0; font-size:10px; color:#909aa8; }
 .norpad-tree-icon { display:grid; place-items:center; width:20px; height:22px; flex-shrink:0; border-radius:5px; background:color-mix(in srgb,var(--book-color) 16%,transparent); color:var(--book-color); }
-.norpad-notebook-chevron { flex-shrink:0; color:#71717a; transform:rotate(-90deg); transition:transform .18s ease; }
+.norpad-notebook-chevron { flex-shrink:0; color:#909aa8; transform:rotate(-90deg); transition:transform .18s ease; }
 .norpad-notebook.is-open .norpad-notebook-chevron { transform:rotate(0); }
 .norpad-row-tools { display:flex; align-items:center; flex-shrink:0; opacity:0; transition:opacity .15s ease; }
 .norpad-notebook-heading:hover .norpad-row-tools,.norpad-notebook-heading:focus-within .norpad-row-tools,.norpad-notebook.is-open > .norpad-notebook-heading .norpad-row-tools { opacity:1; }
@@ -42,59 +42,59 @@
 .norpad-page-row:hover { background:#ffffff06; }
 .norpad-page-row.is-active { background:var(--accent-muted); box-shadow:inset 2px 0 var(--accent); }
 .norpad-page-open { display:flex; flex:1; align-items:center; gap:8px; min-width:0; min-height:32px; padding:6px; text-align:left; border-radius:6px; }
-.norpad-page-open > svg { flex-shrink:0; color:#85858f; }
+.norpad-page-open > svg { flex-shrink:0; color:#909aa8; }
 .norpad-page-row.is-active .norpad-page-open > svg { color:var(--accent-text); }
-.norpad-page-open > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#a1a1aa; font-size:12px; }
-.norpad-page-row.is-active .norpad-page-open > span { color:#e4e4e7; }
+.norpad-page-open > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#a9b2bf; font-size:12px; }
+.norpad-page-row.is-active .norpad-page-open > span { color:#e2e7ed; }
 .norpad-page-row > .norpad-tool { opacity:0; }
 .norpad-page-row:hover > .norpad-tool,.norpad-page-row:focus-within > .norpad-tool,.norpad-page-row.is-active > .norpad-tool { opacity:1; }
-.norpad-add-page { display:flex; align-items:center; gap:7px; width:100%; min-height:32px; padding:6px; border-radius:6px; font-size:11px; color:#85858f; }
+.norpad-add-page { display:flex; align-items:center; gap:7px; width:100%; min-height:32px; padding:6px; border-radius:6px; font-size:11px; color:#909aa8; }
 .norpad-add-page:hover { color:var(--accent-text); background:var(--accent-muted); }
 .norpad-unfiled { margin-top:8px; padding-top:4px; border-top:1px solid #ffffff09; }
 .norpad-library-footer { display:flex; align-items:center; gap:6px; flex-shrink:0; padding:6px 10px; border-top:1px solid #ffffff09; }
-.norpad-trash-link { display:flex; flex:1; align-items:center; gap:9px; min-height:34px; padding:6px; border-radius:7px; color:#a1a1aa; text-align:left; font-size:12px; }
+.norpad-trash-link { display:flex; flex:1; align-items:center; gap:9px; min-height:34px; padding:6px; border-radius:7px; color:#a9b2bf; text-align:left; font-size:12px; }
 .norpad-trash-link:hover { background:var(--accent-muted); color:var(--accent-text); }
 .norpad-library-empty { display:flex; align-items:center; flex-direction:column; gap:14px; padding:32px 12px; text-align:center; color:var(--accent-text); }
-.norpad-library-empty h2 { font-size:12px; color:#a1a1aa; font-weight:500; }
+.norpad-library-empty h2 { font-size:12px; color:#a9b2bf; font-weight:500; }
 .norpad-cover { display:grid; place-items:center; width:32px; height:36px; flex-shrink:0; border:1px solid color-mix(in srgb,var(--book-color) 35%,transparent); border-left:3px solid var(--book-color); border-radius:4px 8px 8px 4px; background:color-mix(in srgb,var(--book-color) 13%,var(--norpad-panel,#1a1a20)); color:var(--book-color); }
 .norpad-notebook-preview { display:flex; align-items:center; gap:12px; min-width:0; margin-bottom:20px; }
 .norpad-notebook-preview .norpad-cover { width:40px; height:44px; }
-.norpad-notebook-preview strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:500; color:#e4e4e7; }
+.norpad-notebook-preview strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:500; color:#e2e7ed; }
 .norpad-color-field { margin-top:20px; }
-.norpad-color-field legend { margin-bottom:8px; font-size:12px; color:#a1a1aa; }
+.norpad-color-field legend { margin-bottom:8px; font-size:12px; color:#a9b2bf; }
 .norpad-color-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .norpad-color-options button { display:grid; place-items:center; min-height:44px; border:1px solid #ffffff0c; border-radius:10px; transition:background .15s ease,border-color .15s ease; }
 .norpad-color-options button:hover { background:#ffffff08; }
 .norpad-color-options button[aria-pressed=true] { background:color-mix(in srgb,var(--book-color) 10%,transparent); border-color:var(--book-color); }
 .norpad-color-options button > span { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--book-color); color:#111827; }
-.norpad-color-auto { display:flex; align-items:center; gap:9px; width:100%; min-height:44px; margin-top:6px; padding:8px 10px; border-radius:8px; font-size:12px; color:#a1a1aa; text-align:left; }
+.norpad-color-auto { display:flex; align-items:center; gap:9px; width:100%; min-height:44px; margin-top:6px; padding:8px 10px; border-radius:8px; font-size:12px; color:#a9b2bf; text-align:left; }
 .norpad-color-auto > span { flex:1; }
 .norpad-color-auto:hover,.norpad-color-auto[aria-pressed=true] { color:var(--accent-text); background:var(--accent-muted); }
-.norpad-trash-intro { display:flex; align-items:center; gap:12px; color:#a1a1aa; font-size:12px; line-height:1.6; }
+.norpad-trash-intro { display:flex; align-items:center; gap:12px; color:#a9b2bf; font-size:12px; line-height:1.6; }
 .norpad-trash-intro > p { flex:1; }
 .norpad-trash-intro > span { font-size:11px; color:var(--accent-text); }
 .norpad-trash-items { margin-top:12px; }
 .norpad-trash-item { display:flex; align-items:center; gap:8px; min-height:58px; border-bottom:1px solid #ffffff08; }
 .norpad-trash-item > svg { flex-shrink:0; color:var(--accent-text); }
 .norpad-trash-item > div { min-width:0; flex:1; }
-.norpad-trash-item strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:500; color:#d4d4d8; }
-.norpad-trash-item small { display:block; margin-top:4px; font-size:10px; color:#85858f; }
+.norpad-trash-item strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:500; color:#c7cfd9; }
+.norpad-trash-item small { display:block; margin-top:4px; font-size:10px; color:#909aa8; }
 .norpad-trash-item .is-danger { color:#fda4af; }
-.norpad-trash-empty { display:flex; align-items:center; flex-direction:column; gap:14px; padding:32px 0; font-size:13px; color:#85858f; }
+.norpad-trash-empty { display:flex; align-items:center; flex-direction:column; gap:14px; padding:32px 0; font-size:13px; color:#909aa8; }
 .norpad-trash-status { margin-top:12px; font-size:12px; line-height:1.6; color:var(--accent-text); }
 .norpad-trash-status.is-error { color:#fda4af; }
 .norpad-trash-status button { min-height:44px; text-decoration:underline; }
-.norpad-tool { display:inline-grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:10px; color:#a1a1aa; transition:background .16s ease,color .16s ease; }
+.norpad-tool { display:inline-grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:10px; color:#a9b2bf; transition:background .16s ease,color .16s ease; }
 .norpad-tool:hover,.norpad-tool[aria-expanded=true] { background:var(--accent-muted); color:var(--accent-text); }
 :where(.norpad-root,.norpad-popover) button:focus-visible,.norpad-name-input:focus-visible { outline:2px solid var(--accent-text); outline-offset:1px; }
-.norpad-name-input { width:100%; min-width:0; min-height:44px; margin-top:8px; padding:10px 12px; border:1px solid #ffffff14; border-radius:12px; background:#0003; color:#e4e4e7; outline:none; font-size:16px; }
-.norpad-popover { position:fixed; inset:auto; margin:0; padding:8px; max-width:calc(100vw - 24px); overflow-y:auto; border:1px solid #ffffff14; border-radius:16px; background:color-mix(in srgb,var(--theme-canvas) 60%,#303038); color:#e4e4e7; box-shadow:0 12px 40px #0006; scrollbar-width:thin; overscroll-behavior:contain; z-index:85; }
+.norpad-name-input { width:100%; min-width:0; min-height:44px; margin-top:8px; padding:10px 12px; border:1px solid #ffffff14; border-radius:12px; background:#0003; color:#e2e7ed; outline:none; font-size:16px; }
+.norpad-popover { position:fixed; inset:auto; margin:0; padding:8px; max-width:calc(100vw - 24px); overflow-y:auto; border:1px solid #ffffff14; border-radius:16px; background:color-mix(in srgb,var(--theme-canvas) 60%,#303038); color:#e2e7ed; box-shadow:0 12px 40px #0006; scrollbar-width:thin; overscroll-behavior:contain; z-index:85; }
 .norpad-popover:popover-open { animation:norpad-card-enter .14s ease-out; }
 .norpad-menu-item { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:10px 12px; border-radius:10px; font-size:12px; text-align:left; }
 .norpad-menu-item > svg { flex-shrink:0; color:var(--accent-text); }
 .norpad-menu-item:hover { background:var(--accent-muted); }
 .norpad-menu-item.is-danger,.norpad-menu-item.is-danger > svg { color:#fda4af; }
-.norpad-popover-title { padding:6px 8px 10px; font-size:12px; font-weight:500; color:#a1a1aa; }
+.norpad-popover-title { padding:6px 8px 10px; font-size:12px; font-weight:500; color:#a9b2bf; }
 .norpad-destinations { display:flex; flex-direction:column; gap:4px; max-height:50dvh; overflow-y:auto; }
 .norpad-destinations > button { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:8px; border-radius:12px; text-align:left; }
 .norpad-destinations > button:hover,.norpad-destinations > button[aria-pressed=true] { background:var(--accent-muted); }
@@ -116,7 +116,7 @@
 .norpad-paper[data-pattern=grid],.norpad-paper-sample[data-pattern=grid] { background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px); background-size:24px 24px; }
 .norpad-paper[data-pattern=dots],.norpad-paper-sample[data-pattern=dots] { background-image:radial-gradient(#ffffff28 .8px,transparent .8px); background-size:20px 20px; }
 .norpad-paper-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0 4px 12px; }
-.norpad-paper-choices button { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:4px 1px; border-radius:10px; color:#a1a1aa; font-size:10px; }
+.norpad-paper-choices button { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:4px 1px; border-radius:10px; color:#a9b2bf; font-size:10px; }
 .norpad-paper-choices button[aria-pressed=true] { color:var(--accent-text); }
 .norpad-paper-sample,.norpad-tone-sample { display:grid; place-items:center; width:100%; height:52px; border:1px solid #ffffff12; border-radius:8px; background-color:var(--paper-canvas,var(--theme-canvas)); color:var(--accent-text); }
 .norpad-paper-sample[data-pattern=lined] { background-size:auto 14px; background-image:repeating-linear-gradient(transparent 0 13px,#ffffff16 13px 14px); }

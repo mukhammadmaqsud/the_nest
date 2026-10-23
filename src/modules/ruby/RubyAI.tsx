@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, BookOpen, ChevronRight, Gem, ListChecks, LoaderCircle, PanelLeft, Plus, RotateCw, Shuffle, Sparkles, Target } from 'lucide-react';
+import { ArrowUp, BookOpen, ChevronRight, Gem, ListChecks, LoaderCircle, PanelLeft, Plus, RotateCw, Shuffle, Target } from 'lucide-react';
 import { api } from '@/lib/api';
 import { t } from '@/i18n';
 import { hasUnsavedRubyWork, useRubyStore } from '@/store/useRubyStore';
@@ -12,7 +12,7 @@ import Answer from './Answer';
 import History from './History';
 import './ruby.css';
 
-const icons = { explain: Sparkles, summary: BookOpen, plan: ListChecks, practice: Target };
+const icons = { explain: BookOpen, summary: BookOpen, plan: ListChecks, practice: Target };
 interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number }
 
 export default function RubyAI() {
@@ -65,7 +65,7 @@ export default function RubyAI() {
     following.current = true;
   }, [conversationId]);
   useEffect(() => {
-    const observer = new ResizeObserver(() => { if (following.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; });
+    const observer = new ResizeObserver(() => { if (following.current && scroll.current && (useRubyStore.getState().turns.length || useRubyStore.getState().pending)) scroll.current.scrollTop = scroll.current.scrollHeight; });
     observer.observe(content.current!);
     return () => observer.disconnect();
   }, []);
@@ -76,15 +76,14 @@ export default function RubyAI() {
     {history && narrow && <button className="ruby-history-backdrop" aria-label={t('chat.close')} onClick={() => setHistory(false)} />}
     <History visible={history} onClose={() => setHistory(false)} onNew={newChat} onSelect={id => { void open(id); if (narrow) setHistory(false); }} />
     <div className="ruby-page" inert={history && narrow} aria-hidden={history && narrow || undefined} data-app-unsaved={hasUnsavedRubyWork()}>
-    <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} onClick={() => setHistory(value => !value)}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><Gem size={22} /></span><div><h1>Ruby AI<span>·</span></h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
+    <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} onClick={() => setHistory(value => !value)}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><Gem size={22} /></span><div><h1>Ruby AI</h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
     <div className="ruby-scroll" ref={scroll} onScroll={event => { const element = event.currentTarget; following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100; }}>
       <div className="ruby-content" ref={content}>
         {loading && <div className="ruby-thinking" role="status"><LoaderCircle size={18} className="motion-safe:animate-spin" />{t('ruby.conversationLoading')}</div>}
         {!loading && !turns.length && !pending && <section className="ruby-welcome">
-          <div className="ruby-orb" aria-hidden="true"><Gem size={32} /></div>
-          <p className="ruby-eyebrow">{t('ruby.eyebrow')}</p><h2>{t('ruby.welcome')}</h2><p className="ruby-intro">{t('ruby.intro')}</p>
+          <h2>{t('ruby.welcome')}</h2><p className="ruby-intro">{t('ruby.intro')}</p>
           <div className="ruby-ideas-heading"><span>{t('ruby.ideas')}</span><button type="button" disabled={busy} onClick={() => setIdeas(nextIdeas(account))}><Shuffle size={15} />{t('ruby.shuffleIdeas')}</button></div>
-          <div className="ruby-starters">{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} onClick={() => start(item)} disabled={busy}><span className="ruby-starter-icon"><Icon size={20} /></span><span><strong>{t(`ruby.mode.${item}`)}</strong><small>{t(`ruby.idea.${ideas[item]}.title`)}</small></span><ChevronRight size={16} /></button>; })}</div>
+          <div className="ruby-starters">{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} onClick={() => start(item)} disabled={busy}><span className="ruby-starter-icon"><Icon size={20} /></span><span><strong>{t(`ruby.idea.${ideas[item]}.title`)}</strong><small>{t(`ruby.mode.${item}`)}</small></span><ChevronRight size={16} /></button>; })}</div>
         </section>}
         {turns.map(turn => <Answer key={turn.id} turn={turn} />)}
         {pending?.status === 'PENDING' && <div className="ruby-question"><span>{t(`ruby.mode.${pending.mode}`)}</span><p>{pending.prompt}</p></div>}

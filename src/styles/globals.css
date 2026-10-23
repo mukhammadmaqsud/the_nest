@@ -1,3 +1,7 @@
+@font-face {
+  font-family: 'Onest'; font-style: normal; font-weight: 100 900;
+  font-display: swap; src: url('/fonts/onest-variable.woff2') format('woff2');
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,7 +12,7 @@
    via document.documentElement.style.setProperty
 ───────────────────────────────────────────── */
 :root {
-  /* Default: Pomegranate */
+  /* Shared palette; accent selection is applied before React mounts. */
   --accent:        #be123c;
   --accent-rgb:    190 18 60;
   --accent-foreground: #ffffff;
@@ -16,7 +20,14 @@
   --accent-secondary: #fb7185;
   --accent-tertiary: #fb7185;
   --accent-highlight-muted: transparent;
-  --theme-canvas: #0a0a0a;
+  --theme-canvas: #15181c;
+  --ui-panel: #1c2025;
+  --ui-raised: #252a31;
+  --ui-border: #343b44;
+  --ui-text: #edf0f3;
+  --ui-muted: #a9b2bf;
+  --ui-radius: 12px;
+  --ui-control-radius: 8px;
   --theme-chrome: none;
   --theme-ambient-opacity: 0.3;
   --accent-secondary-muted: rgba(251, 113, 133, 0.12);
@@ -67,7 +78,10 @@
   }
 
   body {
-    @apply bg-[#0a0a0a] text-zinc-100 font-sans;
+    @apply text-zinc-100 font-sans;
+    background: var(--theme-canvas);
+    font-size: 14px;
+    line-height: 1.5;
     margin: 0;
     padding: 0;
     min-height: 100dvh;
@@ -108,11 +122,9 @@ input, textarea:not(.norpad-title), select {
   .text-accent-soft   { color: var(--accent-text); }
   .text-accent-foreground { color: var(--accent-foreground); }
   .ring-accent        { --tw-ring-color: var(--accent-border); }
-  .glow-accent        { box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(0,0,0,0.6); }
-  .glow-accent-sm     { box-shadow: 0 0 8px var(--accent-glow); }
-  .theme-surface     { background-image: var(--accent-gradient); }
-  .theme-chrome      { background-image: var(--theme-chrome); }
-  .theme-ambient     { background-image: radial-gradient(ellipse at 15% 25%, var(--accent-muted), transparent 60%), radial-gradient(ellipse at 80% 30%, color-mix(in srgb, var(--accent-tertiary) 12%, transparent), transparent 55%), radial-gradient(ellipse at 75% 80%, var(--accent-secondary-muted), transparent 60%), radial-gradient(ellipse at 95% 95%, var(--accent-highlight-muted), transparent 30%); }
+  .theme-surface { background: var(--ui-panel); }
+  .theme-chrome { background: var(--ui-panel); }
+  .theme-ambient { background: none; }
 
   /* Fade the profile glow before its bounded layer ends. */
   .profile-ambient {
@@ -131,7 +143,7 @@ input, textarea:not(.norpad-title), select {
 
   /* ── Sidebar transition ── */
   .sidebar-collapsed { width: 68px; }
-  .sidebar-expanded  { width: 240px; }
+  .sidebar-expanded  { width: 224px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -141,115 +153,20 @@ input, textarea:not(.norpad-title), select {
   .motion-press { transition: none; }
 }
 
-/* A small fan above the mobile menu button, with no surrounding panel. */
+/* Anchored mobile navigation, shared with the rest of the workspace. */
 @layer components {
-  .mobile-overflow {
-    position: fixed;
-    inset: auto 8px calc(4.5rem + env(safe-area-inset-bottom)) auto;
-    width: min(256px, calc(100vw - 16px));
-    margin: 0;
-    padding: 0;
-    border: 0;
-    outline: 0;
-    overflow: visible;
-    resize: none;
-    background: transparent;
-    color: #e4e4e7;
-    pointer-events: none;
-    /* Keep the top layer until the last pill finishes its exit. */
-    transition: display 300ms allow-discrete, overlay 300ms allow-discrete;
-  }
-  .mobile-overflow::backdrop { background: transparent; }
-  .mobile-overflow-list {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 12px;
-    padding: 8px;
-  }
-  .mobile-overflow-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: max-content;
-    max-width: calc(100% - 48px);
-    min-height: 48px;
-    padding: 12px 18px;
-    border: 0;
-    border-radius: 999px;
-    background: #202026;
-    color: #e4e4e7;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 20px;
-    text-decoration: none;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.16);
-    opacity: 0;
-    transform: translateY(6px);
-    transform-origin: center;
-    pointer-events: none;
-    transition: opacity 160ms ease-out, transform 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 160ms ease-out, color 160ms ease-out;
-    transition-delay: var(--menu-close-delay), var(--menu-close-delay), 0ms, 0ms;
-    /* Individual translate lets the idle drift coexist with entry/exit transforms. */
-    animation: mobile-menu-drift 8s ease-in-out var(--menu-idle-delay, 0s) infinite;
-    animation-play-state: paused;
-  }
-  .mobile-overflow-link:nth-child(1) { --menu-open-delay: 90ms; --menu-close-delay: 0ms; --menu-idle-delay: -0.8s; }
-  .mobile-overflow-link:nth-child(2) { --menu-open-delay: 45ms; --menu-close-delay: 30ms; --menu-idle-delay: -2.2s; margin-inline-end: 48px; }
-  .mobile-overflow-link:nth-child(3) { --menu-open-delay: 0ms; --menu-close-delay: 60ms; --menu-idle-delay: -3.6s; }
-  .mobile-overflow-link:nth-child(4) { --menu-open-delay: 0ms; --menu-close-delay: 90ms; --menu-idle-delay: -1.4s; margin-inline-end: 48px; }
-  .mobile-overflow:popover-open .mobile-overflow-link {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    transition-duration: 200ms, 260ms, 160ms, 160ms;
-    transition-timing-function: ease-out, cubic-bezier(0.25, 0.8, 0.25, 1), ease-out, ease-out;
-    transition-delay: var(--menu-open-delay), var(--menu-open-delay), 0ms, 0ms;
-    animation-play-state: running;
-  }
-  .mobile-overflow:popover-open .mobile-overflow-link:is(:hover, :focus-visible, :active) { animation-play-state: paused; }
-  .mobile-overflow-link:hover { background-color: #2a2a31; color: #f4f4f5; }
-  .mobile-overflow-link[aria-current='page'] {
-    background-color: #27272e;
-    color: var(--accent-text);
-  }
-  .mobile-overflow-link:focus-visible {
-    outline: 2px solid var(--accent-text);
-    outline-offset: 3px;
-  }
-  .mobile-overflow:popover-open .mobile-overflow-link:active { transform: scale(0.97); }
-
-  .mobile-menu-glyph path {
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease-out;
-  }
-  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph path:nth-child(1) { transform: translateY(6px) rotate(45deg); }
-  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph path:nth-child(2) { opacity: 0; transform: scaleX(0.5); }
-  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph path:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  .mobile-overflow { position:fixed; inset:auto 12px calc(4.5rem + env(safe-area-inset-bottom)) auto; width:min(260px,calc(100vw - 24px)); margin:0; padding:6px; border:1px solid var(--ui-border); border-radius:12px; background:var(--ui-panel); color:var(--ui-text); box-shadow:0 12px 32px #0005; }
+  .mobile-overflow::backdrop { background:transparent; }
+  .mobile-overflow-list { display:flex; flex-direction:column; gap:2px; }
+  .mobile-overflow-link { display:flex; align-items:center; gap:12px; min-height:48px; padding:10px 12px; border-radius:8px; color:var(--ui-muted); font-size:14px; }
+  .mobile-overflow-link:hover { background:var(--ui-raised); color:var(--ui-text); }
+  .mobile-overflow-link[aria-current='page'] { background:var(--accent-muted); color:var(--accent-text); }
+  .mobile-overflow-link:focus-visible { outline:2px solid var(--accent-text); outline-offset:-2px; }
+  .mobile-menu-glyph { transition:opacity .16s ease; }
+  .mobile-menu-toggle[aria-expanded='true'] .mobile-menu-glyph { opacity:.6; }
 }
-
-@keyframes mobile-menu-drift {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -1px; }
-}
-@starting-style {
-  .mobile-overflow:popover-open .mobile-overflow-link {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@media (max-height: 420px) {
-  .mobile-overflow-list { gap: 8px; padding-block: 4px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mobile-overflow,
-  .mobile-overflow-link,
-  .mobile-overflow:popover-open .mobile-overflow-link,
-  .mobile-menu-glyph path { transition: none; }
-  .mobile-overflow-link { animation: none; }
-  .mobile-overflow:popover-open .mobile-overflow-link:active { transform: none; }
-}
+@media(prefers-reduced-motion:no-preference) { .mobile-overflow:popover-open { animation:menu-enter .14s ease-out; } }
+@keyframes menu-enter { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 
 /* ═══════════════════════════════════════════════════════════════
    TIPTAP RICH TEXT EDITOR — Prose Styles
@@ -321,7 +238,7 @@ input, textarea:not(.norpad-title), select {
 .tiptap p.is-editor-empty:first-child::before { color: #3f3f46; content: attr(data-placeholder); float: left; height: 0; pointer-events: none; }
 
 /* NorPad reading canvas: scoped so editor typography never leaks into the shell. */
-.norpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
+.norpad-prose { font-family: 'Onest', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
 .norpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
 @media (max-width: 767px) {
   .norpad-prose p { font-size: 16px; line-height: 1.8; margin-bottom: 1em; }
@@ -349,23 +266,5 @@ input, textarea:not(.norpad-title), select {
   --accent-glow: rgba(190, 18, 60, 0.28);
   --accent-secondary: #fb7185;
   --accent-tertiary: #fb7185;
-  --theme-canvas: #0c080b;
-}
-[data-theme='cyberpunk'] .theme-workspace {
-  background-image: linear-gradient(rgba(34, 211, 238, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(232, 121, 249, .035) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-[data-theme='cyberpunk'] .theme-chrome {
-  box-shadow: inset 0 -1px 0 rgba(34, 211, 238, .25), 0 0 22px rgba(232, 121, 249, .06);
-}
-[data-theme='cyberpunk'] .theme-chrome::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 18px;
-  width: 42px;
-  height: 3px;
-  background: #22d3ee;
-  box-shadow: -48px 0 0 #e879f9, -96px 0 0 #facc15;
-  pointer-events: none;
+  --theme-canvas: #15181c;
 }

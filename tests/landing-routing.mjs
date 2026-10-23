@@ -56,7 +56,7 @@ try {
     assert.ok(html.includes(`id="${section}"`));
   }
   const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  for (const label of ['Home', 'Features', 'Rooms', 'Ekotizim']) assert.ok(navigation.includes(`>${label}</a>`));
+  for (const target of ['features', 'ecosystem', 'about']) assert.ok(navigation.includes(`href="#${target}"`), `${target}: landing navigation remains usable`);
   for (const target of [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
   assert.ok(!/roadmap|<ol[ >]/i.test(html), 'public landing does not expose an ordered roadmap');
   assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');

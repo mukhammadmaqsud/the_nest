@@ -110,7 +110,6 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   }, []);
 
   return <section className="norpad-editor relative isolate flex h-full min-w-0 flex-col" data-tone={paper.tone}>
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 theme-ambient transition-opacity duration-[1800ms] motion-reduce:transition-none ${typing ? 'opacity-35' : 'opacity-15'}`} />
     <header className="flex h-14 shrink-0 items-center gap-2 px-3 md:h-16 md:gap-3 sm:px-8">
       <button onClick={onToggleSidebar} aria-label={sidebarOpen ? t("Hide notes list") : t("Show notes list")} aria-expanded={sidebarOpen} title={t("Toggle library")} className="norpad-tool"><ArrowLeft size={19} className="norpad-back-arrow" /><PanelLeft size={18} className="norpad-panel-icon" /></button>
       <NotebookPen size={15} className="hidden shrink-0 text-accent-soft sm:block" style={notebook ? { color: notebookColor(notebook.id, notebook.color) } : undefined} aria-hidden="true" /><span className="max-w-[30%] truncate text-xs text-zinc-400">{notebook?.title ?? t("Unfiled")}</span><span className="shrink-0 text-zinc-700">/</span><span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{title || t("Untitled")}</span>
@@ -121,12 +120,11 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
         <Toolbar editor={editor} />
       </div>
       <article data-pattern={paper.pattern} className="norpad-paper w-full max-w-4xl pb-16 pl-5 pr-5 pt-5 text-left md:pb-40 md:pl-12 md:pr-10 md:pt-10">
-        <p className="mb-6 hidden text-[9px] font-medium uppercase tracking-[0.28em] text-accent-soft opacity-70 md:block">{t("A space for your thoughts")}</p>
         <textarea ref={titleRef} rows={1} value={title} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
           setTitle(e.target.value); latest.current.title = e.target.value; scheduleSave();
         }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); editor?.commands.focus('start'); } }}
           placeholder={t("Untitled")} spellCheck aria-label={t("Note title")}
-          className="norpad-title mb-5 block min-h-11 w-full resize-none overflow-hidden border-none bg-transparent py-1 text-left text-[28px] font-medium leading-[1.25] tracking-[-0.035em] text-zinc-100 caret-[var(--accent-hex)] outline-none placeholder:text-zinc-700 md:mb-8 md:py-2 md:text-[clamp(2.5rem,4.5vw,4rem)] md:leading-[1.15]" />
+          className="norpad-title mb-5 block min-h-11 w-full resize-none overflow-hidden border-none bg-transparent py-1 text-left text-[28px] font-medium leading-[1.25] tracking-[-0.035em] text-zinc-100 caret-[var(--accent-hex)] outline-none placeholder:text-zinc-700 md:mb-8 md:py-2 md:text-[36px] md:leading-[1.15]" />
         <div className="mb-5 h-px w-12 bg-accent opacity-40 md:mb-10" aria-hidden="true" />
         <EditorContent editor={editor} className="text-left" />
       </article>
