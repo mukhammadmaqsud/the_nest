@@ -1,0 +1,166 @@
+"""Durable, account-scoped Ruby conversations; no other platform data is used."""
+import json
+from datetime import timedelta
+from urllib.parse import parse_qs, urlparse
+from uuid import uuid4
+
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
+from django.utils import timezone
+from rest_framework import serializers
+from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.pagination import CursorPagination
+from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
+from .models import RubyConversation, RubyStudyTurn
+from .ruby_ai import RubyError, enabled, generate, reserve_request, StrictSerializer
+from .views import require_csrf
+
+MAX_TURNS = 100
+PENDING_TTL = timedelta(seconds=90)
+
+
+class HistoryThrottle(UserRateThrottle):
+    scope = 'ruby_history'
+    rate = '120/min'
+
+
+class HistoryPagination(CursorPagination):
+    page_size = 30
+    ordering = ('-updated_at', '-pk')
+
+
+class Rename(StrictSerializer):
+    title = serializers.CharField(max_length=120)
+
+
+def private(data, status=200):
+    response = Response(data, status=status)
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+def expire_pending(conversation):
+    conversation.turns.filter(status='PENDING', updated_at__lt=timezone.now() - PENDING_TTL).update(status='FAILED', error_code='ruby_unavailable')
+
+
+def summary(conversation, count=None):
+    return {'id': str(conversation.pk), 'title': conversation.title, 'updatedAt': conversation.updated_at.isoformat(),
+            'turnCount': count if count is not None else conversation.turns.filter(status='COMPLETE').count()}
+
+
+def detail(conversation):
+    complete = list(conversation.turns.filter(status='COMPLETE'))
+    pending = conversation.turns.exclude(status='COMPLETE').order_by('-created_at', '-pk').first()
+    if pending and complete and pending.created_at < complete[-1].created_at:
+        pending = None
+    return {**summary(conversation, len(complete)),
+            'turns': [{'id': str(turn.pk), 'mode': turn.mode, 'prompt': turn.prompt, 'reply': turn.reply} for turn in complete],
+            'pending': {'id': str(pending.pk), 'mode': pending.mode, 'prompt': pending.prompt, 'status': pending.status, 'errorCode': pending.error_code} if pending else None}
+
+
+def conversation_context(conversation):
+    """Latest turns across all modes, plus a bounded opening-topic anchor."""
+    turns = list(conversation.turns.filter(status='COMPLETE'))
+    history, size = [], 0
+    selected = set()
+    for turn in reversed(turns[-3:]):
+        text = json.dumps(turn.reply, ensure_ascii=False)
+        length = len(text) + len(turn.prompt)
+        if len(text) > 7000 or size + length > 18000:
+            break
+        history[0:0] = [{'role': 'user', 'text': turn.prompt}, {'role': 'model', 'text': text}]
+        size += length
+        selected.add(turn.pk)
+    if turns and turns[0].pk not in selected:
+        first = turns[0]
+        # This is an excerpt of the actual first answer, not another generated summary.
+        excerpt = first.reply['title'] + '\n' + '\n'.join(section['heading'] + ': ' + section['body'] for section in first.reply['sections'])
+        excerpt = excerpt[:1200]
+        if size + len(first.prompt) + len(excerpt) <= 18000:
+            history[0:0] = [{'role': 'user', 'text': first.prompt}, {'role': 'model', 'text': excerpt}]
+    return history
+
+
+@api_view(['GET'])
+@throttle_classes([HistoryThrottle])
+def conversations(request):
+    rows = RubyConversation.objects.filter(user=request.user).annotate(completed=Count('turns', filter=Q(turns__status='COMPLETE')))
+    pager = HistoryPagination()
+    page = pager.paginate_queryset(rows, request)
+    link = pager.get_next_link()
+    return private({'items': [summary(row, row.completed) for row in page], 'next': parse_qs(urlparse(link).query)['cursor'][0] if link else None})
+
+
+@api_view(['GET', 'PATCH', 'DELETE'])
+@throttle_classes([HistoryThrottle])
+@require_csrf
+def conversation(request, conversation_id):
+    with transaction.atomic():
+        row = RubyConversation.objects.select_for_update().filter(user=request.user, pk=conversation_id).first()
+        if not row:
+            return private({'code': 'ruby_history_missing'}, 404)
+        if request.method == 'DELETE':
+            row.delete()
+            return private(None, 204)
+        if request.method == 'PATCH':
+            value = Rename(data=request.data)
+            value.is_valid(raise_exception=True)
+            row.title = value.validated_data['title']
+            row.save(update_fields=['title', 'updated_at'])
+        expire_pending(row)
+        return private(detail(row))
+
+
+def persistent_study(user, data):
+    with transaction.atomic():
+        conversation = RubyConversation.objects.select_for_update().filter(user=user, pk=data['conversationId']).first()
+        if not conversation:
+            if RubyConversation.objects.all_with_deleted().filter(pk=data['conversationId']).exists():
+                raise RubyError('ruby_history_missing', 404)
+            if not enabled():
+                raise RubyError('ruby_not_configured')
+            try:
+                with transaction.atomic():
+                    conversation = RubyConversation.objects.create(id=data['conversationId'], user=user, title=' '.join(data['prompt'].split())[:120])
+            except IntegrityError:
+                raise RubyError('ruby_in_progress', 409) from None
+        expire_pending(conversation)
+        turn = RubyStudyTurn.objects.filter(pk=data['requestId']).first()
+        if turn and (turn.conversation_id != conversation.pk or (turn.prompt, turn.mode, turn.language) != (data['prompt'], data['mode'], data['language'])):
+            raise RubyError('ruby_request_changed', 409)
+        if turn and turn.status == 'COMPLETE':
+            return private({'reply': turn.reply, 'conversation': detail(conversation)})
+        if conversation.turns.filter(status='PENDING').exists():
+            raise RubyError('ruby_in_progress', 409)
+        if conversation.turns.filter(status='COMPLETE').count() >= MAX_TURNS:
+            raise RubyError('ruby_conversation_full', 409)
+        if not enabled():
+            raise RubyError('ruby_not_configured')
+        reserve_request(user.pk)
+        if turn:
+            turn.status, turn.error_code, turn.attempt = 'PENDING', '', uuid4()
+            turn.save(update_fields=['status', 'error_code', 'attempt', 'updated_at'])
+        else:
+            try:
+                with transaction.atomic():
+                    turn = RubyStudyTurn.objects.create(id=data['requestId'], conversation=conversation, mode=data['mode'], language=data['language'], prompt=data['prompt'])
+            except IntegrityError:
+                raise RubyError('ruby_request_changed', 409) from None
+        conversation.save(update_fields=['updated_at'])
+        context = conversation_context(conversation)
+        attempt = turn.attempt
+    try:
+        reply = generate({**data, 'history': context})
+    except RubyError as error:
+        RubyStudyTurn.objects.filter(pk=turn.pk, attempt=attempt, status='PENDING').update(status='FAILED', error_code=error.code)
+        raise
+    with transaction.atomic():
+        conversation = RubyConversation.objects.select_for_update().filter(user=user, pk=conversation.pk).first()
+        if not conversation:
+            raise RubyError('ruby_history_missing', 404)
+        updated = RubyStudyTurn.objects.filter(pk=turn.pk, attempt=attempt, status='PENDING').update(status='COMPLETE', reply=reply, error_code='')
+        if not updated:
+            raise RubyError('ruby_request_changed', 409)
+        conversation.save(update_fields=['updated_at'])
+        return private({'reply': reply, 'conversation': detail(conversation)})

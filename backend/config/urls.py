@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.urls import path
 from core import views, google_auth
 from core import ruby_ai
+from core import ruby_history
 from core import norpad_trash
 from courses import views as course_views
 from courses import api_views as learning
@@ -15,6 +16,8 @@ urlpatterns = [
     path('api/norpad/trash/<int:archive_id>/', norpad_trash.item),
     path('api/ruby/config/', ruby_ai.config),
     path('api/ruby/study/', ruby_ai.study),
+    path('api/ruby/conversations/', ruby_history.conversations),
+    path('api/ruby/conversations/<uuid:conversation_id>/', ruby_history.conversation),
     path('media/avatars/<str:filename>', views.legacy_avatar),
     path('api/messenger/config/', messenger.config),
     path('api/messenger/people/', messenger.people),

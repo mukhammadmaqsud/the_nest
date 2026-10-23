@@ -51,13 +51,31 @@ try {
   resolveOld({ reply }); await old;
   assert.deepEqual(state().turns, [], 'late responses never appear in another account');
 
-  let payload;
-  globalThis.__rubyApi = async (path, options) => { assert.equal(path, '/ruby/study/'); payload = JSON.parse(options.body); return { reply }; };
+  let payload, studyCalls = 0;
+  const conversations = new Map();
+  const fake = async (path, options) => {
+    if (path === '/ruby/conversations/') return { items: [...conversations.values()].map(({turns: _turns, pending: _pending, ...item}) => item), next: null };
+    if (path === '/ruby/study/') {
+      studyCalls++; payload = JSON.parse(options.body);
+      const saved = conversations.get(payload.conversationId) ?? { id: payload.conversationId, title: payload.prompt, updatedAt: '2026-10-23', turnCount: 0, turns: [], pending: null };
+      if (!saved.turns.some(turn => turn.id === payload.requestId)) saved.turns.push({id: payload.requestId, prompt: payload.prompt, mode: payload.mode, reply});
+      saved.turnCount = saved.turns.length; saved.pending = null; conversations.set(saved.id, saved);
+      return { conversation: structuredClone(saved) };
+    }
+    const id = path.split('/').at(-2), saved = conversations.get(id);
+    if (!saved) throw new ApiError('missing',404);
+    if (options?.method === 'PATCH') saved.title = JSON.parse(options.body).title;
+    if (options?.method === 'DELETE') { conversations.delete(id); return; }
+    return structuredClone(saved);
+  };
+  globalThis.__rubyApi = fake;
   state().setDraft('Explain my topic'); await state().send();
   assert.equal(state().turns.length, 1); assert.equal(state().draft, '');
-  assert.equal(hasUnsavedRubyWork(), true, 'finished but unsaved answers block app refresh even outside Ruby');
-  assert.deepEqual(payload, { mode: 'explain', language: 'uz', prompt: 'Explain my topic', history: [] });
-  assert.equal(storage.has('anordesk-ruby'), false, 'AI conversations are not persisted');
+  assert.equal(hasUnsavedRubyWork(), false, 'answers are durable automatically and no longer require a NorPad save');
+  assert.equal(payload.mode, 'explain'); assert.equal(payload.prompt, 'Explain my topic');
+  assert.ok(payload.conversationId && payload.requestId); assert.equal('history' in payload,false,'context is loaded from the owned server conversation');
+  assert.ok([...storage.keys()].every(key => !storage.get(key).includes('First line')), 'browser storage contains selected IDs, never conversation text');
+  const conversationId = state().conversationId;
   const id = state().turns[0].id;
   const noteId = state().save(id);
   assert.ok(noteId); assert.equal(flushed, 1);
@@ -67,17 +85,35 @@ try {
   assert.equal(document.content[0].content[0].text, '<img src=x onerror=alert(1)>', 'provider markup is stored as text, never executable HTML');
   assert.equal(document.content[2].content[0].text, 'Second **line**');
   assert.equal(replyDocument(reply), pad.getState().notes[0].content);
+  state().clear(); assert.equal(state().turns.length,0);
+  await state().open(conversationId);assert.equal(state().turns.length,1);assert.equal(state().animatedId,null,'old answers reopen in full');
+  assert.equal(state().save(id),noteId,'reopening a conversation retains export links in the session');
+  const callsBeforeOpen = studyCalls;
+  await state().rename(conversationId,'Django lessons');assert.equal(state().title,'Django lessons');assert.equal(studyCalls,callsBeforeOpen,'history actions do not generate answers');
+  const otherId=crypto.randomUUID();conversations.set(otherId,{id:otherId,title:'Another subject',updatedAt:'2026-10-23',turnCount:0,turns:[],pending:null});
+  state().setDraft('Draft for this conversation');await state().open(otherId);await state().open(conversationId);assert.equal(state().draft,'Draft for this conversation','switching conversations preserves unsent drafts in account session memory');state().setDraft('');
 
   const turns = Array.from({ length: 12 }, (_, i) => ({ id: String(i), mode: i === 11 ? 'plan' : 'explain', prompt: 'Question ' + i, reply }));
-  const history = studyHistory(turns, 'explain');
-  assert.equal(history.length, 6); assert.equal(history[0].text, 'Question 8');
+  const history = studyHistory(turns);
+  assert.equal(history.length, 6); assert.equal(history[0].text, 'Question 9');
+  assert.equal(history[4].text, 'Question 11', 'plan follow-ups retain the preceding explanation, across learning modes');
   assert.deepEqual(history.map(item => item.role), ['user', 'model', 'user', 'model', 'user', 'model']);
-  assert.deepEqual(studyHistory([{ ...turns[0], reply: { ...reply, title: 'x'.repeat(8000) } }], 'explain'), [], 'oversized context is not sent');
+  assert.deepEqual(studyHistory([{ ...turns[0], reply: { ...reply, title: 'x'.repeat(8000) } }]), [], 'oversized context is not sent');
 
-  globalThis.__rubyApi = async () => { throw new ApiError('generic', 429, { code: 'ruby_busy' }); };
+  globalThis.__rubyApi = async (path,options) => { if(path==='/ruby/study/')throw new ApiError('generic', 429, { code: 'ruby_busy' });return fake(path,options); };
   state().setDraft('Keep this question'); await state().send();
   assert.equal(state().draft, 'Keep this question'); assert.equal(state().turns.length, 1); assert.equal(state().busy, false); assert.ok(state().error.includes('Gemini'));
   assert.equal(hasUnsavedRubyWork(), true, 'failed questions remain protected drafts');
+  state().setDraft('Read a committed answer after a lost HTTP response');
+  const beforeRecovery=studyCalls;
+  globalThis.__rubyApi=async(path,options)=>{if(path==='/ruby/study/'){await fake(path,options);throw new ApiError('network',0);}return fake(path,options);};
+  await state().send();assert.equal(state().turns.length,2);assert.equal(state().draft,'');assert.equal(studyCalls,beforeRecovery+1,'lost responses are read back without automatically repeating generation');
+  globalThis.__rubyApi=fake;
+  await state().remove(conversationId);assert.equal(state().conversationId,null);assert.equal(conversations.has(conversationId),false);
+  let resolveHistory;
+  globalThis.__rubyApi=async()=>new Promise(resolve=>{resolveHistory=resolve;});
+  const loading=state().refresh();account('charlie');resolveHistory({items:[{id:'bob-private',title:'Bob private history'}],next:null});await loading;
+  assert.deepEqual(state().conversations,[],'a late history response cannot enter another account');
   account(null); assert.equal(state().turns.length, 0); assert.equal(state().draft, ''); assert.equal(state().save(id), null);
   assert.equal(hasUnsavedRubyWork(), false);
 } finally {

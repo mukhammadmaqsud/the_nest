@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+import uuid
 
 
 class SoftDeleteQuerySet(models.QuerySet):
@@ -125,6 +126,35 @@ class WorkspaceArchive(SoftDeleteModel):
     class Meta:
         indexes = [models.Index(fields=['workspace', 'kind', 'object_id'])]
         ordering = ['-archived_at']
+
+
+class RubyConversation(SoftDeleteModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    title = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['user', '-updated_at'])]
+
+
+class RubyStudyTurn(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(RubyConversation, on_delete=models.PROTECT, related_name='turns')
+    mode = models.CharField(max_length=12)
+    language = models.CharField(max_length=2)
+    prompt = models.TextField()
+    reply = models.JSONField(null=True)
+    status = models.CharField(max_length=8, default='PENDING')
+    error_code = models.CharField(max_length=40, blank=True)
+    attempt = models.UUIDField(default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [models.Index(fields=['conversation', 'status', 'created_at'])]
 
 
 class GoogleIdentity(models.Model):

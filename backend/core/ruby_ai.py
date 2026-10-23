@@ -34,6 +34,13 @@ class StudyRequest(StrictSerializer):
     language = serializers.ChoiceField(choices=('uz', 'en'))
     prompt = serializers.CharField(max_length=MAX_PROMPT)
     history = HistoryMessage(many=True, max_length=6, required=False, default=list)
+    conversationId = serializers.UUIDField(required=False)
+    requestId = serializers.UUIDField(required=False)
+
+    def validate(self, data):
+        if ('conversationId' in data) != ('requestId' in data) or ('conversationId' in data and data['history']):
+            raise serializers.ValidationError('Use a conversation ID and request ID together, without browser history.')
+        return data
 
     def validate_history(self, messages):
         if len(messages) % 2 or any(item['role'] != ('user' if i % 2 == 0 else 'model') for i, item in enumerate(messages)):
@@ -82,6 +89,14 @@ over bureaucratic language. Useful section names include "Sodda tushuncha",
 "Misolda ko‘ramiz" and "Endi siz sinab ko‘ring"; vary them naturally by task.
 Do not start every answer with "Albatta" or repeat a fixed greeting.
 Read the recent conversation before answering. Continue the learner's topic;
+Changing a learning mode changes the requested format, never the subject.
+The current mode is default guidance; an explicit task in the learner's latest
+message takes priority (for example, a request for a plan in Explain mode).
+Resolve brief follow-ups such as "reja tuzib ber", "davom et", "misol ber"
+or "make a plan" using this conversation's established topic, learner level,
+time and goals. After discussing Django, a request for a plan means a Django
+learning plan. Do not replace it with a generic study plan or ask for a topic
+already supplied. Follow an explicit topic change when the learner makes one.
 do not recycle earlier example scenarios, section headings or comprehension
 questions when a fresh relevant one would help. Vary the teaching approach:
 an analogy, a short worked example, a comparison or a small experiment, as fits
@@ -206,6 +221,9 @@ def study(request):
     if not serializer.is_valid():
         return Response({'code': 'ruby_invalid_request', 'detail': 'Invalid study request.'}, status=400)
     try:
+        if 'conversationId' in serializer.validated_data:
+            from .ruby_history import persistent_study
+            return persistent_study(request.user, serializer.validated_data)
         if not enabled():
             raise RubyError('ruby_not_configured')
         reserve_request(request.user.pk)
