@@ -1,0 +1,37 @@
+/* Dashboard and profiles retain the user's preferred original presentation.
+   These tokens are local to the page; navigation and other modules keep theirs. */
+.classic-page {
+  --theme-canvas: #0a0a0a;
+  --ui-panel: #1b1b20;
+  --ui-border: #ffffff14;
+  --ui-radius: 16px;
+  --ui-control-radius: 12px;
+  --radius-xl: .75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --neutral-50: 250 250 250;
+  --neutral-100: 244 244 245;
+  --neutral-200: 228 228 231;
+  --neutral-300: 212 212 216;
+  --neutral-400: 161 161 170;
+  --neutral-500: 113 113 122;
+  --neutral-600: 82 82 91;
+  --neutral-700: 63 63 70;
+  --neutral-800: 39 39 42;
+  --neutral-900: 24 24 27;
+  --neutral-950: 9 9 11;
+  background-color: var(--theme-canvas);
+  color: #f4f4f5;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+[data-theme='rose'] .classic-page { --theme-canvas: #100810; }
+[data-theme='cyberpunk'] .classic-page { --theme-canvas: #080b16; }
+.classic-page .theme-surface { background-color:var(--accent-muted); background-image:var(--accent-gradient); }
+.classic-page .theme-ambient { background-image: radial-gradient(ellipse at 15% 25%,var(--accent-muted),transparent 60%), radial-gradient(ellipse at 80% 30%,color-mix(in srgb,var(--accent-tertiary) 12%,transparent),transparent 55%), radial-gradient(ellipse at 75% 80%,var(--accent-secondary-muted),transparent 60%), radial-gradient(ellipse at 95% 95%,var(--accent-highlight-muted),transparent 30%); }
+.classic-page .glow-accent { box-shadow:0 0 20px var(--accent-glow),0 0 40px #0009; }
+.classic-page .glow-accent-sm { box-shadow:0 0 8px var(--accent-glow); }
+.classic-page .app-icon-button { border-radius:12px; }
+.classic-page .app-dialog { border-radius:20px; }
+@media(min-width:768px) { .classic-page .app-page-title { font-size:28px; } }

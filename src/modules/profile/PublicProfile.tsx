@@ -27,9 +27,9 @@ export default function PublicProfile({ profile, viewerTeacher, authenticated = 
     navigate(standalone ? '/chat' : viewerTeacher ? '/teacher/messenger' : '/app/messenger');
     if (profile.id) void chat?.open(profile.id);
   };
-  const panel = 'app-panel p-4 sm:p-6';
-  return <div className="bg-[var(--theme-canvas)]">
-    <main className="app-page max-w-4xl">
+  const panel = 'rounded-2xl border border-white/[0.075] bg-[#121215] p-4 sm:p-6';
+  return <div className="classic-page bg-[var(--theme-canvas)]">
+    <main className="mx-auto max-w-4xl px-4 pb-10 pt-5 sm:px-8 sm:pt-8">
       <button className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-white" onClick={() => { if (window.history.state?.idx > 0) navigate(-1); else navigate(standalone ? '/chat' : authenticated ? viewerTeacher ? '/teacher/messenger' : '/app/messenger' : '/'); }}><ArrowLeft size={17} />{t(authenticated ? 'chat.back' : 'Back to home')}</button>
       <ProfileHero profile={profile} conceal={privateAccount} actions={<>
         {profile.id && <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-accent-foreground transition hover:brightness-110" onClick={message}><MessageCircle size={17} />{t(conversation.label)}</button>}
@@ -43,7 +43,7 @@ export default function PublicProfile({ profile, viewerTeacher, authenticated = 
           {Object.keys(profile.socials ?? {}).length > 0 && <section className={panel}><h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-zinc-200"><Globe size={17} className="text-accent-soft" />{t('profile.socialLinks')}</h2><div className="space-y-1">{Object.entries(profile.socials ?? {}).map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-zinc-400 transition hover:bg-white/[0.035] hover:text-white"><span className="flex-1">{t(`social.${label}` as TranslationKey)}</span><ArrowUpRight size={15} /></a>)}</div></section>}
         </div>
         <div className="space-y-5">
-          {profile.currentGoal && <section className="app-panel p-5 sm:p-6"><h2 className="relative flex items-center gap-2 text-xs font-medium text-accent-soft"><Target size={16} />{t(teacher ? 'Teaching goal' : 'Current goal')}</h2><p className="relative mt-4 break-words text-lg font-medium leading-7 tracking-tight text-zinc-100">{profile.currentGoal}</p></section>}
+          {profile.currentGoal && <section className="relative overflow-hidden rounded-2xl border border-[var(--accent-border)] bg-[linear-gradient(135deg,var(--accent-muted),#151518)] p-5 sm:p-6"><Target size={100} aria-hidden="true" className="absolute -right-6 -top-6 text-accent-soft opacity-[0.07]" /><h2 className="relative flex items-center gap-2 text-xs font-medium text-accent-soft"><Target size={16} />{t(teacher ? 'Teaching goal' : 'Current goal')}</h2><p className="relative mt-4 break-words text-lg font-medium leading-7 tracking-tight text-zinc-100">{profile.currentGoal}</p></section>}
           {!teacher && <section className={`${panel} flex items-center gap-4`}><span className="rounded-2xl bg-accent-muted p-3 text-accent-soft"><Clock3 size={22} /></span><div><h2 className="text-xs text-zinc-500">{t('Focus Time')}</h2><p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-100">{formatNumber((profile.focusSeconds ?? 0) / 3600, { maximumFractionDigits: 1 })}<span className="ml-2 text-xs font-normal tracking-normal text-zinc-500">{t('hoursShort')}</span></p></div></section>}
           <section className={panel}><h2 className="text-xs font-medium text-zinc-500">{t('profile.link')}</h2><p className="mt-3 break-all text-xs leading-6 text-zinc-400 [user-select:text]">{link.replace(/^https?:\/\//, '')}</p></section>
         </div>

@@ -11,7 +11,19 @@ const config: Config = {
         sans: ['Onest', 'system-ui', 'sans-serif'],
       },
       colors: {
-        zinc: { 50:'#edf0f3', 100:'#e2e7ed', 200:'#d5dce4', 300:'#c7cfd9', 400:'#a9b2bf', 500:'#909aa8', 600:'#778393', 700:'#434c58', 800:'#303741', 900:'#1c2025', 950:'#15181c' },
+        zinc: {
+          50: 'rgb(var(--neutral-50, 237 240 243) / <alpha-value>)',
+          100: 'rgb(var(--neutral-100, 226 231 237) / <alpha-value>)',
+          200: 'rgb(var(--neutral-200, 213 220 228) / <alpha-value>)',
+          300: 'rgb(var(--neutral-300, 199 207 217) / <alpha-value>)',
+          400: 'rgb(var(--neutral-400, 169 178 191) / <alpha-value>)',
+          500: 'rgb(var(--neutral-500, 144 154 168) / <alpha-value>)',
+          600: 'rgb(var(--neutral-600, 119 131 147) / <alpha-value>)',
+          700: 'rgb(var(--neutral-700, 67 76 88) / <alpha-value>)',
+          800: 'rgb(var(--neutral-800, 48 55 65) / <alpha-value>)',
+          900: 'rgb(var(--neutral-900, 28 32 37) / <alpha-value>)',
+          950: 'rgb(var(--neutral-950, 21 24 28) / <alpha-value>)',
+        },
         accent: {
           DEFAULT: 'rgb(var(--accent-rgb) / <alpha-value>)',
           foreground: 'var(--accent-foreground)',
@@ -40,9 +52,9 @@ const config: Config = {
         },
       },
       borderRadius: {
-        xl:  '0.5rem',
-        '2xl': '0.75rem',
-        '3xl': '1rem',
+        xl:  'var(--radius-xl, 0.5rem)',
+        '2xl': 'var(--radius-2xl, 0.75rem)',
+        '3xl': 'var(--radius-3xl, 1rem)',
       },
     },
   },
