@@ -11,7 +11,7 @@ from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
+from rest_framework.throttling import UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django.views.decorators.csrf import csrf_protect
 from django.conf import settings
@@ -25,11 +25,11 @@ from .workspace_validation import validate_workspace
 
 logger = logging.getLogger(__name__)
 
-class AuthBootstrapThrottle(AnonRateThrottle):
+class AuthBootstrapThrottle(UserRateThrottle):
     scope = 'bootstrap'
 
 
-class AuthThrottle(AnonRateThrottle):
+class AuthThrottle(UserRateThrottle):
     scope = 'auth'
 
 
@@ -158,13 +158,19 @@ def user_data(user):
     profile = Profile.objects.get(user=user)
     return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'profile': ProfileSerializer(profile, context={'viewer': user}).data}
 
-def session_response(user, provider='password'):
-    token = RefreshToken.for_user(user)
-    token['provider'] = provider
-    response = Response({'user': user_data(user), 'accessToken': str(token.access_token)})
-    refresh_max_age = int(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].total_seconds())
-    response.set_cookie('anordesk_refresh', str(token), httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=refresh_max_age, path='/api/auth/')
-    return response
+def session_response(user, provider='password', request=None, device=None):
+    from .devices import COOKIE, enroll_device
+    with transaction.atomic():
+        get_user_model().objects.select_for_update().get(pk=user.pk)
+        device, browser_cookie = enroll_device(user, request, device)
+        token = RefreshToken.for_user(user)
+        token['provider'], token['sid'] = provider, str(device.pk)
+        response = Response({'user': user_data(user), 'accessToken': str(token.access_token)})
+        refresh_max_age = int(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].total_seconds())
+        response.set_cookie('anordesk_refresh', str(token), httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=refresh_max_age, path='/api/auth/')
+        response.set_cookie(COOKIE, browser_cookie, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, max_age=365 * 86400, path='/api/auth/')
+        response['Cache-Control'] = 'private, no-store'
+        return response
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -199,7 +205,7 @@ def register(request):
                 return Response({'detail': 'Email or nickname is already registered.'}, status=400)
             user = get_user_model().objects.create_user(username=email, email=email, password=password)
             Profile.objects.create(user=user, name=name, nickname=nickname, role=role)
-        return session_response(user)
+            return session_response(user, request=request)
     except (ValidationError, serializers.ValidationError) as error:
         return Response({'detail': str(error)}, status=400)
     except IntegrityError:
@@ -222,7 +228,7 @@ def login(request):
     user = authenticate(username=matches[0] if len(matches) == 1 else email, password=request.data.get('password', '')) if len(matches) < 2 else None
     if not user or not Profile.objects.filter(user=user).exists():
         return Response({'detail': 'Email or password is incorrect.'}, status=401)
-    return session_response(user)
+    return session_response(user, request=request)
 
 @csrf_protect
 @api_view(['POST'])
@@ -230,15 +236,27 @@ def login(request):
 @throttle_classes([AuthBootstrapThrottle])
 @require_csrf
 def refresh(request):
+    from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
+    from .devices import find_device
     try:
         token = RefreshToken(request.COOKIES.get('anordesk_refresh') or request.COOKIES.get(LEGACY_REFRESH_COOKIE, ''))
-        user = get_user_model().objects.get(pk=token['user_id'], is_active=True)
-        if settings.GOOGLE_AUTH_ONLY and (token.get('provider') != 'google' or not hasattr(user, 'google_identity')):
-            return Response({'detail': 'Please sign in with Google.'}, status=401)
-        token.blacklist()
-        return session_response(user, provider=token.get('provider', 'password'))
+        with transaction.atomic():
+            user = get_user_model().objects.select_for_update().get(pk=token['user_id'], is_active=True)
+            OutstandingToken.objects.select_for_update().filter(jti=token['jti']).first()
+            token.check_blacklist()
+            if not Profile.objects.filter(user=user).exists():
+                raise TokenError('Account unavailable')
+            if settings.GOOGLE_AUTH_ONLY and (token.get('provider') != 'google' or not hasattr(user, 'google_identity')):
+                return Response({'detail': 'Please sign in with Google.'}, status=401)
+            device = find_device(user.pk, token.get('sid')) if 'sid' in token else None
+            if 'sid' in token and not device:
+                raise TokenError('Device revoked')
+            # Legacy refresh cookies upgrade into one of the two registered slots.
+            response = session_response(user, provider=token.get('provider', 'password'), request=request, device=device)
+            token.blacklist()
+            return response
     except (TokenError, get_user_model().DoesNotExist):
-        return Response({'detail': 'Please sign in again.'}, status=401)
+        return Response({'detail': 'Please sign in again.'}, status=401, headers={'Cache-Control': 'no-store'})
 
 @csrf_protect
 @api_view(['POST'])
@@ -246,13 +264,37 @@ def refresh(request):
 @throttle_classes([AuthBootstrapThrottle])
 @require_csrf
 def logout(request):
-    try:
-        RefreshToken(request.COOKIES.get('anordesk_refresh') or request.COOKIES.get(LEGACY_REFRESH_COOKIE, '')).blacklist()
-    except TokenError:
-        pass
+    from .devices import find_device, revoke_device
+    clear_cookie = True
+    with transaction.atomic():
+        actor_id = request.user.pk if request.user.is_authenticated else None
+        access_sid = request.auth.get('sid') if request.auth else None
+        if actor_id:
+            get_user_model().objects.select_for_update().get(pk=actor_id)
+            device = find_device(actor_id, access_sid)
+            if device:
+                revoke_device(device)
+        try:
+            token = RefreshToken(request.COOKIES.get('anordesk_refresh') or request.COOKIES.get(LEGACY_REFRESH_COOKIE, ''))
+            expected = str(actor_id) if actor_id is not None else request.headers.get('X-Account-Id')
+            if expected is not None and str(token['user_id']) != expected:
+                # Another tab may have signed into a different account. Never
+                # revoke or clear that account's shared cookie from this tab.
+                clear_cookie = False
+            else:
+                if actor_id is None:
+                    get_user_model().objects.select_for_update().get(pk=token['user_id'])
+                device = find_device(token['user_id'], token.get('sid'))
+                if device:
+                    revoke_device(device)
+                token.blacklist()
+        except (TokenError, get_user_model().DoesNotExist):
+            pass
     response = Response(status=204)
-    response.delete_cookie(LEGACY_REFRESH_COOKIE, path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
-    response.delete_cookie('anordesk_refresh', path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
+    if clear_cookie:
+        response.delete_cookie(LEGACY_REFRESH_COOKIE, path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
+        response.delete_cookie('anordesk_refresh', path='/api/auth/', samesite=settings.SESSION_COOKIE_SAMESITE)
+    response['Cache-Control'] = 'no-store'
     return response
 
 @api_view(['GET', 'PATCH'])

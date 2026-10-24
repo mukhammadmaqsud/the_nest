@@ -49,9 +49,10 @@ const Placeholder = ({ name }: { name: string }) => {
 const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
 
 const SessionGate = ({ children }: { children: ReactNode }) => {
-  const { isInitializing, sessionError, initialize } = useAuthStore();
+  const { isInitializing, sessionError, initialize, logout } = useAuthStore();
+  const navigate = useNavigate();
   if (isInitializing) return <LoadingScreen />;
-  if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} />;
+  if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} onSignOut={sessionError === t('devices.limitError') ? async () => { await logout(); navigate('/auth', { replace: true }); } : undefined} />;
   return children;
 };
 

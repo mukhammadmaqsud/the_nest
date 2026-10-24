@@ -20,7 +20,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from config.asgi import application
-from core.models import GoogleIdentity, Profile, Workspace
+from core.models import AccountDevice, GoogleIdentity, Profile, Workspace
 from .models import DirectConversation, Message, SavedContact
 from .services import ChatError, execute
 
@@ -35,6 +35,7 @@ class RealtimeMessengerTests(TransactionTestCase):
         # These existing send/edit/history tests use established public contacts.
         SavedContact.objects.bulk_create([SavedContact(owner=owner, person=person) for owner in self.users[:3]
                                          for person in self.users[:3] if owner != person])
+        self.device_ids = {user.pk: str(AccountDevice.objects.create(user=user, slot=1, browser_key=uuid4().hex, name='Test browser').pk) for user in self.users}
         self.sockets = []
         prefix = f'chat-test-{uuid4().hex}'
         self.settings_override = override_settings(GOOGLE_AUTH_ONLY=False, CACHES={**settings.CACHES, 'messenger': {
@@ -46,6 +47,7 @@ class RealtimeMessengerTests(TransactionTestCase):
     def token(self, user, google=False, lifetime=None):
         token = AccessToken()
         token['user_id'] = str(user.pk)
+        token['sid'] = self.device_ids[user.pk]
         if google:
             token['provider'] = 'google'
         if lifetime:
@@ -682,4 +684,33 @@ for user_id, event in events:
         await database_sync_to_async(caches['messenger'].delete)('messenger:broker-epoch')
         await socket.send_json_to({'action': 'ping', 'id': str(uuid4())})
         self.assertEqual((await socket.receive_output())['code'], 1012)
+        await self.close_all()
+
+    async def test_revoking_a_device_closes_its_live_socket(self):
+        from core.devices import revoke_device
+        socket = await self.connect(self.users[0])
+        def revoke():
+            revoke_device(AccountDevice.objects.get(pk=self.device_ids[self.users[0].pk]))
+        await database_sync_to_async(revoke)()
+        output = await socket.receive_output(timeout=3)
+        self.assertEqual(output['type'], 'websocket.close')
+        self.assertEqual(output['code'], 4401)
+        await self.close_all()
+
+    async def test_revoked_session_cannot_receive_events_when_notification_is_lost(self):
+        socket = await self.connect(self.users[0])
+        await database_sync_to_async(AccountDevice.objects.filter(pk=self.device_ids[self.users[0].pk]).update)(revoked_at=timezone.now())
+        from channels.layers import get_channel_layer
+        await get_channel_layer().group_send(f'messenger.user.{self.users[0].pk}', {'type': 'chat.event', 'payload': {'type': 'message', 'body': 'Must not leak'}})
+        output = await socket.receive_output(timeout=3)
+        self.assertEqual(output['type'], 'websocket.close')
+        self.assertEqual(output['code'], 4401)
+        await self.close_all()
+
+    async def test_revoked_session_cannot_send_when_notification_is_lost(self):
+        socket = await self.connect(self.users[0])
+        await database_sync_to_async(AccountDevice.objects.filter(pk=self.device_ids[self.users[0].pk]).update)(revoked_at=timezone.now())
+        await socket.send_json_to({'action': 'inbox', 'id': 'revoked-operation'})
+        self.assertEqual((await socket.receive_json_from())['code'], 'unauthorized')
+        self.assertEqual((await socket.receive_output())['code'], 4401)
         await self.close_all()

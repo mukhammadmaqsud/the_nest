@@ -36,6 +36,14 @@ export class ApiError extends Error {
 }
 
 function responseMessage(error: unknown, status: number): string {
+  if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
+    const deviceErrors: Record<string, TranslationKey> = {
+      device_limit: 'devices.limitError', device_primary_protected: 'devices.primaryProtected',
+      device_management_locked: 'devices.managementLocked', device_revoked: 'devices.revoked',
+      device_missing: 'devices.missing', device_use_logout: 'devices.useLogout',
+    };
+    if (Object.hasOwn(deviceErrors, error.code)) return t(deviceErrors[error.code]);
+  }
   if (status === 503 && error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
     const avatarErrors: Record<string, TranslationKey> = {
       avatar_storage_not_configured: 'profile.photoStorageSetup',
@@ -108,6 +116,7 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (accessToken && !path.startsWith('/auth/')) headers.set('Authorization', `Bearer ${accessToken}`);
   if (csrfToken) headers.set('X-CSRFToken', csrfToken);
+  if (path === '/auth/logout/' && requestAccount) headers.set('X-Account-Id', requestAccount);
   const response = await request(apiUrl(path), { ...options, headers, credentials: 'include' });
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
     if (!accountId) throw new ApiError(t('error.expired'), 401);
@@ -160,6 +169,10 @@ export async function restoreSession() {
         if (generation !== authGeneration || (expectedAccount && expectedAccount !== session.user.id)) throw new ApiError(t('error.expired'), 401);
         setAccessToken(session.accessToken, session.user.id);
         return session;
+      })
+      .catch(error => {
+        if (error instanceof ApiError && error.status === 401) expireSession(generation);
+        throw error;
       })
       .finally(() => { refreshing = null; });
   }

@@ -6,7 +6,7 @@ const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).t
 const mock = { restore: null, api: async () => undefined, token: null };
 globalThis.__sessionTest = mock;
 const apiStub = moduleUrl(`
-export class ApiError extends Error { constructor(message, status) { super(message); this.status = status; } }
+export class ApiError extends Error { constructor(message, status, details) { super(message); this.status = status; this.details = details; } }
 export const restoreSession = () => globalThis.__sessionTest.restore();
 export const api = (...args) => globalThis.__sessionTest.api(...args);
 export const setAccessToken = token => { globalThis.__sessionTest.token = token; globalThis.__sessionTest.tokenHandler?.(token); };
@@ -135,5 +135,11 @@ try {
   finishOldLogin(session); await cancelledLoginRejected;
   assert.equal(store.getState().isAuthenticated, false);
   assert.equal(store.getState().isLoading, false, 'failed logout must not leave a superseded sign-in loading forever');
+  calls = 0;
+  mock.restore = async () => { calls++; throw new ApiError('Two devices are connected', 409, { code: 'device_limit' }); };
+  await store.getState().initialize();
+  assert.equal(calls, 1, 'a full device limit does not trigger transient-network retries');
+  assert.equal(store.getState().sessionError, 'Two devices are connected');
+  assert.equal(store.getState().isLoading, false);
 } finally { delete globalThis.__sessionTest; }
 console.log('PASS: restored sessions, shared startup request, offline/server retries, expired cookies and logout races');

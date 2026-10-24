@@ -26,6 +26,7 @@ type Session = { user: AuthUser; accessToken: string };
 let initializing: Promise<void> | null = null;
 let sessionRevision = 0;
 const restoreRetryDelays = [0, 750, 2_000];
+const deviceLimit = (error: unknown) => error instanceof ApiError && error.details && typeof error.details === 'object' && 'code' in error.details && error.details.code === 'device_limit';
 const wait = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
 
 async function restorePersistedSession(): Promise<Session> {
@@ -37,7 +38,7 @@ async function restorePersistedSession(): Promise<Session> {
       lastError = error;
       // A 401 means the persistent refresh cookie is absent or expired. Network
       // and server errors may simply be a sleeping Render instance, so retry.
-      if (error instanceof ApiError && error.status === 401) throw error;
+      if (error instanceof ApiError && (error.status === 401 || deviceLimit(error))) throw error;
     }
   }
   throw lastError;
@@ -82,7 +83,7 @@ export const useAuthStore = create<AuthState>((set) => {
               set({ user: null, accessToken: null, isAuthenticated: false });
             } else {
               // A sleeping backend or offline connection does not mean logout.
-              set({ sessionError: t('Unable to restore your session. Check your connection and retry.') });
+              set({ sessionError: deviceLimit(error) && error instanceof Error ? error.message : t('Unable to restore your session. Check your connection and retry.') });
             }
           } finally {
             if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });

@@ -1,9 +1,11 @@
 import { t } from '@/i18n';
 import { useEffect, useState } from 'react';
 
-interface LoadingScreenProps { message?: string; onRetry?: () => void }
-export default function LoadingScreen({ message = t('Loading…'), onRetry }: LoadingScreenProps) {
+interface LoadingScreenProps { message?: string; onRetry?: () => void; onSignOut?: () => Promise<void> }
+export default function LoadingScreen({ message = t('Loading…'), onRetry, onSignOut }: LoadingScreenProps) {
   const [slow, setSlow] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
     if (onRetry) return;
     const timer = setTimeout(() => setSlow(true), 10_000);
@@ -15,6 +17,11 @@ export default function LoadingScreen({ message = t('Loading…'), onRetry }: Lo
         {onRetry ? <>
           <p className="text-sm leading-6 text-zinc-400">{message}</p>
           <button type="button" onClick={onRetry} className="mt-4 min-h-11 rounded-xl border border-white/10 px-5 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400">{t('Retry')}</button>
+          {onSignOut && <button type="button" disabled={leaving} className="mt-2 min-h-11 rounded-xl px-4 text-xs text-accent-soft disabled:opacity-50" onClick={() => {
+            setLeaving(true); setError('');
+            void onSignOut().catch(failure => setError(failure instanceof Error ? failure.message : t('error.generic'))).finally(() => setLeaving(false));
+          }}>{t('devices.otherAccount')}</button>}
+          {error && <p className="mt-3 text-xs leading-5 text-rose-300">{error}</p>}
         </> : <>
           <span aria-hidden="true" className="h-8 w-8 rounded-full border-2 border-white/10 border-t-zinc-300 motion-safe:animate-[spin_900ms_linear_infinite]" />
           <p className="sr-only">{message}</p>

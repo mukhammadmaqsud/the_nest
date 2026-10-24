@@ -39,6 +39,10 @@ Keep the empty composer under 100px tall on phones. Text expands only when neede
 
 Never lose drafts, change account boundaries, bypass conversation requests or reset saved preferences for a visual change. Retain RuddyAI history and cross-mode context, smooth answer reveal and reduced motion, NorPad notebook colors and trash restore, optional profile completion, real session durations, and keyboard-aware mobile layout.
 
+Dates use `formatDate` so incomplete browser Uzbek locale data cannot expose month codes such as M10. Dashboard quick actions include RuddyAI and the recent-session preview has three rows. NorPad disclosure arrows stay visible at 18–20px; its compact search field is exempt from the global input-size rule and retains an iOS focus-zoom safeguard.
+
+Connected devices are available in profile settings and Messenger privacy settings. Limit registrations to two browsers on the server. An explicitly selected primary can only be replaced from that primary; inactivity never lets another browser remove it. See `docs/account-devices.md` for the 30-day fallback, session revocation and rollout limits.
+
 ## Source and maintenance
 
 The public frontend-design guidance and its license are in `.agents/skills/frontend-design/`. User preferences take precedence over its aesthetic suggestions.

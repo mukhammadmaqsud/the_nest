@@ -46,6 +46,8 @@ try {
     [503, { code: 'avatar_storage_image_conversion_failed' }, 'Rasmni qayta ishlashda xato yuz berdi. Boshqa JPG, PNG yoki WebP rasm tanlang.'],
     [503, { code: 'avatar_storage_upload_rejected' }, 'Saqlash xizmati rasmni qabul qilmadi. Boshqa rasm bilan urinib ko‘ring; xato takrorlansa administratorga xabar bering.'],
     [503, { detail: 'Avatar storage is unavailable.', code: 'avatar_storage_future_reason' }, 'Rasmni saqlash xizmati hozircha ishlamayapti. Keyinroq qayta urinib ko‘ring.'],
+    [403, { code: 'device_primary_protected' }, 'Asosiy qurilmani boshqasi chiqara olmaydi.'],
+    [403, { code: 'device_management_locked' }, 'Bu qurilmada boshqa qurilmalarni boshqarish huquqi yo‘q. Ro‘yxatni yangilang.'],
     [503, { detail: 'Internal implementation details', code: 'constructor' }, 'Amalni bajarib bo‘lmadi. Qayta urinib ko‘ring.'],
   ]) {
     globalThis.fetch = async () => new Response(JSON.stringify(payload), { status });
@@ -91,5 +93,11 @@ try {
   setAccessToken(null);
   finishRefresh(json({ accessToken: 'late-token', user: { id: 'alice' } }));
   await assert.rejects(lateRefresh, error => error.status === 401, 'late refresh cannot resurrect logout');
+  setAccessToken('revoked-socket-token', 'alice');
+  const beforeRevocation = expired;
+  globalThis.fetch = async () => json({}, 401);
+  await assert.rejects(restoreSession(), error => error.status === 401);
+  assert.equal(expired, beforeRevocation + 1, 'a WebSocket-initiated rejected refresh immediately ends the UI session');
+  assert.equal(currentStoreToken, null);
 } finally { globalThis.fetch = originalFetch; }
 console.log('PASS: localized errors, same-account token refresh, cross-account replay rejection and logout race');

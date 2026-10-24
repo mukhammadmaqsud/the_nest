@@ -70,6 +70,29 @@ class Profile(SoftDeleteModel):
     phone_visibility = models.CharField(max_length=8, default='nobody', choices=[(value, value) for value in ('nobody', 'contacts', 'everyone')])
     message_policy = models.CharField(max_length=8, default='requests', choices=[(value, value) for value in ('requests', 'contacts')])
 
+class AccountDevice(models.Model):
+    """A revocable browser session; a URL or a browser label is never a credential."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='account_devices')
+    browser_key = models.CharField(max_length=64)
+    slot = models.PositiveSmallIntegerField()
+    name = models.CharField(max_length=100)
+    is_primary = models.BooleanField(default=False)
+    connected_at = models.DateTimeField(default=timezone.now)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['connected_at', 'id']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(slot__in=[1, 2]), name='account_device_valid_slot'),
+            models.UniqueConstraint(fields=['user', 'slot'], condition=models.Q(revoked_at__isnull=True), name='account_device_active_slot'),
+            models.UniqueConstraint(fields=['user', 'browser_key'], condition=models.Q(revoked_at__isnull=True), name='account_device_active_browser'),
+            models.UniqueConstraint(fields=['user'], condition=models.Q(revoked_at__isnull=True, is_primary=True), name='account_device_one_primary'),
+        ]
+        indexes = [models.Index(fields=['user', 'revoked_at'])]
+
+
 class Workspace(SoftDeleteModel):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     data = models.JSONField(default=dict)

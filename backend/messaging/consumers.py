@@ -11,6 +11,7 @@ from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from core.authentication import AccountAuthentication
 from core.models import Profile
+from core.devices import session_active
 from .services import ChatError, execute
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,12 @@ def authenticate(token):
         raise AuthenticationFailed()
     if not Profile.objects.filter(user=user, user__is_active=True).exists():
         raise AuthenticationFailed()
-    return user, int(validated['exp'])
+    return user, int(validated['exp']), str(validated['sid'])
+
+
+@database_sync_to_async
+def session_allowed(user_id, session_id, touch=False):
+    return Profile.objects.filter(user_id=user_id, user__is_active=True).exists() and session_active(user_id, session_id, touch=touch)
 
 
 @database_sync_to_async
@@ -60,6 +66,8 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.user = None
         self.group = None
+        self.device_group = None
+        self.session_id = None
         self.expires = 0
         # Authenticate in the first TLS frame, never in URL query strings/logs.
         if not settings.REDIS_URL:
@@ -80,6 +88,8 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             self.deadline.cancel()
         if self.group:
             await self.channel_layer.group_discard(self.group, self.channel_name)
+        if self.device_group:
+            await self.channel_layer.group_discard(self.device_group, self.channel_name)
 
     async def receive(self, text_data=None, bytes_data=None, **kwargs):
         if bytes_data is not None or text_data is None or len(text_data.encode('utf-8')) > 24_000:
@@ -103,10 +113,12 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
                 await self.close(code=4401)
                 return
             try:
-                self.user, self.expires = await authenticate(token)
+                self.user, self.expires, self.session_id = await authenticate(token)
                 self.epoch = await broker_epoch()
                 self.group = f'messenger.user.{self.user.pk}'
+                self.device_group = f'account.device.{self.session_id}'
                 await self.channel_layer.group_add(self.group, self.channel_name)
+                await self.channel_layer.group_add(self.device_group, self.channel_name)
             except (AuthenticationFailed, InvalidToken, TokenError):
                 await self.close(code=4401)
                 return
@@ -125,6 +137,8 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({'type': 'error', 'id': request_id if isinstance(request_id, str) else None, 'code': 'invalid'})
             return
         try:
+            if not await session_allowed(self.user.pk, self.session_id, touch=True):
+                raise ChatError('unauthorized')
             if not await rate_allowed(self.user.pk, action):
                 raise ChatError('rate_limited')
             if action == 'ping':
@@ -135,6 +149,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
                     raise ChatError('unauthorized')
                 result, events = {}, []
                 await self.channel_layer.group_add(self.group, self.channel_name)
+                await self.channel_layer.group_add(self.device_group, self.channel_name)
             else:
                 result, events = await database_sync_to_async(execute)(self.user, action, content)
             # Database transaction has committed before publishing to either user.
@@ -153,7 +168,10 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
         if time.time() >= self.expires:
             await self.close(code=4401)
             return
-        if not await database_sync_to_async(Profile.objects.filter(user_id=self.user.pk, user__is_active=True).exists)():
+        if not await session_allowed(self.user.pk, self.session_id):
             await self.close(code=4401)
             return
         await self.send_json(event['payload'])
+
+    async def session_revoked(self, event):
+        await self.close(code=4401)

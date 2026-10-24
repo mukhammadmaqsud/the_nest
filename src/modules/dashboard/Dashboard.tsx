@@ -2,6 +2,7 @@ import { t, formatDate, formatNumber } from '@/i18n';
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ContinueLearning from '@/modules/courses/ContinueLearning';
+import RuddyIcon from '@/components/ui/RuddyIcon';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTimerStore, selectTodayFocus, localDay } from '@/store/useTimerStore';
 import { useNorPadStore } from '@/store/useNorPadStore';
@@ -106,7 +107,7 @@ const Dashboard: React.FC = () => {
   const notes = useNorPadStore(state => state.notes);
   const minutes = Math.floor(totals.focusSeconds / 60);
   const completion = Math.min(100, Math.round(minutes / dailyGoalMinutes * 100));
-  const recentTasks = history.slice(0, 4);
+  const recentTasks = history.slice(0, 3);
   const recentNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   let streak = 0;
   const day = new Date();
@@ -199,6 +200,12 @@ const Dashboard: React.FC = () => {
               description={t("Continue your last note")}
               onClick={() => navigate('/app/norpad')}
             />
+            <QuickAction
+              icon={RuddyIcon}
+              label="RuddyAI"
+              description={t('home.ruddyAction')}
+              onClick={() => navigate('/app/ruddy')}
+            />
           </div>
         </div>
 
@@ -207,12 +214,12 @@ const Dashboard: React.FC = () => {
           <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">
             {t('Recent study sessions')}
           </h2>
-          <div className="bg-zinc-900/40 border border-white/[0.06] rounded-2xl p-4 space-y-3">
-            {recentTasks.length === 0 && <p className="text-sm text-zinc-500">{t('No sessions yet')}</p>}
+          <div className="space-y-2">
+            {recentTasks.length === 0 && <p className="rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4 text-sm text-zinc-500">{t('No sessions yet')}</p>}
             {recentTasks.map(session => (
-              <div key={session.id} className="flex items-start gap-3">
+              <div key={session.id} className="flex min-h-[70px] items-start gap-3 rounded-xl border border-white/[0.06] bg-zinc-900/40 p-4">
                 <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent-soft" />
-                <div className="min-w-0 flex-1"><p className="break-words text-sm text-zinc-300">{session.task}</p><p className="mt-1 text-[11px] text-zinc-500">{formatDate(session.completedAt, { month: 'short', day: 'numeric' })}</p></div>
+                <div className="min-w-0 flex-1"><p className="break-words text-sm text-zinc-300">{session.task}</p><p className="mt-0.5 text-[11px] leading-[14px] text-zinc-500">{formatDate(session.completedAt, { month: 'short', day: 'numeric' })}</p></div>
                 <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent-muted px-2 py-1 text-xs tabular-nums text-accent-soft"><Clock size={12} aria-hidden="true" />{studyDuration(session.focusSeconds)}</span>
               </div>
             ))}

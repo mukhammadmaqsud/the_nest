@@ -8,6 +8,7 @@ import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
 import AccountActions from './AccountActions';
 import ThemeSettings from './ThemeSettings';
+import ConnectedDevices from './ConnectedDevices';
 import { AppUpdateSettings } from '@/components/AppUpdates';
 import PublicProfile from './PublicProfile';
 import ProfileHero from './ProfileHero';
@@ -106,13 +107,14 @@ function ProfileContent() {
         </div>}
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
           <div className={panel}><h2 className="text-base font-medium text-accent-soft">{t("A little about me")}</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-400">{profile.bio || (own ? t("Your story belongs here. Add a few words about who you are and what makes you curious.") : t("Still writing their story."))}</p><div className="mt-6 flex flex-wrap gap-2">{interests.map((interest, index) => <span key={`${interest}-${index}`} className="max-w-full break-words rounded-full border border-[var(--accent-border)] bg-accent-muted px-3 py-1.5 text-xs text-accent-soft">{interest}</span>)}</div></div>
-          <div className="relative overflow-hidden rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-5 sm:p-6"><Target size={100} aria-hidden className="absolute -right-5 -top-4 text-accent opacity-10" /><p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-accent-soft"><Sparkles size={13} />{isTeacher ? t("Teaching intention") : t("My north star")}</p><h2 className="relative mt-3 break-words text-xl font-medium leading-snug tracking-tight text-zinc-100">{profile.currentGoal || t("Every great chapter starts with a small intention.")}</h2><p className="mt-5 text-xs leading-6 text-accent-soft opacity-80">{profile.currentGoal ? t("One focused moment at a time.") : own ? t("Set your current goal in Edit profile.") : t("A new goal is taking shape.")}</p></div>
+          <div className="relative overflow-hidden rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-5 sm:p-6"><Target size={100} aria-hidden className="absolute -right-5 -top-4 text-accent opacity-10" /><p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-accent-soft"><Sparkles size={13} />{isTeacher ? t('Teaching goal') : t('Current goal')}</p><h2 className="relative mt-3 break-words text-xl font-medium leading-snug tracking-tight text-zinc-100">{profile.currentGoal || t('Set your current goal in Edit profile.')}</h2></div>
         </div>
         {Object.keys(profile.socials ?? {}).length > 0 && <div className="mt-5 flex flex-wrap gap-3">{Object.entries(profile.socials ?? {}).map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.025] px-4 py-2.5 text-xs capitalize text-zinc-400 transition-all duration-300 hover:border-accent hover:bg-accent-muted hover:text-accent-soft"><Globe size={13} />{t(`social.${label}` as TranslationKey)}<ArrowUpRight size={12} /></a>)}</div>}
       </>}
 
       {own && editing && <div className="space-y-5 motion-safe:animate-in">
       <AppUpdateSettings />
+      <ConnectedDevices />
       <ThemeSettings />
       <Link to={`${pathname.startsWith('/chat') ? '/chat' : user.role === 'TEACHER' ? '/teacher/messenger' : '/app/messenger'}?settings=privacy`} className={`${panel} group flex items-start gap-4 transition-colors hover:border-[var(--accent-border)]`}>
         <MessageCircle size={21} className="mt-0.5 shrink-0 text-accent-soft" /><span className="min-w-0 flex-1"><span className="block text-base font-medium text-zinc-200">{t('messengerSettings.title')}</span><span className="mt-2 block text-xs leading-6 text-zinc-400">{t('messengerSettings.profileHint')}</span></span><ArrowUpRight size={18} className="mt-1 shrink-0 text-zinc-500 transition-colors group-hover:text-accent-soft" />

@@ -28,7 +28,7 @@ function NotebookRow({ book, pages, expanded, onToggle, onNewPage, onSettings, o
   return <section className={`norpad-notebook ${expanded ? 'is-open' : ''}`} style={{ '--book-color': notebookColor(book.id, book.color) } as CSSProperties}>
     <div className="norpad-notebook-heading">
       <button type="button" className="norpad-notebook-open" aria-controls={id} aria-expanded={expanded} aria-label={t('toggleNotebook', { name: book.title })} title={book.title} onClick={onToggle}>
-        <ChevronDown size={12} className="norpad-notebook-chevron" aria-hidden="true" /><span className="norpad-tree-icon"><NotebookPen size={14} aria-hidden="true" /></span><strong>{book.title}</strong><small>{pages.length}</small>
+        <ChevronDown size={18} strokeWidth={2} className="norpad-notebook-chevron" aria-hidden="true" /><span className="norpad-tree-icon"><NotebookPen size={16} aria-hidden="true" /></span><strong>{book.title}</strong><small>{pages.length}</small>
       </button>
       <div className="norpad-row-tools"><EditorPopover label={t('notebookActions', { name: book.title })} icon={<MoreHorizontal size={16} />}>
         <button className="norpad-menu-item" onClick={onNewPage}><FilePlus2 size={17} />{t('norpad.newPage')}</button>
@@ -78,7 +78,7 @@ export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => 
   return <div className="norpad-library">
     <header className="norpad-library-header"><div className="norpad-library-brand"><span className="norpad-library-logo"><NotebookPen size={18} /></span><h1>NorPad<span>.</span></h1></div>{onClose && <button type="button" className="norpad-tool norpad-library-close" aria-label={t('Hide notes list')} onClick={onClose}><X size={17} /></button>}</header>
     <div className="norpad-library-controls"><div className="norpad-library-create"><button type="button" className="app-button app-button-primary" onClick={() => newPage()}><FilePlus2 size={15} />{t('norpad.newPage')}</button><button type="button" className="app-button app-button-secondary" onClick={() => setEditing('new')}><Plus size={15} />{t('norpad.notebook')}</button></div>
-      <label className="norpad-library-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label={t('norpad.search')} placeholder={t('norpad.search')} value={query} onChange={event => setQuery(event.target.value)} maxLength={120} />{query && <button type="button" onClick={() => setQuery('')} aria-label={t('chat.clearSearch')}><X size={15} /></button>}</label>
+      <label className="norpad-library-search"><Search size={15} aria-hidden="true" /><input className="norpad-search-input" type="search" aria-label={t('norpad.search')} placeholder={t('norpad.search')} value={query} onChange={event => setQuery(event.target.value)} maxLength={120} />{query && <button type="button" onClick={() => setQuery('')} aria-label={t('chat.clearSearch')}><X size={15} /></button>}</label>
     </div>
     <div className="norpad-library-scroll"><h2 className="norpad-library-label"><BookOpen size={13} />{t('Notebooks')}<span>{notebooks.length}</span></h2>
       {books.map(({ book, pages }) => <NotebookRow key={book.id} book={book} pages={pages} expanded={!!search || openBooks.has(book.id)} onToggle={() => {

@@ -4,7 +4,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 from unittest.mock import patch
 
-from core.models import GoogleIdentity, Profile
+from core.models import AccountDevice, GoogleIdentity, Profile
 from .models import DirectConversation, Message
 from .services import search_people
 from .views import PeopleSearchThrottle
@@ -54,6 +54,7 @@ class PeopleDirectoryTests(TestCase):
     def test_directory_uses_existing_google_only_authentication(self):
         api = APIClient()
         token = AccessToken.for_user(self.viewer)
+        token['sid'] = str(AccountDevice.objects.create(user=self.viewer, slot=1, browser_key='test-directory', name='Test browser').pk)
         with override_settings(GOOGLE_AUTH_ONLY=True):
             api.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
             self.assertEqual(api.get('/api/messenger/people/', {'q': 'saida'}).status_code, 401)

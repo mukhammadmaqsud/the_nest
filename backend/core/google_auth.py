@@ -17,6 +17,7 @@ from rest_framework.decorators import api_view, permission_classes, throttle_cla
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from .devices import DeviceError
 from .models import GoogleIdentity, Profile
 from .views import AuthBootstrapThrottle, AuthThrottle, session_response
 
@@ -119,10 +120,12 @@ def callback(request):
         if not secrets.compare_digest(str(claims.get('nonce', '')), str(state['nonce'])):
             raise ValueError('nonce')
         identity = resolve_identity(claims, state['role'])
-        session = session_response(identity.user, provider='google')
+        session = session_response(identity.user, provider='google', request=request)
         response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success')
         response.cookies.update(session.cookies)
         response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
         return response
+    except DeviceError as error:
+        return finish_error('device_limit' if error.status_code == 409 else 'verification')
     except (ValueError, KeyError, signing.BadSignature, requests.RequestException, GoogleAuthError, IntegrityError):
         return finish_error('verification')

@@ -81,9 +81,9 @@
   }
 }
 
-/* At least 16px on phones and tablets, including tablet desktop breakpoints.
-   The note title keeps its existing 40px+ responsive typography. */
-input, textarea:not(.norpad-title), select {
+/* Keep normal inputs readable and avoid mobile focus zoom. Notebook search
+   has compact typography and its own iOS safeguard in the NorPad stylesheet. */
+input:not(.norpad-search-input), textarea:not(.norpad-title), select {
   font-size: 16px !important;
 }
 

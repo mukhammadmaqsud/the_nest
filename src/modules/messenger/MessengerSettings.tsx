@@ -1,3 +1,4 @@
+import ConnectedDevices from '@/modules/profile/ConnectedDevices';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Ban, Camera, Check, ChevronRight, Download, LockKeyhole, MessageCircle, ShieldCheck, UserRound } from 'lucide-react';
 import { t } from '@/i18n';
@@ -95,7 +96,7 @@ export default function MessengerSettings({ page, onPage, appearance, onAppearan
 }) {
   const user = useAuthStore(state => state.user)!;
   if (page === 'account') return <MessengerAccount />;
-  if (page === 'privacy') return <MessengerPrivacy />;
+  if (page === 'privacy') return <div className="space-y-5"><MessengerPrivacy /><ConnectedDevices /></div>;
   if (page === 'blocked') return <MessengerBlocked />;
   if (page === 'updates') return <div className="chat-settings-updates"><AppUpdateSettings /></div>;
   if (page === 'appearance') return <div className="chat-settings-form">

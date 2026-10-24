@@ -2,6 +2,7 @@ from django.conf import settings
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from .models import Profile
+from .devices import session_active
 
 
 class AccountAuthentication(JWTAuthentication):
@@ -12,4 +13,6 @@ class AccountAuthentication(JWTAuthentication):
         if settings.GOOGLE_AUTH_ONLY:
             if validated_token.get('provider') != 'google' or not hasattr(user, 'google_identity'):
                 raise AuthenticationFailed('Please sign in with Google.')
+        if not session_active(user.pk, validated_token.get('sid'), touch=True):
+            raise AuthenticationFailed('Please sign in again.')
         return user

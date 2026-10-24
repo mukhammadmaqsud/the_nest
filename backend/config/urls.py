@@ -5,6 +5,7 @@ from core import views, google_auth
 from core import ruby_ai
 from core import ruby_history
 from core import norpad_trash
+from core import device_views
 from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
@@ -39,6 +40,9 @@ urlpatterns = [
     path('api/auth/login/', views.login),
     path('api/auth/refresh/', views.refresh),
     path('api/auth/logout/', views.logout),
+    path('api/account/devices/', device_views.devices),
+    path('api/account/devices/<uuid:device_id>/', device_views.remove),
+    path('api/account/devices/<uuid:device_id>/primary/', device_views.primary),
     path('api/me/', views.me),
     path('api/profiles/<slug:nickname>/', views.public_profile),
     path('api/workspace/', views.workspace),
