@@ -29,3 +29,7 @@ The landing invokes the browser's installation prompt when available. Otherwise 
 `node --test tests/*.mjs` covers app-mode capture and isolation, reload/OAuth continuity, restricted storage, worker scope/cache behavior, public routing, translations and auth error mapping. Django tests cover student registration, blocked teacher creation (including pre-freeze OAuth flows), existing teacher login and role preservation.
 
 Browser checks cover 320/390/768/1440px, all previews, arrow-key tabs, mobile menu Back/Escape, FAQ, installation fallback and dismissed prompts, reduced motion, Android/iOS/manifest/OAuth entry, actual local login/logout and absence of landing-module requests in app mode.
+
+## Update notification scope
+
+Automatic update checking and the update banner mount only inside an authenticated workspace or authenticated standalone Messenger. The landing, sign-in form, public catalogue, anonymous profiles and session-restoration screen do not subscribe to update events or poll the version endpoint. Leaving the workspace (including sign-out) unmounts the watcher. Manual update controls and saving drafts before an intentional reload remain available inside the app.

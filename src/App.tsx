@@ -91,7 +91,7 @@ const AppShell = ({ role, children }: { role: UserRole; children: ReactNode }) =
   const location = useLocation();
   const navigate = useNavigate();
   const activeModule = moduleFromPath(location.pathname, role);
-  return <WorkspaceSync>{role === 'STUDENT' && <CourseProgressSync />}<MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+  return <WorkspaceSync><AppUpdateNotice />{role === 'STUDENT' && <CourseProgressSync />}<MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
 };
 
 const SharedProfileRoute = () => {
@@ -116,7 +116,6 @@ const RoleAwareFallback = () => {
 const App = () => (
   <div className="h-full w-full min-w-0" onContextMenu={event => event.preventDefault()}>
   <BackNavigationProvider><BrandMetadata />
-  <AppUpdateNotice />
   <SessionGate><MessengerProvider><Routes>
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />

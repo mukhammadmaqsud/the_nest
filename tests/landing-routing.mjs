@@ -67,6 +67,10 @@ try {
   assert.ok(!html.includes('data-test="dashboard"'));
   assert.ok(html.includes('href="/auth"'));
   assert.ok(html.includes('id="features"'));
+  assert.ok(!html.includes('data-test="app-updates"'), 'the landing never mounts automatic update checks or prompts');
+  for (const path of ['/auth', '/marketplace', '/marketplace/1', '/u/someone', '/app', '/teacher']) {
+    assert.ok(!render(path).includes('data-test="app-updates"'), `${path}: public and unauthenticated routes never mount the app update watcher`);
+  }
   for (const section of ['home', 'rooms', 'ecosystem', 'about']) {
     assert.ok(html.includes(`id="${section}"`));
   }
@@ -79,6 +83,7 @@ try {
   for (const path of ['/', '/auth', '/app', '/teacher']) {
     globalThis.__landingAuth = { isLoading: true, isInitializing: true, isAuthenticated: false, user: null };
     assert.ok(render(path).includes('data-test="loading"'), `${path}: wait for cookie restoration before rendering`);
+    assert.ok(!render(path).includes('data-test="app-updates"'), 'no update prompt during session restoration');
     globalThis.__landingAuth = { isLoading: false, sessionError: 'offline', isAuthenticated: false, user: null };
     assert.ok(render(path).includes('data-test="loading"'), `${path}: transient failures must not show the landing or login`);
   }
@@ -91,6 +96,9 @@ try {
   assert.ok(render('/u/someone').includes('data-test="shared-profile"'), 'anonymous visitors can open a shared public profile');
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'STUDENT', profile: { onboardingComplete: true } } };
   assert.ok(render('/app').includes('data-test="dashboard"'));
+  assert.ok(render('/app').includes('data-test="app-updates"'), 'signed-in student workspaces retain automatic updates');
+  assert.ok(render('/profile').includes('data-test="app-updates"'));
+  for (const path of ['/marketplace', '/marketplace/1']) assert.ok(!render(path).includes('data-test="app-updates"'), 'the public catalogue stays quiet even with a restored account');
   assert.ok(!render('/app').includes('data-test="workspace"'), 'Home must not render the Workspace library');
   assert.ok(render('/app/workspace').includes('data-test="workspace"'));
   assert.ok(!render('/app/workspace').includes('data-test="dashboard"'), 'Workspace is separate from Home');
@@ -108,6 +116,7 @@ try {
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'TEACHER', profile: { onboardingComplete: true } } };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'student dashboard remains role-protected');
   assert.ok(render('/teacher').includes('data-test="teacher"'));
+  assert.ok(render('/teacher').includes('data-test="app-updates"'), 'teacher workspaces retain automatic updates');
   assert.ok(render('/teacher/messenger').includes('data-test="messenger"'));
   assert.ok(!render('/app/messenger').includes('data-test="messenger"'), 'teachers use their own Messenger route');
   for (const [role, routes] of [['STUDENT', [['/app','dashboard'],['/app/norpad','norpad'],['/app/timer','timer'],['/app/messenger','messenger']]], ['TEACHER', [['/teacher','teacher'],['/teacher/messenger','messenger']]]]) {

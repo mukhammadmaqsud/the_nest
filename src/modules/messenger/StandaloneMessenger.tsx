@@ -6,6 +6,7 @@ import { clearChatReturn, rememberChatReturn } from '@/lib/chatReturn';
 import ProfileCompletionNotice from '@/components/ProfileCompletionNotice';
 import { useAuthStore } from '@/store/useAuthStore';
 import WorkspaceSync from '@/components/WorkspaceSync';
+import AppUpdateNotice from '@/components/AppUpdates';
 import AuthPage from '@/modules/auth/AuthPage';
 import ProfilePage from '@/modules/profile/ProfilePage';
 import SharedProfilePage from '@/modules/profile/SharedProfilePage';
@@ -47,7 +48,7 @@ export default function StandaloneMessenger() {
   }, []);
   if (!user) return <AuthPage />;
   const installApp = install ? () => { const prompt = install; setInstall(null); void prompt.prompt().catch(() => setInstall(prompt)); } : undefined;
-  return <WorkspaceSync><div className="flex h-full min-h-0 flex-col bg-[var(--theme-canvas)] text-zinc-100" style={home ? { height: viewportHeight, paddingTop: 'env(safe-area-inset-top)' } : undefined}>
+  return <WorkspaceSync><AppUpdateNotice /><div className="flex h-full min-h-0 flex-col bg-[var(--theme-canvas)] text-zinc-100" style={home ? { height: viewportHeight, paddingTop: 'env(safe-area-inset-top)' } : undefined}>
     {!home && <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-white/[0.07] bg-[#101012] px-4 pt-[env(safe-area-inset-top)]"><Link to="/chat" className="flex min-h-11 items-center gap-2 text-xs text-zinc-400"><ArrowLeft size={17} />{t('Messenger')}</Link><span className="min-w-0 flex-1 truncate text-center text-xs text-zinc-500">AnorDesk Messenger</span>{installApp && <button className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs text-accent-soft" onClick={installApp}><Download size={16} />{t('chat.install')}</button>}<AccountActions compact />
     </header>}
     <ProfileCompletionNotice profilePath="/chat/profile" />
