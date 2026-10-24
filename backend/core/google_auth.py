@@ -38,7 +38,10 @@ class TimedRequest(Request):
 @permission_classes([AllowAny])
 @throttle_classes([AuthBootstrapThrottle])
 def config(request):
-    return Response({'enabled': enabled(), 'googleOnly': settings.GOOGLE_AUTH_ONLY})
+    response = Response({'enabled': enabled(), 'googleOnly': settings.GOOGLE_AUTH_ONLY,
+                         'teacherRegistrationOpen': settings.TEACHER_REGISTRATION_OPEN})
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @api_view(['GET'])
@@ -50,6 +53,9 @@ def start(request):
     role = request.query_params.get('role', 'STUDENT')
     if role not in Profile.Role.values:
         return Response({'detail': 'Invalid role.'}, status=400)
+    in_app = request.query_params.get('app') == '1'
+    if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
+        return finish_error('teacher_registration_closed', in_app)
     state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
@@ -60,15 +66,19 @@ def start(request):
         'state': state, 'nonce': nonce, 'code_challenge': challenge, 'code_challenge_method': 'S256',
     })
     response = HttpResponseRedirect(f'https://accounts.google.com/o/oauth2/v2/auth?{query}')
-    response.set_cookie(COOKIE, signing.dumps({'state': state, 'nonce': nonce, 'verifier': verifier, 'role': role}, salt=COOKIE),
+    response.set_cookie(COOKIE, signing.dumps({'state': state, 'nonce': nonce, 'verifier': verifier, 'role': role, 'app': in_app}, salt=COOKIE),
                         max_age=600, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite='Lax', path='/api/auth/google/')
     return response
 
 
-def finish_error(reason):
-    response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google_error={reason}')
+def finish_error(reason, in_app=False):
+    response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google_error={reason}{"&app=1" if in_app else ""}')
     response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
     return response
+
+
+class TeacherRegistrationClosed(ValueError):
+    pass
 
 
 def resolve_identity(claims, role):
@@ -90,6 +100,9 @@ def resolve_identity(claims, role):
             if not authoritative or GoogleIdentity.objects.filter(user=user).exists() or not user.is_active or not Profile.objects.filter(user=user).exists():
                 raise ValueError('account_link')
         else:
+            # Re-check at callback time: a flow may have started before the freeze.
+            if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
+                raise TeacherRegistrationClosed()
             user = get_user_model().objects.create_user(username=f'google:{subject}', email=email)
             user.set_unusable_password()
             user.save(update_fields=['password'])
@@ -101,14 +114,16 @@ def resolve_identity(claims, role):
 @permission_classes([AllowAny])
 @throttle_classes([AuthThrottle])
 def callback(request):
+    in_app = False
     if not enabled():
         return finish_error('configuration')
     try:
         state = signing.loads(request.COOKIES.get(COOKIE, ''), salt=COOKIE, max_age=600)
         if not secrets.compare_digest(str(state['state']), request.query_params.get('state', '')):
             raise ValueError('state')
+        in_app = state.get('app') is True
         if request.query_params.get('error') or not request.query_params.get('code'):
-            return finish_error('cancelled')
+            return finish_error('cancelled', in_app)
         tokens_response = requests.post('https://oauth2.googleapis.com/token', data={
             'code': request.query_params['code'], 'client_id': settings.GOOGLE_CLIENT_ID,
             'client_secret': settings.GOOGLE_CLIENT_SECRET, 'redirect_uri': settings.GOOGLE_REDIRECT_URI,
@@ -121,11 +136,13 @@ def callback(request):
             raise ValueError('nonce')
         identity = resolve_identity(claims, state['role'])
         session = session_response(identity.user, provider='google', request=request)
-        response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success')
+        response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success{"&app=1" if in_app else ""}')
         response.cookies.update(session.cookies)
         response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
         return response
+    except TeacherRegistrationClosed:
+        return finish_error('teacher_registration_closed', in_app)
     except DeviceError as error:
-        return finish_error('device_limit' if error.status_code == 409 else 'verification')
+        return finish_error('device_limit' if error.status_code == 409 else 'verification', in_app)
     except (ValueError, KeyError, signing.BadSignature, requests.RequestException, GoogleAuthError, IntegrityError):
-        return finish_error('verification')
+        return finish_error('verification', in_app)

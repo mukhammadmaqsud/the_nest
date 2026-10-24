@@ -4,11 +4,11 @@ import AppUpdateNotice from './components/AppUpdates';
 import { legacyPadRoute } from '@/lib/brandMigration';
 import { workspaceNavigation } from '@/lib/workspaceNavigation';
 import { t } from '@/i18n';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
-import LandingPage from './modules/landing/LandingPage';
+import { useInstalledApp } from '@/lib/useInstalledApp';
 import NorPad from './modules/norpad/NorPad';
 import RubyAI from './modules/ruby/RubyAI';
 import WorkspaceHome from './modules/workspace/WorkspaceHome';
@@ -47,6 +47,7 @@ const Placeholder = ({ name }: { name: string }) => {
 };
 
 const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
+const LandingPage = lazy(() => import('./modules/landing/LandingPage'));
 
 const SessionGate = ({ children }: { children: ReactNode }) => {
   const { isInitializing, sessionError, initialize, logout } = useAuthStore();
@@ -58,8 +59,10 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
 
 const EntryPage = () => {
   const { user, isAuthenticated } = useAuthStore();
-  if (!isAuthenticated || !user) return <LandingPage />;
-  return <Navigate to={homeForRole(user.role)} replace />;
+  const installed = useInstalledApp();
+  if (isAuthenticated && user) return <Navigate to={homeForRole(user.role)} replace />;
+  if (installed) return <Navigate to="/auth" replace />;
+  return <Suspense fallback={<LoadingScreen />}><LandingPage /></Suspense>;
 };
 
 const ProtectedRoute = ({ role }: { role: UserRole }) => {

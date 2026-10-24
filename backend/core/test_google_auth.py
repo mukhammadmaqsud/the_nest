@@ -24,8 +24,8 @@ class GoogleAuthTests(TestCase):
         token = self.client.get('/api/auth/csrf/').data['csrfToken']
         self.client.credentials(HTTP_X_CSRFTOKEN=token)
 
-    def begin(self, role='STUDENT'):
-        response = self.client.get('/api/auth/google/start/', {'role': role})
+    def begin(self, role='STUDENT', in_app=False):
+        response = self.client.get('/api/auth/google/start/', {'role': role, 'app': '1' if in_app else '0'})
         self.assertEqual(response.status_code, 302)
         query = parse_qs(urlparse(response.url).query)
         self.assertEqual(query['code_challenge_method'], ['S256'])
@@ -42,6 +42,37 @@ class GoogleAuthTests(TestCase):
             verifier.assert_called_once()
         return result
 
+    @override_settings(TEACHER_REGISTRATION_OPEN=False)
+    def test_teacher_registration_frozen_at_start_and_during_an_existing_flow(self):
+        response = self.client.get('/api/auth/google/start/', {'role': 'TEACHER', 'app': '1'})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('google_error=teacher_registration_closed&app=1', response.url)
+        self.assertEqual(response.cookies[COOKIE].value, '', 'a rejected role clears any old OAuth flow')
+        with override_settings(TEACHER_REGISTRATION_OPEN=True):
+            state = self.begin('TEACHER', in_app=True)
+        result = self.complete(state, {'sub': 'new-teacher', 'email': 'new-teacher@gmail.com', 'email_verified': True})
+        self.assertIn('google_error=teacher_registration_closed&app=1', result.url)
+        self.assertFalse(get_user_model().objects.filter(email='new-teacher@gmail.com').exists())
+        self.assertFalse(GoogleIdentity.objects.filter(subject='new-teacher').exists())
+
+    @override_settings(TEACHER_REGISTRATION_OPEN=False)
+    def test_student_google_registration_and_installed_callback_continue_to_work(self):
+        state = self.begin(in_app=True)
+        self.assertIs(state['app'], True)
+        result = self.complete(state, {'sub': 'new-student', 'email': 'new-student@gmail.com', 'email_verified': True})
+        self.assertTrue(result.url.endswith('/auth?google=success&app=1'))
+        self.assertEqual(GoogleIdentity.objects.get(subject='new-student').user.profile.role, 'STUDENT')
+        self.assertNotIn('accessToken', result.url)
+        config = self.client.get('/api/auth/google/config/')
+        self.assertIs(config.data['teacherRegistrationOpen'], False)
+        self.assertEqual(config['Cache-Control'], 'no-store')
+
+    def test_cancelled_app_login_keeps_app_mode_without_an_open_redirect(self):
+        state = self.begin(in_app=True)
+        result = self.client.get('/api/auth/google/callback/', {'state': state['state'], 'error': 'access_denied', 'next': 'https://evil.example/'})
+        self.assertEqual(result.url, 'http://localhost:5173/auth?google_error=cancelled&app=1')
+
+    @override_settings(TEACHER_REGISTRATION_OPEN=True)
     def test_verified_login_persists_same_account_across_devices(self):
         claims = {'sub': 'google-user-123', 'email': 'student@gmail.com', 'email_verified': True, 'name': 'Student'}
         result = self.complete(self.begin('TEACHER'), claims)
@@ -102,7 +133,7 @@ class GoogleAuthTests(TestCase):
         user = get_user_model().objects.create_user(username='local-only', email='local@gmail.com', password='Correct-local-password!82')
         Profile.objects.create(user=user, name='Local', nickname='local-only')
         legacy = session_response(user)
-        self.assertEqual(self.client.get('/api/auth/google/config/').data, {'enabled': False, 'googleOnly': True})
+        self.assertEqual(self.client.get('/api/auth/google/config/').data, {'enabled': False, 'googleOnly': True, 'teacherRegistrationOpen': False})
         self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 503)
         self.assertEqual(self.client.post('/api/auth/login/', {'email': user.email, 'password': 'Correct-local-password!82'}).status_code, 403)
         self.assertEqual(self.client.post('/api/auth/register/', {'email': 'unverified@gmail.com', 'password': 'Anything!123'}).status_code, 403)

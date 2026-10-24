@@ -12,12 +12,15 @@ const base = {
   'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   'react-router-dom': import.meta.resolve('react-router-dom'),
   'lucide-react': import.meta.resolve('lucide-react'),
+  '@/lib/useInstalledApp': `data:text/javascript,export const useInstalledApp=()=>globalThis.__landingInstalled??false;`,
+  '@/lib/useAppInstall': `data:text/javascript,export const useAppInstall=()=>({canInstall:false,installed:false,installing:false,install:async()=>{}});`,
   '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/lib/branding': new URL('../src/lib/branding.ts', import.meta.url).href,
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
 };
 function compile(path, imports = {}) {
   let source = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  source = source.replace(/import ['"][^'"]+\.css['"];?/g, '');
   for (const [key, value] of Object.entries({ ...base, ...imports })) source = source.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
   return moduleUrl(source);
 }
@@ -48,6 +51,8 @@ const render = path => renderToStaticMarkup(createElement(MemoryRouter, { initia
 try {
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
   assert.ok(render('/chat').includes('data-test="standalone-messenger"'));
+  render('/'); // Begin loading the public-only lazy module.
+  await new Promise(resolve => setImmediate(resolve));
   const html = render('/');
   assert.ok(html.includes('id="landing-main"'), 'root shows landing only after confirming an anonymous session');
   assert.ok(!html.includes('data-test="dashboard"'));
@@ -57,8 +62,8 @@ try {
     assert.ok(html.includes(`id="${section}"`));
   }
   const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  for (const target of ['features', 'ecosystem', 'about']) assert.ok(navigation.includes(`href="#${target}"`), `${target}: landing navigation remains usable`);
-  for (const target of [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
+  for (const target of ['features', 'ecosystem', 'faq']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
+  for (const target of [...html.matchAll(/href="\/?#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
   assert.ok(!/roadmap|<ol[ >]/i.test(html), 'public landing does not expose an ordered roadmap');
   assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
 
@@ -100,5 +105,7 @@ try {
     globalThis.__landingAuth = { isLoading:false, isAuthenticated:true, user:{role,profile:{onboardingComplete:false}} };
     for(const [path, name] of routes) assert.ok(render(path).includes(`data-test="${name}"`),`${path}: an incomplete profile must not block navigation`);
   }
-} finally { delete globalThis.__landingAuth; }
+  globalThis.__landingInstalled = true;
+  assert.ok(!render('/').includes('id="landing-main"'), 'installed windows never render the landing');
+} finally { delete globalThis.__landingAuth; delete globalThis.__landingInstalled; }
 console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');

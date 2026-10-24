@@ -7,7 +7,8 @@
     ] },
     { "source": "/:path((?!api/|media/|assets/).*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/app-version.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/messenger-sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    { "source": "/messenger-sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/app-sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ],
   "rewrites": [
     {
@@ -19,7 +20,7 @@
       "destination": "https://the-nest-4ghc.onrender.com/media/$1"
     },
     {
-      "source": "/:path((?!api/|media/|assets/|app-version[.]json$|manifest[.]webmanifest$|messenger[.]webmanifest$|messenger-sw[.]js$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
+      "source": "/:path((?!api/|media/|assets/|app-version[.]json$|manifest[.]webmanifest$|messenger[.]webmanifest$|messenger-sw[.]js$|app-sw[.]js$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
       "destination": "/index.html"
     }
   ]

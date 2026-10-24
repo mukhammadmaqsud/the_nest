@@ -96,6 +96,7 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 # when a deployment is missing its OAuth credentials. Adding Google credentials
 # keeps password sign-in available unless Google-only mode is explicitly enabled.
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '0') == '1'
+TEACHER_REGISTRATION_OPEN = os.getenv('TEACHER_REGISTRATION_OPEN', '0') == '1'
 
 # Gemini is separate from OAuth. No provider call is made until explicitly enabled.
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()

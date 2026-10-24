@@ -194,6 +194,8 @@ def register(request):
     password = request.data.get('password', '')
     try:
         role = serializers.ChoiceField(choices=Profile.Role.choices).run_validation(request.data.get('role', 'STUDENT'))
+        if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
+            return Response({'code': 'teacher_registration_closed', 'detail': 'Teacher registration is temporarily paused.'}, status=403)
         serializers.EmailField().run_validation(email)
         serializers.SlugField(max_length=40).run_validation(nickname)
         serializers.CharField(max_length=100).run_validation(name)

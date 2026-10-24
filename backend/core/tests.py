@@ -2,7 +2,7 @@ import json
 from importlib import import_module
 from django.apps import apps as django_apps
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.conf import settings
 from datetime import timedelta
 from rest_framework.test import APIClient
@@ -134,6 +134,7 @@ class AccountTests(TestCase):
         client.credentials(HTTP_AUTHORIZATION='Bearer ' + response.data['accessToken'], HTTP_X_CSRFTOKEN=csrf)
         return client
 
+    @override_settings(TEACHER_REGISTRATION_OPEN=True)
     def test_role_is_persisted_and_not_changed_by_profile_or_login(self):
         teacher = self.register('teacher@example.com', 'teacher', 'TEACHER')
         self.assertEqual(teacher.get('/api/me/').data['role'], 'TEACHER')

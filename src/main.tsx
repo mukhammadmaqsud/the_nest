@@ -9,10 +9,15 @@ import './styles/globals.css';
 import './styles/mobile.css';
 import './styles/workspace.css';
 import { useAuthStore } from './store/useAuthStore';
+import { captureAppRuntime, registerAppWorker } from './lib/appRuntime';
+import { listenForAppInstall } from './lib/appInstall';
 
 // Apply accent CSS variables before first render (prevents FOUC)
 document.documentElement.lang = language;
 initTheme();
+captureAppRuntime();
+listenForAppInstall();
+registerAppWorker();
 void useAuthStore.getState().initialize();
 
 const rootEl = document.getElementById('root');

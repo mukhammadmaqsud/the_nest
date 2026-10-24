@@ -37,12 +37,13 @@ export class ApiError extends Error {
 
 function responseMessage(error: unknown, status: number): string {
   if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
-    const deviceErrors: Record<string, TranslationKey> = {
+    const accountErrors: Record<string, TranslationKey> = {
+      teacher_registration_closed: 'auth.teacherPaused',
       device_limit: 'devices.limitError', device_primary_protected: 'devices.primaryProtected',
       device_management_locked: 'devices.managementLocked', device_revoked: 'devices.revoked',
       device_missing: 'devices.missing', device_use_logout: 'devices.useLogout',
     };
-    if (Object.hasOwn(deviceErrors, error.code)) return t(deviceErrors[error.code]);
+    if (Object.hasOwn(accountErrors, error.code)) return t(accountErrors[error.code]);
   }
   if (status === 503 && error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
     const avatarErrors: Record<string, TranslationKey> = {

@@ -11,6 +11,7 @@ import LoadingScreen from '@/components/ui/LoadingScreen';
 import { learningReturn, rememberLearningReturn } from '@/lib/learningReturn';
 import { pendingProfileReturn } from '@/lib/profileSharing';
 import { pendingChatReturn } from '@/lib/chatReturn';
+import { useInstalledApp } from '@/lib/useInstalledApp';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
@@ -18,20 +19,22 @@ const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app'
 const AuthPage = () => {
   const navigate = useNavigate();
   const { login, register, isLoading, isAuthenticated, user } = useAuthStore();
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [role, setRole] = useState<UserRole>('STUDENT');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState(() => { const key = googleCallbackError(window.location.search); return key ? t(key) : ''; });
-  const [google, setGoogle] = useState<{ enabled: boolean; googleOnly: boolean } | null>(null);
+  const [google, setGoogle] = useState<{ enabled: boolean; googleOnly: boolean; teacherRegistrationOpen?: boolean } | null>(null);
+  const installed = useInstalledApp();
+  const registrationRole = google?.teacherRegistrationOpen ? role : 'STUDENT';
   const [configError, setConfigError] = useState(false);
   const [configRetry, setConfigRetry] = useState(0);
   useEffect(() => { rememberLearningReturn(new URLSearchParams(window.location.search).get('next')); }, []);
   useEffect(() => {
     let alive = true;
-    void api<{ enabled: boolean; googleOnly: boolean }>('/auth/google/config/').then(config => {
+    void api<{ enabled: boolean; googleOnly: boolean; teacherRegistrationOpen?: boolean }>('/auth/google/config/').then(config => {
       if (alive) setGoogle(config);
     }).catch(() => { if (alive) setConfigError(true); });
     return () => { alive = false; };
@@ -48,14 +51,14 @@ const AuthPage = () => {
     setError('');
     const chatDestination = pendingChatReturn();
     try {
-      const account = mode === 'login' ? await login({ email, password }) : await register({ name, nickname, email, password, role });
+      const account = mode === 'login' ? await login({ email, password }) : await register({ name, nickname, email, password, role: registrationRole });
       navigate(chatDestination || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role), { replace: true });
     } catch (failure) { setError(failure instanceof Error ? failure.message : t("Unable to sign in. Please retry.")); }
   };
 
   return (
     <main className="auth-page brand-pomegranate">
-      <Link to="/" className="auth-back app-button text-zinc-400"><ArrowLeft size={16} />{t('Back to home')}</Link>
+      {!installed && <Link to="/" className="auth-back app-button text-zinc-400"><ArrowLeft size={16} />{t('Back to home')}</Link>}
       <section className="auth-form">
         <div className="w-full">
           <div className="w-full">
@@ -65,8 +68,8 @@ const AuthPage = () => {
             <div className="mt-7 space-y-4">
               {!google && !configError && <p role="status" className="text-sm text-zinc-400">{t('Preparing sign-in…')}</p>}
               {google?.enabled && <>
-                <fieldset><legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend><div className="grid grid-cols-2 gap-2">{(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-accent ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400'}`}><input type="radio" name="google-role" checked={role === value} onChange={() => setRole(value)} className="sr-only" />{value === 'STUDENT' ? t('Student') : t('Teacher')}</label>)}</div></fieldset>
-                <GoogleSignInButton role={role} />
+                {google.teacherRegistrationOpen && <fieldset><legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend><div className="grid grid-cols-2 gap-2">{(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-accent ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400'}`}><input type="radio" name="google-role" checked={role === value} onChange={() => setRole(value)} className="sr-only" />{value === 'STUDENT' ? t('Student') : t('Teacher')}</label>)}</div></fieldset>}
+                <GoogleSignInButton role={registrationRole} />
                 <p className="text-xs leading-6 text-zinc-500">{t('Sign in securely with Google. Your notes and focus sessions sync across your devices.')}</p>
               </>}
               {configError && <div role="alert" className="text-sm text-rose-200">{t('Unable to load sign-in options.')} <button onClick={() => { setConfigError(false); setConfigRetry(value => value + 1); }} className="underline">{t('Retry')}</button></div>}
@@ -82,7 +85,7 @@ const AuthPage = () => {
             </div>
             <form onSubmit={submit} className="mt-7 space-y-4">
               <p className="text-xs leading-6 text-zinc-400">{t(mode === 'login' ? 'Enter the password you created for AnorDesk.' : 'Create a separate password for your AnorDesk account.')}</p>
-              {mode === 'register' && <fieldset>
+              {mode === 'register' && google.teacherRegistrationOpen && <fieldset>
                 <legend className="mb-2 text-xs text-zinc-500">{t('Join as')}</legend>
                 <div className="grid grid-cols-2 gap-2">
                   {(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border p-3 transition ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-500 hover:bg-white/5'}`}>

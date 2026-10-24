@@ -48,3 +48,11 @@ Connected devices are available in profile settings and Messenger privacy settin
 The public frontend-design guidance and its license are in `.agents/skills/frontend-design/`. User preferences take precedence over its aesthetic suggestions.
 
 Shared theme utilities live in `src/styles/globals.css`, common controls in `src/styles/mobile.css`, and module-specific layouts beside their components. Extend existing controls and colors instead of inventing another visual system.
+
+## Public landing and installed app
+
+The landing keeps AnorDesk's pomegranate palette: ink `#0c080b`, warm panel `#171216`, menu `#1b171b`, light text `#f4f4f5`, muted text `#b1a8af`, and rose `#fb9aa9`. Keep the existing Inter/system type stack. A left-aligned two-column introduction leads into one large, switchable product preview; supporting sections use open space and rules rather than repeating the same card everywhere. On phones, keep controls at least 44px and show one readable preview panel at a time. Do not add invented usage statistics or testimonials.
+
+Explain actual student workflows: lessons in Workspace, notebooks in NorPad, focus sessions, four RuddyAI modes and saved chats, and Messenger requests/privacy. Label examples as examples. Future group rooms remain explicitly upcoming. Use the install panel and concise FAQ for practical questions. Public teacher registration is paused by default, while existing teachers can sign in normally.
+
+Installed AnorDesk windows open the workspace or sign-in screen and never render the public landing. The public landing has its own lazy-loaded module and stylesheet. Preserve app-window context through OAuth and reloads without changing ordinary browser tabs. See `docs/landing-and-installed-app.md` for the policy and installation behavior.
