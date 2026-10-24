@@ -28,7 +28,16 @@ const logo = compile('../src/components/ui/Logo.tsx');
 base['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx');
 base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
-const landing = compile('../src/modules/landing/LandingPage.tsx', { '@/components/ui/Logo': logo });
+const motionParts = compile('../src/modules/landing/LandingMotion.tsx');
+const demoPreview = moduleUrl('import {createElement} from ' + JSON.stringify(import.meta.resolve('react')) + '; export default function Preview(){return createElement("div",{"data-test":"product-preview"});}');
+const landing = compile('../src/modules/landing/LandingPage.tsx', {
+  '@/components/ui/Logo': logo,
+  './ProductPreview': demoPreview,
+  './previewTools': compile('../src/modules/landing/previewTools.ts'),
+  './LandingMotion': motionParts,
+  './PhonePreview': compile('../src/modules/landing/PhonePreview.tsx'),
+  './Faq': compile('../src/modules/landing/Faq.tsx', { './LandingMotion': motionParts }),
+});
 const stub = name => moduleUrl(`import {createElement} from ${JSON.stringify(import.meta.resolve('react'))}; export default function Mock({children}) { return createElement('div', {'data-test': ${JSON.stringify(name)}}, children); }`);
 const imports = {
   './components/BackNavigation': compile('../src/components/BackNavigation.tsx', { '@/lib/backStack': new URL('../src/lib/backStack.ts', import.meta.url).href }),
@@ -108,4 +117,11 @@ try {
   globalThis.__landingInstalled = true;
   assert.ok(!render('/').includes('id="landing-main"'), 'installed windows never render the landing');
 } finally { delete globalThis.__landingAuth; delete globalThis.__landingInstalled; }
+const { secondsRemaining, boundedMessage } = await import(compile('../src/modules/landing/demo.ts'));
+assert.equal(secondsRemaining(10_000, 5_001), 5, 'a countdown follows its deadline rather than interval counts');
+assert.equal(secondsRemaining(10_000, 10_000), 0);
+assert.equal(secondsRemaining(10_000, 20_000), 0, 'returning from a background tab cannot make time negative');
+assert.equal(boundedMessage('  hello  '), 'hello');
+assert.equal(boundedMessage('   '), '');
+assert.equal(Array.from(boundedMessage('🙂'.repeat(301))).length, 300, 'message limits preserve Unicode characters');
 console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');

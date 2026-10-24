@@ -1,6 +1,8 @@
 # Landing, registration and app entry
 
-The public `/` route introduces AnorDesk to signed-out browser visitors. It includes keyboard-accessible NorPad/Timer/RuddyAI/Messenger previews, student learning workflows, a catalogue link, installation instructions and a FAQ. Previews use local example content; they do not create notes, send chat messages or call a paid AI service.
+The public `/` route introduces AnorDesk to signed-out browser visitors. It includes keyboard-accessible NorPad/Timer/RuddyAI/Messenger previews, student learning workflows, a catalogue link, installation instructions and a FAQ. Previews use temporary example content isolated from account stores. The NorPad preview uses the real TipTap editor, toolbar and paper controls, with notebook expansion, page creation and trash restoration. Its sample pages and chat messages remain in memory; they never write private account data. Timer uses the live platform’s ProgressRing and TimerDigits with a deadline-based working countdown. RuddyAI uses the real mode selector and Markdown renderer with clearly labelled, prewritten examples; it makes no paid provider calls. The phone image is a real NorPad capture from an owned local sample account.
+
+The landing uses scroll reveals, a reading-progress indicator, animated tool selection, answer reveal and message entry. Phone motion pauses outside the viewport. FAQ answers form an exclusive accordion with animated height, accessible buttons and keyboard navigation. Reduced-motion preferences make these transitions immediate. The header copy describes the platform plainly: “Ilmiy izlanishlar uchun muhit.”
 
 ## Student registration
 
