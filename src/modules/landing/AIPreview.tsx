@@ -19,10 +19,10 @@ function SampleAnswer({ mode }: { mode: RubyMode }) {
 export default function AIPreview({ visible }: { visible: boolean }) {
   const { aiMode: mode, setAiMode: setMode, accountHome } = useDemoSession();
   const entryHref = accountHome ?? '/auth?mode=register';
-  const entryLabel = t(accountHome ? 'landing.study.continueAction' : 'welcome.createAccount');
+  const entryLabel = t(accountHome ? 'landing.study.continueAction' : 'welcome.start');
   return <div className="demo-ai">
     <header><RuddyIcon size={22} /><h3>RuddyAI</h3><span>{t('demo.guidedSample')}</span></header>
     <div className="demo-ai-scroll"><div className="ruby-question"><span>{t(`ruby.mode.${mode}`)}</span><p>{t(`demo.question.${mode}`)}</p></div><SampleAnswer mode={mode} /></div>
-    <div className="demo-ai-composer"><div className="ruby-input-row"><textarea className="ruby-input" rows={1} readOnly aria-label={t('demo.sampleQuestion')} value={t(`demo.question.${mode}`)} /><div className="ruddy-composer-tools"><ModeSelector popupClassName="brand-pomegranate" value={mode} onChange={setMode} disabled={!visible} /><Link to={entryHref} className="ruby-send" aria-label={accountHome ? entryLabel : t('landing.study.askOwnQuestion')} title={accountHome ? entryLabel : t('landing.study.askOwnQuestion')}><ArrowUp size={19} /></Link></div></div><div className="demo-ai-footnote"><span>{t('demo.aiHint')}</span><Link to={entryHref}>{entryLabel}</Link></div></div>
+    <div className="demo-ai-composer"><div className="ruby-input-row"><textarea className="ruby-input" rows={1} readOnly aria-label={t('demo.sampleQuestion')} value={t(`demo.question.${mode}`)} /><div className="ruddy-composer-tools"><ModeSelector popupClassName="brand-pomegranate" value={mode} onChange={setMode} disabled={!visible} /><Link to={entryHref} className="ruby-send" aria-label={accountHome ? entryLabel : t('landing.study.askOwnQuestion')} title={accountHome ? entryLabel : t('landing.study.askOwnQuestion')}><ArrowUp size={19} /></Link></div></div><div className="demo-ai-footnote"><Link to={entryHref}>{entryLabel}</Link></div></div>
   </div>;
 }

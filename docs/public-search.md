@@ -1,6 +1,6 @@
 # Public homepage and search indexing
 
-The production `/` page is rendered from the real landing components at build time. Vercel and `vite preview` serve `dist/landing.html` for this route. Its HTML includes the Uzbek introduction, complete product story, genuine product image sources, navigation and FAQ without JavaScript, cookies or a working API. The browser then mounts the same interactive components. No account stores or private data are serialized into this document.
+The production `/` page is rendered from the real landing components at build time. Vercel and `vite preview` serve `dist/landing.html` for this route. Its HTML includes the Uzbek introduction, tool descriptions and workspace preview, genuine product image sources, navigation and FAQ without JavaScript, cookies or a working API. The browser then mounts the same interactive components. No account stores or private data are serialized into this document.
 
 Private routes use `dist/index.html`, an empty app shell. Standalone windows never load the landing module or CSS, including when navigating to `/`: a small early check hides the static public content before paint. Normal browser sessions always keep `/` public. Session restoration changes CTAs to “Davom etish” without redirecting the homepage. Account access still requires the existing authenticated and role-protected routes.
 

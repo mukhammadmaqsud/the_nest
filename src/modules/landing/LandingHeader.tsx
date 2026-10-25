@@ -13,7 +13,7 @@ export default function LandingHeader({ accountHome }: { accountHome?: string })
   useBackLayer(open, () => setOpen(false), 20);
   const links = [
     { to: '#features', label: t('landing.features') },
-    { to: '#ecosystem', label: t('welcome.how') },
+    { to: '#workspace', label: t('welcome.how') },
     { to: '#faq', label: t('welcome.faq') },
   ];
   return <header className="landing-header">

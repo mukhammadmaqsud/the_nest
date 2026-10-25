@@ -181,9 +181,3 @@
 
 .demo-workspace-panel { opacity:0; transition:opacity .2s ease; }
 .demo-workspace-panel[data-active=true] { opacity:1; }
-.story-chat .demo-chat-back { display:none; }
-.story-chat .demo-chat .chat-bubble { max-width:94%; }
-.story-ai .demo-ai { padding:16px; }
-.story-ai .demo-ai>header { margin-bottom:14px; }
-.story-ai .demo-ai-scroll { padding-bottom:16px; }
-.story-timer .demo-timer-ring { width:220px; }

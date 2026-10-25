@@ -30,18 +30,12 @@ base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts')
 base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const motionParts = compile('../src/modules/landing/LandingMotion.tsx');
 const demoPreview = moduleUrl('import {createElement} from ' + JSON.stringify(import.meta.resolve('react')) + '; export default function Preview(){return createElement("div",{"data-test":"product-preview"});}');
-const previewTools = compile('../src/modules/landing/previewTools.ts');
-const visibility = compile('../src/modules/landing/useDemoVisibility.ts');
 const landing = compile('../src/modules/landing/LandingPage.tsx', {
   '@/components/ui/Logo': logo,
   './ProductPreview': demoPreview,
   './DemoSession': compile('../src/modules/landing/DemoSession.tsx', { './useDemoSession': compile('../src/modules/landing/useDemoSession.ts') }),
-  './previewTools': previewTools,
   './LandingMotion': motionParts,
   './LandingHeader': compile('../src/modules/landing/LandingHeader.tsx', { '@/components/ui/Logo': logo, './LandingMotion': motionParts }),
-  './StudyWorkflow': compile('../src/modules/landing/StudyWorkflow.tsx'),
-  './ProductStories': compile('../src/modules/landing/ProductStories.tsx', { './TimerPreview': demoPreview, './AIPreview': demoPreview, './ChatPreview': demoPreview, './useDemoVisibility': visibility }),
-  './OneDesk': compile('../src/modules/landing/OneDesk.tsx', { '@/components/ui/Logo': logo, './previewTools': previewTools }),
   './InstallSection': compile('../src/modules/landing/InstallSection.tsx', { './LandingMotion': motionParts }),
   './Faq': compile('../src/modules/landing/Faq.tsx', { './LandingMotion': motionParts }),
 });
@@ -78,16 +72,15 @@ try {
   for (const path of ['/auth', '/marketplace', '/marketplace/1', '/u/someone', '/app', '/teacher']) {
     assert.ok(!render(path).includes('data-test="app-updates"'), `${path}: public and unauthenticated routes never mount the app update watcher`);
   }
-  for (const section of ['home', 'product', 'ecosystem', 'norpad', 'timer', 'ruddy', 'messenger', 'about', 'install', 'faq']) {
+  for (const section of ['home', 'features', 'workspace', 'install', 'faq', 'final-title']) {
     assert.ok(html.includes(`id="${section}"`));
   }
   const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  for (const target of ['features', 'ecosystem', 'faq']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
+  for (const target of ['features', 'workspace', 'faq']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
   for (const target of [...html.matchAll(/href="\/?#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
   assert.ok(!/roadmap/i.test(html), 'public landing does not expose a product roadmap');
-  assert.ok(html.includes('class="study-sequence"'), 'the five study stages form one ordered workflow');
-  assert.equal((html.match(/class="study-sequence-number"/g) ?? []).length, 5);
-  assert.equal((html.match(/class="landing-faq-item"/g) ?? []).length, 6);
+  assert.equal((html.match(/<section /g) ?? []).length, 6, 'the landing stays limited to six content sections');
+  assert.equal((html.match(/class="landing-faq-item"/g) ?? []).length, 5);
   assert.ok(html.includes('O‘qish uchun kerakli hamma narsa. Bir joyda.'));
   assert.ok(html.includes('href="/auth?mode=register"'), 'starting immediately opens the real registration route');
   assert.ok(html.includes('/landing/norpad-desktop.jpg') && html.includes('/landing/norpad-mobile-study.jpg'), 'real product images include a readable phone source');

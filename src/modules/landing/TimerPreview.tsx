@@ -30,7 +30,7 @@ export default function TimerPreview({ visible }: { visible: boolean }) {
     <div className="demo-timer-main"><label htmlFor={`${id}-task`}>{mode === 0 ? t('What will you work on?') : t('Take a breath')}</label><input id={`${id}-task`} maxLength={100} value={task} readOnly={running} onChange={event => setTimer(current => ({ ...current, task: event.target.value }))} placeholder={t('For example, read a book')} />
       <div className={`demo-timer-ring ${running ? 'is-running' : ''}`}><ProgressRing progress={remaining / duration} isRunning={running} /><div><span>{phases[mode].label}</span><TimerDigits seconds={remaining} /></div></div>
       <div className="demo-timer-controls"><button type="button" className="demo-icon" aria-label={t('Reset current session')} onClick={() => { setTimer(current => ({ ...current, running: false, remaining: current.duration })); }}><RotateCcw size={17} /></button><button type="button" className="app-button app-button-primary" disabled={mode === 0 && !task.trim()} onClick={toggle}>{running ? <Pause size={16} /> : <Play size={16} />}{t(running ? 'Pause' : remaining < duration ? 'Resume' : mode === 0 ? 'Begin focus' : 'Begin break')}</button><span className="demo-timer-spacer" /></div>
-      <p className="demo-timer-hint" role="status">{remaining === 0 ? t('demo.timerComplete') : t('demo.timerHint')}</p>
+      {remaining === 0 && <p className="demo-timer-hint" role="status">{t('demo.timerComplete')}</p>}
     </div>
   </div>;
 }
