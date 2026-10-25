@@ -8,8 +8,8 @@ import { rubyModes, type RubyMode } from './ruby';
 const icons = { general: MessageCircle, mentor: BookOpen, plan: ListChecks, practice: Target };
 const nativePopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 
-export default function ModeSelector({ value, onChange, disabled = false }: {
-  value: RubyMode; onChange: (mode: RubyMode) => void; disabled?: boolean;
+export default function ModeSelector({ value, onChange, disabled = false, popupClassName = '' }: {
+  value: RubyMode; onChange: (mode: RubyMode) => void; disabled?: boolean; popupClassName?: string;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -110,7 +110,7 @@ export default function ModeSelector({ value, onChange, disabled = false }: {
       onKeyDown={keydown} onClick={() => expanded() ? close() : show()}>
       <span id={`${id}-value`}>{t(`ruby.mode.${value}`)}</span><ChevronDown size={13} aria-hidden="true" />
     </button>
-    {typeof document !== 'undefined' && createPortal(<div ref={popup} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className="ruddy-mode-popup"
+    {typeof document !== 'undefined' && createPortal(<div ref={popup} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className={`ruddy-mode-popup ${popupClassName}`}
       popover={nativePopover ? 'auto' : undefined} hidden={!nativePopover && !open} data-open={open || undefined}
       onBeforeToggle={event => setOpen(event.newState === 'open')} onMouseDown={event => event.preventDefault()}>
       {rubyModes.map((mode, index) => {

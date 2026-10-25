@@ -1,16 +1,145 @@
 {
   "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-      { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" }
-    ] },
-    { "source": "/:path((?!api/|media/|assets/).*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-    { "source": "/app-version.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/messenger-sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-    { "source": "/app-sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/:path((?!api/|media/|assets/).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/app-version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/messenger-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/app-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/auth",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/app/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/teacher/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/profile",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/chat/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/courses",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/ai-mentor",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/landing.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "/landing.html"
+    },
     {
       "source": "/api/(.*)",
       "destination": "https://the-nest-4ghc.onrender.com/api/$1"
@@ -20,8 +149,21 @@
       "destination": "https://the-nest-4ghc.onrender.com/media/$1"
     },
     {
-      "source": "/:path((?!api/|media/|assets/|landing/|app-version[.]json$|manifest[.]webmanifest$|messenger[.]webmanifest$|messenger-sw[.]js$|app-sw[.]js$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
+      "source": "/:path((?!api/|media/|assets/|landing/|landing[.]html$|robots[.]txt$|sitemap[.]xml$|app-version[.]json$|manifest[.]webmanifest$|messenger[.]webmanifest$|messenger-sw[.]js$|app-sw[.]js$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.anordesk.uz"
+        }
+      ],
+      "destination": "https://anordesk.uz/:path*",
+      "permanent": true
     }
   ]
 }

@@ -9,7 +9,7 @@ import './styles/globals.css';
 import './styles/mobile.css';
 import './styles/workspace.css';
 import { useAuthStore } from './store/useAuthStore';
-import { captureAppRuntime, registerAppWorker } from './lib/appRuntime';
+import { captureAppRuntime, isInstalledApp, registerAppWorker } from './lib/appRuntime';
 import { listenForAppInstall } from './lib/appInstall';
 
 // Apply accent CSS variables before first render (prevents FOUC)
@@ -23,7 +23,7 @@ void useAuthStore.getState().initialize();
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('Root element not found');
 
-createRoot(rootEl).render(
+const mount = () => createRoot(rootEl).render(
   <StrictMode>
     <BrowserRouter>
       <App />
@@ -31,3 +31,11 @@ createRoot(rootEl).render(
     <Analytics />
   </StrictMode>,
 );
+
+// Keep the styled, prerendered public page visible until its interactive module is ready.
+// Installed and private entries never import the landing.
+if (window.location.pathname === '/' && !isInstalledApp() && document.getElementById('landing-static')) {
+  void import('./modules/landing/LandingPage').then(mount).catch(() => {
+    // Keep readable HTML and real navigation links if this chunk is unavailable.
+  });
+} else mount();

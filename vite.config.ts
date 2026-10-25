@@ -7,9 +7,16 @@ const versionJson = JSON.stringify({ version: appVersion });
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: { manifest: true },
   define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
   plugins: [react(), {
     name: 'anordesk-app-version',
+    configurePreviewServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        if (request.url?.split('?')[0] === '/') request.url = '/landing.html' + (request.url.includes('?') ? request.url.slice(request.url.indexOf('?')) : '');
+        next();
+      });
+    },
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'app-version.json', source: versionJson }); },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {

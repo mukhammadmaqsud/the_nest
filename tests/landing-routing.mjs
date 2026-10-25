@@ -30,12 +30,19 @@ base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts')
 base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const motionParts = compile('../src/modules/landing/LandingMotion.tsx');
 const demoPreview = moduleUrl('import {createElement} from ' + JSON.stringify(import.meta.resolve('react')) + '; export default function Preview(){return createElement("div",{"data-test":"product-preview"});}');
+const previewTools = compile('../src/modules/landing/previewTools.ts');
+const visibility = compile('../src/modules/landing/useDemoVisibility.ts');
 const landing = compile('../src/modules/landing/LandingPage.tsx', {
   '@/components/ui/Logo': logo,
   './ProductPreview': demoPreview,
-  './previewTools': compile('../src/modules/landing/previewTools.ts'),
+  './DemoSession': compile('../src/modules/landing/DemoSession.tsx', { './useDemoSession': compile('../src/modules/landing/useDemoSession.ts') }),
+  './previewTools': previewTools,
   './LandingMotion': motionParts,
-  './PhonePreview': compile('../src/modules/landing/PhonePreview.tsx'),
+  './LandingHeader': compile('../src/modules/landing/LandingHeader.tsx', { '@/components/ui/Logo': logo, './LandingMotion': motionParts }),
+  './StudyWorkflow': compile('../src/modules/landing/StudyWorkflow.tsx'),
+  './ProductStories': compile('../src/modules/landing/ProductStories.tsx', { './TimerPreview': demoPreview, './AIPreview': demoPreview, './ChatPreview': demoPreview, './useDemoVisibility': visibility }),
+  './OneDesk': compile('../src/modules/landing/OneDesk.tsx', { '@/components/ui/Logo': logo, './previewTools': previewTools }),
+  './InstallSection': compile('../src/modules/landing/InstallSection.tsx', { './LandingMotion': motionParts }),
   './Faq': compile('../src/modules/landing/Faq.tsx', { './LandingMotion': motionParts }),
 });
 const stub = name => moduleUrl(`import {createElement} from ${JSON.stringify(import.meta.resolve('react'))}; export default function Mock({children}) { return createElement('div', {'data-test': ${JSON.stringify(name)}}, children); }`);
@@ -71,25 +78,39 @@ try {
   for (const path of ['/auth', '/marketplace', '/marketplace/1', '/u/someone', '/app', '/teacher']) {
     assert.ok(!render(path).includes('data-test="app-updates"'), `${path}: public and unauthenticated routes never mount the app update watcher`);
   }
-  for (const section of ['home', 'rooms', 'ecosystem', 'about']) {
+  for (const section of ['home', 'product', 'ecosystem', 'norpad', 'timer', 'ruddy', 'messenger', 'about', 'install', 'faq']) {
     assert.ok(html.includes(`id="${section}"`));
   }
   const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   for (const target of ['features', 'ecosystem', 'faq']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
   for (const target of [...html.matchAll(/href="\/?#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
-  assert.ok(!/roadmap|<ol[ >]/i.test(html), 'public landing does not expose an ordered roadmap');
+  assert.ok(!/roadmap/i.test(html), 'public landing does not expose a product roadmap');
+  assert.ok(html.includes('class="study-sequence"'), 'the five study stages form one ordered workflow');
+  assert.equal((html.match(/class="study-sequence-number"/g) ?? []).length, 5);
+  assert.equal((html.match(/class="landing-faq-item"/g) ?? []).length, 6);
+  assert.ok(html.includes('O‘qish uchun kerakli hamma narsa. Bir joyda.'));
+  assert.ok(html.includes('href="/auth?mode=register"'), 'starting immediately opens the real registration route');
+  assert.ok(html.includes('/landing/norpad-desktop.jpg') && html.includes('/landing/norpad-mobile-study.jpg'), 'real product images include a readable phone source');
   assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
 
-  for (const path of ['/', '/auth', '/app', '/teacher']) {
+  for (const path of ['/auth', '/app', '/teacher']) {
     globalThis.__landingAuth = { isLoading: true, isInitializing: true, isAuthenticated: false, user: null };
     assert.ok(render(path).includes('data-test="loading"'), `${path}: wait for cookie restoration before rendering`);
     assert.ok(!render(path).includes('data-test="app-updates"'), 'no update prompt during session restoration');
     globalThis.__landingAuth = { isLoading: false, sessionError: 'offline', isAuthenticated: false, user: null };
     assert.ok(render(path).includes('data-test="loading"'), `${path}: transient failures must not show the landing or login`);
   }
+  for (const state of [{ isLoading: true, isInitializing: true }, { isLoading: false, sessionError: 'offline' }]) {
+    globalThis.__landingAuth = { ...state, isAuthenticated: false, user: null };
+    assert.ok(render('/').includes('id="landing-main"'), 'public content never depends on the private session API');
+  }
   for (const role of ['STUDENT', 'TEACHER']) {
     globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role, profile: { onboardingComplete: true } } };
-    assert.ok(!render('/').includes('id="landing-main"'), `${role}: returning users must not see landing`);
+    const publicHome = render('/');
+    assert.ok(publicHome.includes('id="landing-main"'), `${role}: the ordinary browser homepage always stays public`);
+    assert.ok(publicHome.includes(`href="${role === 'TEACHER' ? '/teacher' : '/app'}"`));
+    assert.ok(publicHome.includes('Davom etish'), 'restored sessions get a working continue action');
+    assert.ok(!publicHome.includes('data-test="app-updates"'));
     assert.ok(render('/u/someone').includes('data-test="shared-profile"'), `${role}: canonical shared profiles work across account roles`);
   }
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
@@ -133,4 +154,4 @@ assert.equal(secondsRemaining(10_000, 20_000), 0, 'returning from a background t
 assert.equal(boundedMessage('  hello  '), 'hello');
 assert.equal(boundedMessage('   '), '');
 assert.equal(Array.from(boundedMessage('🙂'.repeat(301))).length, 300, 'message limits preserve Unicode characters');
-console.log('PASS: anonymous landing, session loading/error gates, authenticated root redirects and role protection');
+console.log('PASS: anonymous landing, session loading/error gates, public-first browser entry, explicit continue actions and role protection');

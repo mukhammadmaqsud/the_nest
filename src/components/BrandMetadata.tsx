@@ -1,11 +1,16 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { t } from '@/i18n';
+import { updatePublicSeo } from '@/lib/publicSeo';
+import { useInstalledApp } from '@/lib/useInstalledApp';
 import { updateBrandMetadata } from '@/lib/branding';
 import { ACCENT_PRESETS, useThemeStore } from '@/store/useThemeStore';
 
 export default function BrandMetadata() {
   const { pathname } = useLocation();
+  const installed = useInstalledApp();
+  const publicHome = pathname === '/' && !installed;
+  const indexable = publicHome || /^\/marketplace(?:\/[^/]+)?\/?$/.test(pathname) || /^\/u\/[^/]+\/?$/.test(pathname);
   const accent = useThemeStore(state => state.accent);
   const palette = pathname === '/' || pathname === '/auth' || pathname.startsWith('/marketplace') ? ACCENT_PRESETS.pomegranate : accent;
   const title = pathname === '/' ? undefined : pathname === '/auth' ? t('Sign in')
@@ -20,8 +25,9 @@ export default function BrandMetadata() {
   const standalone = pathname.startsWith('/chat');
   useEffect(() => {
     updateBrandMetadata(palette.hex, title);
+    updatePublicSeo(publicHome, indexable);
     const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]');
     if (manifest) manifest.href = standalone ? '/messenger.webmanifest' : '/manifest.webmanifest';
-  }, [palette.hex, title, standalone]);
+  }, [palette.hex, title, standalone, publicHome, indexable]);
   return null;
 }
