@@ -1,8 +1,10 @@
 # Landing, registration and app entry
 
-The public `/` route always introduces AnorDesk in an ordinary browser, including visitors with a restored account. It never waits for the private session API. Signed-in visitors get “Davom etish” and a sign-in link directly to their student or teacher workspace; no forced redirect leaves the homepage. Private routes retain all loading/error and role gates. It includes keyboard-accessible NorPad/Timer/RuddyAI/Messenger previews, student learning workflows, a catalogue link, installation instructions and a FAQ. Previews use temporary example content isolated from account stores. The NorPad preview uses the real TipTap editor, toolbar and paper controls, with notebook expansion, page creation and trash restoration. Its sample pages and chat messages remain in memory; they never write private account data. Timer uses the live platform’s ProgressRing and TimerDigits with a deadline-based working countdown. RuddyAI uses the real mode selector and Markdown renderer with clearly labelled, prewritten examples; it makes no paid provider calls. NorPad and workspace desktop/mobile images are real captures from an owned local sample account, populated with study material in the production editor. The anonymous examples share one in-memory timer, AI mode, quiz selection and Messenger draft; switching views does not reset the study session.
+The public `/` route always introduces AnorDesk in an ordinary browser, including visitors with a restored account. It never waits for the private session API. Signed-in visitors get “Davom etish” and a sign-in link directly to their student or teacher workspace. Private routes retain all loading/error and role gates.
 
-The page is intentionally short: hero with working previews, one interactive tools selector with a sentence per tool, one actual workspace capture with three concise points, compact cross-device information, five FAQ questions and a direct CTA/footer. There are no process diagrams, per-tool marketing sections, one-desk comparison, scroll reveals or decorative motion. Reused preview instances have unique tabs, panels and notebook IDs; switching preserves each editor and the shared timer, AI mode and chat state. FAQ answers remain exclusive, keyboard accessible and reduced-motion aware.
+The landing contains a centered introduction and signup actions, one genuine desktop/mobile application image, four plain tool descriptions, compact device information, five FAQ questions and a final CTA/footer. Embedded tool selectors, editors, timers, quizzes and chat composers have been removed. Product images come from an owned local example account rendered through the unchanged application. All application tools continue to live inside authenticated routes.
+
+A short hero entrance, staggered tool-row reveals and device/ending entrances provide motion. IntersectionObserver enhances offscreen content; server HTML and JavaScript-disabled views stay visible. FAQ and installation help retain accessible animated expansion, Back/Escape and reduced-motion support.
 
 ## Student registration
 
@@ -16,7 +18,7 @@ The main manifest keeps its existing app ID `/` and launches `/app?launch=instal
 
 Only the current window stores the installed context in sessionStorage, with an in-memory fallback when storage is unavailable. A normal browser tab still has the public website. Google sign-in carries an `app` boolean in its signed OAuth state and returns it as `/auth?...&app=1`; this survives an OAuth callback where display mode changes. These parameters affect navigation only and never authenticate a user or authorize data access. No token, password or account identifier is put in an app-mode URL.
 
-The interactive landing and its stylesheet load only for the ordinary browser homepage. App startup and sign-out do not download this module. The production homepage is also prerendered into `landing.html`; private routes use the separate empty SPA shell. Installed windows hide this static homepage before paint if they navigate to `/` and skip its CSS/module. The sign-in mode query `?mode=register` makes landing signup links open registration directly.
+The public landing and its stylesheet load only for the ordinary browser homepage. App startup and sign-out do not download this module. The production homepage is also prerendered into `landing.html`; private routes use the separate empty SPA shell. Installed windows hide this static homepage before paint if they navigate to `/` and skip its CSS/module. The sign-in mode query `?mode=register` makes landing signup links open registration directly.
 
 ## Installation and network behavior
 
@@ -28,7 +30,7 @@ The landing invokes the browser's installation prompt when available. Otherwise 
 
 `node --test tests/*.mjs` covers app-mode capture and isolation, reload/OAuth continuity, restricted storage, worker scope/cache behavior, public routing, translations and auth error mapping. Django tests cover student registration, blocked teacher creation (including pre-freeze OAuth flows), existing teacher login and role preservation.
 
-Browser checks cover 320/390/768/1024/1440px, all previews, arrow-key tabs, mobile menu Back/Escape, FAQ, installation fallback and dismissed prompts, reduced motion, Android/iOS/manifest/OAuth entry, actual local login/logout and absence of landing-module requests in app mode.
+Browser checks cover 320/390/768/1024/1440px, the read-only product images, absence of demo inputs/selectors, mobile menu Back/Escape, FAQ, installation fallback and dismissed prompts, reduced motion, Android/iOS/manifest/OAuth entry, actual local login/logout and absence of landing-module requests in app mode.
 
 ## Update notification scope
 

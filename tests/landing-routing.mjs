@@ -29,11 +29,8 @@ base['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx'
 base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const motionParts = compile('../src/modules/landing/LandingMotion.tsx');
-const demoPreview = moduleUrl('import {createElement} from ' + JSON.stringify(import.meta.resolve('react')) + '; export default function Preview(){return createElement("div",{"data-test":"product-preview"});}');
 const landing = compile('../src/modules/landing/LandingPage.tsx', {
   '@/components/ui/Logo': logo,
-  './ProductPreview': demoPreview,
-  './DemoSession': compile('../src/modules/landing/DemoSession.tsx', { './useDemoSession': compile('../src/modules/landing/useDemoSession.ts') }),
   './LandingMotion': motionParts,
   './LandingHeader': compile('../src/modules/landing/LandingHeader.tsx', { '@/components/ui/Logo': logo, './LandingMotion': motionParts }),
   './InstallSection': compile('../src/modules/landing/InstallSection.tsx', { './LandingMotion': motionParts }),
@@ -79,9 +76,10 @@ try {
   for (const target of ['features', 'workspace', 'faq']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
   for (const target of [...html.matchAll(/href="\/?#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
   assert.ok(!/roadmap/i.test(html), 'public landing does not expose a product roadmap');
-  assert.equal((html.match(/<section /g) ?? []).length, 6, 'the landing stays limited to six content sections');
+  assert.equal((html.match(/<section /g) ?? []).length, 5, 'the landing stays limited to five content sections');
   assert.equal((html.match(/class="landing-faq-item"/g) ?? []).length, 5);
   assert.ok(html.includes('O‘qish uchun kerakli hamma narsa. Bir joyda.'));
+  assert.ok(!/<textarea|contenteditable|role="tablist"/.test(html), 'the public page never asks visitors to operate an application demo');
   assert.ok(html.includes('href="/auth?mode=register"'), 'starting immediately opens the real registration route');
   assert.ok(html.includes('/landing/norpad-desktop.jpg') && html.includes('/landing/norpad-mobile-study.jpg'), 'real product images include a readable phone source');
   assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
@@ -140,11 +138,4 @@ try {
   globalThis.__landingInstalled = true;
   assert.ok(!render('/').includes('id="landing-main"'), 'installed windows never render the landing');
 } finally { delete globalThis.__landingAuth; delete globalThis.__landingInstalled; }
-const { secondsRemaining, boundedMessage } = await import(compile('../src/modules/landing/demo.ts'));
-assert.equal(secondsRemaining(10_000, 5_001), 5, 'a countdown follows its deadline rather than interval counts');
-assert.equal(secondsRemaining(10_000, 10_000), 0);
-assert.equal(secondsRemaining(10_000, 20_000), 0, 'returning from a background tab cannot make time negative');
-assert.equal(boundedMessage('  hello  '), 'hello');
-assert.equal(boundedMessage('   '), '');
-assert.equal(Array.from(boundedMessage('🙂'.repeat(301))).length, 300, 'message limits preserve Unicode characters');
 console.log('PASS: anonymous landing, session loading/error gates, public-first browser entry, explicit continue actions and role protection');
