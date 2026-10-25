@@ -42,11 +42,11 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
       aria-label={item.upcoming ? `${item.label} · ${t('In development')}` : item.label}
       aria-current={isActive ? 'page' : undefined}
       className={[
-        'motion-press relative group w-full flex items-center gap-3 rounded-xl px-3 py-2.5',
-        'transition-all duration-200 ease-out text-left outline-none',
+        'app-sidebar-link relative group w-full flex items-center gap-3 rounded-xl px-3 py-2.5',
+        'transition-colors duration-150 text-left outline-none',
         'focus-visible:ring-2 ring-accent',
         isActive
-          ? 'bg-accent-muted border border-accent glow-accent-sm text-accent-soft'
+          ? 'bg-accent-muted border border-transparent text-accent-soft'
           : item.upcoming ? 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5 border border-transparent' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/5 border border-transparent',
       ].join(' ')}
     >
@@ -60,8 +60,8 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
 
       {/* Icon */}
       <span className={[
-        'relative flex-shrink-0 w-5 h-5 transition-transform duration-200',
-        isActive ? 'text-accent' : 'group-hover:scale-110',
+        'relative flex-shrink-0 w-5 h-5',
+        isActive ? 'text-accent-soft' : '',
       ].join(' ')}>
         <Icon size={21} strokeWidth={isActive ? 2 : 1.7} />
         {unread && <span className="chat-unread-dot" aria-label={t('chat.unread')} role="img" />}
@@ -70,8 +70,8 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
       {/* Label */}
       {!collapsed && (
         <span className={[
-          'text-sm font-medium tracking-wide truncate transition-opacity duration-200',
-          isActive ? 'opacity-100' : 'opacity-80 group-hover:opacity-100',
+          'text-sm truncate',
+          isActive ? 'font-medium' : 'font-normal',
         ].join(' ')}>
           {item.label}
         </span>
@@ -98,15 +98,15 @@ const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       className={[
-        'relative hidden md:flex shrink-0 flex-col h-full',
-        'bg-zinc-950 theme-chrome border-r border-white/[0.06]',
+        'app-sidebar relative hidden md:flex shrink-0 flex-col h-full',
+        'bg-[var(--ui-surface)] border-r border-white/[0.06]',
         'transition-[width] duration-200 ease-out motion-reduce:transition-none',
         collapsed ? 'sidebar-collapsed' : 'sidebar-expanded',
       ].join(' ')}
     >
       {/* ── Logo / Wordmark ── */}
       <div className={[
-        'flex items-center gap-2 px-4 py-4 border-b border-[var(--accent-border)] bg-accent-muted',
+        'app-sidebar-brand flex min-h-[76px] items-center gap-2 px-4 py-4',
         collapsed ? 'flex-col px-0' : '',
       ].join(' ')}>
         {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
@@ -122,7 +122,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       {/* ── Navigation ── */}
       <nav aria-label={t('Workspace navigation')} className="flex-1 overflow-y-auto scrollbar-thin px-2 py-4 space-y-1">
         {!collapsed && user?.role === 'TEACHER' && (
-          <p className="px-3 mb-2 text-[10px] font-semibold tracking-widest text-zinc-600 uppercase">
+          <p className="px-3 mb-2 text-xs font-medium text-zinc-400">
             {t('Teaching')}
           </p>
         )}
@@ -142,13 +142,12 @@ const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-2 pb-5 pt-2 border-t border-white/[0.06]">
         {!collapsed && user && (
           <div className="mb-2">
-            <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="mb-1.5 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500 transition hover:text-accent-soft">{t("Account")}</button>
-            <div className={`flex items-center gap-2 rounded-xl border px-2 py-2.5 transition-all duration-300 ${activeModule.includes('profile') ? 'border-accent bg-accent-muted' : 'border-transparent hover:border-[var(--accent-border)] hover:bg-accent-muted'}`}>
+            <div className={`flex items-center gap-2 rounded-xl px-2 py-2.5 transition-colors ${activeModule.includes('profile') ? 'bg-accent-muted' : 'hover:bg-white/[0.035]'}`}>
               <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 ring-accent" aria-label={t("Open your profile")}>
               <ProfileAvatar url={user.profile.avatar} name={user.name} className="h-11 w-11 rounded-full border border-accent text-xs font-semibold uppercase" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-zinc-300">{user.name}</span>
-                <span className="block text-[9px] uppercase tracking-wider text-zinc-600">{user.role === 'TEACHER' ? t('Teacher') : t('Student')}</span>
+                <span className="mt-0.5 block text-[11px] text-zinc-400">{user.role === 'TEACHER' ? t('Teacher') : t('Student')}</span>
               </span>
               </button>
               <AccountActions compact />

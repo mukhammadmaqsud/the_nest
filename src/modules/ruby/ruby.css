@@ -36,11 +36,11 @@
 .ruby-ideas-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:20px; color:#85858f; font-size:11px; }
 .ruby-ideas-heading button { display:flex; align-items:center; gap:6px; min-height:44px; padding:4px; color:var(--accent-text); }
 .ruby-ideas-heading + .ruby-starters { margin-top:4px; }
-.ruby-starters > button { display:flex; align-items:center; gap:12px; min-width:0; min-height:64px; padding:10px 4px; border-bottom:1px solid var(--ui-border); border-radius:0; text-align:left; transition:background .16s ease; }
+.ruby-starters > button { display:flex; align-items:center; gap:12px; min-width:0; min-height:68px; padding:12px 8px; border-bottom:1px solid var(--ui-border); border-radius:0; text-align:left; transition:background .16s ease; }
 .ruby-starters > button:hover { background:var(--ui-panel); }
 .ruby-starter-icon { display:grid; place-items:center; flex-shrink:0; width:24px; height:32px; color:var(--ui-muted); }
 .ruby-starters > button > span:nth-child(2) { flex:1; min-width:0; }
-.ruby-starters strong { font-size:13px; font-weight:500; }
+.ruby-starters strong { font-size:14px; font-weight:500; line-height:1.5; }
 .ruby-starters small { display:block; margin-top:5px; color:#85858f; font-size:11px; line-height:1.5; }
 .ruby-starters > button > svg { color:#85858f; flex-shrink:0; }
 .ruby-turn { margin-bottom:28px; }

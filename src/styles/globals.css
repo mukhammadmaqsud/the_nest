@@ -254,7 +254,7 @@ input:not(.norpad-search-input), textarea:not(.norpad-title), select {
   --accent-glow: rgba(190, 18, 60, 0.28);
   --accent-secondary: #fb7185;
   --accent-tertiary: #fb7185;
-  --theme-canvas: #0c080b;
+  --theme-canvas: #0a0a0a;
 }
 [data-theme='cyberpunk'] .theme-workspace {
   background-image: linear-gradient(rgba(34, 211, 238, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(232, 121, 249, .035) 1px, transparent 1px);

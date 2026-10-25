@@ -1,5 +1,25 @@
 # AnorDesk interface
 
+## Refinement direction — October 2026
+
+Landing and the signed-in workspace are one product. Preserve the familiar dark, rounded interface, the timer ring, profile cover and notebook colors. The distinctive part is the actual study work: a notebook tree, a readable page, a running focus session and saved conversations. Give these space instead of surrounding them with more decorative cards.
+
+Shared palette: canvas `#0a0a0a`, quiet surface `#121214`, panel `#1b1b20`, text `#f4f4f5`, supporting text `#a1a1aa`, pomegranate action `#be123c`. Saved accents still override action and selection colors inside the app. Public pages use the pomegranate accent with the same neutral surfaces. Inter/system remains the interface typeface; use sentence-case 13–14px section headings, 22/28px page titles and 14–16px body copy. Avoid tracked uppercase labels and tiny supporting text.
+
+Layout is left aligned. On desktop, the sidebar is quiet and the working content has a bounded reading width. On phones, compress summaries before shrinking text or touch targets. Group related metrics inside one panel and use simple rows for activity. A notebook's color is useful information; a glow on every navigation item is not. Keep one strong primary action per region. Use 12px control, 16px panel and 20px dialog radii for their respective roles.
+
+```
+Landing                         Home
+Brand / navigation              Sidebar | Greeting          Date
+Plain title + practical intro           | Study summary + start
+Interactive real product                | Compact daily metrics
+Tools / lesson workflow                 | Continue learning
+Install / questions                     | Actions | Recent sessions
+                                        | Recent colored notebooks
+```
+
+Review of this direction: a blanket flat redesign would repeat the previous rejected cold treatment. Keep the timer's gradient ring, the profile's cover and the live landing examples as the memorable elements; simplify their surroundings. Keep the working interactions and animation already requested, especially FAQ expansion and preview transitions. Use state changes, hover and press feedback with reduced-motion support, rather than adding perpetual decorative movement.
+
 ## Current direction: preserve the familiar AnorDesk style
 
 The user prefers the original dashboard, profiles and timer. The full platform should follow that established presentation: dark neutral surfaces, rounded controls, selected-accent highlights and restrained ambient color. Do not replace it with a flat slate palette or square controls in a future redesign without a new request.
@@ -19,7 +39,7 @@ Use the original Inter/system interface stack and Tailwind zinc neutrals. Theme 
 
 Primary and secondary buttons use a 12px radius, centered labels, consistent padding and at least 44px touch targets. Icons do not shrink beside long labels. Icon buttons use 44px targets and rounded corners. Secondary controls use a subtle neutral surface; selected controls use the user's accent. Disabled buttons remain legible and do not show a busy cursor unless they are actually busy.
 
-Keep the original dashboard cards, profile cover and overlapping avatar, and the timer's gradient progress ring. Preserve the same-row profile actions on phones. Keep the anchored mobile overflow menu, scoped full-height Messenger menu, centered Messenger settings, and one-step Back/Escape behavior. Warmth comes from existing accent treatments, not from making every empty state larger.
+Keep the dashboard's focus summary and real study metrics, the profile cover and overlapping avatar, and the timer's gradient progress ring. Related dashboard metrics share a compact panel instead of repeating large cards. Preserve the same-row profile actions on phones. Keep the anchored mobile overflow menu, scoped full-height Messenger menu, centered Messenger settings, and one-step Back/Escape behavior. Warmth comes from existing accent treatments, not from making every empty state larger.
 
 ## RuddyAI
 
@@ -51,7 +71,7 @@ Shared theme utilities live in `src/styles/globals.css`, common controls in `src
 
 ## Public landing and installed app
 
-The landing keeps AnorDesk's pomegranate palette: ink `#0c080b`, warm panel `#171216`, menu `#1b171b`, light text `#f4f4f5`, muted text `#b1a8af`, and rose `#fb9aa9`. Keep the existing Inter/system type stack. A left-aligned two-column introduction leads into one large, switchable product preview; supporting sections use open space and rules rather than repeating the same card everywhere. On phones, keep controls at least 44px and show one readable preview panel at a time. Do not add invented usage statistics or testimonials.
+The landing uses the shared neutral canvas `#0a0a0a`, surface `#121214`, menu `#1b1b20`, text `#f4f4f5` and muted text `#a1a1aa`. Pomegranate `#be123c` identifies primary actions and rose `#fda4af` identifies selection; the headline stays one color. Keep the existing Inter/system type stack. A left-aligned two-column introduction leads into one large, switchable product preview with left-aligned tool tabs; supporting sections use open space and rules rather than repeating the same card everywhere. On phones, keep controls at least 44px and show one readable preview panel at a time. Do not add invented usage statistics or testimonials.
 
 Explain actual student workflows: lessons in Workspace, notebooks in NorPad, focus sessions, four RuddyAI modes and saved chats, and Messenger requests/privacy. Label examples as examples. Future group rooms remain explicitly upcoming. Use the install panel and concise FAQ for practical questions. Public teacher registration is paused by default, while existing teachers can sign in normally.
 

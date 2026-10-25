@@ -121,7 +121,6 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
         <Toolbar editor={editor} />
       </div>
       <article data-pattern={paper.pattern} className="norpad-paper w-full max-w-4xl pb-16 pl-5 pr-5 pt-5 text-left md:pb-40 md:pl-12 md:pr-10 md:pt-10">
-        <p className="mb-6 hidden text-[9px] font-medium uppercase tracking-[0.28em] text-accent-soft opacity-70 md:block">{t("A space for your thoughts")}</p>
         <textarea ref={titleRef} rows={1} value={title} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
           setTitle(e.target.value); latest.current.title = e.target.value; scheduleSave();
         }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); editor?.commands.focus('start'); } }}

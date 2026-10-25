@@ -64,7 +64,7 @@ const AuthPage = () => {
           <div className="w-full">
             <Logo iconClassName="h-9 w-9" className="mb-8" />
             <h2 className="text-2xl font-semibold tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
-            <p className="mt-2 text-sm text-zinc-500">{t("design.authHint")}</p>
+            <p className="mt-2 text-sm text-zinc-400">{t("design.authHint")}</p>
             <div className="mt-7 space-y-4">
               {!google && !configError && <p role="status" className="text-sm text-zinc-400">{t('Preparing sign-in…')}</p>}
               {google?.enabled && <>
@@ -99,7 +99,7 @@ const AuthPage = () => {
               {mode === 'register' && <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Full name")}</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Your name")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
               <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
               <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t(mode === 'register' ? 'At least 8 characters' : 'Password')} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
-              <button type="submit" disabled={isLoading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold shadow-[0_0_20px_var(--accent-glow)] text-accent-foreground transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">
+              <button type="submit" disabled={isLoading} className="app-button app-button-primary group w-full disabled:cursor-wait disabled:opacity-60">
                 {isLoading ? t("Preparing your space…") : mode === 'login' ? t("Enter AnorDesk") : t("Create account")}{!isLoading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />}
               </button>
             </form>
