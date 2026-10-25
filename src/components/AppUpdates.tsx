@@ -26,10 +26,10 @@ export function AppRefreshButton() {
 export function AppUpdateSettings() {
   const state = useAppUpdates();
   const busy = state.checking || state.reloading;
-  return <section aria-label={t('appUpdate.title')} className="rounded-2xl border border-white/10 bg-white/[0.025] p-5 sm:p-6">
-    <h2 className="flex items-center gap-2 text-lg font-medium text-zinc-100"><RefreshCw size={19} className="text-accent-soft" />{t('appUpdate.title')}</h2>
-    <p className="mt-2 text-sm leading-6 text-zinc-400">{t('appUpdate.settingsHint')}</p>
+  return <section aria-label={t('appUpdate.title')} className="app-settings-section">
+    <h2 className="app-settings-title flex items-center gap-2"><RefreshCw size={19} className="shrink-0 text-accent-soft" />{t('appUpdate.title')}</h2>
+    <p className="app-settings-description">{t('appUpdate.settingsHint')}</p>
     <p role={state.error ? 'alert' : 'status'} className={`mt-3 text-xs leading-5 ${state.error ? 'text-rose-300' : 'text-zinc-400'}`}>{t(state.error ? errors[state.error] : state.reloading ? 'appUpdate.reloading' : state.checking ? 'appUpdate.checking' : state.availableVersion ? 'appUpdate.available' : state.checked ? 'appUpdate.current' : 'appUpdate.automatic')}</p>
-    <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => { void appUpdates.check(); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-4 text-xs text-zinc-200 hover:bg-white/5 disabled:opacity-50"><RefreshCw size={15} className={state.checking ? 'motion-safe:animate-spin' : ''} />{t('appUpdate.check')}</button><button type="button" disabled={busy} onClick={() => { void appUpdates.refresh(); }} className="min-h-11 rounded-xl bg-accent px-4 text-xs font-medium text-accent-foreground disabled:opacity-50">{t(state.reloading ? 'appUpdate.reloading' : state.availableVersion ? 'appUpdate.apply' : 'appUpdate.reload')}</button></div>
+    <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy} aria-busy={state.checking} onClick={() => { void appUpdates.check(); }} className="app-button app-button-secondary"><RefreshCw size={15} className={state.checking ? 'motion-safe:animate-spin' : ''} />{t('appUpdate.check')}</button><button type="button" disabled={busy} aria-busy={state.reloading} onClick={() => { void appUpdates.refresh(); }} className="app-button app-button-primary">{t(state.reloading ? 'appUpdate.reloading' : state.availableVersion ? 'appUpdate.apply' : 'appUpdate.reload')}</button></div>
   </section>;
 }

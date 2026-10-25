@@ -21,7 +21,7 @@ export default function ProfileShareActions({ profile, compact = false, classNam
     try { await navigator.share({ title: `${name} · AnorDesk`, url }); }
     catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) await copy(); }
   };
-  const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.065] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft';
+  const button = 'app-button app-button-secondary';
   const social = 'profile-share-option';
   return <>
     <button type="button" onClick={() => { setStatus('idle'); setOpen(true); }} className={`${compact ? 'chat-profile-action' : button} ${className}`}><Share2 size={compact ? 20 : 15} className="shrink-0" />{t('profile.share')}</button>
@@ -34,7 +34,7 @@ export default function ProfileShareActions({ profile, compact = false, classNam
         <a href={smsInviteUrl('', t('contacts.inviteText', { url }))!} className={social}><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#5262cb]"><MessageCircle size={25} className="text-white" /></span>SMS</a>
         {typeof navigator.share === 'function' && <button type="button" onClick={() => void share()} className={social}><span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><ExternalLink size={24} /></span>{t('profile.moreShare')}</button>}
       </div>
-      <label className="block text-xs text-zinc-500">{t('profile.link')}<div className="mt-2 flex min-w-0 items-center gap-2 rounded-2xl border border-white/10 bg-black/25 p-2"><input readOnly aria-label={t('profile.link')} value={url} onFocus={event => event.target.select()} className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-xs text-zinc-300 outline-none" /><button type="button" aria-label={t(status === 'copied' ? 'profile.linkCopied' : 'profile.copyLink')} onClick={() => void copy()} className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-3.5 text-xs font-medium text-accent-foreground">{status === 'copied' ? <Check size={15} /> : <Copy size={15} />}<span className="hidden sm:inline">{t(status === 'copied' ? 'profile.linkCopied' : 'profile.copyLink')}</span></button></div></label>
+      <label className="block text-xs text-zinc-500">{t('profile.link')}<div className="mt-2 flex min-w-0 items-center gap-2 rounded-2xl border border-white/10 bg-black/25 p-2"><input readOnly aria-label={t('profile.link')} value={url} onFocus={event => event.target.select()} className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-xs text-zinc-300 outline-none" /><button type="button" aria-label={t(status === 'copied' ? 'profile.linkCopied' : 'profile.copyLink')} onClick={() => void copy()} className="app-button app-button-primary shrink-0">{status === 'copied' ? <Check size={15} /> : <Copy size={15} />}<span className="hidden sm:inline">{t(status === 'copied' ? 'profile.linkCopied' : 'profile.copyLink')}</span></button></div></label>
       {status !== 'idle' && <p role="status" className="mt-3 text-xs text-zinc-400">{status === 'manual' ? t('profile.copyManually') : t('profile.linkCopied')}</p>}
     </Modal>}
   </>;

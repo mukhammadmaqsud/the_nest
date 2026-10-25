@@ -18,7 +18,7 @@ export default function AccountActions({ compact = false }: { compact?: boolean 
     finally { setBusy(false); }
   };
   return <div className={compact ? 'relative shrink-0' : 'border-t border-white/10 pt-5'}>
-    <button type="button" disabled={busy} onClick={signOut} aria-label={t('Sign out')} title={compact ? t('Sign out') : undefined} className={compact ? 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-white/[0.06] hover:text-rose-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft disabled:opacity-40' : 'flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.025] px-5 text-sm text-zinc-400 transition-colors active:bg-white/5 disabled:opacity-50'}><LogOut size={18} />{!compact && t('Sign out')}</button>
+    <button type="button" disabled={busy} aria-busy={busy} onClick={signOut} aria-label={t('Sign out')} title={compact ? t('Sign out') : undefined} className={compact ? 'app-icon-button disabled:opacity-50' : 'app-button app-button-secondary w-full'}><LogOut size={18} />{!compact && t('Sign out')}</button>
     {error && <p role="alert" className={compact ? 'absolute bottom-full left-0 z-50 mb-2 w-52 rounded-xl border border-rose-300/20 bg-zinc-900 p-3 text-xs leading-5 text-rose-200 shadow-xl' : 'mt-3 text-sm text-red-300'}>{error}</p>}
   </div>;
 }

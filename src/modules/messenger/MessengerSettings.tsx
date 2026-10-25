@@ -1,9 +1,10 @@
 import ConnectedDevices from '@/modules/profile/ConnectedDevices';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Ban, Camera, Check, ChevronRight, Download, LockKeyhole, MessageCircle, ShieldCheck, UserRound } from 'lucide-react';
+import { Ban, Check, ChevronRight, Download, LoaderCircle, LockKeyhole, MessageCircle, ShieldCheck, UserRound } from 'lucide-react';
 import { t } from '@/i18n';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
+import ProfilePhotoField from '@/modules/profile/ProfilePhotoField';
 import { AppUpdateSettings } from '@/components/AppUpdates';
 import type { MessengerAppearance } from './appearance';
 import { settingsTitles, type MessengerSettingsPage } from './settingsNavigation';
@@ -27,7 +28,7 @@ function useSaveSettings() {
 }
 
 function SaveStatus({ busy, error, saved }: { busy: boolean; error: string; saved: boolean }) {
-  return <><button type="submit" disabled={busy} className="chat-settings-save"><Check size={16} />{t(busy ? 'Saving…' : 'chat.saveContact')}</button>{error && <p className="chat-settings-error" role="alert">{error}</p>}{saved && <p className="chat-settings-success" role="status">{t('messengerSettings.saved')}</p>}</>;
+  return <><button type="submit" disabled={busy} aria-busy={busy} className="chat-settings-save app-button app-button-primary">{busy ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : <Check size={16} />}{t(busy ? 'Saving…' : 'chat.saveContact')}</button>{error && <p className="chat-settings-error" role="alert">{error}</p>}{saved && <p className="chat-settings-success" role="status">{t('messengerSettings.saved')}</p>}</>;
 }
 
 function MessengerAccount() {
@@ -47,16 +48,16 @@ function MessengerAccount() {
     void state.save(form).then(saved => { if (!saved) return; const value = useAuthStore.getState().user?.profile; if (value) setFields({ name: value.name, nickname: value.nickname, bio: value.bio, phoneNumber: value.phoneNumber ?? '' }); setAvatar(null); setPreview(''); });
   };
   return <form className="chat-settings-form" onSubmit={submit} data-app-unsaved={dirty || state.busy}>
-    <div className="chat-settings-photo"><ProfileAvatar url={preview || profile.avatar} name={fields.name} className="h-16 w-16 rounded-[22px] text-2xl" /><label><Camera size={17} />{t('messengerSettings.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
+    <ProfilePhotoField name={fields.name} url={preview || profile.avatar} disabled={state.busy} onChange={event => {
       const file = event.target.files?.[0];
       if (file && file.size > 2 * 1024 * 1024) { setPhotoError(t('Choose an avatar smaller than 2 MB.')); event.target.value = ''; return; }
       setPhotoError(''); setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); state.changed();
-    }} /></label></div>
+    }} />
     {photoError && <p role="alert" className="chat-settings-error">{photoError}</p>}
-    <label>{t('name')}<input required maxLength={100} autoComplete="name" value={fields.name} onChange={event => { setFields({ ...fields, name: event.target.value }); state.changed(); }} /></label>
-    <label>{t('nickname')}<input required maxLength={40} autoCapitalize="none" spellCheck={false} value={fields.nickname} onChange={event => { setFields({ ...fields, nickname: event.target.value }); state.changed(); }} /></label>
-    <label>{t('profile.phone')}<input type="tel" autoComplete="tel" maxLength={40} value={fields.phoneNumber} onChange={event => { setFields({ ...fields, phoneNumber: event.target.value }); state.changed(); }} placeholder="+998 90 123 45 67" /><small>{t('profile.phoneHint')}</small></label>
-    <label>{t('Bio')}<textarea rows={3} maxLength={1000} value={fields.bio} onChange={event => { setFields({ ...fields, bio: event.target.value }); state.changed(); }} /></label>
+    <label>{t('name')}<input disabled={state.busy} required maxLength={100} autoComplete="name" value={fields.name} onChange={event => { setFields({ ...fields, name: event.target.value }); state.changed(); }} /></label>
+    <label>{t('nickname')}<input disabled={state.busy} required maxLength={40} autoCapitalize="none" spellCheck={false} value={fields.nickname} onChange={event => { setFields({ ...fields, nickname: event.target.value }); state.changed(); }} /></label>
+    <label>{t('profile.phone')}<input disabled={state.busy} type="tel" autoComplete="tel" maxLength={40} value={fields.phoneNumber} onChange={event => { setFields({ ...fields, phoneNumber: event.target.value }); state.changed(); }} placeholder="+998 90 123 45 67" /><small>{t('profile.phoneHint')}</small></label>
+    <label>{t('Bio')}<textarea disabled={state.busy} rows={3} maxLength={1000} value={fields.bio} onChange={event => { setFields({ ...fields, bio: event.target.value }); state.changed(); }} /></label>
     <p className="chat-settings-hint">{t('messengerSettings.sharedAccount')}</p>
     <SaveStatus {...state} />
   </form>;
@@ -72,7 +73,7 @@ function MessengerPrivacy() {
     <SettingsSelect label={t('profile.messagePolicy')} value={fields.messagePolicy} disabled={state.busy}
       options={[{ value: 'requests', label: t('messengerSettings.contactsRequests') }, { value: 'contacts', label: t('profile.contactMessages') }]}
       onChange={messagePolicy => { setFields({ ...fields, messagePolicy }); state.changed(); }} />
-    <label className="chat-settings-toggle"><span>{t('Public profile')}<small>{t('messengerSettings.visibilityHint')}</small></span><input type="checkbox" checked={fields.isPublic} onChange={event => { setFields({ ...fields, isPublic: event.target.checked }); state.changed(); }} /></label>
+    <label className="chat-settings-toggle app-settings-toggle"><span>{t('Public profile')}<small>{t('messengerSettings.visibilityHint')}</small></span><input disabled={state.busy} type="checkbox" role="switch" className="app-switch" checked={fields.isPublic} onChange={event => { setFields({ ...fields, isPublic: event.target.checked }); state.changed(); }} /></label>
     <SettingsSelect label={t('profile.phoneVisibility')} value={fields.phoneVisibility} disabled={state.busy}
       options={[{ value: 'nobody', label: t('profile.onlyMe') }, { value: 'contacts', label: t('contacts.title') }, { value: 'everyone', label: t('profile.everyone') }]}
       onChange={phoneVisibility => { setFields({ ...fields, phoneVisibility }); state.changed(); }} />
@@ -96,7 +97,7 @@ export default function MessengerSettings({ page, onPage, appearance, onAppearan
 }) {
   const user = useAuthStore(state => state.user)!;
   if (page === 'account') return <MessengerAccount />;
-  if (page === 'privacy') return <div className="space-y-5"><MessengerPrivacy /><ConnectedDevices /></div>;
+  if (page === 'privacy') return <div className="chat-settings-privacy"><MessengerPrivacy /><ConnectedDevices /></div>;
   if (page === 'blocked') return <MessengerBlocked />;
   if (page === 'updates') return <div className="chat-settings-updates"><AppUpdateSettings /></div>;
   if (page === 'appearance') return <div className="chat-settings-form">
@@ -104,7 +105,7 @@ export default function MessengerSettings({ page, onPage, appearance, onAppearan
       options={[{ value: '14', label: t('messengerSettings.small') }, { value: '15', label: t('messengerSettings.normal') }, { value: '16', label: t('messengerSettings.large') }]}
       onChange={value => onAppearance({ ...appearance, fontSize: Number(value) as MessengerAppearance['fontSize'] })} />
     <div className="chat-settings-preview" style={{ fontSize: appearance.fontSize }}>{t('messengerSettings.preview')}</div>
-    <label className="chat-settings-toggle"><span>{t('messengerSettings.animations')}<small>{t('messengerSettings.animationsHint')}</small></span><input type="checkbox" checked={appearance.animations} onChange={event => onAppearance({ ...appearance, animations: event.target.checked })} /></label>
+    <label className="chat-settings-toggle app-settings-toggle"><span>{t('messengerSettings.animations')}<small>{t('messengerSettings.animationsHint')}</small></span><input type="checkbox" role="switch" className="app-switch" checked={appearance.animations} onChange={event => onAppearance({ ...appearance, animations: event.target.checked })} /></label>
     <p className="chat-settings-hint">{t('messengerSettings.deviceHint')}</p>
   </div>;
   const groups = [[{ page: 'account', icon: UserRound }, { page: 'privacy', icon: LockKeyhole }, { page: 'appearance', icon: MessageCircle }], [{ page: 'blocked', icon: Ban }, { page: 'updates', icon: Download }]] as const;

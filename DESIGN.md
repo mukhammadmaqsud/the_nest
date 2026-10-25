@@ -1,5 +1,15 @@
 # AnorDesk interface
 
+## Consistency maintenance
+
+The user wants the existing screens reviewed and repaired, not rewritten or replaced with a new visual direction. Keep each page's established composition and the preferred Home, profile cover and timer ring. Fix mismatched controls and spacing at their source, then check the actual mobile and desktop flow.
+
+Use `app-button` with its primary or secondary variant for normal actions, `app-icon-button` for icon actions, and `app-field` for editable profile fields. These controls share a 12px radius and at least a 44px target. Settings groups use `app-settings-section`, `app-settings-title` and `app-settings-description` so heading size, border, surface and padding agree. Profile and Messenger share `ProfilePhotoField`, including a visible photo preview, keyboard focus and the format/size hint. Do not bring back the raw browser-language file-upload button in one of these flows.
+
+Profile visibility and Messenger preferences use the native checkbox-based `app-switch` with `role="switch"`; its visual track is 36×22px inside a 44px target. Keep real checked/disabled state and keyboard behavior. While a profile save is pending, lock editable fields and show a busy state; an error must retain the draft. Keep the profile form first in settings, with appearance, devices, Messenger privacy and app updates following it.
+
+Consistency follows control purpose: segmented navigation, notebook colors, branded share icons and the timer's main focus action can keep their existing roles and shapes. Do not flatten these into identical generic buttons or reset saved themes and Messenger appearance.
+
 ## Refinement direction — October 2026
 
 Home follow-up: the user prefers the dashboard immediately before `b96b928`. Keep its separate rounded statistic cards, warm study-streak banner and individual quick-action rows. The shared compact-metrics treatment does not apply to Home. Preserve readable dates, session durations, the three-session preview and the RuddyAI shortcut when making later changes.

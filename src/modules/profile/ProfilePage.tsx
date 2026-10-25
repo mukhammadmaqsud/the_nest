@@ -2,7 +2,7 @@ import { t, formatNumber, type TranslationKey } from '@/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { learningReturn } from '@/lib/learningReturn';
-import { ArrowUpRight, Camera, Check, Clock3, Globe, MessageCircle, Settings2, Target, Trophy, X } from 'lucide-react';
+import { ArrowUpRight, Check, Clock3, Globe, LoaderCircle, MessageCircle, Settings2, Target, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import { useTimerStore } from '@/store/useTimerStore';
@@ -13,11 +13,12 @@ import { AppUpdateSettings } from '@/components/AppUpdates';
 import PublicProfile from './PublicProfile';
 import ProfileHero from './ProfileHero';
 import ProfileShareActions from './ProfileShareActions';
+import ProfilePhotoField from './ProfilePhotoField';
 import { pendingProfileReturn } from '@/lib/profileSharing';
 import { pendingChatReturn } from '@/lib/chatReturn';
 import { useBackLayer } from '@/lib/useBackLayer';
 
-const input = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition-all duration-300 placeholder:text-zinc-600 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]';
+const input = 'app-field mt-2';
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-6';
 const editableFields = ['nickname', 'name', 'bio', 'currentGoal', 'isPublic', 'interests', 'socials'] as const;
 
@@ -52,7 +53,7 @@ function ProfileContent() {
   }, [preview]);
 
   const save = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setMessage(''); setMessageError(false);
+    event.preventDefault(); if (busy) return; setBusy(true); setMessage(''); setMessageError(false);
     const form = new FormData();
     for (const key of ['nickname', 'name', 'bio', 'currentGoal'] as const) form.append(key, String(profile[key] ?? ''));
     form.append('isPublic', String(profile.isPublic));
@@ -72,7 +73,7 @@ function ProfileContent() {
     finally { setBusy(false); }
   };
   const cancel = () => { setProfile(user.profile); setAvatar(null); setPreview(''); setEditing(false); setMessage(''); setMessageError(false); };
-  useBackLayer(own && editing, cancel, 10);
+  useBackLayer(own && editing, () => { if (busy) return false; cancel(); }, 10);
   const visible = own || profile.isPublic;
   const focusSeconds = own ? history.reduce((sum, session) => sum + session.focusSeconds, 0) : profile.focusSeconds ?? 0;
   const interests = (profile.interests ?? []).map(value => value.trim()).filter(Boolean);
@@ -113,25 +114,25 @@ function ProfileContent() {
       </>}
 
       {own && editing && <div className="space-y-5 motion-safe:animate-in">
-      <AppUpdateSettings />
-      <ConnectedDevices />
-      <ThemeSettings />
-      <Link to={`${pathname.startsWith('/chat') ? '/chat' : user.role === 'TEACHER' ? '/teacher/messenger' : '/app/messenger'}?settings=privacy`} className={`${panel} group flex items-start gap-4 transition-colors hover:border-[var(--accent-border)]`}>
-        <MessageCircle size={21} className="mt-0.5 shrink-0 text-accent-soft" /><span className="min-w-0 flex-1"><span className="block text-base font-medium text-zinc-200">{t('messengerSettings.title')}</span><span className="mt-2 block text-xs leading-6 text-zinc-400">{t('messengerSettings.profileHint')}</span></span><ArrowUpRight size={18} className="mt-1 shrink-0 text-zinc-500 transition-colors group-hover:text-accent-soft" />
-      </Link>
-      <form onSubmit={save} className={panel} data-app-unsaved={busy || !!avatar || editableFields.some(field => JSON.stringify(profile[field]) !== JSON.stringify(user.profile[field]))}>
-        <div className="mb-7 flex items-center justify-between"><div><h2 className="mt-2 text-xl font-medium text-white">{user.profile.onboardingComplete ? t("Edit your profile") : t("Complete your profile")}</h2></div><button type="button" disabled={busy} onClick={cancel} aria-label={t("Close profile editor")} className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white"><X size={18} /></button></div>
+      <form onSubmit={save} className="app-settings-section" data-app-unsaved={busy || !!avatar || editableFields.some(field => JSON.stringify(profile[field]) !== JSON.stringify(user.profile[field]))}>
+        <div className="mb-6 flex items-center justify-between gap-3"><h2 className="app-settings-title">{user.profile.onboardingComplete ? t("Edit your profile") : t("Complete your profile")}</h2><button type="button" disabled={busy} onClick={cancel} aria-label={t("Close profile editor")} className="app-icon-button"><X size={18} /></button></div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="flex items-center gap-2 text-xs text-zinc-400"><Camera size={14} className="text-accent-soft" />{t("Avatar · JPG/PNG/WebP, up to 2 MB")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); setMessageError(true); setAvatar(null); setPreview(''); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} className={`${input} file:mr-4 file:rounded-lg file:border-0 file:bg-accent-muted file:px-3 file:py-1 file:text-xs file:text-accent-soft`} /></label>
-          {(['nickname', 'name'] as const).map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(key)}<input required maxLength={key === 'nickname' ? 40 : 100} value={profile[key] ?? ''} onChange={e => setProfile({ ...profile, [key]: e.target.value })} className={input} /></label>)}
-          <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching goal") : t("Current goal")}<input maxLength={240} value={profile.currentGoal ?? ''} onChange={e => setProfile({ ...profile, currentGoal: e.target.value })} className={input} placeholder={t("What are you working towards?")} /></label>
-          <label className="text-xs text-zinc-400 sm:col-span-2">{t("Bio")}<textarea maxLength={1000} rows={3} value={profile.bio ?? ''} onChange={e => setProfile({ ...profile, bio: e.target.value })} className={input} placeholder={t("A few words that feel like you…")} /></label>
-          <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching subjects") : t("Interests")} · {t('interestsHint')}<input value={(profile.interests ?? []).join(',')} onChange={e => setProfile({ ...profile, interests: e.target.value.split(',') })} className={input} placeholder={t("Programming, Languages, Design")} /></label>
-          {['website', 'telegram', 'instagram', 'github', 'linkedin'].map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(`social.${key}` as TranslationKey)}<input type="url" placeholder="https://…" value={profile.socials?.[key] ?? ''} onChange={e => { const socials = { ...profile.socials }; if (e.target.value) socials[key] = e.target.value; else delete socials[key]; setProfile({ ...profile, socials }); }} className={input} /></label>)}
+          <div className="sm:col-span-2"><ProfilePhotoField name={profile.name} url={preview || profile.avatar} disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file && file.size > 2 * 1024 * 1024) { setMessage(t("Choose an avatar smaller than 2 MB.")); setMessageError(true); setAvatar(null); setPreview(''); e.target.value = ''; return; } setAvatar(file ?? null); setPreview(file ? URL.createObjectURL(file) : ''); }} /></div>
+          {(['nickname', 'name'] as const).map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(key)}<input disabled={busy} required maxLength={key === 'nickname' ? 40 : 100} value={profile[key] ?? ''} onChange={e => setProfile({ ...profile, [key]: e.target.value })} className={input} /></label>)}
+          <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching goal") : t("Current goal")}<input disabled={busy} maxLength={240} value={profile.currentGoal ?? ''} onChange={e => setProfile({ ...profile, currentGoal: e.target.value })} className={input} placeholder={t("What are you working towards?")} /></label>
+          <label className="text-xs text-zinc-400 sm:col-span-2">{t("Bio")}<textarea disabled={busy} maxLength={1000} rows={3} value={profile.bio ?? ''} onChange={e => setProfile({ ...profile, bio: e.target.value })} className={input} placeholder={t("A few words that feel like you…")} /></label>
+          <label className="text-xs text-zinc-400 sm:col-span-2">{isTeacher ? t("Teaching subjects") : t("Interests")} · {t('interestsHint')}<input disabled={busy} value={(profile.interests ?? []).join(',')} onChange={e => setProfile({ ...profile, interests: e.target.value.split(',') })} className={input} placeholder={t("Programming, Languages, Design")} /></label>
+          {['website', 'telegram', 'instagram', 'github', 'linkedin'].map(key => <label key={key} className="text-xs capitalize text-zinc-400">{t(`social.${key}` as TranslationKey)}<input disabled={busy} type="url" placeholder="https://…" value={profile.socials?.[key] ?? ''} onChange={e => { const socials = { ...profile.socials }; if (e.target.value) socials[key] = e.target.value; else delete socials[key]; setProfile({ ...profile, socials }); }} className={input} /></label>)}
         </div>
-        <label className="mt-7 flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-4"><span><span className="block text-sm text-zinc-200">{t("Public profile")}</span><span className="mt-1 block text-xs text-zinc-500">{t("When private, only your nickname is visible. Notes stay private.")}</span></span><input type="checkbox" checked={profile.isPublic ?? false} onChange={e => setProfile({ ...profile, isPublic: e.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--accent)]" /></label>
-        <div className="mt-7 flex items-center gap-3"><button disabled={busy} className="flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-[0_0_24px_var(--accent-glow)] transition hover:brightness-110 disabled:opacity-50"><Check size={16} />{busy ? t("Saving…") : t("Save my profile")}</button><button type="button" disabled={busy} onClick={cancel} className="rounded-full px-4 py-3 text-sm text-zinc-500 transition hover:text-zinc-200">{t("Cancel")}</button></div>
+        <label className="app-settings-toggle mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5"><span><span className="block text-sm text-zinc-200">{t("Public profile")}</span><small>{t("When private, only your nickname is visible. Notes stay private.")}</small></span><input disabled={busy} type="checkbox" role="switch" checked={profile.isPublic ?? false} onChange={e => setProfile({ ...profile, isPublic: e.target.checked })} className="app-switch" /></label>
+        <div className="mt-6 flex flex-wrap items-center gap-2"><button type="submit" disabled={busy} aria-busy={busy} className="app-button app-button-primary">{busy ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : <Check size={16} />}{busy ? t("Saving…") : t("Save my profile")}</button><button type="button" disabled={busy} onClick={cancel} className="app-button app-button-secondary">{t("Cancel")}</button></div>
       </form>
+      <ThemeSettings />
+      <ConnectedDevices />
+      <Link to={`${pathname.startsWith('/chat') ? '/chat' : user.role === 'TEACHER' ? '/teacher/messenger' : '/app/messenger'}?settings=privacy`} className="app-settings-section group flex items-start gap-4 transition-colors hover:border-[var(--accent-border)]">
+        <MessageCircle size={21} className="mt-0.5 shrink-0 text-accent-soft" /><span className="min-w-0 flex-1"><span className="app-settings-title block">{t('messengerSettings.title')}</span><span className="mt-2 block text-xs leading-6 text-zinc-400">{t('messengerSettings.profileHint')}</span></span><ArrowUpRight size={18} className="mt-1 shrink-0 text-zinc-500 transition-colors group-hover:text-accent-soft" />
+      </Link>
+      <AppUpdateSettings />
       <AccountActions />
       </div>}
     </div>

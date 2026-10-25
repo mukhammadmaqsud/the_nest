@@ -5,9 +5,9 @@ import { ACCENT_PRESETS, WORKSPACE_THEME_KEYS, useThemeStore } from '@/store/use
 
 export default function ThemeSettings() {
   const { accentKey, setAccent } = useThemeStore();
-  return <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-6">
-    <h2 className="text-lg font-medium text-zinc-100">{t('Appearance')}</h2>
-    <p className="mt-1 text-sm leading-6 text-zinc-400">{t('Choose a color that feels like you.')}</p>
+  return <section className="app-settings-section">
+    <h2 className="app-settings-title">{t('Appearance')}</h2>
+    <p className="app-settings-description">{t('Choose a color that feels like you.')}</p>
     <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {WORKSPACE_THEME_KEYS.map(key => ACCENT_PRESETS[key]).map(theme => <button key={theme.key} type="button" onClick={() => setAccent(theme.key)} aria-pressed={accentKey === theme.key}
         style={{ '--preview': theme.hex, '--preview-secondary': theme.secondary, '--preview-tertiary': theme.tertiary ?? theme.secondary, '--preview-muted': theme.muted, '--preview-border': theme.border } as CSSProperties}
@@ -21,6 +21,6 @@ export default function ThemeSettings() {
         <span className="block text-xs font-medium text-zinc-200">{theme.label}</span>
       </button>)}
     </div>
-    <p className="mt-4 text-xs text-zinc-500">{t('Your theme is remembered on this device.')}</p>
+    <p className="mt-4 text-xs text-zinc-400">{t('Your theme is remembered on this device.')}</p>
   </section>;
 }
