@@ -1189,5 +1189,7 @@
   "landing.new.previewTool": "View the {tool} preview",
   "landing.new.tourCaption": "Product walkthrough · Sample conversation",
   "landing.new.mobilePreviewCaption": "AnorDesk home · Example",
-  "landing.new.tourDescription": "AnorDesk walkthrough: notes in NorPad, a sample conversation with RuddyAI and starting a focus timer."
+  "landing.new.tourDescription": "AnorDesk walkthrough: notes in NorPad, a sample conversation with RuddyAI and starting a focus timer.",
+  "landing.mobile.heroCopy": "One place for your notes, study time and questions — AnorDesk.",
+  "landing.mobile.example": "App preview · Example"
 }

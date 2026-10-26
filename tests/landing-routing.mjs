@@ -31,9 +31,10 @@ base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const motionParts = compile('../src/modules/landing/LandingMotion.tsx');
 const toolData = compile('../src/modules/landing/landingTools.ts');
 const toolCards = compile('../src/modules/landing/ToolCards.tsx', { './LandingMotion': motionParts, './landingTools': toolData });
+const mobileTools = compile('../src/modules/landing/MobileTools.tsx', { './LandingMotion': motionParts, './landingTools': toolData });
 const landing = compile('../src/modules/landing/LandingPage.tsx', {
   './LandingHero': compile('../src/modules/landing/LandingHero.tsx'),
-  './ToolShowcase': compile('../src/modules/landing/ToolShowcase.tsx', { './LandingMotion': motionParts, './landingTools': toolData, './ToolCards': toolCards }),
+  './ToolShowcase': compile('../src/modules/landing/ToolShowcase.tsx', { './LandingMotion': motionParts, './landingTools': toolData, './ToolCards': toolCards, './MobileTools': mobileTools }),
   './HowToStart': compile('../src/modules/landing/HowToStart.tsx', { './LandingMotion': motionParts }),
   '@/components/ui/Logo': logo,
   './LandingMotion': motionParts,
