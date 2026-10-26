@@ -45,7 +45,7 @@ const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest
 assert.equal(manifest.id, '/'); assert.equal(manifest.start_url, '/app?launch=installed'); assert.equal(manifest.display, 'standalone');
 const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const fallback = new RegExp('^' + config.rewrites.at(-1).source.replace(':path', '') + '$');
-assert.equal(fallback.test('/landing/norpad-mobile.jpg'), false, 'the real mobile screenshot must be served outside the SPA rewrite');
+assert.equal(fallback.test('/landing/norpad-mobile.webp'), false, 'the real mobile screenshot must be served outside the SPA rewrite');
 assert.equal(fallback.test('/app-sw.js'), false, 'Vercel must serve JavaScript for worker registration');
 const listeners = {}; let networkError = true; let lastCache;
 vm.runInNewContext(readFileSync(new URL('../public/app-sw.js', import.meta.url), 'utf8'), { self: { location: { origin: 'https://anordesk.uz' }, addEventListener: (name, cb) => listeners[name] = cb, skipWaiting() {}, clients: { claim() {} } }, URL, Response,

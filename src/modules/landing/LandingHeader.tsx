@@ -14,7 +14,7 @@ export default function LandingHeader({ accountHome }: { accountHome?: string })
   const links = [
     { to: '#features', label: t('landing.features') },
     { to: '#workspace', label: t('welcome.how') },
-    { to: '#faq', label: t('welcome.faq') },
+    { to: '#install', label: t('landing.new.download') },
   ];
   return <header className="landing-header">
     <nav className="landing-container landing-nav" aria-label={t('landing.navigation')}>

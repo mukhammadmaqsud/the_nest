@@ -29,7 +29,11 @@ base['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx'
 base['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 base['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
 const motionParts = compile('../src/modules/landing/LandingMotion.tsx');
+const toolData = compile('../src/modules/landing/landingTools.ts');
 const landing = compile('../src/modules/landing/LandingPage.tsx', {
+  './LandingHero': compile('../src/modules/landing/LandingHero.tsx'),
+  './ToolShowcase': compile('../src/modules/landing/ToolShowcase.tsx', { './LandingMotion': motionParts, './landingTools': toolData }),
+  './HowToStart': compile('../src/modules/landing/HowToStart.tsx', { './LandingMotion': motionParts }),
   '@/components/ui/Logo': logo,
   './LandingMotion': motionParts,
   './LandingHeader': compile('../src/modules/landing/LandingHeader.tsx', { '@/components/ui/Logo': logo, './LandingMotion': motionParts }),
@@ -69,19 +73,23 @@ try {
   for (const path of ['/auth', '/marketplace', '/marketplace/1', '/u/someone', '/app', '/teacher']) {
     assert.ok(!render(path).includes('data-test="app-updates"'), `${path}: public and unauthenticated routes never mount the app update watcher`);
   }
-  for (const section of ['home', 'features', 'workspace', 'install', 'faq', 'final-title']) {
+  for (const section of ['home', 'features', 'workspace', 'install', 'faq']) {
     assert.ok(html.includes(`id="${section}"`));
   }
   const navigation = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  for (const target of ['features', 'workspace', 'faq']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
+  for (const target of ['features', 'workspace', 'install']) assert.ok(navigation.includes(`href="/#${target}"`), `${target}: landing navigation remains usable`);
   for (const target of [...html.matchAll(/href="\/?#([^"]+)"/g)].map(match => match[1])) assert.ok(html.includes(`id="${target}"`), `${target}: navigation target exists`);
   assert.ok(!/roadmap/i.test(html), 'public landing does not expose a product roadmap');
-  assert.equal((html.match(/<section /g) ?? []).length, 5, 'the landing stays limited to five content sections');
-  assert.equal((html.match(/class="landing-faq-item"/g) ?? []).length, 5);
-  assert.ok(html.includes('O‘qish uchun kerakli hamma narsa. Bir joyda.'));
-  assert.ok(!/<textarea|contenteditable|role="tablist"/.test(html), 'the public page never asks visitors to operate an application demo');
+  assert.equal((html.match(/<section /g) ?? []).length, 5, 'founder layout contains introduction, tools, how-to, installation and FAQ');
+  assert.ok(html.includes('Yangi ustozlar qabuli hozircha yopiq.'), 'teacher availability is factual');
+  assert.ok(html.includes('Dars qilishdagi xaosni unuting.'));
+  assert.ok(!/<textarea|contenteditable/.test(html), 'the public page never asks visitors to operate an application demo');
   assert.ok(html.includes('href="/auth?mode=register"'), 'starting immediately opens the real registration route');
-  assert.ok(html.includes('/landing/norpad-desktop.jpg') && html.includes('/landing/norpad-mobile-study.jpg'), 'real product images include a readable phone source');
+  assert.ok(html.includes('/landing/norpad.webp') && html.includes('/landing/norpad-mobile.webp'), 'real product images include a readable phone source');
+  assert.ok(!html.includes('Mitoz'), 'retired biology example is not presented');
+  assert.ok(!html.includes('<source src="/landing/norpad.webm'), 'server render never eagerly downloads preview videos');
+  assert.ok(!html.includes('/landing/tour-desktop.mp4') && !html.includes('/landing/tour-mobile.mp4'), 'public server HTML shows the poster without eagerly requesting tour videos');
+  assert.ok(html.includes('Namunaviy suhbat'), 'the recorded AI demonstration is clearly labelled as a sample');
   assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
 
   for (const path of ['/auth', '/app', '/teacher']) {
