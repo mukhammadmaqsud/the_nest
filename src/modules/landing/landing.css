@@ -46,6 +46,7 @@
 .landing-hero-media[data-video-ready=true] video { opacity:1; }
 .landing-product-image figcaption { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px; font-size:12px; color:var(--landing-meta); }
 .landing-product-image figcaption button { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding-inline:8px; color:var(--landing-copy); }
+.landing-mobile-tour-caption,.landing-mobile-tool-picker { display:none; }
 .landing-tools { padding-top:106px; }
 .landing-section-heading { max-width:760px; margin-inline:auto; text-align:center; }
 .landing-eyebrow { margin-bottom:18px; font-size:13px; font-weight:500; color:var(--landing-copy); }
@@ -236,4 +237,73 @@
   .landing-orbit .landing-laptop-screen { position:relative; inset:auto; width:100%; height:360px; border-radius:10px; border:1px solid #ffffff17; }
   .landing-orbit .landing-laptop-screen>video { display:none; }
   .landing-orbit .landing-laptop-screen>.landing-mobile-preview { display:block; width:100%; height:auto; object-position:top; }
+}
+/* Phone composition: one reading column, bounded previews, deliberate actions. */
+@media(max-width:767px) {
+  .landing-container { padding-inline:20px; }
+  .landing-page [id],.landing-orbit { scroll-margin-top:84px; }
+  .landing-nav { min-height:64px; }
+  .landing-nav>a svg { width:32px; height:32px; }
+  .landing-hero { padding-top:32px; }
+  .landing-hero-copy { text-align:left; }
+  .landing-hero h1 { max-width:580px; margin-inline:0; font-size:clamp(28px,7.7vw,36px); line-height:1.2; letter-spacing:-.035em; }
+  .landing-hero-second { margin-top:6px; }
+  .landing-word { display:inline-grid; min-height:0; text-align:left; }
+  .landing-hero-description { max-width:480px; margin:16px 0 0; font-size:16px; line-height:1.65; }
+  .landing-hero-actions { margin-top:20px; justify-content:flex-start; }
+  .landing-hero-actions .app-button { width:100%; max-width:360px; min-height:48px; }
+  .landing-hero-actions>.landing-text-link { display:none; }
+  .landing-product-image { margin-top:24px; }
+  .landing-hero-media { max-width:360px; margin-inline:0; aspect-ratio:390/306; border-radius:8px; }
+  .landing-product-image img { object-fit:cover; object-position:top; }
+  .landing-product-image figcaption { max-width:360px; margin-inline:0; min-height:30px; }
+  .landing-desktop-tour-caption,.landing-product-image figcaption button { display:none; }
+  .landing-mobile-tour-caption { display:inline; }
+  .landing-page h2,.landing-install-copy h2,.landing-section-heading h2 { font-size:28px; line-height:1.22; letter-spacing:-.035em; }
+  .landing-tools { padding-top:44px; }
+  .landing-section-heading { text-align:left; margin-inline:0; }
+  .landing-eyebrow { margin-bottom:12px; font-size:12px; }
+  .landing-section-heading>p:last-child { margin:12px 0 0; font-size:16px; line-height:1.65; }
+  .landing-orbit { max-width:400px; margin:24px 0 0; }
+  .landing-mobile-tool-picker { display:block; }
+  .landing-mobile-tool-picker select { width:100%; min-height:46px; padding:10px 14px; color:#f4f3f1; color-scheme:dark; background:#19191c; border:1px solid #ffffff1c; border-radius:8px; font:inherit; font-size:15px; }
+  .landing-orbit-tools { display:none; }
+  .landing-orbit>.landing-laptop { max-width:400px; margin-top:12px; }
+  .landing-orbit>.landing-laptop>img { display:none; }
+  .landing-orbit .landing-laptop-screen { position:relative; inset:auto; width:100%; height:224px; border-radius:8px; border:1px solid #ffffff17; }
+  .landing-orbit .landing-laptop-screen>video { display:none; }
+  .landing-orbit .landing-laptop-screen>.landing-mobile-preview { display:block; width:100%; height:100%; object-fit:cover; object-position:top; }
+  .landing-orbit .landing-laptop-screen[data-tool=timer]>.landing-mobile-preview { object-position:50% 36%; }
+  .landing-preview-caption { display:none; }
+  .landing-preview-caption p { justify-content:flex-start; font-size:15px; line-height:1.65; }
+  .landing-preview-caption strong { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .landing-preview-toggle { display:none; }
+  .landing-feature-grid { grid-template-columns:1fr; gap:0; margin-top:20px; }
+  .landing-feature { display:grid; grid-template-columns:24px minmax(0,1fr); gap:0 14px; height:auto; padding:16px 0; border:0; border-bottom:1px solid #ffffff0e; border-radius:0; background:transparent; transform:none!important; }
+  .landing-feature-top { grid-row:1/4; height:24px; margin:1px 0 0; }
+  .landing-feature-icon>svg { width:22px; height:22px; }
+  .landing-feature h3 { margin-bottom:5px; font-size:16px; }
+  .landing-feature p { font-size:15px; line-height:1.65; }
+  .landing-feature small { grid-column:2; margin-top:6px; font-size:12px; }
+  .landing-feature-button::after { border-radius:0; }
+  .landing-how { padding-block:48px; }
+  .landing-how-heading .landing-text-link { margin-top:12px; }
+  .landing-steps { margin-top:24px; gap:22px; }
+  .landing-steps li>.landing-reveal { grid-template-columns:22px minmax(0,1fr); gap:0 14px; }
+  .landing-steps h3 { font-size:19px; }
+  .landing-steps p { font-size:15px; line-height:1.65; }
+  .study-install { padding-block:32px; gap:0; border-block:1px solid #ffffff0e; }
+  .study-install::before { background:transparent; }
+  .device-pair { display:none; }
+  .landing-install-copy>p:not(.landing-eyebrow):not(.landing-install-note) { margin-top:14px; font-size:15px; line-height:1.65; }
+  .study-install-actions { flex-direction:column; align-items:stretch; gap:6px; margin-top:20px; max-width:360px; }
+  .landing-install-note { margin-top:12px; }
+  .landing-faq { padding-block:40px 28px; gap:22px; }
+  .landing-faq-item h3>button { min-height:60px; padding-block:16px; font-size:15px; gap:16px; }
+  .landing-faq-item p { font-size:15px; line-height:1.65; padding-right:22px; padding-bottom:20px; }
+  .landing-footer { padding-block:24px calc(24px + env(safe-area-inset-bottom)); gap:16px; }
+  .landing-footer-brand>p { margin-top:10px; }
+  .landing-footer-brand>span:last-child { margin-top:16px; }
+  .landing-hero-copy,.landing-product-image,.landing-mobile-preview { animation:none!important; }
+  .landing-reveal,.landing-reveal[data-reveal=waiting] { opacity:1!important; transform:none!important; transition:none; }
 }
