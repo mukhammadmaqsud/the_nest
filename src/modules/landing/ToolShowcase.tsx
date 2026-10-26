@@ -71,6 +71,6 @@ export default function ToolShowcase({ motion }: { motion: boolean }) {
       {playing && <span key={active} className="landing-travel-icon" style={positions[active] as CSSProperties} aria-hidden="true"><Icon size={27} /></span>}
     </div>
     <div className="landing-preview-caption"><p><strong>{tool.id === 'courses' ? t(tool.name) : tool.name}</strong><span>{t(tool.description)}</span></p><button type="button" className="landing-preview-toggle" disabled={!motion} aria-pressed={paused} onClick={() => setPaused(value => !value)} aria-label={t(paused ? 'landing.new.playPreview' : 'landing.new.pausePreview')}>{paused || !motion ? <Play size={15} /> : <Pause size={15} />}</button></div>
-    <ToolCards selected={manual ? active : null} onSelect={showTool} />
+    <ToolCards onSelect={showTool} />
   </section>;
 }
