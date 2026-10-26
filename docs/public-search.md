@@ -1,15 +1,15 @@
 # Public homepage and search indexing
 
-The production `/` page is rendered from the real landing components at build time. Vercel and `vite preview` serve `dist/landing.html` for this route. Its HTML includes the Uzbek introduction, tool descriptions and workspace preview, genuine product image sources, navigation and FAQ without JavaScript, cookies or a working API. The browser adds navigation, FAQ and installation behavior. No account stores or private data are serialized into this document.
+The production `/` page is rendered from the real landing components at build time into `dist/index.html`. Its HTML includes the Uzbek introduction, tool descriptions and workspace preview, genuine product image sources, navigation and FAQ without JavaScript, cookies or a working API. The browser adds navigation, FAQ and installation behavior. No account stores or private data are serialized into this document.
 
-Private routes use `dist/index.html`, an empty app shell. Standalone windows never load the landing module or CSS, including when navigating to `/`: a small early check hides the static public content before paint. Normal browser sessions always keep `/` public. Session restoration changes CTAs to “Davom etish” without redirecting the homepage. Account access still requires the existing authenticated and role-protected routes.
+Private routes use `dist/app-shell.html`, an empty app shell. Standalone windows never load the landing module or CSS, including when navigating to `/`: a small early check hides the static public content before paint. Normal browser sessions always keep `/` public. Session restoration changes CTAs to “Davom etish” without redirecting the homepage. Account access still requires the existing authenticated and role-protected routes.
 
 Search signals:
 
-- One canonical homepage: `https://anordesk.uz/`; requests to the `www` host redirect when that host is attached to Vercel.
+- One canonical homepage: `https://anordesk.uz/`; the `www` root has its own permanent redirect as well as the existing host/path redirect. Direct `/index.html` and `/landing.html` requests also redirect to the root.
 - A descriptive Uzbek title/description, Open Graph URL and locale, social metadata, and factual WebSite/Organization/WebPage/SoftwareApplication JSON-LD.
 - `/robots.txt` and `/sitemap.xml` are actual static files excluded from SPA rewrites. The sitemap currently lists the homepage only.
-- Sign-in, private workspace and direct HTML file URLs receive `X-Robots-Tag: noindex, follow`. Client metadata also follows route changes. The existing public catalogue and public profile routes remain indexable; they are not part of this homepage sitemap.
+- Sign-in, private workspace and the direct app-shell URL receive `X-Robots-Tag: noindex, follow`. Client metadata also follows route changes. The existing public catalogue and public profile routes remain indexable; they are not part of this homepage sitemap.
 - No invented reviews, ratings, usage counts or pricing in structured data. Robots directives do not replace authentication.
 
 ## Google Search Console
@@ -19,6 +19,15 @@ Code changes make the site crawlable; they cannot force an immediate Google resu
 For the URL-prefix property method, Search Console may offer an HTML verification meta tag instead. Set its **content value only** as `GOOGLE_SITE_VERIFICATION` in the frontend build environment, then rebuild; the prerender adds that exact public verification tag. It is unrelated to Google OAuth client keys. Never commit a Google password or OAuth secret for search verification.
 
 Search Console ownership and submission require the owner's Google account. DNS, live response headers, production protection settings and Google's actual indexing status must be checked in that environment; local tests do not prove the site has been indexed.
+
+### Owner workflow (URL prefix)
+
+1. Open `https://search.google.com/search-console/welcome`, enter `https://anordesk.uz/` under **URL prefix**, then **Continue**.
+2. Open **Other verification methods → HTML tag**. Publish the supplied public verification token in the server-rendered homepage's `<head>` and check the live source before clicking **Verify**. This token is unrelated to OAuth client credentials.
+3. Once ownership is confirmed, open **Sitemaps** and submit `https://anordesk.uz/sitemap.xml`.
+4. Inspect `https://anordesk.uz/` with the top URL Inspection field, use **Test live URL**, then **Request indexing** if eligible. Record the actual result; deployment or verification alone is not an indexing request.
+
+Google's [recrawl documentation](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl) says crawling may take days to weeks and an indexing request does not guarantee inclusion. Repeating requests does not speed up crawling. A Google search that corrects the query to AnyDesk is not an authoritative indexing report; use URL Inspection.
 
 ## Verification
 

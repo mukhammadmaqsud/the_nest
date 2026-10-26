@@ -117,25 +117,7 @@
       ]
     },
     {
-      "source": "/index.html",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
-    },
-    {
       "source": "/app-shell.html",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
-    },
-    {
-      "source": "/landing.html",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -159,6 +141,22 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "www.anordesk.uz" }],
+      "destination": "https://anordesk.uz/",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://anordesk.uz/",
+      "permanent": true
+    },
+    {
+      "source": "/landing.html",
+      "destination": "https://anordesk.uz/",
+      "permanent": true
+    },
     {
       "source": "/:path*",
       "has": [

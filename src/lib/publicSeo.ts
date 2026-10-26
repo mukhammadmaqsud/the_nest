@@ -1,7 +1,7 @@
 export const PUBLIC_SEO = {
   url: 'https://anordesk.uz/',
-  title: 'AnorDesk — o‘qish uchun bir joy',
-  description: 'AnorDesk — mustaqil o‘rganish uchun ish stoli. NorPad’da konspekt yozing, Timer bilan diqqatni jamlang, RuddyAI bilan mavzuni o‘rganing va ishingizni davom ettiring.',
+  title: 'AnorDesk — mustaqil o‘rganish platformasi',
+  description: 'AnorDesk — mustaqil o‘rganish platformasi. NorPad’da konspekt yozing, Timer’da o‘qish vaqtini boshqaring, RuddyAI’dan yordam oling va Messenger’da suhbatlashing.',
   image: 'https://anordesk.uz/app-icon-512.png?v=anordesk-mark-1',
 };
 
@@ -10,9 +10,9 @@ export const PUBLIC_STRUCTURED_DATA = {
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'Organization', '@id': `${PUBLIC_SEO.url}#organization`, name: 'AnorDesk', url: PUBLIC_SEO.url, logo: PUBLIC_SEO.image },
-    { '@type': 'WebSite', '@id': `${PUBLIC_SEO.url}#website`, name: 'AnorDesk', url: PUBLIC_SEO.url, inLanguage: 'uz', publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
-    { '@type': 'WebPage', '@id': PUBLIC_SEO.url, url: PUBLIC_SEO.url, name: PUBLIC_SEO.title, description: PUBLIC_SEO.description, inLanguage: 'uz', isPartOf: { '@id': `${PUBLIC_SEO.url}#website` } },
-    { '@type': 'SoftwareApplication', name: 'AnorDesk', url: PUBLIC_SEO.url, applicationCategory: 'EducationalApplication', operatingSystem: 'Web browser', description: PUBLIC_SEO.description, publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
+    { '@type': 'WebSite', '@id': `${PUBLIC_SEO.url}#website`, name: 'AnorDesk', alternateName: 'AnorDesk.uz', url: PUBLIC_SEO.url, inLanguage: 'uz', publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
+    { '@type': 'WebPage', '@id': PUBLIC_SEO.url, url: PUBLIC_SEO.url, name: PUBLIC_SEO.title, description: PUBLIC_SEO.description, inLanguage: 'uz', isPartOf: { '@id': `${PUBLIC_SEO.url}#website` }, mainEntity: { '@id': `${PUBLIC_SEO.url}#application` } },
+    { '@type': 'SoftwareApplication', '@id': `${PUBLIC_SEO.url}#application`, name: 'AnorDesk', url: PUBLIC_SEO.url, applicationCategory: 'EducationalApplication', operatingSystem: 'Web browser', description: PUBLIC_SEO.description, publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
   ],
 };
 

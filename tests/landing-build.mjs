@@ -11,14 +11,19 @@ const matchesFallback = new RegExp('^' + fallback.source.replace(':path', '') + 
 
 // A crawler must receive the actual page without executing JavaScript.
 assert.ok(home.includes('id="landing-static"') && home.includes('id="faq"'));
-assert.ok(home.includes('<title>AnorDesk — o‘qish uchun bir joy</title>'));
+assert.ok(home.includes('<title>AnorDesk — mustaqil o‘rganish platformasi</title>'));
 assert.ok(home.includes('<link rel="canonical" href="https://anordesk.uz/"'));
 assert.ok(home.includes('<meta name="robots" content="index, follow"'));
 const structured = JSON.parse(home.match(/<script id="anordesk-structured-data" type="application\/ld\+json">(.*?)<\/script>/s)[1]);
 assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.url === 'https://anordesk.uz/'));
+assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.name === 'AnorDesk' && item.alternateName === 'AnorDesk.uz'));
 assert.ok(home.includes('<noscript><link rel="stylesheet"'));
 assert.equal(matchesFallback.test('/'), false, 'Vercel must serve the public index at the root');
 assert.equal(read('../dist/landing.html'), home, 'legacy alias retains the same canonical public content');
+for (const source of ['/index.html', '/landing.html']) {
+  assert.ok(config.redirects.some(rule => rule.source === source && rule.destination === 'https://anordesk.uz/' && rule.permanent), `${source}: duplicate HTML entry consolidates to the public root`);
+}
+assert.ok(config.redirects.some(rule => rule.source === '/' && rule.has?.some(condition => condition.type === 'host' && condition.value === 'www.anordesk.uz') && rule.destination === 'https://anordesk.uz/' && rule.permanent), 'www root needs an explicit canonical redirect');
 
 // A direct private entry must not download or briefly display landing content.
 assert.equal(fallback.destination, '/app-shell.html');
