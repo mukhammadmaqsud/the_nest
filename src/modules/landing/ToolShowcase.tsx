@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { t } from '@/i18n';
 import { Reveal } from './LandingMotion';
-import { landingTools, mentorIcon as MentorIcon } from './landingTools';
+import { landingTools } from './landingTools';
+import ToolCards from './ToolCards';
 
 const positions = [{ left: '0%', top: '18%' }, { left: '86%', top: '12%' }, { left: '0%', top: '65%' }, { left: '86%', top: '62%' }, { left: '44%', top: '85%' }];
 
@@ -44,6 +45,11 @@ export default function ToolShowcase({ motion }: { motion: boolean }) {
     else element?.pause();
   }, [playing, active, wide]);
   const choose = (index: number) => { setActive(index); setManual(true); setPaused(false); };
+  const showTool = (index: number) => {
+    choose(index);
+    root.current?.scrollIntoView({ behavior: motion ? 'smooth' : 'instant', block: 'start' });
+    document.getElementById('tool-preview')?.focus({ preventScroll: true });
+  };
   return <section id="features" className="landing-container landing-tools" aria-labelledby="tools-title">
     <Reveal className="landing-section-heading"><p className="landing-eyebrow">{t('landing.new.why')}</p><h2 id="tools-title">{t('landing.new.whyTitle')}</h2><p>{t('landing.new.whyCopy')}</p></Reveal>
     <div className="landing-orbit" data-playing={playing} ref={root}>
@@ -65,6 +71,6 @@ export default function ToolShowcase({ motion }: { motion: boolean }) {
       {playing && <span key={active} className="landing-travel-icon" style={positions[active] as CSSProperties} aria-hidden="true"><Icon size={27} /></span>}
     </div>
     <div className="landing-preview-caption"><p><strong>{tool.id === 'courses' ? t(tool.name) : tool.name}</strong><span>{t(tool.description)}</span></p><button type="button" className="landing-preview-toggle" disabled={!motion} aria-pressed={paused} onClick={() => setPaused(value => !value)} aria-label={t(paused ? 'landing.new.playPreview' : 'landing.new.pausePreview')}>{paused || !motion ? <Play size={15} /> : <Pause size={15} />}</button></div>
-    <div className="landing-feature-grid">{landingTools.map((item, index) => { const ItemIcon = item.icon; return <Reveal className="landing-feature" key={item.id} delay={index * 55}><ItemIcon size={26} strokeWidth={1.5} aria-hidden="true" /><h3>{item.id === 'courses' ? t(item.name) : item.name}</h3><p>{t(item.description)}</p></Reveal>; })}<Reveal className="landing-feature" delay={275}><MentorIcon size={27} strokeWidth={1.5} aria-hidden="true" /><h3>{t('landing.new.mentoring')}</h3><p>{t('landing.new.mentoringCopy')}</p><small>{t('landing.new.mentoringNote')}</small></Reveal></div>
+    <ToolCards selected={manual ? active : null} onSelect={showTool} />
   </section>;
 }

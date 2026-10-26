@@ -1186,6 +1186,7 @@
   "landing.new.installAction": "Ilovani o‘rnatish",
   "landing.new.browserAction": "Brauzerda boshlash",
   "landing.new.toolsLabel": "AnorDesk vositalari namoyishi",
+  "landing.new.previewTool": "{tool} namoyishini ko‘rish",
   "landing.new.tourCaption": "Ilova namoyishi · Namunaviy suhbat",
   "landing.new.tourDescription": "AnorDesk bo‘ylab namoyish: NorPad’da qaydlar, RuddyAI bilan namunaviy savol-javob va Timer’ni ishga tushirish."
 }
