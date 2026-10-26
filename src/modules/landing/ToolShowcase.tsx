@@ -50,8 +50,8 @@ export default function ToolShowcase({ motion }: { motion: boolean }) {
       <div className="landing-laptop">
         <img src="/landing/laptop.webp" alt="" width={1536} height={1024} loading="lazy" decoding="async" />
         <div className="landing-laptop-screen" id="tool-preview" role="tabpanel" aria-labelledby={`tool-${tool.id}`} tabIndex={0} onFocus={() => setManual(true)}>
-          <img key={tool.media} className="landing-mobile-preview" src={`/landing/${tool.media}-mobile.webp`} alt={t(tool.description)} width={390} height={780} loading="lazy" decoding="async" />
-          <video key={tool.media} ref={video} muted playsInline loop preload="none" poster={`/landing/${tool.media}.webp`} aria-label={t(tool.description)}>
+          <img key={`mobile-${tool.media}`} className="landing-mobile-preview" src={`/landing/${tool.media}-mobile.webp`} alt={t(tool.description)} width={390} height={780} loading="lazy" decoding="async" />
+          <video key={`video-${tool.media}`} ref={video} muted playsInline loop preload="none" poster={`/landing/${tool.media}.webp`} aria-label={t(tool.description)}>
             {visible && motion && wide && <source src={`/landing/${tool.media}.webm`} type="video/webm" />}
           </video>
         </div>
