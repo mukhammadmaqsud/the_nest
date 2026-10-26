@@ -31,7 +31,7 @@
 .landing-hero h1 { font-size:clamp(40px,4.45vw,64px); font-weight:600; line-height:1.14; letter-spacing:-.045em; }
 .landing-hero h1>span { display:block; }
 .landing-hero-second { margin-top:2px; }
-.landing-word { display:inline-grid; position:relative; min-width:5.65em; text-align:left; color:#f28096; }
+.landing-word { display:inline-grid; position:relative; text-align:center; color:#f28096; }
 .landing-word>span { grid-area:1/1; }
 .landing-hero-description { max-width:600px; margin:24px auto 0; font-size:17px; line-height:1.7; color:var(--landing-copy); text-wrap:pretty; }
 .landing-hero-actions { display:flex; align-items:center; justify-content:center; gap:28px; margin-top:26px; }
@@ -121,7 +121,7 @@
   .landing-orbit-tool { animation:landing-card-drift var(--drift-duration) ease-in-out var(--drift-delay) infinite alternate; animation-play-state:paused; }
   .landing-orbit[data-playing=true] .landing-orbit-tool { animation-play-state:running; }
   .landing-orbit .landing-orbit-tool:is(:hover,:focus) { animation-play-state:paused; }
-  .landing-word>span { animation:landing-word-in .45s cubic-bezier(.2,.7,.2,1) both; }
+  .landing-word>span { animation:landing-word-in .25s ease-out both; }
   .landing-hero-copy { animation:landing-enter .7s cubic-bezier(.2,.7,.2,1) both; }
   .landing-product-image { animation:landing-enter .8s .15s cubic-bezier(.2,.7,.2,1) both; }
   .landing-reveal { transition:opacity .65s cubic-bezier(.2,.7,.2,1),transform .65s cubic-bezier(.2,.7,.2,1); transition-delay:var(--reveal-delay,0ms); }
@@ -129,7 +129,7 @@
   .landing-laptop-screen>video,.landing-mobile-preview { animation:landing-screen-in .6s ease both; }
 }
 @keyframes landing-enter { from { opacity:.2; transform:translateY(18px); } to { opacity:1; transform:none; } }
-@keyframes landing-word-in { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@keyframes landing-word-in { from { opacity:.65; } to { opacity:1; } }
 @keyframes landing-screen-in { from { opacity:.4; } to { opacity:1; } }
 @keyframes landing-connect { 0% { opacity:0; transform:translate(50%,-30%) scale(.85); } 20% { opacity:1; } 100% { left:50%; top:42%; opacity:0; transform:translate(-50%,-50%) scale(.4); } }
 @keyframes landing-card-drift { from { translate:0 0; rotate:0deg; } to { translate:var(--drift-x) var(--drift-y); rotate:var(--drift-angle); } }
