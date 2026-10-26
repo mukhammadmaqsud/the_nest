@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const appVersion = randomUUID();
 const versionJson = JSON.stringify({ version: appVersion });
@@ -13,7 +15,11 @@ export default defineConfig({
     name: 'anordesk-app-version',
     configurePreviewServer(server) {
       server.middlewares.use((request, _response, next) => {
-        if (request.url?.split('?')[0] === '/') request.url = '/landing.html' + (request.url.includes('?') ? request.url.slice(request.url.indexOf('?')) : '');
+        const url = new URL(request.url ?? '/', 'http://localhost');
+        const output = resolve(server.config.root, server.config.build.outDir);
+        if (url.pathname !== '/' && !/^\/(api|media|ws)(\/|$)/.test(url.pathname) && !existsSync(resolve(output, `.${url.pathname}`))) {
+          request.url = '/app-shell.html' + url.search;
+        }
         next();
       });
     },

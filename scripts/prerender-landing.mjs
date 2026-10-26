@@ -12,6 +12,9 @@ try {
   assert.ok(content.includes('id="landing-main"') && content.includes('Dars qilishdagi xaosni unuting.'));
   let document = await readFile(resolve(root, 'dist/index.html'), 'utf8');
   assert.ok(document.includes('<div id="root"></div>'), 'Keep the private SPA shell separate from the public HTML');
+  // Vercel serves index.html for / before fallback rewrites. Keep the private
+  // shell under its own name so crawlers receive the complete public page.
+  await writeFile(resolve(root, 'dist/app-shell.html'), document.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, follow" />'));
   const manifest = JSON.parse(await readFile(resolve(root, 'dist/.vite/manifest.json'), 'utf8'));
   const landing = manifest['src/modules/landing/LandingPage.tsx'];
   assert.ok(landing?.file && landing.css?.length, 'Public page must have its real production CSS and module');
@@ -41,6 +44,6 @@ try {
     `<noscript>${styles}</noscript>`,
   ].join('\n    ');
   document = document.replace('</head>', `${extra}\n  </head>`);
-  await writeFile(resolve(root, 'dist/landing.html'), document);
-  console.log('Public landing prerendered; private app shell stays separate.');
+  await Promise.all(['index.html', 'landing.html'].map(file => writeFile(resolve(root, 'dist', file), document)));
+  console.log('Public index.html prerendered; private routes use app-shell.html.');
 } finally { await server.close(); }

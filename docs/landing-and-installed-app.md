@@ -24,7 +24,7 @@ The main manifest keeps its existing app ID `/` and launches `/app?launch=instal
 
 Only the current window stores the installed context in sessionStorage, with an in-memory fallback when storage is unavailable. A normal browser tab still has the public website. Google sign-in carries an `app` boolean in its signed OAuth state and returns it as `/auth?...&app=1`; this survives an OAuth callback where display mode changes. These parameters affect navigation only and never authenticate a user or authorize data access. No token, password or account identifier is put in an app-mode URL.
 
-The public landing and its stylesheet load only for the ordinary browser homepage. App startup and sign-out do not download this module. The production homepage is also prerendered into `landing.html`; private routes use the separate empty SPA shell. Installed windows hide this static homepage before paint if they navigate to `/` and skip its CSS/module. The sign-in mode query `?mode=register` makes landing signup links open registration directly.
+The public landing and its stylesheet load only for the ordinary browser homepage. App startup and sign-out do not download this module. The production homepage is prerendered directly into `index.html`, because Vercel serves that file for `/` before fallback rewrites. Private routes use the separate empty `app-shell.html` with `noindex`; the SPA fallback excludes `/` and real static files. Vite preview follows the same split. The previous `landing.html` remains a non-indexable alias with the root canonical. Installed windows hide the static homepage before paint if they navigate to `/` and skip its CSS/module. The sign-in mode query `?mode=register` makes landing signup links open registration directly.
 
 ## Installation and network behavior
 
@@ -41,3 +41,7 @@ Browser checks cover 320/390/768/1024/1440px, the read-only product images, abse
 ## Update notification scope
 
 Automatic update checking and the update banner mount only inside an authenticated workspace or authenticated standalone Messenger. The landing, sign-in form, public catalogue, anonymous profiles and session-restoration screen do not subscribe to update events or poll the version endpoint. Leaving the workspace (including sign-out) unmounts the watcher. Manual update controls and saving drafts before an intentional reload remain available inside the app.
+
+## Public HTML regression check
+
+Run `npm run build && node tests/landing-build.mjs` to check the actual production files and hosting route contract. This checks that `/` is not caught by the SPA fallback, the public index contains readable content and metadata, private entries receive only the empty shell, and installed root visits skip landing CSS/module preloads.

@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const home = read('../dist/index.html');
+const shell = read('../dist/app-shell.html');
+const config = JSON.parse(read('../vercel.json'));
+const fallback = config.rewrites.at(-1);
+const matchesFallback = new RegExp('^' + fallback.source.replace(':path', '') + '$');
+
+// A crawler must receive the actual page without executing JavaScript.
+assert.ok(home.includes('id="landing-static"') && home.includes('id="faq"'));
+assert.ok(home.includes('<title>AnorDesk — o‘qish uchun bir joy</title>'));
+assert.ok(home.includes('<link rel="canonical" href="https://anordesk.uz/"'));
+assert.ok(home.includes('<meta name="robots" content="index, follow"'));
+const structured = JSON.parse(home.match(/<script id="anordesk-structured-data" type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.url === 'https://anordesk.uz/'));
+assert.ok(home.includes('<noscript><link rel="stylesheet"'));
+assert.equal(matchesFallback.test('/'), false, 'Vercel must serve the public index at the root');
+assert.equal(read('../dist/landing.html'), home, 'legacy alias retains the same canonical public content');
+
+// A direct private entry must not download or briefly display landing content.
+assert.equal(fallback.destination, '/app-shell.html');
+assert.ok(shell.includes('<div id="root"></div>'));
+assert.ok(shell.includes('<meta name="robots" content="noindex, follow"'));
+assert.ok(!/landing-static|landing-bootstrap|anordesk-structured-data|rel="canonical"/.test(shell));
+for (const path of ['/auth', '/app', '/app/norpad', '/teacher', '/chat', '/u/study.notes']) {
+  assert.equal(matchesFallback.test(path), true, `${path}: use the private SPA shell`);
+}
+for (const path of ['/', '/index.html', '/app-shell.html', '/landing.html', '/assets/app.js', '/landing/tour-mobile.mp4', '/api/auth/google/config/', '/media/avatar.webp', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/app-sw.js']) {
+  assert.equal(matchesFallback.test(path), false, `${path}: never rewrite public files or backend traffic to the shell`);
+}
+
+// Installed root navigation skips the landing stylesheet/module before paint.
+const bootstrap = home.match(/<script id="landing-bootstrap">(.*?)<\/script>/s)[1];
+for (const mode of ['browser', 'standalone', 'ios', 'remembered']) {
+  const appended = [];
+  const document = { documentElement: { dataset: {} }, head: { append: item => appended.push(item) }, createElement: () => ({}) };
+  vm.runInNewContext(bootstrap, {
+    document, navigator: { standalone: mode === 'ios' },
+    matchMedia: () => ({ matches: mode === 'standalone' }),
+    sessionStorage: { getItem: () => mode === 'remembered' ? '1' : null },
+  });
+  if (mode === 'browser') {
+    assert.ok(appended.some(item => item.rel === 'stylesheet'));
+    assert.ok(appended.some(item => item.rel === 'modulepreload'));
+    for (const item of appended) assert.ok(existsSync(new URL('../dist' + item.href, import.meta.url)));
+  } else {
+    assert.equal(document.documentElement.dataset.appRuntime, 'installed');
+    assert.equal(appended.length, 0, `${mode}: no public CSS/module downloads`);
+  }
+}
+console.log('PASS: crawlable public index, private shell routing, genuine metadata and installed-window bootstrap isolation');
