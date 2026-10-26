@@ -28,7 +28,7 @@ try {
   // or download its CSS/module. Ordinary browser visitors get the prerender.
   const bootstrap = `<script id="landing-bootstrap">(()=>{let app=navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;try{app=app||sessionStorage.getItem('anordesk:installed-window')==='1'}catch{}if(app){document.documentElement.dataset.appRuntime='installed';return}for(const href of ${JSON.stringify(landing.css)}){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+href;document.head.append(link)}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
   const styles = landing.css.map(file => `<link rel="stylesheet" href="/${file}" />`).join('');
-  const verification = process.env.GOOGLE_SITE_VERIFICATION;
+  const verifications = [...new Set([process.env.GOOGLE_SITE_VERIFICATION, seo.googleSiteVerification].filter(Boolean))];
   const extra = [
     `<link rel="canonical" href="${seo.url}" />`,
     `<meta property="og:url" content="${seo.url}" />`,
@@ -37,7 +37,7 @@ try {
     `<meta name="twitter:title" content="${escape(seo.title)}" />`,
     `<meta name="twitter:description" content="${escape(seo.description)}" />`,
     `<meta name="twitter:image" content="${escape(seo.image)}" />`,
-    verification ? `<meta name="google-site-verification" content="${escape(verification)}" />` : '',
+    ...verifications.map(verification => `<meta name="google-site-verification" content="${escape(verification)}" />`),
     `<script id="anordesk-structured-data" type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`,
     '<style>html[data-app-runtime="installed"] #landing-static{display:none}</style>',
     bootstrap,

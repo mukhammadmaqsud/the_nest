@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
+import { PUBLIC_SEO } from '../src/lib/publicSeo.ts';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../dist/index.html');
@@ -14,6 +15,8 @@ assert.ok(home.includes('id="landing-static"') && home.includes('id="faq"'));
 assert.ok(home.includes('<title>AnorDesk — mustaqil o‘rganish platformasi</title>'));
 assert.ok(home.includes('<link rel="canonical" href="https://anordesk.uz/"'));
 assert.ok(home.includes('<meta name="robots" content="index, follow"'));
+assert.ok(home.includes(`<meta name="google-site-verification" content="${PUBLIC_SEO.googleSiteVerification}"`), 'ownership verification must be present in server-rendered HTML');
+assert.equal(read('../dist/googleb6d57ee9740f3cb6.html').trim(), 'google-site-verification: googleb6d57ee9740f3cb6.html', 'Google file verification must serve the exact supplied proof');
 const structured = JSON.parse(home.match(/<script id="anordesk-structured-data" type="application\/ld\+json">(.*?)<\/script>/s)[1]);
 assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.url === 'https://anordesk.uz/'));
 assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.name === 'AnorDesk' && item.alternateName === 'AnorDesk.uz'));
@@ -33,7 +36,7 @@ assert.ok(!/landing-static|landing-bootstrap|anordesk-structured-data|rel="canon
 for (const path of ['/auth', '/app', '/app/norpad', '/teacher', '/chat', '/u/study.notes']) {
   assert.equal(matchesFallback.test(path), true, `${path}: use the private SPA shell`);
 }
-for (const path of ['/', '/index.html', '/app-shell.html', '/landing.html', '/assets/app.js', '/landing/tour-mobile.mp4', '/api/auth/google/config/', '/media/avatar.webp', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/app-sw.js']) {
+for (const path of ['/', '/index.html', '/app-shell.html', '/landing.html', '/googleb6d57ee9740f3cb6.html', '/assets/app.js', '/landing/tour-mobile.mp4', '/api/auth/google/config/', '/media/avatar.webp', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/app-sw.js']) {
   assert.equal(matchesFallback.test(path), false, `${path}: never rewrite public files or backend traffic to the shell`);
 }
 

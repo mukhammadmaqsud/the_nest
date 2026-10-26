@@ -16,7 +16,7 @@ Search signals:
 
 Code changes make the site crawlable; they cannot force an immediate Google result or ranking. In [Google Search Console](https://search.google.com/search-console), add or open the `anordesk.uz` domain property, verify ownership with the provided DNS TXT record, and submit `https://anordesk.uz/sitemap.xml`. Use URL Inspection on `https://anordesk.uz/`, run the live test and request indexing. Inspect the reported crawl/indexing status rather than repeatedly requesting indexing.
 
-For the URL-prefix property method, Search Console may offer an HTML verification meta tag instead. Set its **content value only** as `GOOGLE_SITE_VERIFICATION` in the frontend build environment, then rebuild; the prerender adds that exact public verification tag. It is unrelated to Google OAuth client keys. Never commit a Google password or OAuth secret for search verification.
+For the URL-prefix property method, the owner's supplied public HTML tag is configured as `PUBLIC_SEO.googleSiteVerification` and emitted in the server-rendered `<head>`. `GOOGLE_SITE_VERIFICATION` in the frontend build environment can add another owner's token without removing the configured tag. The supplied HTML-file method is also served at `/googleb6d57ee9740f3cb6.html`, outside the SPA fallback. These are public ownership proofs, unrelated to Google OAuth client keys. Never commit a Google password or OAuth secret for search verification.
 
 Search Console ownership and submission require the owner's Google account. DNS, live response headers, production protection settings and Google's actual indexing status must be checked in that environment; local tests do not prove the site has been indexed.
 

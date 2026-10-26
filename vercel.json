@@ -136,7 +136,7 @@
       "destination": "https://the-nest-4ghc.onrender.com/media/$1"
     },
     {
-      "source": "/:path((?!$|api/|media/|assets/|landing/|index[.]html$|app-shell[.]html$|landing[.]html$|robots[.]txt$|sitemap[.]xml$|app-version[.]json$|manifest[.]webmanifest$|messenger[.]webmanifest$|messenger-sw[.]js$|app-sw[.]js$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
+      "source": "/:path((?!$|api/|media/|assets/|landing/|index[.]html$|app-shell[.]html$|landing[.]html$|google[a-f0-9]+[.]html$|robots[.]txt$|sitemap[.]xml$|app-version[.]json$|manifest[.]webmanifest$|messenger[.]webmanifest$|messenger-sw[.]js$|app-sw[.]js$|app-icon-|favicon[.]svg$|icons[.]svg$).*)",
       "destination": "/app-shell.html"
     }
   ],

@@ -3,6 +3,8 @@ export const PUBLIC_SEO = {
   title: 'AnorDesk — mustaqil o‘rganish platformasi',
   description: 'AnorDesk — mustaqil o‘rganish platformasi. NorPad’da konspekt yozing, Timer’da o‘qish vaqtini boshqaring, RuddyAI’dan yordam oling va Messenger’da suhbatlashing.',
   image: 'https://anordesk.uz/app-icon-512.png?v=anordesk-mark-1',
+  // Public ownership proof supplied by the site owner; not an OAuth secret.
+  googleSiteVerification: 'FkB0L08IlUB0QX8bQEiGAzJHY0Y-q8t5S99aLm4tDmg',
 };
 
 // Only verifiable product facts. No invented ratings, prices or search actions.
