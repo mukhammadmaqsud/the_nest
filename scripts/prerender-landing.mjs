@@ -24,9 +24,9 @@ try {
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(seo.description)}" />`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escape(seo.title)}" />`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escape(seo.description)}" />`);
-  // Installed windows may navigate to /, but must never flash the public page
-  // or download its CSS/module. Ordinary browser visitors get the prerender.
-  const bootstrap = `<script id="landing-bootstrap">(()=>{let app=navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;try{app=app||sessionStorage.getItem('anordesk:installed-window')==='1'}catch{}if(app){document.documentElement.dataset.appRuntime='installed';return}for(const href of ${JSON.stringify(landing.css)}){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+href;document.head.append(link)}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
+  // Only the public root receives this bootstrap. It stays readable regardless
+  // of installation, stale storage or Android link capture.
+  const bootstrap = `<script id="landing-bootstrap">(()=>{for(const href of ${JSON.stringify(landing.css)}){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+href;document.head.append(link)}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
   const styles = landing.css.map(file => `<link rel="stylesheet" href="/${file}" />`).join('');
   const verifications = [...new Set([process.env.GOOGLE_SITE_VERIFICATION, seo.googleSiteVerification].filter(Boolean))];
   const extra = [
@@ -39,7 +39,6 @@ try {
     `<meta name="twitter:image" content="${escape(seo.image)}" />`,
     ...verifications.map(verification => `<meta name="google-site-verification" content="${escape(verification)}" />`),
     `<script id="anordesk-structured-data" type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`,
-    '<style>html[data-app-runtime="installed"] #landing-static{display:none}</style>',
     bootstrap,
     `<noscript>${styles}</noscript>`,
   ].join('\n    ');

@@ -40,7 +40,7 @@ for (const path of ['/', '/index.html', '/app-shell.html', '/landing.html', '/go
   assert.equal(matchesFallback.test(path), false, `${path}: never rewrite public files or backend traffic to the shell`);
 }
 
-// Installed root navigation skips the landing stylesheet/module before paint.
+// All root visits get the same public page, including OS-captured app links.
 const bootstrap = home.match(/<script id="landing-bootstrap">(.*?)<\/script>/s)[1];
 for (const mode of ['browser', 'standalone', 'ios', 'remembered']) {
   const appended = [];
@@ -50,13 +50,9 @@ for (const mode of ['browser', 'standalone', 'ios', 'remembered']) {
     matchMedia: () => ({ matches: mode === 'standalone' }),
     sessionStorage: { getItem: () => mode === 'remembered' ? '1' : null },
   });
-  if (mode === 'browser') {
-    assert.ok(appended.some(item => item.rel === 'stylesheet'));
-    assert.ok(appended.some(item => item.rel === 'modulepreload'));
-    for (const item of appended) assert.ok(existsSync(new URL('../dist' + item.href, import.meta.url)));
-  } else {
-    assert.equal(document.documentElement.dataset.appRuntime, 'installed');
-    assert.equal(appended.length, 0, `${mode}: no public CSS/module downloads`);
-  }
+  assert.ok(appended.some(item => item.rel === 'stylesheet'), `${mode}: root loads landing styles`);
+  assert.ok(appended.some(item => item.rel === 'modulepreload'));
+  for (const item of appended) assert.ok(existsSync(new URL('../dist' + item.href, import.meta.url)));
+  assert.equal(document.documentElement.dataset.appRuntime, undefined, 'root never hides public content');
 }
-console.log('PASS: crawlable public index, private shell routing, genuine metadata and installed-window bootstrap isolation');
+console.log('PASS: public root in every display mode, private shell isolation and genuine search metadata');

@@ -6,7 +6,9 @@ let remembered = false;
 export function isInstalledApp(): boolean {
   if (typeof window === 'undefined') return false;
   const standalone = (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-  if (standalone || window.matchMedia?.(query).matches || remembered) return true;
+  if (standalone || window.matchMedia?.(query).matches) return true;
+  if (window.location.pathname === '/') return false;
+  if (remembered) return true;
   try { return window.sessionStorage.getItem(key) === '1'; } catch { return false; }
 }
 
@@ -14,6 +16,13 @@ export function isInstalledApp(): boolean {
 // An ordinary browser tab must still be able to browse the public website.
 export function captureAppRuntime(): void {
   if (typeof window === 'undefined') return;
+  // A fresh public browser visit exits any stale app/OAuth navigation context.
+  // Actual installed windows are still recognised by their display mode.
+  if (window.location.pathname === '/' && !(window.navigator as Navigator & { standalone?: boolean }).standalone && !window.matchMedia?.(query).matches) {
+    remembered = false;
+    try { window.sessionStorage.removeItem(key); } catch { /* Restricted storage. */ }
+    return;
+  }
   const params = new URLSearchParams(window.location.search);
   const launched = window.location.pathname === '/app' && params.get('launch') === 'installed';
   const returned = window.location.pathname === '/auth' && params.get('app') === '1';
@@ -23,6 +32,7 @@ export function captureAppRuntime(): void {
 }
 
 export function watchAppRuntime(listener: () => void) {
+  captureAppRuntime();
   const media = window.matchMedia(query);
   const changed = () => { captureAppRuntime(); listener(); };
   media.addEventListener('change', changed);

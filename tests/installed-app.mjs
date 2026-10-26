@@ -10,7 +10,7 @@ function browser({ path = '/', search = '', standalone = false, ios = false, sto
   const listeners = new Map();
   const media = { matches: standalone, addEventListener: (name, cb) => listeners.set('media:'+name, cb), removeEventListener: name => listeners.delete('media:'+name) };
   globalThis.window = { navigator: { standalone: ios }, location: { pathname: path, search }, matchMedia: () => media,
-    sessionStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    sessionStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
     addEventListener: (name, cb) => listeners.set(name, cb), removeEventListener: name => listeners.delete(name) };
   return { media, storage, listeners };
 }
@@ -20,22 +20,31 @@ try {
     const runtime = await fresh();
     runtime.captureAppRuntime();
     assert.equal(runtime.isInstalledApp(), true);
-    window.navigator.standalone = false; media.matches = false; window.location = { pathname: '/', search: '' };
+    window.navigator.standalone = false; media.matches = false; window.location = { pathname: '/auth', search: '' };
     assert.equal(runtime.isInstalledApp(), true, 'app mode survives sign-out, history navigation and OAuth display-mode changes');
     const reloaded = await fresh();
     assert.equal(reloaded.isInstalledApp(), true, 'app mode survives a reload in the same window');
     assert.equal(storage.get('anordesk:installed-window'), '1');
+    window.location = { pathname: '/', search: '' }; reloaded.captureAppRuntime();
+    assert.equal(reloaded.isInstalledApp(), false, 'visiting the public root in a browser exits app mode');
+    assert.equal(storage.has('anordesk:installed-window'), false, 'old app markers must not trap a browser visit');
   }
   for (const options of [{}, { path: '/auth', search: '?google=success' }, { path: '/', search: '?app=1&next=https://evil.example' }]) {
     browser(options); const runtime = await fresh(); runtime.captureAppRuntime();
     assert.equal(runtime.isInstalledApp(), false, 'ordinary browser visits still get the public website');
+  }
+  {
+    const { storage } = browser({ storage: new Map([['anordesk:installed-window', '1']]) });
+    const runtime = await fresh();
+    assert.equal(runtime.isInstalledApp(), false, 'a stale stored flag cannot classify the public browser root as an app');
+    runtime.captureAppRuntime(); assert.equal(storage.size, 0);
   }
   const { media, listeners } = browser(); const runtime = await fresh(); let updates = 0;
   const stop = runtime.watchAppRuntime(() => updates++);
   media.matches = true; listeners.get('media:change')();
   assert.equal(runtime.isInstalledApp(), true); assert.equal(updates, 1);
   stop(); assert.equal(listeners.size, 0);
-  browser({ standalone: true }); window.sessionStorage = { getItem() { throw Error('disabled'); }, setItem() { throw Error('disabled'); } };
+  browser({ standalone: true, path: '/auth' }); window.sessionStorage = { getItem() { throw Error('disabled'); }, setItem() { throw Error('disabled'); } };
   const restricted = await fresh(); restricted.captureAppRuntime(); window.matchMedia = () => ({ matches: false });
   assert.equal(restricted.isInstalledApp(), true, 'storage restrictions must not break installed navigation');
 } finally { delete globalThis.window; }

@@ -2,14 +2,12 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { t } from '@/i18n';
 import { updatePublicSeo } from '@/lib/publicSeo';
-import { useInstalledApp } from '@/lib/useInstalledApp';
 import { updateBrandMetadata } from '@/lib/branding';
 import { ACCENT_PRESETS, useThemeStore } from '@/store/useThemeStore';
 
 export default function BrandMetadata() {
   const { pathname } = useLocation();
-  const installed = useInstalledApp();
-  const publicHome = pathname === '/' && !installed;
+  const publicHome = pathname === '/';
   const indexable = publicHome || /^\/marketplace(?:\/[^/]+)?\/?$/.test(pathname) || /^\/u\/[^/]+\/?$/.test(pathname);
   const accent = useThemeStore(state => state.accent);
   const palette = pathname === '/' || pathname === '/auth' || pathname.startsWith('/marketplace') ? ACCENT_PRESETS.pomegranate : accent;

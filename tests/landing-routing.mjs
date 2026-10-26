@@ -145,6 +145,9 @@ try {
     for(const [path, name] of routes) assert.ok(render(path).includes(`data-test="${name}"`),`${path}: an incomplete profile must not block navigation`);
   }
   globalThis.__landingInstalled = true;
-  assert.ok(!render('/').includes('id="landing-main"'), 'installed windows never render the landing');
+  assert.ok(render('/').includes('id="landing-main"'), 'public root remains a landing when Android opens it in an installed window');
+  globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
+  assert.ok(render('/').includes('id="landing-main"'), 'anonymous installed-window root visits must not redirect to login');
+  assert.ok(!render('/app').includes('id="landing-main"'), 'app shortcut still uses its private entry');
 } finally { delete globalThis.__landingAuth; delete globalThis.__landingInstalled; }
 console.log('PASS: anonymous landing, session loading/error gates, public-first browser entry, explicit continue actions and role protection');

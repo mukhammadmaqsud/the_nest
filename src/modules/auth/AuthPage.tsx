@@ -11,7 +11,6 @@ import LoadingScreen from '@/components/ui/LoadingScreen';
 import { learningReturn, rememberLearningReturn } from '@/lib/learningReturn';
 import { pendingProfileReturn } from '@/lib/profileSharing';
 import { pendingChatReturn } from '@/lib/chatReturn';
-import { useInstalledApp } from '@/lib/useInstalledApp';
 
 type AuthMode = 'login' | 'register';
 const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
@@ -27,7 +26,6 @@ const AuthPage = () => {
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState(() => { const key = googleCallbackError(window.location.search); return key ? t(key) : ''; });
   const [google, setGoogle] = useState<{ enabled: boolean; googleOnly: boolean; teacherRegistrationOpen?: boolean } | null>(null);
-  const installed = useInstalledApp();
   const registrationRole = google?.teacherRegistrationOpen ? role : 'STUDENT';
   const [configError, setConfigError] = useState(false);
   const [configRetry, setConfigRetry] = useState(0);
@@ -58,7 +56,7 @@ const AuthPage = () => {
 
   return (
     <main className="auth-page brand-pomegranate">
-      {!installed && <Link to="/" className="auth-back app-button text-zinc-400"><ArrowLeft size={16} />{t('Back to home')}</Link>}
+      <Link to="/" className="auth-back app-button text-zinc-400"><ArrowLeft size={16} />{t('Back to home')}</Link>
       <section className="auth-form">
         <div className="w-full">
           <div className="w-full">
