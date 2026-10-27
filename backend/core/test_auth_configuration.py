@@ -31,3 +31,15 @@ class GooglePolicyConfigurationTests(SimpleTestCase):
                 self.assertEqual(values['GOOGLE_AUTH_ONLY'], expected)
                 self.assertEqual(values['GOOGLE_CLIENT_ID'], client_id.strip())
                 self.assertEqual(values['GOOGLE_CLIENT_SECRET'], secret.strip())
+
+
+    def test_render_never_exposes_debug_pages_even_with_a_stale_debug_variable(self):
+        for render, hostname in [('true', ''), ('', 'anor-test.onrender.com')]:
+            with self.subTest(render=render, hostname=hostname), patch.dict(os.environ, {
+                'RENDER': render, 'RENDER_EXTERNAL_HOSTNAME': hostname,
+                'DJANGO_DEBUG': '1', 'DJANGO_SECRET_KEY': 'test-render-only-secret',
+            }):
+                values = runpy.run_path(str(Path(settings.BASE_DIR) / 'config' / 'settings.py'))
+                self.assertFalse(values['DEBUG'])
+                self.assertTrue(values['SESSION_COOKIE_SECURE'])
+                self.assertTrue(values['CSRF_COOKIE_SECURE'])

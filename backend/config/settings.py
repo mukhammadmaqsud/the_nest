@@ -7,7 +7,8 @@ from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 IS_RENDER = os.getenv('RENDER', '').lower() == 'true' or bool(os.getenv('RENDER_EXTERNAL_HOSTNAME'))
-DEBUG = os.getenv('DJANGO_DEBUG', '1') == '1'
+# A stale dashboard variable must never expose tracebacks on the public host.
+DEBUG = not IS_RENDER and os.getenv('DJANGO_DEBUG', '1') == '1'
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'local-development-only-change-before-deployment')
 if not DEBUG and SECRET_KEY.startswith('local-'):
     raise RuntimeError('Set DJANGO_SECRET_KEY for production')
