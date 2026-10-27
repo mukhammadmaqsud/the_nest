@@ -12,12 +12,15 @@ export default function ProfileShareActions({ profile, compact = false, classNam
   const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
   const url = publicProfileUrl(profile.nickname ?? '');
   if (!url) return null;
-  const name = profile.isPublic === false ? `@${profile.nickname}` : profile.name || `@${profile.nickname}`;
+  const canShare = profile.isPublic === true;
+  const name = !canShare ? `@${profile.nickname}` : profile.name || `@${profile.nickname}`;
   const copy = async () => {
+    if (!canShare) return;
     try { await navigator.clipboard.writeText(url); setStatus('copied'); }
     catch { setStatus('manual'); setOpen(true); }
   };
   const share = async () => {
+    if (!canShare) return;
     try { await navigator.share({ title: `${name} · AnorDesk`, url }); }
     catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) await copy(); }
   };
@@ -26,8 +29,9 @@ export default function ProfileShareActions({ profile, compact = false, classNam
   return <>
     <button type="button" onClick={() => { setStatus('idle'); setOpen(true); }} className={`${compact ? 'chat-profile-action' : button} ${className}`}><Share2 size={compact ? 20 : 15} className="shrink-0" />{t('profile.share')}</button>
     {open && <Modal compact title={t('profile.shareTitle')} onClose={() => setOpen(false)}>
-      <div className="mb-3 flex items-center gap-3"><ProfileAvatar url={profile.isPublic === false ? null : profile.avatar} name={name} className="h-10 w-10 rounded-xl text-lg" /><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p>{profile.isPublic !== false && <p className="mt-1 truncate text-xs text-zinc-500">@{profile.nickname}</p>}</div></div>
-      <p className="text-xs leading-5 text-zinc-400">{t(profile.isPublic === false ? 'profile.sharePrivateHint' : 'profile.shareHint')}</p>
+      <div className="mb-3 flex items-center gap-3"><ProfileAvatar url={!canShare ? null : profile.avatar} name={name} className="h-10 w-10 rounded-xl text-lg" /><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p>{canShare && <p className="mt-1 truncate text-xs text-zinc-500">@{profile.nickname}</p>}</div></div>
+      <p className="text-xs leading-5 text-zinc-400">{t(canShare ? 'profile.shareHint' : 'profile.shareBlocked')}</p>
+      {canShare ? <>
       <div className={`profile-share-options ${typeof navigator.share === 'function' ? 'has-native-share' : ''}`}>
         <a href={`https://t.me/share/url?${new URLSearchParams({ url, text: `${name} · AnorDesk` })}`} target="_blank" rel="noopener noreferrer" className={social}><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#229ed9]"><Send size={24} className="-ml-0.5 text-white" /></span>Telegram</a>
         <a href={`https://wa.me/?${new URLSearchParams({ text: `${name} · AnorDesk\n${url}` })}`} target="_blank" rel="noopener noreferrer" className={social}><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366]"><MessageCircle size={27} className="text-white" /></span>WhatsApp</a>
@@ -35,7 +39,8 @@ export default function ProfileShareActions({ profile, compact = false, classNam
         {typeof navigator.share === 'function' && <button type="button" onClick={() => void share()} className={social}><span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><ExternalLink size={24} /></span>{t('profile.moreShare')}</button>}
       </div>
       <label className="block text-xs text-zinc-500">{t('profile.link')}<div className="mt-2 flex min-w-0 items-center gap-2 rounded-2xl border border-white/10 bg-black/25 p-2"><input readOnly aria-label={t('profile.link')} value={url} onFocus={event => event.target.select()} className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-xs text-zinc-300 outline-none" /><button type="button" aria-label={t(status === 'copied' ? 'profile.linkCopied' : 'profile.copyLink')} onClick={() => void copy()} className="app-button app-button-primary shrink-0">{status === 'copied' ? <Check size={15} /> : <Copy size={15} />}<span className="hidden sm:inline">{t(status === 'copied' ? 'profile.linkCopied' : 'profile.copyLink')}</span></button></div></label>
-      {status !== 'idle' && <p role="status" className="mt-3 text-xs text-zinc-400">{status === 'manual' ? t('profile.copyManually') : t('profile.linkCopied')}</p>}
+      </> : <button type="button" className="app-button app-button-secondary mt-5 w-full" onClick={() => setOpen(false)}>{t('profile.understood')}</button>}
+      {canShare && status !== 'idle' && <p role="status" className="mt-3 text-xs text-zinc-400">{status === 'manual' ? t('profile.copyManually') : t('profile.linkCopied')}</p>}
     </Modal>}
   </>;
 }

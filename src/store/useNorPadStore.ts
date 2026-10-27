@@ -21,9 +21,10 @@ export interface Note {
   notebookId:  string | null;
   createdAt:   number;
   updatedAt:   number;
+  color?:      string;
 }
 
-export type NotePatch = Partial<Pick<Note, 'title' | 'content'>>;
+export type NotePatch = Partial<Pick<Note, 'title' | 'content' | 'color'>>;
 
 // ─── Factories ───────────────────────────────────────────────────────────────
 
@@ -208,11 +209,16 @@ export const useNorPadStore = create<NorPadState>()(
       },
 
       updateNote: (id, patch) => {
-        set((state) => ({
-          notes: state.notes.map((n) =>
-            n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n
-          ),
-        }));
+        if (patch.color !== undefined && !isNotebookColor(patch.color)) return;
+        set(state => ({ notes: state.notes.map(note => {
+          if (note.id !== id) return note;
+          const next = { ...note, ...patch, updatedAt: Date.now() };
+          if ('color' in patch) {
+            if (patch.color === undefined) delete next.color;
+            else next.color = patch.color.toLowerCase();
+          }
+          return next;
+        }) }));
       },
 
       moveNote: (id, notebookId) => set(state => {
@@ -226,7 +232,7 @@ export const useNorPadStore = create<NorPadState>()(
       duplicateNote: id => set(state => {
         const source = state.notes.find(note => note.id === id);
         if (!source) return state;
-        const copy = { ...makeNote(source.notebookId), title: t('norpad.copyTitle', { title: source.title || t('Untitled') }), content: source.content };
+        const copy = { ...makeNote(source.notebookId), title: t('norpad.copyTitle', { title: source.title || t('Untitled') }), content: source.content, ...(source.color ? { color: source.color } : {}) };
         return { notes: [copy, ...state.notes], activeNoteId: copy.id, activeNotebookId: copy.notebookId };
       }),
 

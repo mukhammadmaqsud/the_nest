@@ -156,7 +156,7 @@ export default function ProfileSettings({ onClose }: { onClose: () => void }) {
           {active === 'privacy' && <Link to={messenger} onClick={event => { event.preventDefault(); leave(() => navigate(messenger)); }} className="app-settings-section profile-settings-messenger"><span><span className="app-settings-title block">{t('messengerSettings.title')}</span><span className="app-settings-description block">{t('messengerSettings.profileHint')}</span></span><ArrowUpRight size={18} aria-hidden="true" /></Link>}
           {active === 'appearance' && <ThemeSettings />}
           {active === 'devices' && <ConnectedDevices />}
-          {active === 'app' && <><AppUpdateSettings /><section className="app-settings-section"><h2 className="app-settings-title">{t('Account')}</h2><p className="profile-settings-email">{user.email}</p><AccountActions onSignOutRequested={signOut => leave(() => { void signOut(); })} /></section></>}
+          {active === 'app' && <><AppUpdateSettings /><section className="app-settings-section"><h2 className="app-settings-title">{t('Account')}</h2><p className="profile-settings-email">{user.email}</p><AccountActions disabled={busy} warning={unsaved ? t('account.signOutUnsaved') : undefined} /></section></>}
         </section>
       </div>
     </div>

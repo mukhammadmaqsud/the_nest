@@ -1,15 +1,16 @@
 import { useState, type CSSProperties } from 'react';
-import { Check, Copy, FileText, FolderInput, LoaderCircle, MoreHorizontal, NotebookPen, Trash2 } from 'lucide-react';
+import { Check, Copy, FileText, FolderInput, LoaderCircle, MoreHorizontal, NotebookPen, Palette, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import Modal from '@/components/ui/Modal';
 import { flushPendingEditor } from '@/lib/workspaceFlush';
 import { useNorPadStore, type Note } from '@/store/useNorPadStore';
 import EditorPopover from './EditorPopover';
 import { notebookColor } from '@/lib/notebookColors';
+import NoteColorSettings from './NoteColorSettings';
 import { moveToTrash } from './trash';
 
 export default function NoteActions({ note, onOpenNote }: { note: Note; onOpenNote?: () => void }) {
-  const [action, setAction] = useState<'move' | 'delete' | null>(null);
+  const [action, setAction] = useState<'move' | 'delete' | 'color' | null>(null);
   const notebooks = useNorPadStore(state => state.notebooks);
   const moveNote = useNorPadStore(state => state.moveNote);
   const duplicateNote = useNorPadStore(state => state.duplicateNote);
@@ -26,8 +27,10 @@ export default function NoteActions({ note, onOpenNote }: { note: Note; onOpenNo
     <EditorPopover label={t('norpad.pageActions')} icon={<MoreHorizontal size={19} />}>
       <button className="norpad-menu-item" onClick={() => { flushPendingEditor(); setAction('move'); }}><FolderInput size={18} />{t('norpad.movePage')}</button>
       <button className="norpad-menu-item" onClick={() => { flushPendingEditor(); duplicateNote(note.id); onOpenNote?.(); }}><Copy size={18} />{t('norpad.duplicatePage')}</button>
+      <button className="norpad-menu-item" onClick={() => setAction('color')}><Palette size={18} />{t('norpad.pageColor')}</button>
       <button className="norpad-menu-item is-danger" onClick={() => { flushPendingEditor(); setError(''); setAction('delete'); }}><Trash2 size={18} />{t('norpad.moveToTrash')}</button>
     </EditorPopover>
+    {action === 'color' && <NoteColorSettings note={note} onClose={() => setAction(null)} />}
     {action === 'move' && <Modal compact title={t('norpad.movePage')} onClose={() => setAction(null)}>
       <div className="norpad-destinations">{[{ id: null, title: t('norpad.unfiled'), color: undefined }, ...notebooks].map(book => <button type="button" key={book.id ?? 'unfiled'} aria-pressed={note.notebookId === book.id} onClick={() => { flushPendingEditor(); moveNote(note.id, book.id); setAction(null); }}>
         <span className="norpad-cover is-small" style={{ '--book-color': book.id ? notebookColor(book.id, book.color) : 'var(--accent-text)' } as CSSProperties}>{book.id ? <NotebookPen size={18} /> : <FileText size={18} />}</span><span>{book.title}</span>{note.notebookId === book.id && <Check size={17} className="text-accent-soft" />}

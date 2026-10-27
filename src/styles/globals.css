@@ -8,6 +8,8 @@
    via document.documentElement.style.setProperty
 ───────────────────────────────────────────── */
 :root {
+  --scrollbar-thumb: #45454d;
+  --scrollbar-hover: #65656f;
   /* Default: Pomegranate */
   --accent:        #be123c;
   --accent-rgb:    190 18 60;
@@ -29,6 +31,13 @@
 }
 
 @layer base {
+  html { color-scheme:dark; }
+  * { scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb) transparent; }
+  *::-webkit-scrollbar { width:7px; height:7px; }
+  *::-webkit-scrollbar-track,*::-webkit-scrollbar-corner { background:transparent; }
+  *::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb); border-radius:999px; }
+  *::-webkit-scrollbar-thumb:hover { background:var(--scrollbar-hover); }
+
   *, *::before, *::after {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
@@ -123,11 +132,11 @@ input:not(.norpad-search-input), textarea:not(.norpad-title), select {
   /* ── Custom scrollbar ── */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--accent-border) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar        { width: 4px; }
   .scrollbar-thin::-webkit-scrollbar-track  { background: transparent; }
-  .scrollbar-thin::-webkit-scrollbar-thumb  { background: var(--accent-border); border-radius: 9999px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb  { background: var(--scrollbar-thumb); border-radius: 9999px; }
 
   /* ── Sidebar transition ── */
   .sidebar-collapsed { width: 68px; }
@@ -208,10 +217,9 @@ input:not(.norpad-search-input), textarea:not(.norpad-title), select {
 /* ── Tables ── */
 .tiptap .tableWrapper {
   overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
 }
-.tiptap .tableWrapper::-webkit-scrollbar { display: none; }
+
 .tiptap table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 0; overflow: hidden; font-size: 14px; }
 .tiptap td, .tiptap th { min-width: 2em; border: 1px solid rgba(255,255,255,0.1); padding: 6px 8px; color: #d4d4d8; vertical-align: top; box-sizing: border-box; position: relative; word-break: break-word; }
 .tiptap table th { font-weight: 600; color: #e4e4e7; background-color: rgba(255,255,255,0.04); }
@@ -227,15 +235,18 @@ input:not(.norpad-search-input), textarea:not(.norpad-title), select {
 
 /* NorPad reading canvas: scoped so editor typography never leaks into the shell. */
 .norpad-prose { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 55vh; overflow-wrap: anywhere; text-align: left; }
-.norpad-prose p { font-size: 17px; line-height: 1.95; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: 1.2em; }
+.norpad-prose p { font-size: 17px; line-height: 1.65; letter-spacing: -0.012em; color: #bcbcc5; margin-bottom: .65em; }
 @media (max-width: 767px) {
-  .norpad-prose p { font-size: 16px; line-height: 1.8; margin-bottom: 1em; }
+  .norpad-prose p { font-size: 16px; line-height: 1.65; margin-bottom: .65em; }
 }
 .norpad-prose h1, .norpad-prose h2, .norpad-prose h3 { letter-spacing: -0.035em; font-weight: 550; margin-top: 1.8em; margin-bottom: 0.7em; }
 .norpad-prose h1 { font-size: 2rem; }
 .norpad-prose h2 { font-size: 1.5rem; }
-.norpad-prose li { font-size: 17px; line-height: 1.9; }
-.norpad-prose li p { margin-bottom: 0.35em; }
+.norpad-prose li { font-size:17px; line-height:1.65; margin-block:.2em; }
+.norpad-prose li p { margin-block:.15em; }
+.norpad-prose li > :first-child { margin-top:0; }
+.norpad-prose li > :last-child { margin-bottom:0; }
+@media(max-width:767px) { .norpad-prose li { font-size:16px; } }
 .norpad-prose blockquote { border-color: var(--accent-border); padding: 0.25rem 1.5rem; margin: 1.75rem 0; }
 .norpad-prose blockquote p { color: var(--accent-text); font-family: Georgia, serif; font-size: 20px; }
 .norpad-prose ::selection { background: var(--accent-muted); }

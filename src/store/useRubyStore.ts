@@ -12,6 +12,7 @@ interface RubyState {
   conversations: RubyConversation[]; next: string | null; historyBusy: boolean; historyError: string; initialized: boolean;
   setDraft: (draft: string) => void; setMode: (mode: RubyMode) => void;
   initialize: () => Promise<void>; refresh: (cursor?: string) => Promise<void>; open: (id: string, quiet?: boolean) => Promise<void>;
+  setPinned: (id: string, pinned: boolean) => Promise<void>;
   rename: (id: string, title: string) => Promise<void>; remove: (id: string) => Promise<void>;
   send: () => Promise<void>; clear: () => void; save: (id: string) => string | null; finishReveal: (id: string) => void;
 }
@@ -69,8 +70,8 @@ export const useRubyStore = create<RubyState>((set, get) => {
       const revision = ++listRevision;
       set({ historyBusy: true });
       try {
-        const value = await api<{ items: RubyConversation[]; next: string | null }>(`/ruddy/conversations/${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
-        if (currentAccount(owner, generation) && revision === listRevision) set(state => ({ conversations: cursor ? [...new Map([...state.conversations, ...value.items].map(item => [item.id, item])).values()] : value.items, next: value.next, historyError: '' }));
+        const value = await api<{ items: RubyConversation[]; pinned?: RubyConversation[]; next: string | null }>(`/ruddy/conversations/${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+        if (currentAccount(owner, generation) && revision === listRevision) set(state => ({ conversations: [...new Map([...(cursor ? state.conversations : []), ...value.items, ...(value.pinned ?? [])].map(item => [item.id, item])).values()], next: value.next, historyError: '' }));
       } catch (error) { if (currentAccount(owner, generation) && revision === listRevision) set({ historyError: message(error) }); }
       finally { if (currentAccount(owner, generation) && revision === listRevision) set({ historyBusy: false }); }
     },
@@ -132,6 +133,11 @@ export const useRubyStore = create<RubyState>((set, get) => {
         if (currentAccount(owner, generation) && revision === selection) { controller = null; set({ sending: false }); }
         if (currentAccount(owner, generation)) void get().refresh();
       }
+    },
+    setPinned: async (id, pinned) => {
+      const owner = useAuthStore.getState().user?.id, generation = accountGeneration;
+      await api<RubyConversationDetail>(`/ruddy/conversations/${id}/`, { method: 'PATCH', body: JSON.stringify({ pinned }) });
+      if (currentAccount(owner, generation)) await get().refresh();
     },
     rename: async (id, title) => {
       const owner = useAuthStore.getState().user?.id, generation = accountGeneration;

@@ -13,7 +13,7 @@ export default function TrashDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [discard, setDiscard] = useState<TrashItem | null>(null);
+  const [discard, setDiscard] = useState<TrashItem | 'all' | null>(null);
   const alive = useRef(true);
   const owner = useRef(useAuthStore.getState().user?.id);
   const current = useCallback(() => alive.current && owner.current === useAuthStore.getState().user?.id, []);
@@ -27,23 +27,24 @@ export default function TrashDialog({ onClose }: { onClose: () => void }) {
     .catch(failure => { if (current()) setError(failure instanceof Error ? failure.message : t('norpad.trashError')); })
     .finally(() => { if (current()) setLoading(false); }), [current]);
   useEffect(() => { void load(); }, [load]);
-  const act = async (entry: TrashItem, permanent: boolean) => {
+  const act = async (entry: TrashItem | 'all', permanent: boolean) => {
     if (!page || busy || !current()) return;
     setBusy(true); setMessage(''); setError('');
     try {
-      await api(`/norpad/trash/${entry.id}/`, { method: permanent ? 'DELETE' : 'POST', body: JSON.stringify({ revision: page.revision }) });
+      await api(`/norpad/trash/${entry === 'all' ? 'empty' : entry.id}/`, { method: permanent ? 'DELETE' : 'POST', body: JSON.stringify({ revision: page.revision }) });
       if (!current()) return;
       setDiscard(null);
       await load();
-      if (current()) setMessage(t(permanent ? 'norpad.discarded' : 'norpad.restored'));
+      if (current()) setMessage(t(entry === 'all' ? 'norpad.trashCleared' : permanent ? 'norpad.discarded' : 'norpad.restored'));
     } catch (failure) {
       if (!current()) return;
       if (failure instanceof ApiError && [404, 409].includes(failure.status)) { setDiscard(null); await load(); }
       if (current()) setError(failure instanceof Error ? failure.message : t('norpad.trashError'));
     } finally { if (current()) setBusy(false); }
   };
-  return <Modal compact title={t('norpad.trash')} onClose={onClose}>
+  return <Modal compact title={t('norpad.trash')} onClose={() => busy ? false : onClose()}>
     <div className="norpad-trash-intro"><p>{t('norpad.trashHint')}</p>{page && <span>{page.count}</span>}</div>
+    <button type="button" disabled={!page?.count || loading || busy} className="app-button app-button-secondary norpad-empty-trash" onClick={() => setDiscard('all')}><Trash2 size={16} />{t('norpad.emptyTrash')}</button>
     {error && <div role="alert" className="norpad-trash-status is-error"><p>{error}</p><button disabled={loading || busy} onClick={() => { setLoading(true); void load(); }}>{t('Retry')}</button></div>}
     {message && <p role="status" className="norpad-trash-status">{message}</p>}
     {loading && !page ? <div className="norpad-trash-empty" role="status"><LoaderCircle size={22} className="motion-safe:animate-spin" />{t('norpad.trashLoading')}</div> : page?.items.length === 0 ? <div className="norpad-trash-empty"><Trash2 size={28} /><p>{t('norpad.trashEmpty')}</p></div> : <div className="norpad-trash-items">{page?.items.map(entry => <div className="norpad-trash-item" key={entry.id}>
@@ -52,6 +53,6 @@ export default function TrashDialog({ onClose }: { onClose: () => void }) {
       <button disabled={busy || loading} type="button" className="app-icon-button is-danger" aria-label={t('norpad.discardName', { name: entry.title || t('Untitled') })} title={t('norpad.discard')} onClick={() => setDiscard(entry)}><Trash2 size={16} /></button>
     </div>)}</div>}
     {page?.next && <button disabled={loading || busy} className="app-button app-button-secondary mt-3 w-full" onClick={() => { setLoading(true); void load(page.next!); }}>{loading && <LoaderCircle size={15} className="motion-safe:animate-spin" />}{t('norpad.loadMore')}</button>}
-    {discard && <Modal compact title={t('norpad.discard')} onClose={() => setDiscard(null)}><p className="break-words text-sm font-medium">{discard.title || t('Untitled')}</p><p className="mt-3 text-sm leading-6 text-zinc-400">{t('norpad.discardHint')}</p><div className="mt-5 flex justify-end gap-2"><button disabled={busy} className="app-button app-button-secondary" onClick={() => setDiscard(null)}>{t('Cancel')}</button><button disabled={busy} className="app-button bg-red-500/15 text-red-300" onClick={() => { void act(discard, true); }}>{busy && <LoaderCircle size={15} className="motion-safe:animate-spin" />}{t('norpad.discard')}</button></div></Modal>}
+    {discard && <Modal compact title={t(discard === 'all' ? 'norpad.emptyTrash' : 'norpad.discard')} onClose={() => busy ? false : setDiscard(null)}><p className="break-words text-sm font-medium">{discard === 'all' ? t('norpad.trashCount', { count: page?.count ?? 0 }) : discard.title || t('Untitled')}</p><p className="mt-3 text-sm leading-6 text-zinc-400">{t(discard === 'all' ? 'norpad.emptyTrashHint' : 'norpad.discardHint')}</p><div className="mt-5 flex justify-end gap-2"><button data-autofocus disabled={busy} className="app-button app-button-secondary" onClick={() => setDiscard(null)}>{t('Cancel')}</button><button disabled={busy} className="app-button bg-red-500/15 text-red-300" onClick={() => { void act(discard, true); }}>{busy && <LoaderCircle size={15} className="motion-safe:animate-spin" />}{t('norpad.discard')}</button></div></Modal>}
   </Modal>;
 }

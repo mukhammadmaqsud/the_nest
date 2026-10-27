@@ -3,7 +3,7 @@ import { markdownDocument } from './markdown';
 export type RubyMode = 'general' | 'mentor' | 'plan' | 'practice';
 export interface RubyReply { title: string; sections: { heading: string; body: string }[]; question: string }
 export interface RubyTurn { id: string; mode: RubyMode; prompt: string; reply: RubyReply; noteId?: string }
-export interface RubyConversation { id: string; title: string; updatedAt: string; turnCount: number }
+export interface RubyConversation { id: string; title: string; updatedAt: string; pinnedAt?: string | null; turnCount: number }
 export interface RubyPending { id: string; mode: RubyMode; prompt: string; status: 'PENDING' | 'FAILED'; errorCode: string }
 export interface RubyConversationDetail extends RubyConversation { turns: RubyTurn[]; pending: RubyPending | null }
 export const rubyModes: RubyMode[] = ['general', 'mentor', 'plan', 'practice'];

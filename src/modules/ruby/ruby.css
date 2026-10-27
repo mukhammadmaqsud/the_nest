@@ -158,3 +158,26 @@
   .ruby-answer h2 { font-size:21px; }
   .ruby-footnote { gap:6px; font-size:9px; }
 }
+
+/* Readable history with pinned conversations, using the app's quiet surfaces. */
+.ruby-shell { --ruby-history-width:272px; }
+.ruby-history header { min-height:60px; padding:8px 14px; }
+.ruby-history h2 { font-size:15px; font-weight:550; }
+.ruby-history-new { min-height:40px; margin:0 12px 16px; padding:9px 12px; font-size:13px; }
+.ruby-history-group + .ruby-history-group { margin-top:20px; }
+.ruby-history-group>h3 { padding:4px 10px 8px; font-size:11px; font-weight:500; color:var(--ui-muted); }
+.ruby-history-row { border-radius:8px; }
+.ruby-history-row > button:first-child { min-height:62px; gap:10px; padding:10px; }
+.ruby-history-row strong { font-size:13px; line-height:1.5; }
+.ruby-history-row small { margin-top:3px; font-size:11px; line-height:1.5; color:var(--ui-muted); }
+.ruby-history-row > button:first-child > svg { color:var(--ui-muted); }
+.ruby-history-row.is-active > button:first-child > svg { color:var(--accent-text); }
+.ruby-history-row .norpad-tool { width:32px; height:40px; }
+.ruby-history-row .norpad-tool:hover,.ruby-history-row .norpad-tool[aria-expanded=true] { background:#ffffff08; }
+.ruby-history-error { padding:10px; color:#fda4af; font-size:12px; line-height:1.6; }
+.ruby-history footer { font-size:11px; padding:12px 16px; }
+
+@container ruby-shell (max-width:900px) {
+  .ruby-history-new { min-height:44px; }
+  .ruby-history-row .norpad-tool { width:44px; height:44px; }
+}

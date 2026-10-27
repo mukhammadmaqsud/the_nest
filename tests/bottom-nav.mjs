@@ -19,6 +19,7 @@ function compile(path, extra = {}) {
   return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 }
 imports['@/lib/useBackLayer'] = compile('../src/lib/useBackLayer.ts');
+imports['@/components/ui/Modal'] = compile('../src/components/ui/Modal.tsx');
 imports['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx');
 imports['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
 const authStub = `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`;

@@ -43,7 +43,7 @@ const TableAction: React.FC<TableActionProps> = ({ onClick, title, children, lab
 
 const TableToolbar: React.FC<TableToolbarProps> = ({ editor }) => (
   <div
-    className="flex flex-nowrap items-center justify-start gap-0.5 overflow-x-auto border-t border-white/[0.06] bg-white/[0.015] px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:overflow-x-visible"
+    className="flex flex-nowrap items-center justify-start gap-0.5 overflow-x-auto border-t border-white/[0.06] bg-white/[0.015] px-2 py-2 scrollbar-thin md:flex-wrap md:justify-center md:overflow-x-visible"
     aria-label={t("Table editing controls")}
   >
     <TableAction

@@ -1,5 +1,5 @@
 import { memo, useId, useMemo, useState, type CSSProperties } from 'react';
-import { BookOpen, ChevronDown, FilePlus2, FileText, HelpCircle, LoaderCircle, MoreHorizontal, NotebookPen, Settings2, Plus, Search, Trash2, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Files, FilePlus2, FileText, HelpCircle, LoaderCircle, MoreHorizontal, NotebookPen, Settings2, Plus, Search, Trash2, X } from 'lucide-react';
 import { t } from '@/i18n';
 import Modal from '@/components/ui/Modal';
 import { useNorPadStore, type Note, type Notebook } from '@/store/useNorPadStore';
@@ -16,7 +16,7 @@ const PageRow = memo(function PageRow({ note, onOpenNote }: { note: Note; onOpen
   const select = useNorPadStore(state => state.setActiveNote);
   return <div className={`norpad-page-row ${active ? 'is-active' : ''}`}>
     <button type="button" className="norpad-page-open" title={note.title || t('Untitled')} aria-current={active ? 'page' : undefined} onClick={() => { select(note.id); onOpenNote?.(); }}>
-      <FileText size={15} aria-hidden="true" /><span>{note.title || t('Untitled')}</span>
+      <FileText size={16} style={note.color ? { color: note.color } : undefined} aria-hidden="true" /><span>{note.title || t('Untitled')}</span>
     </button><NoteActions note={note} onOpenNote={onOpenNote} />
   </div>;
 });
@@ -77,7 +77,7 @@ export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => 
   };
   return <div className="norpad-library">
     <header className="norpad-library-header"><div className="norpad-library-brand"><span className="norpad-library-logo"><NotebookPen size={18} /></span><h1>NorPad<span>.</span></h1></div>{onClose && <button type="button" className="norpad-tool norpad-library-close" aria-label={t('Hide notes list')} onClick={onClose}><X size={17} /></button>}</header>
-    <div className="norpad-library-controls"><div className="norpad-library-create"><button type="button" className="app-button app-button-primary" onClick={() => newPage()}><FilePlus2 size={15} />{t('norpad.newPage')}</button><button type="button" className="app-button app-button-secondary" onClick={() => setEditing('new')}><Plus size={15} />{t('norpad.notebook')}</button></div>
+    <div className="norpad-library-controls"><div className="norpad-library-create"><button type="button" className="app-button app-button-primary" onClick={() => newPage()}><FilePlus2 size={15} />{t('norpad.newPage')}</button><button type="button" className="app-button app-button-secondary" onClick={() => setEditing('new')}><Plus size={15} />{t('norpad.newNotebook')}</button></div>
       <label className="norpad-library-search"><Search size={15} aria-hidden="true" /><input className="norpad-search-input" type="search" aria-label={t('norpad.search')} placeholder={t('norpad.search')} value={query} onChange={event => setQuery(event.target.value)} maxLength={120} />{query && <button type="button" onClick={() => setQuery('')} aria-label={t('chat.clearSearch')}><X size={15} /></button>}</label>
     </div>
     <div className="norpad-library-scroll"><h2 className="norpad-library-label"><BookOpen size={13} />{t('Notebooks')}<span>{notebooks.length}</span></h2>
@@ -85,7 +85,7 @@ export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => 
         setOpenBooks(previous => { const next = new Set(previous); if (next.has(book.id)) next.delete(book.id); else next.add(book.id); return next; });
         setActiveNotebook(openBooks.has(book.id) ? null : book.id);
       }} onNewPage={() => newPage(book.id)} onSettings={() => setEditing(book)} onDelete={() => { setError(''); setRemoving(book); }} onOpenNote={onOpenNote} />)}
-      {unfiled.length > 0 && <section className="norpad-unfiled"><h2 className="norpad-library-label"><FileText size={13} />{t('norpad.unfiled')}<span>{unfiled.length}</span><button type="button" className="norpad-tool" aria-label={t('Create new notes in Unfiled')} onClick={() => newPage(null)}><Plus size={15} /></button></h2>{unfiled.map(note => <PageRow key={note.id} note={note} onOpenNote={onOpenNote} />)}</section>}
+      {unfiled.length > 0 && <section className="norpad-unfiled"><h2 className="norpad-library-label"><Files size={15} aria-hidden="true" />{t('norpad.unfiled')}<span>{unfiled.length}</span><button type="button" className="norpad-tool" aria-label={t('Create new notes in Unfiled')} onClick={() => newPage(null)}><Plus size={15} /></button></h2><p className="norpad-unfiled-hint">{t('norpad.unfiledHint')}</p><div className="norpad-unfiled-pages">{unfiled.map(note => <PageRow key={note.id} note={note} onOpenNote={onOpenNote} />)}</div></section>}
       {!books.length && !unfiled.length && <div className="norpad-library-empty">{search ? <Search size={26} /> : <BookOpen size={28} />}<h2>{t(search ? 'norpad.noResults' : 'norpad.firstNotebook')}</h2>{!search && <button type="button" className="app-button app-button-secondary" onClick={() => setEditing('new')}><Plus size={15} />{t('norpad.newNotebook')}</button>}</div>}
     </div>
     <footer className="norpad-library-footer"><button type="button" className="norpad-trash-link" onClick={() => setTrash(true)}><Trash2 size={16} /><span>{t('norpad.trash')}</span></button><button type="button" className="norpad-tool" aria-label={t('norpad.guide')} title={t('norpad.guide')} onClick={() => { addGuide(); expand('norpad-guide-v1'); onOpenNote?.(); }}><HelpCircle size={16} /></button></footer>

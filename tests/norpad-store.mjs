@@ -50,7 +50,7 @@ s().duplicateNote(preserved);
 const duplicate = s().notes.find(note => note.id === s().activeNoteId);
 assert.notEqual(duplicate.id, originalNote.id);
 assert.equal(duplicate.content, originalNote.content, 'duplication preserves complete rich text and highlight colors');
-assert.equal(duplicate.notebookId, originalNote.notebookId);
+
 assert.deepEqual(s().notes.find(note => note.id === preserved), originalNote, 'duplication never modifies the source');
 s().createNotebook('Destination', '#fb923c');
 const destination = s().activeNotebookId;
@@ -89,4 +89,18 @@ const markedText = JSON.stringify({ type: 'doc', content: [
   { type: 'paragraph', content: [{ type: 'text', text: 'Next line' }, { type: 'hardBreak' }, { type: 'text', text: 'After break' }] },
 ] });
 assert.equal(extractPlainText(markedText), 'Highlighted word\nNext line\nAfter break', 'search and previews preserve whole words split across formatting marks and separate paragraphs');
+s().createNote(null);
+const colored = s().activeNoteId;
+s().updateNote(colored, { color: '#60A5FA' });
+assert.equal(s().notes.find(note => note.id === colored).color, '#60a5fa');
+s().updateNote(colored, { color: 'url(invalid)' });
+assert.equal(s().notes.find(note => note.id === colored).color, '#60a5fa');
+s().duplicateNote(colored);
+assert.equal(s().notes.find(note => note.id === s().activeNoteId).color, '#60a5fa');
+s().moveNote(colored, null);
+assert.equal(s().notes.find(note => note.id === colored).color, '#60a5fa');
+s().updateNote(colored, { color: undefined });
+assert.equal('color' in s().notes.find(note => note.id === colored), false);
+
+assert.equal(duplicate.notebookId, originalNote.notebookId);
 console.log('PASS: note creation, duplication, move, safe notebook deletion, guides and rich-text search');

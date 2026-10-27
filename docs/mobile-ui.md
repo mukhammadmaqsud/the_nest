@@ -19,3 +19,13 @@ Personal information, links and public-profile visibility have independent save 
 Theme preferences, device limits/primary protection, Messenger privacy controls, update controls and logout reuse their existing production implementations. Appearance changes still apply immediately on the current device. The connected-device API and its authorization rules are unchanged.
 
 Validation: browser fixtures at 320/390/768/1024/1440px checked section navigation, touch targets and overflow. Functional checks covered independent PATCH payloads, retained drafts, per-section cancel, save failure and busy states, saved profile display, teacher and standalone Messenger routes, theme selection, protected-device controls, browser Back/Escape and focus, avatar upload/size handling, reload blocking and guarded logout. All account/device requests in these checks were intercepted test fixtures; no real accounts were edited. Screenshots and browser scripts are in `/workspace/design-review/settings-sections/`.
+
+## Scroll, maxfiy ulashish va chiqish
+
+Barcha scroll maydonlari uchun qorong‘i color-scheme va neytral, ingichka scrollbar ishlatiladi: sahifa, kutubxona, RuddyAI tarixi/suhbati, Messenger, modal, uzun textarea, kod va jadval. Toolbar va jadvalning zarur gorizontal scroll belgilari yashirilmaydi.
+
+Umumiy profilni ulashish komponenti faqat `isPublic === true` bo‘lganda havola va native share/clipboard variantlarini ochadi. Maxfiy profil uchun tugma saqlanib, qisqa tushuntirish ko‘rsatiladi. Profil ma’lumoti noaniq bo‘lsa ham ulashish ochilmaydi.
+
+Sidebar, Messenger va sozlamalardagi umumiy AccountActions chiqishdan avval bitta tasdiq oynasini ochadi; boshlang‘ich fokus Bekor qilishda. Sozlamalarning saqlanmagan drafti shu oynada eslatiladi. Bekor qilish/Escape/Back logout yubormaydi. Tasdiqdan keyin pending workspace saqlanadi, keyin logout qilinadi. Xatoda dialog va sessiya qoladi; sozlamalar drafti ham saqlanadi.
+
+Profil sozlamalarining desktop menyusi ham qisqa bo‘lim izohlarini ko‘rsatadi. Shaxsiy ma’lumotlarda o‘qish/dars berish maqsadlari ajratilgan. Maxfiylik kaliti joriy ochiq/maxfiy holat va uning natijasini tushuntiradi; saqlanmagan o‘zgarishlar formaning amallari yonida ko‘rsatiladi.

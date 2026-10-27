@@ -66,7 +66,7 @@ try {
     }
     const id = path.split('/').at(-2), saved = conversations.get(id);
     if (!saved) throw new ApiError('missing',404);
-    if (options?.method === 'PATCH') saved.title = JSON.parse(options.body).title;
+    if (options?.method === 'PATCH') { const patch = JSON.parse(options.body); if ('title' in patch) saved.title = patch.title; if ('pinned' in patch) saved.pinnedAt = patch.pinned ? '2026-10-27T10:00:00Z' : null; }
     if (options?.method === 'DELETE') { conversations.delete(id); return; }
     return structuredClone(saved);
   };
@@ -92,7 +92,7 @@ try {
   await state().open(conversationId);assert.equal(state().turns.length,1);assert.equal(state().animatedId,null,'old answers reopen in full');
   assert.equal(state().save(id),noteId,'reopening a conversation retains export links in the session');
   const callsBeforeOpen = studyCalls;
-  await state().rename(conversationId,'Django lessons');assert.equal(state().title,'Django lessons');assert.equal(studyCalls,callsBeforeOpen,'history actions do not generate answers');
+  await state().rename(conversationId,'Django lessons');assert.equal(state().title,'Django lessons');await state().setPinned(conversationId,true);assert.ok(state().conversations.find(item=>item.id===conversationId).pinnedAt);await state().setPinned(conversationId,false);assert.equal(state().conversations.find(item=>item.id===conversationId).pinnedAt,null);assert.equal(studyCalls,callsBeforeOpen,'history actions do not generate answers');
   const otherId=crypto.randomUUID();conversations.set(otherId,{id:otherId,title:'Another subject',updatedAt:'2026-10-23',turnCount:0,turns:[],pending:null});
   state().setDraft('Draft for this conversation');await state().open(otherId);await state().open(conversationId);assert.equal(state().draft,'Draft for this conversation','switching conversations preserves unsent drafts in account session memory');state().setDraft('');
 

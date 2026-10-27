@@ -102,8 +102,8 @@
 .chat-composer textarea { flex:1; min-width:0; max-height:132px; resize:none; outline:none; border:1px solid #ffffff09; border-radius:14px; background:#ffffff03; color:#e4e4e7; padding:10px 13px; line-height:24px; font-size:14px; scrollbar-width:thin; }
 .chat-composer textarea:focus { border-color:var(--accent-border); }
 .chat-composer textarea::placeholder { color:#71717a; }
-.chat-composer textarea { min-height:46px; max-height:94px; box-sizing:border-box; overflow-x:hidden; scrollbar-width:none; }
-.chat-composer textarea::-webkit-scrollbar { display:none; }
+.chat-composer textarea { min-height:46px; max-height:94px; box-sizing:border-box; overflow-x:hidden; scrollbar-width:thin; }
+
 .chat-message-body { user-select:text; -webkit-user-select:text; }
 .chat-edit-banner { display:flex; align-items:center; gap:12px; padding:10px 22px; border-top:1px solid #ffffff0a; background:#101012; color:var(--accent-text); font-size:12px; }
 .chat-edit-banner > div { min-width:0; flex:1; border-left:2px solid var(--accent); padding-left:10px; }
@@ -225,7 +225,7 @@
 .chat-navigation-dialog > header h2 { flex:1; min-width:0; font-size:14px; font-weight:600; }
 .chat-navigation-dialog > header button { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:12px; color:#a1a1aa; }
 .chat-navigation-dialog > header button:hover { background:#ffffff0d; color:white; }
-.chat-navigation-content { display:flex; flex:1; flex-direction:column; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--accent-border) transparent; animation:chat-section-enter .18s ease both; }
+.chat-navigation-content { display:flex; flex:1; flex-direction:column; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb) transparent; animation:chat-section-enter .18s ease both; }
 .chat-navigation-content > * { flex-shrink:0; }
 .chat-navigation-account { display:flex; align-items:center; gap:12px; width:100%; padding:16px; text-align:left; background:linear-gradient(140deg,var(--accent-muted),transparent 85%); border-bottom:1px solid #ffffff09; }
 .chat-navigation-account strong { display:block; max-width:100%; overflow-wrap:anywhere; font-size:13px; line-height:1.5; font-weight:600; color:#f4f4f5; }

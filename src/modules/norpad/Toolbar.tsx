@@ -90,7 +90,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
 
       {/* ── Main formatting row ── */}
       <div
-        className="norpad-format-row flex min-w-0 items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-2 md:py-2 md:justify-center md:flex-wrap md:overflow-x-visible"
+        className="norpad-format-row flex min-w-0 items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-1 py-1 scrollbar-thin md:px-2 md:py-2 md:justify-center md:flex-wrap md:overflow-x-visible"
         aria-label={t("Formatting toolbar")}
       >
         {/* ── Text style ── */}

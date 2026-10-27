@@ -18,7 +18,7 @@
 .norpad-library-search input { width:100%; min-width:0; height:34px; background:none; color:#d4d4d8; outline:none; font-size:13px; }
 .norpad-library-search input::-webkit-search-cancel-button { display:none; }
 .norpad-library-search button { display:grid; place-items:center; min-width:24px; height:32px; }
-.norpad-library-scroll { flex:1; min-height:0; overflow-y:auto; padding:0 8px 12px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--accent-border) transparent; }
+.norpad-library-scroll { flex:1; min-height:0; overflow-y:auto; padding:0 8px 12px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb) transparent; }
 .norpad-library-label { display:flex; align-items:center; gap:7px; min-height:32px; padding:2px 6px; font-size:10px; font-weight:500; color:#85858f; }
 .norpad-library-label > span { margin-left:auto; font-size:10px; color:#71717a; }
 .norpad-notebook { margin-bottom:2px; }
@@ -157,3 +157,27 @@
 
 /* Avoid input zoom on iOS while keeping its placeholder compact. */
 @supports (-webkit-touch-callout:none) { .norpad-library-search input { font-size:16px; } .norpad-library-search input::placeholder { font-size:14px; } }
+
+/* Library hierarchy and compact creation controls. */
+.norpad-library-header { padding:14px 12px 12px; }
+.norpad-library-brand h1 { font-size:17px; }
+.norpad-library-create { grid-template-columns:1fr 1fr; gap:8px; }
+.norpad-library-create .app-button { min-height:36px; padding:7px 8px; gap:6px; font-size:12px; font-weight:500; }
+.norpad-library-create .app-button-primary { color:var(--ui-text); background:var(--accent-muted); border-color:var(--accent-border); }
+.norpad-library-create .app-button-primary:hover { background:color-mix(in srgb,var(--accent-muted) 80%,#fff 4%); }
+.norpad-library-search { gap:8px; margin-block:12px 6px; background:#00000010; border-color:var(--ui-border); }
+.norpad-library-search input { height:36px; font-size:13px; color:var(--ui-text); }
+.norpad-library-search input::placeholder { color:var(--ui-muted); opacity:.8; }
+.norpad-library-search svg { flex-shrink:0; }
+.norpad-library-label { font-size:11px; font-weight:500; }
+.norpad-unfiled { margin-top:16px; padding-top:12px; border-top:1px solid var(--ui-border); }
+.norpad-unfiled .norpad-library-label { color:var(--ui-muted); }
+.norpad-unfiled-hint { margin:0 6px 8px 28px; font-size:11px; line-height:1.5; color:var(--ui-muted); }
+.norpad-unfiled-pages { margin-left:13px; padding-left:10px; border-left:1px solid var(--ui-border); }
+.norpad-empty-trash { margin-bottom:16px; color:#fda4af; }
+@container norpad (max-width:760px) {
+  .norpad-library-create .app-button { min-height:44px; font-size:13px; }
+  .norpad-library-search input { height:42px; font-size:14px; }
+  .norpad-library-search button { min-width:44px; height:44px; }
+}
+@supports(-webkit-touch-callout:none) { .norpad-library-search input { font-size:16px; } .norpad-library-search input::placeholder { font-size:14px; } }

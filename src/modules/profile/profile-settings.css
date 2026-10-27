@@ -3,14 +3,15 @@
 .profile-settings-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; }
 .profile-settings-header h1 { font-size:18px; font-weight:500; }
 .profile-settings-header button { min-height:36px; }
-.profile-settings-layout { display:grid; grid-template-columns:208px minmax(0,1fr); gap:28px; align-items:start; }
+.profile-settings-layout { display:grid; grid-template-columns:224px minmax(0,1fr); gap:28px; align-items:start; }
 .profile-settings-nav { display:grid; gap:4px; position:sticky; top:24px; }
 .profile-settings-nav button { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:12px; border-radius:10px; text-align:left; color:var(--ui-muted); transition:background .18s,color .18s; }
 .profile-settings-nav button:hover { background:#ffffff05; color:var(--ui-text); }
 .profile-settings-nav button[aria-current] { background:var(--accent-muted); color:var(--accent-text); }
 .profile-settings-nav svg { flex-shrink:0; }
 .profile-settings-nav-label { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:500; line-height:1.5; }
-.profile-settings-nav small,.profile-settings-chevron { display:none; }
+.profile-settings-nav small { display:block; margin-top:4px; font-size:12px; line-height:1.5; color:var(--ui-muted); }
+.profile-settings-chevron { display:none; }
 .profile-settings-dirty { flex-shrink:0; width:5px; height:5px; border-radius:50%; background:var(--accent-text); }
 .profile-settings-content { display:grid; min-width:0; gap:16px; outline:none; }
 .profile-settings :is(button,a):focus-visible { outline:2px solid var(--accent-text); outline-offset:3px; }
@@ -55,3 +56,8 @@
   .profile-settings-fields { gap:22px; margin-top:24px; }
 }
 @media(prefers-reduced-motion:reduce) { .profile-settings-nav button { transition:none; } }
+
+.profile-settings-group-title { font-size:14px; font-weight:500; color:var(--ui-text); }
+.profile-settings-save-hint { flex-basis:100%; margin-top:4px; font-size:12px; color:var(--ui-muted); }
+.profile-settings-fields .app-settings-toggle small { display:block; margin-top:6px; max-width:460px; line-height:1.7; }
+.profile-settings-nav button>span { min-width:0; }

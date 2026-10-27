@@ -31,3 +31,9 @@ Verify mode injection, cross-mode follow-ups, quiz context, old request replay,
 Markdown safety/export, authentication and quotas, plus compact mobile layouts.
 Provider fixtures verify integration; model wording and grading still require
 evaluation with real learning material.
+
+## Suhbatlarni mahkamlash
+
+Tarix menyusidagi Mahkamlash / Mahkamlashni bekor qilish faqat shu hisobning suhbatiga `PATCH {pinned: boolean}` yuboradi. `RubyConversation.pinned_at` nullable maydon (`0017_ruby_conversation_pin` migratsiyasi), API’da `pinnedAt` sifatida qaytadi. Mahkamlash idempotent va xabar sanasini o‘zgartirmaydi; model chaqiruvi yoki quota ishlatmaydi.
+
+Tarix javobining mavjud `items` va `next` maydonlari eski mijozlar uchun xronologik qoladi. Qo‘shimcha `pinned` massivida faqat shu hisobning mahkamlangan suhbatlari bor. Yangi mijoz uni joriy sahifa bilan ID orqali takrorsiz birlashtirib, mahkamlanganlarni yuqorida vaqt bo‘yicha ko‘rsatadi. Shu sabab birinchi 30 talikka kirmagan eski pin ham topiladi. Suhbat tanlash, draftlar va hisob almashish himoyasi saqlanadi.

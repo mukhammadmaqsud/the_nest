@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useBackLayer } from '@/lib/useBackLayer';
 
-export default function EditorPopover({ label, icon, children, className = '', stayOpen = false }: { label: string; icon: ReactNode; children: ReactNode; className?: string; stayOpen?: boolean }) {
+export default function EditorPopover({ label, icon, children, className = '', stayOpen = false, width = 320 }: { label: string; icon: ReactNode; children: ReactNode; className?: string; stayOpen?: boolean; width?: number }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -16,7 +16,7 @@ export default function EditorPopover({ label, icon, children, className = '', s
       const left = (viewport?.offsetLeft ?? 0) + 12, top = (viewport?.offsetTop ?? 0) + 12;
       const right = left + (viewport?.width ?? innerWidth) - 24, bottom = top + (viewport?.height ?? innerHeight) - 24;
       const rect = anchor.getBoundingClientRect();
-      panel.style.width = `${Math.min(320, right - left)}px`;
+      panel.style.width = `${Math.min(width, right - left)}px`;
       const height = Math.min(panel.scrollHeight, bottom - top);
       panel.style.maxHeight = `${bottom - top}px`;
       panel.style.left = `${Math.max(left, Math.min(rect.right - panel.offsetWidth, right - panel.offsetWidth))}px`;
@@ -33,7 +33,7 @@ export default function EditorPopover({ label, icon, children, className = '', s
       observer.disconnect(); document.removeEventListener('scroll', position, true); window.removeEventListener('resize', position);
       window.visualViewport?.removeEventListener('resize', position); window.visualViewport?.removeEventListener('scroll', position);
     };
-  }, [open]);
+  }, [open, width]);
   return <>
     <button ref={button} type="button" className={`norpad-tool ${className}`} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} popoverTarget={id} onMouseDown={event => event.preventDefault()}>{icon}</button>
     <div ref={popup} id={id} popover="auto" role="dialog" aria-label={label} className="norpad-popover" onBeforeToggle={event => setOpen(event.newState === 'open')} onClick={event => {

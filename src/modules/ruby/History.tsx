@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { LoaderCircle, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { LoaderCircle, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Plus, Trash2, X } from 'lucide-react';
 import { formatDate, t } from '@/i18n';
 import { useRubyStore } from '@/store/useRubyStore';
 import Modal from '@/components/ui/Modal';
@@ -7,8 +7,22 @@ import EditorPopover from '../norpad/EditorPopover';
 import type { RubyConversation } from './ruby';
 
 export default function History({ visible, onClose, onNew, onSelect }: { visible: boolean; onClose: () => void; onNew: () => void; onSelect: (id: string) => void }) {
-  const { conversations, conversationId, next, historyBusy, historyError, sending, refresh, rename, remove } = useRubyStore();
+  const { conversations, conversationId, next, historyBusy, historyError, sending, refresh, rename, remove, setPinned } = useRubyStore();
   const [action, setAction] = useState<{ item: RubyConversation; kind: 'rename' | 'delete' } | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const [pinBusy, setPinBusy] = useState<string | null>(null);
+  const [pinError, setPinError] = useState('');
+  const pinned = conversations.filter(item => item.pinnedAt).sort((a, b) => (b.pinnedAt ?? '').localeCompare(a.pinnedAt ?? '') || a.id.localeCompare(b.id));
+  const other = conversations.filter(item => !item.pinnedAt);
+  const togglePin = async (item: RubyConversation) => {
+    if (pinBusy) return;
+    setPinBusy(item.id); setPinError('');
+    try {
+      await setPinned(item.id, !item.pinnedAt);
+      requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-conversation-id="${item.id}"] > button`)?.focus({ preventScroll: true }));
+    } catch (failure) { setPinError(failure instanceof Error ? failure.message : t('ruby.historyError')); }
+    finally { setPinBusy(null); }
+  };
   const [title, setTitle] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const act = async () => {
     if (!action || busy) return;
@@ -17,19 +31,24 @@ export default function History({ visible, onClose, onNew, onSelect }: { visible
     catch (failure) { setError(failure instanceof Error ? failure.message : t('ruby.historyError')); }
     finally { setBusy(false); }
   };
-  return <aside className="ruby-history" aria-label={t('ruby.history')} aria-hidden={!visible} inert={!visible}>
+  return <aside ref={root} className="ruby-history" aria-label={t('ruby.history')} aria-hidden={!visible} inert={!visible}>
     <div className="ruby-history-inner"><header><h2>{t('ruby.history')}</h2><button type="button" className="app-icon-button" onClick={onClose} aria-label={t('chat.close')}><X size={18} /></button></header>
       <button type="button" className="app-button app-button-secondary ruby-history-new" disabled={sending} onClick={onNew}><Plus size={17} />{t('ruby.newChat')}</button>
       <div className="ruby-history-list">
+        {pinError && <p className="ruby-history-error" role="alert">{pinError}</p>}
         {historyError && <div className="ruby-history-empty" role="alert"><p>{historyError}</p><button disabled={historyBusy} className="app-button app-button-secondary" onClick={() => { void refresh(); }}>{t('Retry')}</button></div>}
         {historyBusy && !conversations.length ? <div className="ruby-history-empty" role="status"><LoaderCircle size={20} className="motion-safe:animate-spin" />{t('ruby.historyLoading')}</div> : !historyError && !conversations.length ? <div className="ruby-history-empty"><MessageSquare size={24} /><p>{t('ruby.historyEmpty')}</p></div> : null}
-        {conversations.map(item => <div key={item.id} className={`ruby-history-row ${conversationId === item.id ? 'is-active' : ''}`}>
-          <button type="button" disabled={sending} aria-current={conversationId === item.id ? 'page' : undefined} onClick={() => onSelect(item.id)} title={item.title}><MessageSquare size={15} /><span><strong>{item.title}</strong><small>{formatDate(item.updatedAt, { day: '2-digit', month: '2-digit' })} · {t('ruby.answerCount', { count: item.turnCount })}</small></span></button>
-          <EditorPopover label={t('ruby.conversationActions', { title: item.title })} icon={<MoreHorizontal size={17} />}>
-            <button className="norpad-menu-item" disabled={sending} onClick={() => { setTitle(item.title); setError(''); setAction({ item, kind: 'rename' }); }}><Pencil size={16} />{t('ruby.rename')}</button>
-            <button className="norpad-menu-item is-danger" disabled={sending} onClick={() => { setError(''); setAction({ item, kind: 'delete' }); }}><Trash2 size={16} />{t('ruby.deleteChat')}</button>
+        {[{ name: t('ruby.pinned'), items: pinned }, { name: pinned.length ? t('ruby.otherChats') : '', items: other }].filter(group => group.items.length).map(group => <section className="ruby-history-group" key={group.name || 'chats'} aria-label={group.name || t('ruby.history')}>
+        {group.name && <h3>{group.name}</h3>}
+        {group.items.map(item => <div key={item.id} data-conversation-id={item.id} className={`ruby-history-row ${conversationId === item.id ? 'is-active' : ''}`}>
+          <button type="button" disabled={sending} aria-current={conversationId === item.id ? 'page' : undefined} onClick={() => onSelect(item.id)} title={item.title}>{item.pinnedAt ? <Pin size={15} aria-label={t('ruby.pinned')} /> : <MessageSquare size={15} aria-hidden="true" />}<span><strong>{item.title}</strong><small>{formatDate(item.updatedAt, { day: '2-digit', month: '2-digit' })} · {t('ruby.answerCount', { count: item.turnCount })}</small></span></button>
+          <EditorPopover width={240} label={t('ruby.conversationActions', { title: item.title })} icon={<MoreHorizontal size={17} />}>
+            <button className="norpad-menu-item" disabled={sending || !!pinBusy} onClick={() => void togglePin(item)}>{pinBusy === item.id ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : item.pinnedAt ? <PinOff size={16} /> : <Pin size={16} />}{t(item.pinnedAt ? 'ruby.unpin' : 'ruby.pin')}</button>
+            <button className="norpad-menu-item" disabled={sending || !!pinBusy} onClick={() => { setTitle(item.title); setError(''); setAction({ item, kind: 'rename' }); }}><Pencil size={16} />{t('ruby.rename')}</button>
+            <button className="norpad-menu-item is-danger" disabled={sending || !!pinBusy} onClick={() => { setError(''); setAction({ item, kind: 'delete' }); }}><Trash2 size={16} />{t('ruby.deleteChat')}</button>
           </EditorPopover>
         </div>)}
+        </section>)}
         {next && <button type="button" disabled={historyBusy} className="app-button app-button-secondary ruby-history-more" onClick={() => { void refresh(next); }}>{t('norpad.loadMore')}</button>}
       </div><footer>{t('ruby.historyHint')}</footer>
     </div>
