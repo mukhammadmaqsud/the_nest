@@ -177,10 +177,9 @@
   .landing-nav>a svg { width:32px; height:32px; }
   .landing-nav-actions { gap:12px; }
   .landing-nav-start { display:none!important; }
-  .landing-hero { padding-top:56px; }
-  .landing-hero h1 { max-width:480px; margin-inline:auto; font-size:clamp(28px,7.2vw,38px); line-height:1.2; text-wrap:balance; }
-  .landing-hero-second { margin-top:10px; }
-  .landing-word { display:block; min-height:1.2em; }
+  .landing-hero { padding-top:56px; padding-inline:20px; }
+  .landing-hero h1 { max-width:none; margin-inline:auto; font-size:clamp(32px,9.2vw,44px); line-height:1.12; text-wrap:balance; }
+  .landing-hero-second { margin-top:12px; min-height:2.24em; align-content:center; }
   .landing-hero-description { max-width:400px; margin-top:26px; font-size:16px; line-height:1.75; }
   .landing-hero-actions { flex-wrap:wrap; gap:12px 20px; margin-top:28px; }
   .landing-hero-actions .app-button { min-height:46px; padding-inline:18px; }
@@ -237,6 +236,7 @@
 }
 @media(max-width:359px) {
   .landing-container { padding-inline:24px; }
+  .landing-hero { padding-inline:16px; }
   .landing-hero-actions { gap:12px; }
   .landing-hero-actions .app-button { padding-inline:14px; }
   .landing-hero-actions .landing-text-link { font-size:13px; gap:6px; }
