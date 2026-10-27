@@ -3,7 +3,7 @@ import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/i18n';
 
-const words = ['landing.new.easy', 'landing.new.organized', 'landing.new.interesting', 'landing.new.modern'] as const;
+const words = ['landing.new.easy', 'landing.new.interesting', 'landing.new.modern', 'landing.new.organized'] as const;
 
 export default function LandingHero({ accountHome, motion, onToggleMotion }: { accountHome?: string; motion: boolean; onToggleMotion: () => void }) {
   const [word, setWord] = useState(0);
@@ -15,7 +15,6 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
   const [activated, setActivated] = useState(false);
   const [ready, setReady] = useState<string | null>(null);
   const playing = motion && variant === 'desktop' && visible && foreground;
-  const visibleWord = variant === 'mobile' ? 0 : word;
   useEffect(() => {
     const query = matchMedia('(max-width: 767px)');
     const resize = () => setVariant(query.matches ? 'mobile' : 'desktop');
@@ -37,13 +36,13 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
     else element?.pause();
   }, [playing, activated, variant]);
   useEffect(() => {
-    if (!motion || variant === 'mobile') return;
+    if (!motion) return;
     const timer = window.setInterval(() => { if (!document.hidden) setWord(value => (value + 1) % words.length); }, 3200);
     return () => clearInterval(timer);
-  }, [motion, variant]);
+  }, [motion]);
   return <section id="home" className="landing-container landing-hero" aria-labelledby="landing-title">
     <div className="landing-hero-copy">
-      <h1 id="landing-title"><span>{t('landing.new.heroTitle')}</span><span className="landing-hero-second">{t('landing.new.heroLead')} <span className="landing-word" aria-hidden="true"><span key={visibleWord}>{t(words[visibleWord])}.</span></span><span className="sr-only">{t(words[0])}.</span></span></h1>
+      <h1 id="landing-title"><span>{t('landing.new.heroTitle')}</span><span className="landing-hero-second">{t('landing.new.heroLead')} <span className="landing-word" aria-hidden="true"><span key={word}>{t(words[word])}.</span></span><span className="sr-only">{t(words[0])}.</span></span></h1>
       <p className="landing-hero-description">{t('landing.new.heroCopy')}</p>
       <div className="landing-hero-actions">
         <Link to={accountHome ?? '/auth?mode=register'} className="app-button app-button-primary">{t(accountHome ? 'landing.study.continueAction' : 'landing.new.freeStart')}<ArrowRight size={17} aria-hidden="true" /></Link>

@@ -180,6 +180,7 @@
   .landing-hero { padding-top:56px; }
   .landing-hero h1 { max-width:480px; margin-inline:auto; font-size:clamp(28px,7.2vw,38px); line-height:1.2; text-wrap:balance; }
   .landing-hero-second { margin-top:10px; }
+  .landing-word { display:block; min-height:1.2em; }
   .landing-hero-description { max-width:400px; margin-top:26px; font-size:16px; line-height:1.75; }
   .landing-hero-actions { flex-wrap:wrap; gap:12px 20px; margin-top:28px; }
   .landing-hero-actions .app-button { min-height:46px; padding-inline:18px; }
@@ -187,7 +188,8 @@
   .landing-hero-media { aspect-ratio:1440/820; border-radius:8px; }
   .landing-product-image img { object-fit:contain; }
   .landing-product-image figcaption { justify-content:center; min-height:38px; font-size:11px; }
-  .landing-desktop-tour-caption,.landing-product-image figcaption button { display:none; }
+  .landing-desktop-tour-caption,.landing-product-image figcaption button span { display:none; }
+  .landing-product-image figcaption button { justify-content:center; flex-shrink:0; width:44px; }
   .landing-mobile-tour-caption { display:inline; }
   .landing-page h2,.landing-install-copy h2,.landing-section-heading h2 { font-size:clamp(27px,6.9vw,34px); line-height:1.25; }
   .landing-tools { padding-top:88px; }
@@ -224,10 +226,11 @@
   .study-install-actions { gap:12px 20px; margin-top:28px; }
   .device-pair { max-width:340px; width:100%; margin-inline:auto; padding:0 22px 28px 0; }
   .device-mobile { width:21%; border-radius:6px; }
-  .landing-faq { grid-template-columns:1fr; gap:32px; padding-block:72px 40px; }
-  .landing-faq h2 { max-width:380px; }
-  .landing-faq-item h3>button { font-size:16px; gap:18px; }
-  .landing-faq-item p { padding-right:22px; }
+  .landing-faq { grid-template-columns:1fr; gap:20px; padding-block:48px 28px; }
+  .landing-faq h2 { max-width:380px; font-size:22px; line-height:1.3; }
+  .landing-faq-item h3>button { min-height:52px; padding-block:14px; font-size:14px; gap:16px; }
+  .landing-faq-item h3>button svg { width:16px; height:16px; }
+  .landing-faq-item p { padding:0 22px 16px 0; font-size:14px; line-height:1.7; }
   .landing-footer { padding-block:40px calc(32px + env(safe-area-inset-bottom)); flex-direction:column; gap:28px; }
   .landing-footer nav { justify-content:flex-start; column-gap:24px; }
   .landing-reveal,.landing-reveal[data-reveal=waiting] { opacity:1!important; transform:none!important; transition:none; }
