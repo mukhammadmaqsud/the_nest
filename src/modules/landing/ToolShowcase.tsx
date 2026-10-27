@@ -4,7 +4,6 @@ import { t } from '@/i18n';
 import { Reveal } from './LandingMotion';
 import { landingTools } from './landingTools';
 import ToolCards from './ToolCards';
-import MobileTools from './MobileTools';
 
 const positions = [{ left: '0%', top: '18%' }, { left: '86%', top: '12%' }, { left: '0%', top: '65%' }, { left: '86%', top: '62%' }, { left: '44%', top: '85%' }];
 
@@ -52,13 +51,12 @@ export default function ToolShowcase({ motion }: { motion: boolean }) {
     document.getElementById('tool-preview')?.focus({ preventScroll: true });
   };
   return <section id="features" className="landing-container landing-tools" aria-labelledby="tools-title">
-    <Reveal className="landing-section-heading"><p className="landing-eyebrow">{t('landing.new.why')}</p><h2 id="tools-title"><span className="landing-desktop-copy">{t('landing.new.whyTitle')}</span><span className="landing-mobile-copy">{t('landing.tools.title')}</span></h2><p className="landing-desktop-copy">{t('landing.new.whyCopy')}</p></Reveal>
-    <MobileTools />
+    <Reveal className="landing-section-heading"><p className="landing-eyebrow">{t('landing.new.why')}</p><h2 id="tools-title">{t('landing.new.whyTitle')}</h2><p>{t('landing.new.whyCopy')}</p></Reveal>
     <div className="landing-orbit" data-playing={playing} ref={root}>
       <div className="landing-laptop">
         <img src="/landing/laptop.webp" alt="" width={1536} height={1024} loading="lazy" decoding="async" />
-        <div className="landing-laptop-screen" id="tool-preview" data-tool={tool.id} role={wide ? 'tabpanel' : 'region'} aria-labelledby={wide ? `tool-${tool.id}` : 'tool-mobile-name'} tabIndex={0} onFocus={() => setManual(true)}>
-          <img key={`mobile-${tool.media}`} className="landing-mobile-preview" src={`/landing/${tool.media}-mobile.webp`} alt={t(tool.description)} width={390} height={780} loading="lazy" decoding="async" />
+        <div className="landing-laptop-screen" id="tool-preview" data-tool={tool.id} role="tabpanel" aria-labelledby={`tool-${tool.id}`} tabIndex={0} onFocus={() => setManual(true)}>
+          <img key={`mobile-${tool.media}`} className="landing-mobile-preview" src={`/landing/${tool.media}.webp`} alt={t(tool.description)} width={1200} height={712} loading="lazy" decoding="async" />
           <video key={`video-${tool.media}`} ref={video} muted playsInline loop preload="none" poster={`/landing/${tool.media}.webp`} aria-label={t(tool.description)}>
             {visible && motion && wide && <source src={`/landing/${tool.media}.webm`} type="video/webm" />}
           </video>

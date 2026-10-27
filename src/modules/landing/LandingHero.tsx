@@ -43,8 +43,8 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
   }, [motion, variant]);
   return <section id="home" className="landing-container landing-hero" aria-labelledby="landing-title">
     <div className="landing-hero-copy">
-      <h1 id="landing-title"><span className="landing-hero-intro">{t('landing.new.heroTitle')}</span><span className="landing-hero-second">{t('landing.new.heroLead')} <span className="landing-word" aria-hidden="true"><span key={visibleWord}>{t(words[visibleWord])}.</span></span><span className="sr-only">{t(words[0])}.</span></span></h1>
-      <p className="landing-hero-description"><span className="landing-desktop-copy">{t('landing.new.heroCopy')}</span><span className="landing-mobile-copy">{t('landing.mobile.heroCopy')}</span></p>
+      <h1 id="landing-title"><span>{t('landing.new.heroTitle')}</span><span className="landing-hero-second">{t('landing.new.heroLead')} <span className="landing-word" aria-hidden="true"><span key={visibleWord}>{t(words[visibleWord])}.</span></span><span className="sr-only">{t(words[0])}.</span></span></h1>
+      <p className="landing-hero-description">{t('landing.new.heroCopy')}</p>
       <div className="landing-hero-actions">
         <Link to={accountHome ?? '/auth?mode=register'} className="app-button app-button-primary">{t(accountHome ? 'landing.study.continueAction' : 'landing.new.freeStart')}<ArrowRight size={17} aria-hidden="true" /></Link>
         <a href="#workspace" className="landing-text-link">{t('welcome.how')}<ArrowDown size={17} aria-hidden="true" /></a>
@@ -52,7 +52,7 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
     </div>
     <figure className="landing-product-image" ref={preview}>
       <div className="landing-hero-media" data-video-ready={ready === variant}>
-        <picture aria-hidden={variant === 'desktop' && ready === variant || undefined}><source media="(max-width:767px)" srcSet="/landing/home-mobile.webp" width={390} height={700} /><img src="/landing/home.webp" alt={t('landing.workspace.alt')} width={1440} height={820} fetchPriority="high" decoding="async" /></picture>
+        <picture aria-hidden={variant === 'desktop' && ready === variant || undefined}><img src="/landing/home.webp" alt={t('landing.workspace.alt')} width={1440} height={820} fetchPriority="high" decoding="async" /></picture>
         {activated && variant === 'desktop' && <video key={variant} ref={video} muted playsInline loop preload="none" onLoadedData={() => setReady(variant)} onError={() => setReady(null)} aria-label={t('landing.new.tourDescription')} aria-hidden={ready !== variant}>
           <source src={`/landing/tour-${variant}.mp4`} type="video/mp4" />
           <source src={`/landing/tour-${variant}.webm`} type="video/webm" />
