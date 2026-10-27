@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronRight, Link2, LockKeyhole, Monitor, Palette, Settings2, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
@@ -66,7 +66,7 @@ export default function ProfileSettings({ onClose }: { onClose: () => void }) {
     window.addEventListener('beforeunload', prevent);
     return () => window.removeEventListener('beforeunload', prevent);
   }, [unsaved, busy]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!focusSection.current) return;
     if (compact && !selected) root.current?.querySelector<HTMLButtonElement>(`[data-section="${focusSection.current}"]`)?.focus();
     else content.current?.focus({ preventScroll: true });

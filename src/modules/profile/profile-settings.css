@@ -1,4 +1,4 @@
-.profile-settings { height:100%; overflow-y:auto; background:var(--theme-canvas); color:var(--ui-text); }
+.profile-settings { position:relative; isolation:isolate; height:100%; overflow-y:auto; background:var(--theme-canvas); color:var(--ui-text); }
 .profile-settings-container { max-width:1120px; margin-inline:auto; padding:32px; }
 .profile-settings-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; }
 .profile-settings-header h1 { font-size:18px; font-weight:500; }
