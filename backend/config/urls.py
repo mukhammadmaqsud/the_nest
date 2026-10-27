@@ -14,6 +14,7 @@ from messaging import contacts as address_book
 urlpatterns = [
     path('api/norpad/trash/', norpad_trash.trash),
     path('api/norpad/trash/move/', norpad_trash.move),
+    path('api/norpad/trash/empty/', norpad_trash.empty),
     path('api/norpad/trash/<int:archive_id>/', norpad_trash.item),
     path('api/ruddy/config/', ruby_ai.config),
     path('api/ruddy/study/', ruby_ai.study),

@@ -145,3 +145,56 @@ class NorPadTrashTests(TestCase):
         self.assertFalse({row['id'] for row in first['items']} & {row['id'] for row in second['items']})
         self.assertNotIn('PRIVATE', str(first))
         self.assertEqual(self.client.get('/api/norpad/trash/?before=-1').status_code, 400)
+
+    def test_page_color_survives_individual_and_notebook_restore(self):
+        self.notes[0]['color'] = '#22d3ee'
+        self.workspace.save()
+        self.assertEqual(self.move('NOTE', '0').status_code, 200)
+        self.assertEqual(self.act(self.listing()['items'][0]['id']).status_code, 200)
+        self.workspace.refresh_from_db()
+        self.assertEqual(next(n for n in self.workspace.data['norpad']['notes'] if n['id'] == '0')['color'], '#22d3ee')
+        self.assertEqual(self.move().status_code, 200)
+        self.assertEqual(self.act(self.listing()['items'][0]['id']).status_code, 200)
+        self.workspace.refresh_from_db()
+        self.assertEqual(next(n for n in self.workspace.data['norpad']['notes'] if n['id'] == '0')['color'], '#22d3ee')
+
+    def test_page_color_is_validated_in_workspace_updates(self):
+        data = deepcopy(self.workspace.data)
+        data['norpad']['notes'][0]['color'] = '#60A5FA'
+        self.assertEqual(self.client.put('/api/workspace/', {'data': data, 'revision': self.revision()}, format='json', HTTP_X_WORKSPACE_SCHEMA='norpad-v1').status_code, 200)
+        for color in ['url(https://example.invalid)', None, '#123', 1]:
+            data['norpad']['notes'][0]['color'] = color
+            self.assertEqual(self.client.put('/api/workspace/', {'data': data, 'revision': self.revision()}, format='json', HTTP_X_WORKSPACE_SCHEMA='norpad-v1').status_code, 400)
+
+    def test_empty_removes_all_pages_and_archived_versions_but_preserves_live_and_foreign_data(self):
+        timer = WorkspaceArchive.objects.create(workspace=self.workspace, kind='TIMER_SESSION', object_id='timer', payload={}, source_revision=0)
+        live = WorkspaceArchive.objects.create(workspace=self.workspace, kind='NOTE', object_id='0', payload=self.notes[0], source_revision=0)
+        foreign_owner = get_user_model().objects.create_user(username='foreign-trash')
+        foreign = WorkspaceArchive.objects.create(workspace=Workspace.objects.get(user=foreign_owner), kind='NOTE', object_id='other', payload={}, source_revision=0)
+        rows = [WorkspaceArchive(workspace=self.workspace, kind='NOTE', object_id=f'deleted-{i}', payload={'id': f'deleted-{i}'}, source_revision=0) for i in range(120)]
+        WorkspaceArchive.objects.bulk_create(rows)
+        WorkspaceArchive.objects.create(workspace=self.workspace, kind='NOTE', object_id='deleted-0', payload={}, source_revision=1)
+        before = deepcopy(self.workspace.data)
+        revision = self.revision()
+        response = self.client.delete('/api/norpad/trash/empty/', {'revision': revision}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['revision'], revision + 1)
+        self.assertEqual(self.listing()['count'], 0)
+        self.assertTrue(WorkspaceArchive.objects.filter(pk=timer.pk).exists())
+        self.assertTrue(WorkspaceArchive.objects.filter(pk=live.pk).exists())
+        self.assertTrue(WorkspaceArchive.objects.filter(pk=foreign.pk).exists())
+        self.assertEqual(WorkspaceArchive.objects.all_with_deleted().filter(workspace=self.workspace).count(), 2)
+        self.workspace.refresh_from_db()
+        self.assertEqual(self.workspace.data, before)
+
+    def test_empty_includes_notebook_children_and_checks_revision_csrf_and_request_shape(self):
+        self.assertEqual(self.move().status_code, 200)
+        for body in [{}, {'revision': True}, {'revision': self.revision(), 'other': 1}]:
+            self.assertEqual(self.client.delete('/api/norpad/trash/empty/', body, format='json').status_code, 400)
+        self.assertEqual(self.client.delete('/api/norpad/trash/empty/', {'revision': 0}, format='json').status_code, 409)
+        self.assertEqual(self.listing()['count'], 1)
+        self.assertEqual(self.client.delete('/api/norpad/trash/empty/', {'revision': self.revision()}, format='json').status_code, 200)
+        self.assertEqual(WorkspaceArchive.objects.all_with_deleted().filter(workspace=self.workspace).count(), 0)
+        self.client.credentials()
+        self.assertEqual(self.client.delete('/api/norpad/trash/empty/', {'revision': self.revision()}, format='json').status_code, 403)
+        self.assertEqual(APIClient().delete('/api/norpad/trash/empty/', {'revision': 0}, format='json').status_code, 401)

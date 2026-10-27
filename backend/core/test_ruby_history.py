@@ -166,3 +166,35 @@ class RubyHistoryTests(TestCase):
         instruction = payload['systemInstruction']['parts'][0]['text']
         self.assertIn('learner\'s actual answer', instruction)
         self.assertIn('exclude it', instruction)
+
+    def test_pin_is_durable_idempotent_and_does_not_change_activity_or_use_ai(self):
+        conversation = RubyConversation.objects.create(user=self.user, title='Saved study')
+        url = f'/api/ruddy/conversations/{conversation.pk}/'
+        original_activity = conversation.updated_at
+        response = self.client.patch(url, {'pinned': True}, format='json')
+        self.assertEqual(response.status_code, 200)
+        pinned_at = response.data['pinnedAt']
+        self.assertIsNotNone(pinned_at)
+        self.assertEqual(self.client.patch(url, {'pinned': True}, format='json').data['pinnedAt'], pinned_at)
+        conversation.refresh_from_db()
+        self.assertEqual(conversation.updated_at, original_activity)
+        self.assertEqual(self.client.get(url).data['pinnedAt'], pinned_at)
+        self.assertEqual(self.client.get('/api/ruddy/conversations/').data['pinned'][0]['id'], str(conversation.pk))
+        self.assertIsNone(self.client.patch(url, {'pinned': False}, format='json').data['pinnedAt'])
+        self.assertEqual(self.client.get('/api/ruddy/conversations/').data['pinned'], [])
+        self.provider.assert_not_called()
+
+    def test_old_pinned_conversation_is_visible_outside_the_first_page_without_losing_legacy_history(self):
+        oldest = RubyConversation.objects.create(user=self.user, title='Old pinned lesson', pinned_at=timezone.now())
+        foreign = RubyConversation.objects.create(user=self.other, title='OTHER PIN', pinned_at=timezone.now())
+        RubyConversation.objects.bulk_create([RubyConversation(user=self.user, title=f'New {i}') for i in range(35)])
+        first = self.client.get('/api/ruddy/conversations/').data
+        self.assertNotIn(str(oldest.pk), [row['id'] for row in first['items']])
+        self.assertEqual([row['id'] for row in first['pinned']], [str(oldest.pk)])
+        second = self.client.get('/api/ruddy/conversations/', {'cursor': first['next']}).data
+        self.assertEqual(len(first['items']) + len(second['items']), 36)
+        self.assertNotIn('OTHER PIN', str(first) + str(second))
+        self.assertEqual(self.client.patch(f'/api/ruddy/conversations/{foreign.pk}/', {'pinned': False}, format='json').status_code, 404)
+        self.assertEqual(self.client.patch(f'/api/ruddy/conversations/{oldest.pk}/', {}, format='json').status_code, 400)
+        self.client.credentials()
+        self.assertEqual(self.client.patch(f'/api/ruddy/conversations/{oldest.pk}/', {'pinned': False}, format='json').status_code, 403)

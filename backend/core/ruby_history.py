@@ -31,8 +31,14 @@ class HistoryPagination(CursorPagination):
     ordering = ('-updated_at', '-pk')
 
 
-class Rename(StrictSerializer):
-    title = serializers.CharField(max_length=120)
+class ConversationUpdate(StrictSerializer):
+    title = serializers.CharField(max_length=120, required=False)
+    pinned = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError('Provide a title or pinned state.')
+        return attrs
 
 
 def private(data, status=200):
@@ -47,6 +53,7 @@ def expire_pending(conversation):
 
 def summary(conversation, count=None):
     return {'id': str(conversation.pk), 'title': conversation.title, 'updatedAt': conversation.updated_at.isoformat(),
+            'pinnedAt': conversation.pinned_at.isoformat() if conversation.pinned_at else None,
             'turnCount': count if count is not None else conversation.turns.filter(status='COMPLETE').count()}
 
 
@@ -93,7 +100,11 @@ def conversations(request):
     pager = HistoryPagination()
     page = pager.paginate_queryset(rows, request)
     link = pager.get_next_link()
-    return private({'items': [summary(row, row.completed) for row in page], 'next': parse_qs(urlparse(link).query)['cursor'][0] if link else None})
+    # Keep the existing chronological page for older clients. Return pinned
+    # summaries separately so an old pinned conversation is always discoverable.
+    pinned = rows.filter(pinned_at__isnull=False).order_by('-pinned_at', '-pk')
+    return private({'items': [summary(row, row.completed) for row in page],
+                    'pinned': [summary(row, row.completed) for row in pinned], 'next': parse_qs(urlparse(link).query)['cursor'][0] if link else None})
 
 
 @api_view(['GET', 'PATCH', 'DELETE'])
@@ -108,10 +119,16 @@ def conversation(request, conversation_id):
             row.delete()
             return private(None, 204)
         if request.method == 'PATCH':
-            value = Rename(data=request.data)
+            value = ConversationUpdate(data=request.data)
             value.is_valid(raise_exception=True)
-            row.title = value.validated_data['title']
-            row.save(update_fields=['title', 'updated_at'])
+            fields = []
+            if 'title' in value.validated_data:
+                row.title = value.validated_data['title']
+                fields += ['title', 'updated_at']
+            if 'pinned' in value.validated_data:
+                row.pinned_at = (row.pinned_at or timezone.now()) if value.validated_data['pinned'] else None
+                fields.append('pinned_at')
+            row.save(update_fields=fields)
         expire_pending(row)
         return private(detail(row))
 

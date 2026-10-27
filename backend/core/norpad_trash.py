@@ -68,7 +68,7 @@ def restored_payload(row, book_ids):
         parent = payload.get('notebookId')
         result.update(content=payload.get('content', ''), notebookId=parent if parent in book_ids else None,
                       updatedAt=payload.get('updatedAt', date))
-    elif valid_notebook_color(payload.get('color')):
+    if valid_notebook_color(payload.get('color')):
         result['color'] = payload['color']
     return result
 
@@ -116,6 +116,33 @@ def item(request, archive_id):
             WorkspaceArchive.objects.filter(pk__in=[entry.pk for entry in selected]).delete()
         workspace.revision += 1
         workspace.save()
+        response = Response({'revision': workspace.revision})
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@api_view(['DELETE'])
+@throttle_classes([TrashThrottle])
+@require_csrf
+def empty(request):
+    if not isinstance(request.data, dict) or set(request.data) != {'revision'} or type(request.data['revision']) is not int:
+        return Response({'detail': 'Invalid trash request.'}, status=400)
+    with transaction.atomic():
+        workspace = Workspace.objects.select_for_update().filter(user=request.user).first()
+        if not workspace:
+            return Response(status=404)
+        if request.data['revision'] != workspace.revision:
+            return Response({'detail': 'Workspace changed on another device. Reload to continue.'}, status=409)
+        # All pages, including children hidden under a trashed notebook. Live IDs
+        # are excluded by candidates(); only these objects' archive versions go.
+        selected = list(candidates(workspace).values_list('kind', 'object_id'))
+        if selected:
+            ids = Q(pk__in=[])
+            for kind in ('NOTE', 'NOTEBOOK'):
+                ids |= Q(kind=kind, object_id__in=[object_id for entry_kind, object_id in selected if entry_kind == kind])
+            WorkspaceArchive.objects.all_with_deleted().filter(workspace=workspace).filter(ids).hard_delete()
+            workspace.revision += 1
+            workspace.save()
         response = Response({'revision': workspace.revision})
     response['Cache-Control'] = 'private, no-store'
     return response

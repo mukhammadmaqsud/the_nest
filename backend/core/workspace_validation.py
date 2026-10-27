@@ -40,8 +40,8 @@ def validate_workspace(data):
             fail()
         ids = set()
         for entry in entries:
-            obj(entry, ['id', 'title', 'createdAt'] + (['content', 'notebookId', 'updatedAt'] if key == 'notes' else ['color']))
-            if key == 'notebooks' and 'color' in entry and not valid_notebook_color(entry['color']):
+            obj(entry, ['id', 'title', 'createdAt', 'color'] + (['content', 'notebookId', 'updatedAt'] if key == 'notes' else []))
+            if 'color' in entry and not valid_notebook_color(entry['color']):
                 fail()
             text(entry.get('id'), 200)
             if not entry['id'] or entry['id'] in ids:
