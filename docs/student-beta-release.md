@@ -9,7 +9,7 @@ Verified Google owner uchun xususiy boshqaruv konsoli alohida ishlaydi. Bu istis
 ## RuddyAI limiti va shaxsiy kalit
 
 - AnorDesk kaliti bilan bitta hisobga kuniga ko‘pi bilan **10 ta provider urinish**. Pastroq server limiti bo‘lsa, haqiqiy qiymat ko‘rsatiladi; yuqori env qiymati 10 dan oshira olmaydi.
-- Kun UTC 00:00 da yangilanadi (Toshkent 05:00). UI qolgan so‘rovlar va limit tugaganda qurilma vaqtidagi yangilanish vaqtini ko‘rsatadi.
+- Kun UTC 00:00 da yangilanadi (Toshkent 05:00). Asosiy composer’da kichik qolgan/jami hisoblagich bor. To‘liq limit, reset vaqti, shaxsiy kalit, Beta va maxfiylik ma’lumoti RuddyAI yon panelining «Sozlamalar» ko‘rinishida. API maydoni ham shu panel ichida ochiladi; alohida modal yoki asosiy sahifada izohlar devori yo‘q.
 - Kunlik foydalanuvchi va umumiy hisob bazada, row-lock va unique constraint bilan saqlanadi. Redis qayta ishga tushishi hisobni nollamaydi. Oldingi Redis hisoblari dastlab ko‘chiriladi; limitga yetgan hisob ham qayta nollanmaydi.
 - Umumiy `RUBY_AI_GLOBAL_DAILY_LIMIT` default 200 bo‘lib qoladi. Bu xarajat himoyasi: har bir 100 foydalanuvchiga albatta 10 tadan javob kafolati emas. Avtomatik budjet oshirilmaydi.
 - Tezlik himoyasi ikkala rejimda ham 3/minute. Provider xatolari yuborilgan urinish hisoblanadi; noto‘g‘ri input, pin, eksport, tarix va bir xil tugallangan request ID’ni qayta o‘qish hisoblanmaydi.
@@ -51,4 +51,4 @@ Mahalliy PostgreSQL → alohida bo‘sh SQLite tiklashda yumshoq o‘chirilgan p
 
 Brauzer tekshiruvlari: 1440/1024/768/390px; limit 1→0, yopilgan yuborish, shaxsiy kalit, storage/header izolyatsiyasi, reload’da tozalanish va owner download. Mahalliy provider javobi sintetik; haqiqiy Gemini sifati/kvotasi va jismoniy Android/iOS tekshiruvi alohida qoladi.
 
-Production DB/Render boshqaruviga bu sessiyada kirish yo‘q. Baza provayderi, avtomatik offsite backup, real restore, Search Console indexing natijasi va haqiqiy foydalanuvchilar piloti hali tashqi tasdiq talab qiladi. Pulli server sotib olinmagan.
+2026-10-28 kuni egasi production xususiy sahifasidan baza turi PostgreSQL, AI limiti 10/200, Redis va avatar sozlamalari mavjudligini tasdiqladi. Bu sessiyada uning Render/Google browser sessiyasi ulanmagan. Baza provayderi, avtomatik offsite backup, production nusxasining haqiqiy tiklanishi, Search Console indexing natijasi va foydalanuvchilar piloti hali tashqi tasdiq talab qiladi. Pulli server sotib olinmagan.

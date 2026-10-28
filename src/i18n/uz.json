@@ -1273,9 +1273,9 @@
   "ruby.personalMode": "Shaxsiy API",
   "ruby.connectKey": "O‘z API kalitim",
   "ruby.personalTitle": "Shaxsiy Gemini API",
-  "ruby.personalExplanation": "Gemini API kalitingiz bilan foydalanishingiz mumkin. Bu rejimda AnorDesk’ning kunlik 10 ta so‘rov chegarasi qo‘llanmaydi. Google hisobingizdagi kvota va to‘lovlar amal qiladi; tez yuborishga qarshi himoya saqlanadi.",
-  "ruby.personalStorage": "Kalit faqat shu ochiq sessiya xotirasida turadi. So‘rovda AnorDesk serveri orqali Gemini’ga yuboriladi, bazaga saqlanmaydi. Sahifani yangilasangiz yoki hisobdan chiqsangiz, qayta kiritish kerak.",
-  "ruby.personalSelected": "Shaxsiy API rejimi tanlangan. Kalit birinchi so‘rov yuborilganda tekshiriladi.",
+  "ruby.personalExplanation": "Gemini kalitingizni ulang. Bu rejimda Google kvotasi va to‘lovlari amal qiladi; AnorDesk’ning 10 ta chegarasi qo‘llanmaydi.",
+  "ruby.personalStorage": "Kalit shu sessiya xotirasida turadi va so‘rovda server orqali Gemini’ga yuboriladi. Bazaga saqlanmaydi; sahifa yangilanganda yoki hisobdan chiqilganda tozalanadi.",
+  "ruby.personalSelected": "Shaxsiy API rejimi faol. Kalitni olib tashlasangiz, AnorDesk limitiga qaytasiz.",
   "ruby.disconnectKey": "Kalitni olib tashlash",
   "ruby.personalKeyLabel": "Gemini API kaliti",
   "ruby.getKey": "Google AI Studio’dan kalit olish",
@@ -1283,5 +1283,9 @@
   "ruby.personalAllowance": "Shaxsiy API · Google kvotasi va to‘lovlari amal qiladi.",
   "ruby.betaSummary": "Beta · O‘qish uchun moslangan",
   "ruby.betaExplanation": "RuddyAI — Gemini asosida mavzuni tushuntirish, reja va mashqlar uchun moslangan yordamchi. Beta versiya: javoblar xato bo‘lishi mumkin, muhim ma’lumotlarni tekshiring.",
-  "ruby.dailyLimitOnly": "Kuniga {limit} tagacha so‘rov."
+  "ruby.dailyLimitOnly": "Kuniga {limit} tagacha so‘rov.",
+  "ruby.settings": "Sozlamalar",
+  "ruby.settingsAction": "RuddyAI sozlamalari",
+  "ruby.allowanceTitle": "So‘rovlar limiti",
+  "ruby.about": "RuddyAI haqida"
 }

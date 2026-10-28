@@ -10,11 +10,11 @@ Joriy implementatsiya va tekshiruv chegaralari: [O‘quvchi beta relizi](../stud
 - Ustozning o‘quvchilar sahifasi, kurs yaratish va boshqa ustoz imkoniyatlarini rivojlantirish hozirgi bajarish navbatidan chiqarildi. Boshlangan ustoz qoralamasi keyingi o‘quvchi reliziga kiritilmasin.
 - Amaldagi kodda yangi ustoz registratsiyasi `TEACHER_REGISTRATION_OPEN=0` orqali yopiladi. Bu mavjud ustoz hisoblarining kirishini avtomatik yopmaydi.
 - **Kod va mahalliy testlarda bajarildi:** faqat o‘quvchi kirishini backend, Google callback, parol login, refresh/avvalgi sessiyalar va frontend route darajasida izchil qo‘llash. Mavjud ustoz hisoblari va ma’lumotlari o‘chirilmasin yoki o‘quvchiga jim aylantirilmasin; tegishli tushuntirish bilan vaqtincha kirishi yopilsin. Owner console vakolatiga ehtiyotsiz ta’sir qilmaslik.
-- Kirish cheklovi implementatsiya qilindi. Release/deploy holati yakuniy tekshiruvda alohida qayd etiladi.
+- Kirish cheklovi chiqarildi va server teacherModeEnabled=false qaytarishi tekshirildi. `989a6b7` CI: 299 backend testi va 29 frontend test fayli muvaffaqiyatli. Keyingi UI soddalashtirish relizi alohida kuzatiladi.
 
 ## Joriy holat
 
-- Oxirgi chiqarilgan reliz: `30b8b61` — xususiy paneldan hisob va bog‘langan ma’lumotlarni butunlay o‘chirish. Shu relizdagi 283 backend testi va CI muvaffaqiyatli o‘tgan.
+- Avvalgi hisob boshqaruvi relizi: `30b8b61` — xususiy paneldan hisob va bog‘langan ma’lumotlarni butunlay o‘chirish. Shu relizdagi 283 backend testi va CI muvaffaqiyatli o‘tgan.
 - Quyidagi ishlar implementatsiya qilindi va mahalliy tekshirildi. Kodning chiqarilishi CI va jonli tekshiruv bilan kuzatiladi; tashqi servis tasdiqlari alohida qoladi.
 - AI kunlik hisob modellari va `0023` migratsiyasi, qolgan so‘rovlar/Beta, session-only shaxsiy Gemini kaliti, yengil workspace revision so‘rovi, owner paneli uchun baza diagnostikasi/zaxira nusxa implementatsiya qilindi. Ustoz sahifasi qoralamasi relizdan chiqarildi.
 - Oldingi qoralamadagi build xatolari hal qilindi. 298 backend testi o‘tgan; xavfsiz restore command va oxirgi o‘zgarishlar tegishli testlar/CI bilan qayta tekshiriladi. Nusxa alohida bazaga tiklandi; UI 1440/1024/768/390px’da ko‘rildi.
@@ -45,7 +45,7 @@ Tayyor mezoni: ikki qurilma/parallel so‘rov, restart, yangi kun, 10/11-so‘ro
 - Alohida bo‘sh sinov bazasiga tiklash, yozuvlar soni/aloqalari va asosiy funksiyalarni tekshirish. Jonli bazaga sinov tiklashi bajarilmasin.
 - Production nusxasi, tashqi xususiy saqlash joyi, avtomatik jadval va retention alohida tasdiqlansin. Paneldan qo‘lda yuklab olish avtomatik backup o‘rnini bosmaydi.
 
-Tashqi bog‘liqlik: Render/baza boshqaruviga kirish hozir mavjud emas. Environment’da `DATABASE_URL` yoki `POSTGRES_HOST` nomi borligi haqida savol berilgan; qiymat yoki parol so‘ralmagan. Production backup/restore bajarildi deb da’vo qilinmasin.
+Tasdiq: egasi yangi xususiy diagnostika sahifasidan production bazasi PostgreSQL ekanini yubordi. Render/baza boshqaruvi bu sessiyaga ulanmagan. Avtomatik offsite nusxa va production backup/restore bajarildi deb da’vo qilinmasin.
 
 ## 3. Sinxronlash va server yuki
 

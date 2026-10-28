@@ -1273,9 +1273,9 @@
   "ruby.personalMode": "Personal API",
   "ruby.connectKey": "Use my API key",
   "ruby.personalTitle": "Personal Gemini API",
-  "ruby.personalExplanation": "You can use your Gemini API key. AnorDesk’s 10 daily requests do not apply in this mode. Your Google account’s quota and charges apply; rate protection still applies.",
-  "ruby.personalStorage": "The key stays only in this open session’s memory. Requests pass through AnorDesk to Gemini; the key is not stored in the database. Refreshing the page or signing out clears it.",
-  "ruby.personalSelected": "Personal API mode selected. The key is checked when you send the first request.",
+  "ruby.personalExplanation": "Connect your Gemini key. Google quota and charges apply; AnorDesk’s 10-request limit does not apply.",
+  "ruby.personalStorage": "The key stays in session memory and passes through the server to Gemini with each request. It is not saved in the database. Reloading or signing out clears it.",
+  "ruby.personalSelected": "Personal API mode is active. Removing the key returns to your AnorDesk allowance.",
   "ruby.disconnectKey": "Remove key",
   "ruby.personalKeyLabel": "Gemini API key",
   "ruby.getKey": "Get a key in Google AI Studio",
@@ -1283,5 +1283,9 @@
   "ruby.personalAllowance": "Personal API · Google quota and charges apply.",
   "ruby.betaSummary": "Beta · Adapted for studying",
   "ruby.betaExplanation": "RuddyAI uses Gemini with instructions for explanations, study plans and exercises. This is a beta: answers may be incorrect. Check important information.",
-  "ruby.dailyLimitOnly": "Up to {limit} requests per day."
+  "ruby.dailyLimitOnly": "Up to {limit} requests per day.",
+  "ruby.settings": "Settings",
+  "ruby.settingsAction": "RuddyAI settings",
+  "ruby.allowanceTitle": "Request allowance",
+  "ruby.about": "About RuddyAI"
 }
