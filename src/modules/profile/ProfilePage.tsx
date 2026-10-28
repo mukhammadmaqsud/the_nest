@@ -1,14 +1,14 @@
-import { t, formatNumber, type TranslationKey } from '@/i18n';
+import { t, type TranslationKey } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowUpRight, Clock3, Globe, Settings2, Target, Trophy } from 'lucide-react';
+import { ArrowUpRight, Globe, Settings2, Target } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
-import { useTimerStore } from '@/store/useTimerStore';
 import PublicProfile from './PublicProfile';
 import ProfileHero from './ProfileHero';
 import ProfileShareActions from './ProfileShareActions';
 import ProfileSettings from './ProfileSettings';
+import ProfileStudyActivity from './ProfileStudyActivity';
 
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-6';
 
@@ -16,8 +16,6 @@ function ProfileContent() {
   const { search } = useLocation();
   const { nickname } = useParams();
   const user = useAuthStore(s => s.user)!;
-  const history = useTimerStore(s => s.history);
-  const dailyGoal = useTimerStore(s => s.dailyGoalMinutes);
   const [remoteProfile, setRemoteProfile] = useState<Partial<Profile>>({});
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
@@ -35,7 +33,6 @@ function ProfileContent() {
     return () => { alive = false; };
   }, [nickname, own]);
   const visible = own || profile.isPublic;
-  const focusSeconds = own ? history.reduce((sum, session) => sum + session.focusSeconds, 0) : profile.focusSeconds ?? 0;
   const interests = (profile.interests ?? []).map(value => value.trim()).filter(Boolean);
   const avatarUrl = profile.avatar;
 
@@ -65,9 +62,7 @@ function ProfileContent() {
       {message && <p role={messageError ? 'alert' : 'status'} className={`mt-5 rounded-2xl border p-4 text-sm ${messageError ? 'border-rose-400/20 bg-rose-400/[0.06] text-rose-200' : 'border-[var(--accent-border)] bg-accent-muted text-accent-soft'}`}>{message}</p>}
 
       {visible && !editing && <>
-        {!isTeacher && <div className="mt-4 grid grid-cols-3 divide-x divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.08] bg-[var(--ui-surface)]">
-          {[{ icon: Clock3, label: t("Focus Time"), value: formatNumber(focusSeconds / 3600, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: t("hoursShort") }, ...(own ? [{ icon: Trophy, label: t("Sessions"), value: String(history.length), unit: t("All time") }, { icon: Target, label: t("Daily goal"), value: formatNumber(dailyGoal / 60), unit: t("hoursShort") }] : [])].map(({ icon: Icon, label, value, unit }) => <article key={label} className="min-w-0 px-2.5 py-4 sm:p-5"><p className="flex min-h-8 gap-2 text-[11px] leading-4 text-zinc-400 sm:min-h-0 sm:items-center sm:text-xs"><Icon size={15} className="hidden shrink-0 sm:block" /><span className="min-w-0">{label}</span></p><p className="mt-3 text-2xl font-medium tracking-tight text-white">{value}<span className="mt-1 block text-[11px] font-normal leading-4 tracking-normal text-zinc-400">{unit}</span></p></article>)}
-        </div>}
+        {!isTeacher && <ProfileStudyActivity />}
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
           <div className={panel}><h2 className="text-sm font-medium text-zinc-200">{t("A little about me")}</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-400">{profile.bio || (own ? t("Your story belongs here. Add a few words about who you are and what makes you curious.") : t("Still writing their story."))}</p><div className="mt-6 flex flex-wrap gap-2">{interests.map((interest, index) => <span key={`${interest}-${index}`} className="max-w-full break-words rounded-full border border-[var(--accent-border)] bg-accent-muted px-3 py-1.5 text-xs text-accent-soft">{interest}</span>)}</div></div>
           <div className="relative overflow-hidden rounded-2xl border border-[var(--accent-border)] bg-accent-muted p-5 sm:p-6"><p className="flex items-center gap-2 text-xs font-medium text-accent-soft"><Target size={15} aria-hidden="true" />{isTeacher ? t('Teaching goal') : t('Current goal')}</p><h2 className="relative mt-3 break-words text-xl font-medium leading-snug tracking-tight text-zinc-100">{profile.currentGoal || t('Set your current goal in Edit profile.')}</h2></div>

@@ -1239,5 +1239,10 @@
   "devices.recoveryConfirm": "End old connections and sign in",
   "devices.recovering": "Recovering access…",
   "devices.recoveryExpired": "Recovery verification is missing or expired. Sign in with Google again.",
-  "devices.recoveryChanged": "The device list has changed. Sign in with Google again. No new connections were ended."
+  "devices.recoveryChanged": "The device list has changed. Sign in with Google again. No new connections were ended.",
+  "profile.studyActivity": "Study activity",
+  "profile.totalStudyTime": "Total study time",
+  "profile.totalSessions": "Completed sessions",
+  "profile.sessionCount": "{count}",
+  "profile.todayGoal": "Today’s goal"
 }

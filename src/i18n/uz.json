@@ -1239,5 +1239,10 @@
   "devices.recoveryConfirm": "Eski ulanishlarni uzib kirish",
   "devices.recovering": "Kirish tiklanmoqda…",
   "devices.recoveryExpired": "Tiklash tasdiqlovi yo‘q yoki muddati tugagan. Google orqali qayta kiring.",
-  "devices.recoveryChanged": "Ulanishlar ro‘yxati o‘zgargan. Google orqali qayta kiring. Yangi ulanishlar uzilmadi."
+  "devices.recoveryChanged": "Ulanishlar ro‘yxati o‘zgargan. Google orqali qayta kiring. Yangi ulanishlar uzilmadi.",
+  "profile.studyActivity": "O‘qish faolligi",
+  "profile.totalStudyTime": "Jami o‘qilgan vaqt",
+  "profile.totalSessions": "Jami mashg‘ulotlar",
+  "profile.sessionCount": "{count} ta",
+  "profile.todayGoal": "Bugungi maqsad"
 }
