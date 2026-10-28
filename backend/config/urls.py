@@ -55,6 +55,7 @@ urlpatterns = [
     path('api/me/', views.me),
     path('api/profiles/<slug:nickname>/', views.public_profile),
     path('api/workspace/', views.workspace),
+    path('api/workspace/revision/', views.workspace_revision),
     path('api/learning/recent/', course_views.recent_learning),
     path('api/catalog/courses/', learning.catalog),
     path('api/catalog/courses/<int:course_id>/', learning.catalog_detail),

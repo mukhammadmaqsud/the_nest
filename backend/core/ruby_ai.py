@@ -2,16 +2,19 @@
 import json
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import requests
 from django.conf import settings
 from django.core.cache import caches
+from django.db import transaction
+from django.db.utils import DatabaseError
 from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .views import require_csrf
 from .ruddy_prompts import MODES, LEGACY_MODES, MODE_INSTRUCTIONS, SYSTEM, normalize_mode
+from .models import RubyDailyUsage, RubyServiceUsage
 
 logger = logging.getLogger(__name__)
 MAX_PROMPT = 4000
@@ -88,47 +91,91 @@ class RubyError(Exception):
         self.code, self.status = code, status
 
 
-def enabled():
-    return bool(settings.RUBY_AI_ENABLED and settings.GEMINI_API_KEY
+def usage(user_id):
+    now = datetime.now(timezone.utc)
+    row = RubyDailyUsage.objects.filter(user_id=user_id, day=now.date()).first()
+    if row is None:
+        # Import exhausted legacy counters too, in an independent transaction
+        # before generation: a rejected request must not roll the import back.
+        try:
+            cache = caches['messenger']
+            previous_user = int(cache.get(f'ruby:v1:day:{user_id}:{now:%Y%m%d}') or 0)
+            previous_global = int(cache.get(f'ruby:v1:global:{now:%Y%m%d}') or 0)
+        except Exception:
+            raise RubyError('ruby_unavailable') from None
+        with transaction.atomic():
+            RubyServiceUsage.objects.get_or_create(day=now.date(), defaults={'used': previous_global})
+            row, _ = RubyDailyUsage.objects.get_or_create(user_id=user_id, day=now.date(), defaults={'used': previous_user})
+    used = row.used
+    limit = min(10, max(0, settings.RUBY_AI_DAILY_LIMIT))
+    reset = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), timezone.utc)
+    return {'dailyLimit': limit, 'used': used, 'remaining': max(0, limit - used), 'resetsAt': reset.isoformat()}
+
+
+def enabled(personal_key=None):
+    return bool(settings.RUBY_AI_ENABLED and (personal_key or settings.GEMINI_API_KEY)
                 and re.fullmatch(r'gemini-[a-z0-9.-]{1,80}', settings.GEMINI_MODEL)
-                and settings.RUBY_AI_DAILY_LIMIT > 0 and settings.RUBY_AI_GLOBAL_DAILY_LIMIT > 0)
+                and (personal_key or (settings.RUBY_AI_DAILY_LIMIT > 0 and settings.RUBY_AI_GLOBAL_DAILY_LIMIT > 0)))
 
 
-def reserve_request(user_id):
-    """Shared Redis counters count attempts, including provider failures. Fail closed."""
+def personal_key_for(request):
+    key = request.headers.get('X-Ruddy-API-Key')
+    if key is not None and not re.fullmatch(r'AIza[A-Za-z0-9_-]{35}', key):
+        raise RubyError('ruby_personal_key_invalid', 400)
+    return key
+
+
+def reserve_request(user_id, personal=False):
+    """Durable daily caps shared by all devices, URLs and conversations."""
     now = datetime.now(timezone.utc)
     day, minute = now.strftime('%Y%m%d'), now.strftime('%Y%m%d%H%M')
-    counters = [
-        (f'ruby:v1:minute:{user_id}:{minute}', 3, 120),
-        (f'ruby:v1:day:{user_id}:{day}', settings.RUBY_AI_DAILY_LIMIT, 172800),
-        (f'ruby:v1:global:{day}', settings.RUBY_AI_GLOBAL_DAILY_LIMIT, 172800),
-    ]
     try:
         cache = caches['messenger']
-        for key, limit, timeout in counters:
-            cache.add(key, 0, timeout=timeout)
-            if cache.incr(key) > limit:
+        key = f'ruby:v1:minute:{user_id}:{minute}'
+        cache.add(key, 0, timeout=120)
+        if cache.incr(key) > 3:
+            raise RubyError('ruby_rate_limit', 429)
+        if personal:
+            return
+        # Preserve today's pre-deployment counts. Redis is no longer the daily
+        # source of truth; clearing it cannot reset an existing DB allowance.
+        previous_user = int(cache.get(f'ruby:v1:day:{user_id}:{day}') or 0)
+        previous_global = int(cache.get(f'ruby:v1:global:{day}') or 0)
+        with transaction.atomic():
+            service, _ = RubyServiceUsage.objects.get_or_create(day=now.date(), defaults={'used': previous_global})
+            service = RubyServiceUsage.objects.select_for_update().get(pk=service.pk)
+            user, _ = RubyDailyUsage.objects.get_or_create(user_id=user_id, day=now.date(), defaults={'used': previous_user})
+            user = RubyDailyUsage.objects.select_for_update().get(pk=user.pk)
+            if user.used >= min(10, settings.RUBY_AI_DAILY_LIMIT):
                 raise RubyError('ruby_limit', 429)
+            if service.used >= settings.RUBY_AI_GLOBAL_DAILY_LIMIT:
+                raise RubyError('ruby_global_limit', 429)
+            user.used += 1
+            service.used += 1
+            user.save(update_fields=['used'])
+            service.save(update_fields=['used'])
     except RubyError:
         raise
     except Exception:
         raise RubyError('ruby_unavailable') from None
 
 
-def generate(data):
+def generate(data, personal_key=None):
     instruction = f"{SYSTEM}\nLanguage: {data['language']}\n{MODE_INSTRUCTIONS[normalize_mode(data['mode'])]}"
     contents = [{'role': item['role'], 'parts': [{'text': item['text']}]} for item in data['history']]
     contents.append({'role': 'user', 'parts': [{'text': data['prompt']}]})
     try:
         response = requests.post(
             f'https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent',
-            headers={'x-goog-api-key': settings.GEMINI_API_KEY, 'Content-Type': 'application/json'},
+            headers={'x-goog-api-key': personal_key or settings.GEMINI_API_KEY, 'Content-Type': 'application/json'},
             json={'systemInstruction': {'parts': [{'text': instruction}]}, 'contents': contents,
                   'generationConfig': {'maxOutputTokens': 2048, 'responseMimeType': 'application/json', 'responseSchema': SCHEMA}},
             timeout=(3, 12), allow_redirects=False,
         )
         if response.status_code == 429:
             raise RubyError('ruby_busy', 429)
+        if personal_key and response.status_code in (400, 401, 403):
+            raise RubyError('ruby_personal_key_invalid', 400)
         if response.status_code != 200:
             logger.warning('RuddyAI provider request failed: status=%s', response.status_code)
             raise RubyError('ruby_unavailable')
@@ -172,7 +219,11 @@ def generate(data):
 
 @api_view(['GET'])
 def config(request):
-    response = Response({'enabled': enabled(), 'dailyLimit': settings.RUBY_AI_DAILY_LIMIT, 'maxPrompt': MAX_PROMPT})
+    try:
+        response = Response({'enabled': enabled(), 'personalKeyEnabled': enabled('personal-key-supported'),
+            **usage(request.user.pk), 'maxPrompt': MAX_PROMPT, 'beta': True, 'quotaTimezone': 'UTC'})
+    except (DatabaseError, RubyError):
+        response = Response({'code': 'ruby_unavailable'}, status=503)
     response['Cache-Control'] = 'no-store'
     return response
 
@@ -184,13 +235,16 @@ def study(request):
     if not serializer.is_valid():
         return Response({'code': 'ruby_invalid_request', 'detail': 'Invalid study request.'}, status=400)
     try:
+        personal_key = personal_key_for(request)
+        if not personal_key and enabled():
+            usage(request.user.pk)
         if 'conversationId' in serializer.validated_data:
             from .ruby_history import persistent_study
-            return persistent_study(request.user, serializer.validated_data)
-        if not enabled():
+            return persistent_study(request.user, serializer.validated_data, personal_key)
+        if not enabled(personal_key):
             raise RubyError('ruby_not_configured')
-        reserve_request(request.user.pk)
-        reply = generate(serializer.validated_data)
+        reserve_request(request.user.pk, personal=bool(personal_key))
+        reply = generate(serializer.validated_data, personal_key)
         response = Response({'reply': reply})
     except RubyError as error:
         response = Response({'code': error.code, 'detail': 'RuddyAI could not complete this request.'}, status=error.status)

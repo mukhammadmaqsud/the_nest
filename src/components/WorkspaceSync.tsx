@@ -47,6 +47,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     let legacyServer = false;
     let base = normalize({});
     let running: Promise<void> | null = null;
+    let revisionEndpoint = true;
+    let lastActivity = Date.now();
+    let lastCheck = Date.now();
     let interval: ReturnType<typeof setInterval> | undefined;
     let unsubscribePad = () => {};
     let unsubscribeTimer = () => {};
@@ -84,9 +87,22 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         try {
           flushPendingEditor();
           if (pull) {
-            const response = await api<Payload>('/workspace/');
+            let changed = true;
+            if (revisionEndpoint) {
+              try {
+                const remote = await api<{ revision: number }>('/workspace/revision/');
+                changed = remote.revision !== revision;
+              } catch (error) {
+                if (!(error instanceof ApiError) || ![404, 405].includes(error.status)) throw error;
+                revisionEndpoint = false;
+              }
+            }
             if (!alive) return;
-            if (response.revision !== revision) acceptRemote(response);
+            if (changed) {
+              const response = await api<Payload>('/workspace/');
+              if (!alive) return;
+              if (response.revision !== revision) acceptRemote(response);
+            }
           }
           // Bound contention retries; the next interval retries without discarding edits.
           for (let attempt = 0; alive && attempt < 3; attempt++) {
@@ -141,13 +157,19 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         setLoadedUserId(userId);
         setLoadError(null);
         setWorkspaceFlush((pull = false) => sync(pull));
-        let ticks = 0;
-        interval = setInterval(() => { if (alive) void sync(++ticks % 3 === 0).catch(() => {}); }, 1500);
+        interval = setInterval(() => {
+          if (!alive || running) return;
+          const now = Date.now();
+          const pull = document.visibilityState !== 'hidden' && now - lastCheck >= (now - lastActivity < 60_000 ? 10_000 : 60_000);
+          if (pull) lastCheck = now;
+          void sync(pull).catch(() => {});
+        }, 1500);
       } catch (error) {
         if (alive) setLoadError(error instanceof Error ? error.message : t('Unable to load workspace'));
       }
     };
-    const wake = () => { if (alive && ready) void sync(true).catch(() => {}); };
+    const activity = () => { lastActivity = Date.now(); };
+    const wake = () => { if (alive && ready && document.visibilityState !== 'hidden') { lastCheck = Date.now(); activity(); void sync(true).catch(() => {}); } };
     const visibilityChanged = () => { if (document.visibilityState === 'visible') wake(); };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!ready) return;
@@ -158,6 +180,8 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     window.addEventListener('online', wake);
     window.addEventListener('focus', wake);
     window.addEventListener('pageshow', wake);
+    window.addEventListener('pointerdown', activity, { passive: true });
+    window.addEventListener('keydown', activity);
     document.addEventListener('visibilitychange', visibilityChanged);
     void load();
     return () => {
@@ -170,6 +194,8 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       window.removeEventListener('online', wake);
       window.removeEventListener('focus', wake);
       window.removeEventListener('pageshow', wake);
+      window.removeEventListener('pointerdown', activity);
+      window.removeEventListener('keydown', activity);
       document.removeEventListener('visibilitychange', visibilityChanged);
     };
   }, [userId, retry]);

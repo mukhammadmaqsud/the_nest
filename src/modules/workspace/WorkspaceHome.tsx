@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpenText, UsersRound } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { t } from '@/i18n';
 import { courseDestination, useLearningResource, type CoursePage } from '@/modules/courses/api';
@@ -62,23 +62,6 @@ export default function WorkspaceHome() {
             </>
           )}
         </section>
-        <div className="mt-9 grid gap-3 sm:grid-cols-2">
-          {[
-            { title: t('My Classes'), icon: UsersRound },
-            { title: t('My Books'), icon: BookOpenText },
-          ].map(({ title, icon: Icon }) => (
-            <section
-              key={title}
-              className="flex items-center gap-4 rounded-2xl border border-white/[0.06] p-5"
-            >
-              <Icon size={21} className="shrink-0 text-zinc-500" />
-              <div>
-                <h2 className="text-sm text-zinc-300">{title}</h2>
-                <p className="mt-1 text-xs text-zinc-500">{t('workspace.future.status')}</p>
-              </div>
-            </section>
-          ))}
-        </div>
       </div>
     </div>
   );

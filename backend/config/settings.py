@@ -63,6 +63,7 @@ SIMPLE_JWT = {'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15), 'REFRESH_TOKEN_LIF
 TIME_ZONE = 'UTC'
 USE_TZ = True
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+SERIALIZATION_MODULES = {'backup_json': 'core.backup_serializer'}
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip().rstrip('/')
@@ -101,6 +102,7 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 # keeps password sign-in available unless Google-only mode is explicitly enabled.
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '0') == '1'
 TEACHER_REGISTRATION_OPEN = os.getenv('TEACHER_REGISTRATION_OPEN', '0') == '1'
+TEACHER_MODE_ENABLED = os.getenv('TEACHER_MODE_ENABLED', '0') == '1'
 GOOGLE_OAUTH_RATE = os.getenv('GOOGLE_OAUTH_RATE', '600/hour')
 GOOGLE_OAUTH_BURST_RATE = os.getenv('GOOGLE_OAUTH_BURST_RATE', '300/min')
 OWNER_CONSOLE_EMAILS = [email.casefold() for email in env_list('OWNER_CONSOLE_EMAILS')]
@@ -109,10 +111,10 @@ OWNER_CONSOLE_EMAILS = [email.casefold() for email in env_list('OWNER_CONSOLE_EM
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip()
 RUBY_AI_ENABLED = os.getenv('RUBY_AI_ENABLED', '0') == '1'
-RUBY_AI_DAILY_LIMIT = int(os.getenv('RUBY_AI_DAILY_LIMIT', '10'))
+RUBY_AI_DAILY_LIMIT = min(10, max(0, int(os.getenv('RUBY_AI_DAILY_LIMIT', '10'))))
 RUBY_AI_GLOBAL_DAILY_LIMIT = int(os.getenv('RUBY_AI_GLOBAL_DAILY_LIMIT', '200'))
 
-CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema', 'x-account-id')
+CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema', 'x-account-id', 'x-ruddy-api-key')
 
 # A shared broker is required in production. In-memory layers are test overrides only.
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0' if DEBUG else '')

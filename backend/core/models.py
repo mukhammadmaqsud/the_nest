@@ -93,6 +93,20 @@ class AccountDevice(models.Model):
         indexes = [models.Index(fields=['user', 'revoked_at'])]
 
 
+class RubyDailyUsage(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='ruby_daily_usage')
+    day = models.DateField()
+    used = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'day'], name='ruby_user_day_unique')]
+
+
+class RubyServiceUsage(models.Model):
+    day = models.DateField(unique=True)
+    used = models.PositiveIntegerField(default=0)
+
+
 class AccountDeletion(models.Model):
     deleted_user_id = models.PositiveBigIntegerField(db_index=True)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='account_deletions')

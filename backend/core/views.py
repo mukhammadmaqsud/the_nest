@@ -179,6 +179,10 @@ def user_data(user):
 
 def session_response(user, provider='password', request=None, device=None):
     from .devices import COOKIE, enroll_device
+    from .auth_policy import teacher_paused, TeacherModePaused
+    from .owner_access import verified_owner
+    if teacher_paused(user) and not (provider == 'google' and verified_owner(user)):
+        raise TeacherModePaused()
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)
         device, browser_cookie = enroll_device(user, request, device)
@@ -213,7 +217,7 @@ def register(request):
     password = request.data.get('password', '')
     try:
         role = serializers.ChoiceField(choices=Profile.Role.choices).run_validation(request.data.get('role', 'STUDENT'))
-        if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
+        if role == Profile.Role.TEACHER and not (settings.TEACHER_MODE_ENABLED and settings.TEACHER_REGISTRATION_OPEN):
             return Response({'code': 'teacher_registration_closed', 'detail': 'Teacher registration is temporarily paused.'}, status=403)
         serializers.EmailField().run_validation(email)
         nickname = validate_username(nickname)
@@ -363,12 +367,21 @@ def legacy_avatar(request, filename):
         raise Http404
     return serve(request, filename, document_root=settings.MEDIA_ROOT / 'avatars')
 
+@api_view(['GET'])
+def workspace_revision(request):
+    item = Workspace.objects.filter(user=request.user).values('revision').first()
+    response = Response(item if item else {'detail': 'Workspace does not exist.'}, status=200 if item else 404)
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
 @api_view(['GET', 'PUT', 'DELETE'])
 def workspace(request):
     if request.method == 'PUT' and not isinstance(request.data, dict):
         return Response({'detail': 'Invalid workspace structure.'}, status=400)
     with transaction.atomic():
-        item = Workspace.objects.select_for_update().filter(user=request.user).first()
+        rows = Workspace.objects.all() if request.method == 'GET' else Workspace.objects.select_for_update()
+        item = rows.filter(user=request.user).first()
         if not item:
             return Response({'detail': 'Workspace does not exist.'}, status=404)
         if request.method == 'DELETE':

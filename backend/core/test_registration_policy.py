@@ -36,7 +36,8 @@ class RegistrationPolicyTests(TestCase):
         self.assertEqual(response.data['code'], 'teacher_registration_closed')
         self.assertFalse(get_user_model().objects.filter(email='teacher@example.com').exists())
 
-    def test_existing_teacher_can_sign_in_without_selecting_a_role(self):
+    @override_settings(TEACHER_MODE_ENABLED=True)
+    def test_existing_teacher_can_sign_in_without_selecting_a_role_when_mode_is_enabled(self):
         user = get_user_model().objects.create_user(username='existing-teacher', email='teacher@example.com', password='Strong-pass!2381')
         Profile.objects.create(user=user, nickname='existing-teacher', name='Teacher', role='TEACHER')
         response = self.client.post('/api/auth/login/', {'email': user.email, 'password': 'Strong-pass!2381', 'role': 'STUDENT'}, format='json')

@@ -473,6 +473,7 @@ class RealtimeMessengerTests(TransactionTestCase):
             execute(actor, 'send', {'conversationId': opened['conversation']['id'], 'body': 'Hello', 'clientId': str(uuid4())})
             self.assertEqual(len(execute(user, 'inbox', {})[0]['conversations']), 1)
 
+    @override_settings(TEACHER_MODE_ENABLED=True)
     async def test_private_request_requires_owner_acceptance_and_broadcasts_without_profile_leaks(self):
         actor, outsider, owner = self.users[0], self.users[2], self.users[3]
         await Profile.objects.filter(user=owner).aupdate(name='Hidden Teacher', role='TEACHER', bio='Secret biography', interests=['Secret interest'], current_goal='Secret goal')

@@ -39,6 +39,7 @@ function responseMessage(error: unknown, status: number): string {
   if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
     const accountErrors: Record<string, TranslationKey> = {
       teacher_registration_closed: 'auth.teacherPaused',
+      teacher_mode_paused: 'auth.teacherModePaused',
       device_limit: 'devices.limitError', device_primary_protected: 'devices.primaryProtected',
       device_management_locked: 'devices.managementLocked', device_revoked: 'devices.revoked',
       device_missing: 'devices.missing', device_use_logout: 'devices.useLogout',

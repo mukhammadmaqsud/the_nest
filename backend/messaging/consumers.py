@@ -31,7 +31,10 @@ def authenticate(token):
 
 @database_sync_to_async
 def session_allowed(user_id, session_id, touch=False):
-    return Profile.objects.filter(user_id=user_id, user__is_active=True).exists() and session_active(user_id, session_id, touch=touch)
+    profiles = Profile.objects.filter(user_id=user_id, user__is_active=True)
+    if not settings.TEACHER_MODE_ENABLED:
+        profiles = profiles.exclude(role='TEACHER')
+    return profiles.exists() and session_active(user_id, session_id, touch=touch)
 
 
 @database_sync_to_async

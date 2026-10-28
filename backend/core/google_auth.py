@@ -24,6 +24,7 @@ from django.utils import timezone
 from .views import AuthBootstrapThrottle, session_response
 from .auth_throttles import GoogleOAuthThrottle, GoogleOAuthBurstThrottle
 from .account_email import canonical_email, mailbox_accounts, mailbox_reserved, quarantined
+from .auth_policy import teacher_paused, TeacherModePaused
 
 COOKIE = 'anordesk_google_state'
 
@@ -43,7 +44,8 @@ class TimedRequest(Request):
 @throttle_classes([AuthBootstrapThrottle])
 def config(request):
     response = Response({'enabled': enabled(), 'googleOnly': settings.GOOGLE_AUTH_ONLY,
-                         'teacherRegistrationOpen': settings.TEACHER_REGISTRATION_OPEN})
+                         'teacherRegistrationOpen': settings.TEACHER_MODE_ENABLED and settings.TEACHER_REGISTRATION_OPEN,
+                         'teacherModeEnabled': settings.TEACHER_MODE_ENABLED})
     response['Cache-Control'] = 'no-store'
     return response
 
@@ -58,7 +60,7 @@ def start(request):
     if role not in Profile.Role.values:
         return Response({'detail': 'Invalid role.'}, status=400)
     in_app = request.query_params.get('app') == '1'
-    if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
+    if role == Profile.Role.TEACHER and not (settings.TEACHER_MODE_ENABLED and settings.TEACHER_REGISTRATION_OPEN):
         return finish_error('teacher_registration_closed', in_app)
     state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
@@ -114,6 +116,7 @@ def _resolve_identity(claims, role):
             # another account or leave a second account for the current mailbox.
             if canonical_email(identity.user.email) != email:
                 raise EmailConflict()
+            check_teacher_access(identity.user)
             return identity
         matches = list(mailbox_accounts(email)[:2])
         if len(matches) > 1:
@@ -121,6 +124,7 @@ def _resolve_identity(claims, role):
         user = matches[0] if matches else None
         if user:
             user = get_user_model().objects.select_for_update().get(pk=user.pk)
+            check_teacher_access(user)
             linked = GoogleIdentity.objects.filter(user=user).first()
             if linked and linked.subject == subject and user.is_active and Profile.objects.filter(user=user).exists() and not quarantined(user):
                 return linked
@@ -137,13 +141,19 @@ def _resolve_identity(claims, role):
             if mailbox_reserved(email):
                 raise EmailConflict()
             # Re-check at callback time: a flow may have started before the freeze.
-            if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
+            if role == Profile.Role.TEACHER and not (settings.TEACHER_MODE_ENABLED and settings.TEACHER_REGISTRATION_OPEN):
                 raise TeacherRegistrationClosed()
             user = get_user_model().objects.create_user(username=f'google:{subject}', email=email)
             user.set_unusable_password()
             user.save(update_fields=['password'])
             Profile.objects.create(user=user, name=str(claims.get('name') or email.split('@')[0])[:100], nickname=f'anor-{secrets.token_hex(8)}', role=role)
         return GoogleIdentity.objects.create(user=user, subject=subject)
+
+
+def check_teacher_access(user):
+    from .owner_access import verified_owner
+    if teacher_paused(user) and not verified_owner(user):
+        raise TeacherModePaused()
 
 
 @api_view(['GET'])
@@ -188,6 +198,8 @@ def callback(request):
         return finish_error('email_conflict', in_app)
     except TeacherRegistrationClosed:
         return finish_error('teacher_registration_closed', in_app)
+    except TeacherModePaused:
+        return finish_error('teacher_mode_paused', in_app)
     except DeviceError as error:
         return finish_error('device_limit' if error.status_code == 409 else 'verification', in_app)
     except (ValueError, KeyError, signing.BadSignature, requests.RequestException, GoogleAuthError, IntegrityError):

@@ -14,7 +14,7 @@ from .models import GoogleIdentity, Profile, Workspace
 from .views import AuthBootstrapThrottle, session_response
 
 
-@override_settings(GOOGLE_CLIENT_ID='test-client', GOOGLE_CLIENT_SECRET='test-secret', GOOGLE_AUTH_ONLY=True,
+@override_settings(TEACHER_MODE_ENABLED=True, GOOGLE_CLIENT_ID='test-client', GOOGLE_CLIENT_SECRET='test-secret', GOOGLE_AUTH_ONLY=True,
                    GOOGLE_FRONTEND_URL='http://localhost:5173', GOOGLE_REDIRECT_URI='http://localhost:5173/api/auth/google/callback/')
 class GoogleAuthTests(TestCase):
     def setUp(self):
@@ -133,7 +133,7 @@ class GoogleAuthTests(TestCase):
         user = get_user_model().objects.create_user(username='local-only', email='local@gmail.com', password='Correct-local-password!82')
         Profile.objects.create(user=user, name='Local', nickname='local-only')
         legacy = session_response(user)
-        self.assertEqual(self.client.get('/api/auth/google/config/').data, {'enabled': False, 'googleOnly': True, 'teacherRegistrationOpen': False})
+        self.assertEqual(self.client.get('/api/auth/google/config/').data, {'enabled': False, 'googleOnly': True, 'teacherRegistrationOpen': False, 'teacherModeEnabled': True})
         self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 503)
         self.assertEqual(self.client.post('/api/auth/login/', {'email': user.email, 'password': 'Correct-local-password!82'}).status_code, 403)
         self.assertEqual(self.client.post('/api/auth/register/', {'email': 'unverified@gmail.com', 'password': 'Anything!123'}).status_code, 403)

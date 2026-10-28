@@ -134,7 +134,7 @@ class AccountTests(TestCase):
         client.credentials(HTTP_AUTHORIZATION='Bearer ' + response.data['accessToken'], HTTP_X_CSRFTOKEN=csrf)
         return client
 
-    @override_settings(TEACHER_REGISTRATION_OPEN=True)
+    @override_settings(TEACHER_REGISTRATION_OPEN=True, TEACHER_MODE_ENABLED=True)
     def test_role_is_persisted_and_not_changed_by_profile_or_login(self):
         teacher = self.register('teacher@example.com', 'teacher', 'TEACHER')
         self.assertEqual(teacher.get('/api/me/').data['role'], 'TEACHER')

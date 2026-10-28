@@ -181,3 +181,16 @@
   .ruby-history-new { min-height:44px; }
   .ruby-history-row .norpad-tool { width:44px; height:44px; }
 }
+
+.ruby-allowance { margin:0 4px 8px; color:var(--ui-text-muted, #a1a1aa); font-size:12px; line-height:1.6; }
+
+.ruby-wordmark .ruby-beta { margin-left:6px; font-size:11px; font-weight:500; color:var(--ui-text-muted, #a1a1aa); letter-spacing:0; }
+.ruby-beta-description { max-width:620px; margin-top:12px; font-size:13px; line-height:1.7; color:#a1a1aa; }
+.ruby-allowance-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; margin-bottom:5px; }
+.ruby-allowance-row .ruby-allowance { flex:1; min-width:170px; margin:0; }
+.ruby-key-control { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:var(--accent-text); font-size:12px; }
+.ruby-key-control:disabled { opacity:.5; }
+.ruby-key-input { min-height:46px; border:1px solid var(--ui-border, #333); border-radius:10px; padding:10px 12px; font-size:16px; background:var(--ui-surface, #18181b); color:var(--ui-text, #f4f4f5); }
+.ruby-key-input:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.ruby-footnote .ruby-beta-info { text-align:left; }
+.ruby-footnote { font-size:11px; }

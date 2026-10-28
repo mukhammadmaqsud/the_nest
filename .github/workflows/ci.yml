@@ -45,6 +45,8 @@ jobs:
       - run: node tests/workspace-flush.mjs
       - run: node tests/norpad-store.mjs
       - run: node tests/ruby-ai.mjs
+      - run: node tests/ruddy-markdown.mjs
+      - run: node tests/profile-sharing.mjs
       - run: node tests/norpad-title.mjs
       - run: node tests/workspace-sync.mjs
       - run: node tests/workspace-merge.mjs
@@ -53,6 +55,7 @@ jobs:
       - run: node tests/bottom-nav.mjs
       - run: node tests/back-navigation.mjs
       - run: node tests/landing-routing.mjs
+      - run: node tests/landing-build.mjs
       - run: node tests/installed-app.mjs
       - run: node tests/app-viewport.mjs
       - run: node tests/learning.mjs

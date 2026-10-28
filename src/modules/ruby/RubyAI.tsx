@@ -12,10 +12,11 @@ import { useBackLayer } from '@/lib/useBackLayer';
 import Answer from './Answer';
 import History from './History';
 import ModeSelector from './ModeSelector';
+import PersonalKey from './PersonalKey';
 import './ruby.css';
 
 const icons = { general: MessageCircle, mentor: BookOpen, plan: ListChecks, practice: Target };
-interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number }
+interface Config { enabled: boolean; personalKeyEnabled?: boolean; dailyLimit: number; maxPrompt: number; used?: number; remaining?: number; resetsAt?: string }
 
 function resizeInput(input: HTMLTextAreaElement | null) {
   if (!input) return;
@@ -25,10 +26,11 @@ function resizeInput(input: HTMLTextAreaElement | null) {
 }
 
 export default function RubyAI() {
-  const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
+  const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, personalKey, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
   const account = useAuthStore(state => state.user!.id);
   const [ideas, setIdeas] = useState(() => nextIdeas(account));
-  const [config, setConfig] = useState<Config | null>(null);
+  const [configState, setConfig] = useState<(Config & { account: string }) | null>(null);
+  const config = configState?.account === account ? configState : null;
   const [failed, setFailed] = useState(false);
   const [checking, setChecking] = useState(true);
   const [retry, setRetry] = useState(0);
@@ -72,9 +74,17 @@ export default function RubyAI() {
   }, [busy, sending, conversationId, open, refresh]);
   useEffect(() => {
     const controller = new AbortController();
-    void api<Config>('/ruddy/config/', { signal: controller.signal }).then(value => { setConfig(value); setFailed(false); }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
+    void api<Config>('/ruddy/config/', { signal: controller.signal }).then(value => { if (!controller.signal.aborted) { setConfig({ ...value, account }); setFailed(false); } }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, sending, account]);
+  useEffect(() => {
+    const update = () => { if (document.visibilityState !== 'hidden') setRetry(value => value + 1); };
+    const reset = config?.resetsAt ? Date.parse(config.resetsAt) - Date.now() : NaN;
+    const timer = Number.isFinite(reset) && reset > 0 ? setTimeout(update, Math.min(reset + 1000, 86_401_000)) : undefined;
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', update); document.removeEventListener('visibilitychange', update); };
+  }, [config?.resetsAt]);
   useLayoutEffect(() => {
     resizeInput(field.current);
   }, [draft]);
@@ -86,19 +96,21 @@ export default function RubyAI() {
     observer.observe(content.current!);
     return () => observer.disconnect();
   }, []);
-  const submit = (event?: FormEvent) => { event?.preventDefault(); if (config?.enabled) { following.current = true; void send(); } };
+  const exhausted = !personalKey && config?.remaining === 0;
+  const serviceReady = personalKey ? !!config?.personalKeyEnabled : !!config?.enabled;
+  const submit = (event?: FormEvent) => { event?.preventDefault(); if (serviceReady && !exhausted) { following.current = true; void send(); } };
   const start = (next: RubyMode) => { setMode(next); setDraft(t(`ruby.idea.${ideas[next]}.prompt`)); field.current?.focus({ preventScroll: true }); };
   const newChat = () => { if (draft.trim()) setConfirmClear(true); else { clear(); setIdeas(nextIdeas(account)); if (narrow) setHistory(false); } };
   return <div className="ruby-shell" ref={root} data-history={history ? 'open' : 'closed'}>
     {history && narrow && <button className="ruby-history-backdrop" aria-label={t('chat.close')} onClick={() => setHistory(false)} />}
     <History visible={history} onClose={() => setHistory(false)} onNew={newChat} onSelect={id => { void open(id); if (narrow) setHistory(false); }} />
     <div className="ruby-page" inert={history && narrow} aria-hidden={history && narrow || undefined} data-app-unsaved={hasUnsavedRubyWork()}>
-    <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} onClick={() => setHistory(value => !value)}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><RuddyIcon size={22} /></span><div><h1>RuddyAI</h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
+    <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} onClick={() => setHistory(value => !value)}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><RuddyIcon size={22} /></span><div><h1>RuddyAI <span className="ruby-beta">Beta</span></h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
     <div className="ruby-scroll" ref={scroll} onScroll={event => { const element = event.currentTarget; following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100; }}>
       <div className="ruby-content" ref={content}>
         {loading && <div className="ruby-thinking" role="status"><LoaderCircle size={18} className="motion-safe:animate-spin" />{t('ruby.conversationLoading')}</div>}
         {!loading && !turns.length && !pending && <section className="ruby-welcome">
-          <h2>{t('ruby.welcome')}</h2><p className="ruby-intro">{t('ruby.intro')}</p>
+          <h2>{t('ruby.welcome')}</h2><p className="ruby-intro">{t('ruby.intro')}</p><p className="ruby-beta-description">{t('ruby.betaExplanation')}</p>
           <div className="ruby-ideas-heading"><span>{t('ruby.ideas')}</span><button type="button" disabled={busy} onClick={() => setIdeas(nextIdeas(account))}><Shuffle size={15} />{t('ruby.shuffleIdeas')}</button></div>
           <div className="ruby-starters">{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} onClick={() => start(item)} disabled={busy}><span className="ruby-starter-icon"><Icon size={20} /></span><span><strong>{t(`ruby.idea.${ideas[item]}.title`)}</strong><small>{t(`ruby.mode.${item}`)}</small></span><ChevronRight size={16} /></button>; })}</div>
         </section>}
@@ -108,20 +120,21 @@ export default function RubyAI() {
       </div>
     </div>
     <div className="ruby-composer-wrap"><div className="ruby-composer-inner">
+      {config && <div className="ruby-allowance-row"><p className="ruby-allowance" role="status">{personalKey ? t('ruby.personalAllowance') : (typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)) : t('ruby.dailyLimitOnly')).replace('{limit}', String(config.dailyLimit))}{exhausted && config.resetsAt && <> · {t('ruby.resetsAt').replace('{time}', new Date(config.resetsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }))}</>}</p><PersonalKey key={account} available={!!config.personalKeyEnabled} /></div>}
       {failed && <div className="ruby-notice" role="alert"><p>{t('ruby.configError')}</p><button type="button" className="app-icon-button" aria-label={t('Retry')} onClick={() => { setFailed(false); setChecking(true); setRetry(value => value + 1); }}><RotateCw size={16} /></button></div>}
-      {config && !config.enabled && <div role="status" className="ruby-notice"><p>{t('ruby.notConfigured')}</p><button type="button" className="app-icon-button" disabled={checking} aria-label={t('ruby.checkConnection')} title={t('ruby.checkConnection')} onClick={() => { setChecking(true); setRetry(value => value + 1); }}><RotateCw size={16} className={checking ? 'motion-safe:animate-spin' : ''} /></button></div>}
+      {config && !serviceReady && <div role="status" className="ruby-notice"><p>{t('ruby.notConfigured')}</p><button type="button" className="app-icon-button" disabled={checking} aria-label={t('ruby.checkConnection')} title={t('ruby.checkConnection')} onClick={() => { setChecking(true); setRetry(value => value + 1); }}><RotateCw size={16} className={checking ? 'motion-safe:animate-spin' : ''} /></button></div>}
       {error && <p className="ruby-notice is-error" role="alert">{error}</p>}
       <form className="ruby-composer" onSubmit={submit} aria-label={t('ruby.questionForm')}>
         <div className="ruby-input-row">
           <textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} />
           <div className="ruddy-composer-tools">
             <ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />
-            <button type="submit" className="ruby-send" disabled={!config?.enabled || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
+            <button type="submit" className="ruby-send" disabled={!serviceReady || exhausted || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
           </div>
         </div>
         {draft.length >= 3200 && <div className="ruby-input-footer"><span className="tabular-nums">{draft.length}/4000</span></div>}
       </form>
-      <div className="ruby-footnote"><span>{t('ruby.powered')}</span><details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details></div>
+      <div className="ruby-footnote"><details className="ruby-beta-info"><summary>{t('ruby.betaSummary')}</summary><p>{t('ruby.betaExplanation')}</p></details><details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details></div>
     </div></div>
     {confirmClear && <Modal compact title={t('ruby.newChat')} onClose={() => setConfirmClear(false)}><p className="text-sm leading-6 text-zinc-400">{t('ruby.clearHint')}</p><div className="mt-5 flex justify-end gap-2"><button className="app-button app-button-secondary" onClick={() => setConfirmClear(false)}>{t('Cancel')}</button><button className="app-button app-button-primary" onClick={() => { clear(); setIdeas(nextIdeas(account)); setConfirmClear(false); if (narrow) setHistory(false); }}>{t('ruby.startNew')}</button></div></Modal>}
     </div>

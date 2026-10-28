@@ -37,6 +37,8 @@ services:
         value: "0"
       - key: TEACHER_REGISTRATION_OPEN
         value: "0"
+      - key: TEACHER_MODE_ENABLED
+        value: "0"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

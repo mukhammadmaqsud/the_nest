@@ -3,15 +3,22 @@ from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from .models import Profile
 from .devices import session_active
-from .auth_policy import password_allowed
+from .auth_policy import password_allowed, TeacherModePaused
 from .account_email import quarantined
 
 
 class AccountAuthentication(JWTAuthentication):
+    allow_paused_owner = False
+
     def get_user(self, validated_token):
         user = super().get_user(validated_token)
-        if not Profile.objects.filter(user=user, user__is_active=True).exists() or quarantined(user):
+        role = Profile.objects.filter(user=user, user__is_active=True).values_list('role', flat=True).first()
+        if not role or quarantined(user):
             raise AuthenticationFailed('This account is unavailable.')
+        if role == 'TEACHER' and not settings.TEACHER_MODE_ENABLED:
+            from .owner_access import verified_owner
+            if not (self.allow_paused_owner and validated_token.get('provider') == 'google' and verified_owner(user)):
+                raise TeacherModePaused()
         if validated_token.get('provider') != 'google' and not password_allowed(user):
             raise AuthenticationFailed('Please sign in with Google.')
         if settings.GOOGLE_AUTH_ONLY:

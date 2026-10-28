@@ -56,6 +56,7 @@ for (const [path, name] of Object.entries({
   './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer', './modules/ruby/RubyAI': 'ruby',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
   './modules/profile/SharedProfilePage': 'shared-profile',
+  './modules/profile/AccountActions': 'account-actions',
   './modules/teacher/TeacherCourses': 'teacher-courses', './modules/teacher/TeacherCourseEditor': 'course-editor', './modules/courses/CourseViewer': 'course-viewer',
   './modules/courses/CourseProgressSync': 'course-progress-sync',
 })) imports[path] = stub(name);
@@ -113,7 +114,8 @@ try {
     assert.ok(publicHome.includes(`href="${role === 'TEACHER' ? '/teacher' : '/app'}"`));
     assert.ok(publicHome.includes('Davom etish'), 'restored sessions get a working continue action');
     assert.ok(!publicHome.includes('data-test="app-updates"'));
-    assert.ok(render('/u/someone').includes('data-test="shared-profile"'), `${role}: canonical shared profiles work across account roles`);
+    if (role === 'STUDENT') assert.ok(render('/u/someone').includes('data-test="shared-profile"'), 'student shared profiles remain accessible');
+    else assert.ok(!render('/u/someone').includes('data-test="shared-profile"'), 'paused teacher sessions cannot enter shared application views');
   }
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
   assert.ok(render('/u/someone').includes('data-test="shared-profile"'), 'anonymous visitors can open a shared public profile');
@@ -138,11 +140,14 @@ try {
   assert.ok(!render('/app/messenger').includes('data-test="messenger"'), 'Messenger requires authentication');
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: true, user: { role: 'TEACHER', profile: { onboardingComplete: true } } };
   assert.ok(!render('/app').includes('data-test="dashboard"'), 'student dashboard remains role-protected');
-  assert.ok(render('/teacher').includes('data-test="teacher"'));
-  assert.ok(render('/teacher').includes('data-test="app-updates"'), 'teacher workspaces retain automatic updates');
-  assert.ok(render('/teacher/messenger').includes('data-test="messenger"'));
+  for (const path of ['/teacher', '/teacher/messenger', '/app', '/chat', '/auth']) {
+    const paused = render(path);
+    assert.ok(paused.includes('Ustoz rejimi vaqtincha to‘xtatilgan.'), `${path}: teacher sessions show the pause explanation`);
+    assert.ok(paused.includes('data-test="account-actions"'), 'paused accounts can sign out');
+    assert.ok(!paused.includes('data-test="app-updates"') && !paused.includes('data-test="messenger"'));
+  }
   assert.ok(!render('/app/messenger').includes('data-test="messenger"'), 'teachers use their own Messenger route');
-  for (const [role, routes] of [['STUDENT', [['/app','dashboard'],['/app/norpad','norpad'],['/app/timer','timer'],['/app/messenger','messenger']]], ['TEACHER', [['/teacher','teacher'],['/teacher/messenger','messenger']]]]) {
+  for (const [role, routes] of [['STUDENT', [['/app','dashboard'],['/app/norpad','norpad'],['/app/timer','timer'],['/app/messenger','messenger']]]]) {
     globalThis.__landingAuth = { isLoading:false, isAuthenticated:true, user:{role,profile:{onboardingComplete:false}} };
     for(const [path, name] of routes) assert.ok(render(path).includes(`data-test="${name}"`),`${path}: an incomplete profile must not block navigation`);
   }

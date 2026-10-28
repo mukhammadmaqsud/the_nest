@@ -7,7 +7,7 @@ from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import get_user_model
 from django.db import transaction, IntegrityError
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect, FileResponse
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
@@ -28,6 +28,30 @@ class OwnerSite(admin.AdminSite):
     index_title = 'Hisoblar va username qoidalari'
     site_url = '/app'
     index_template = 'owner_console/index.html'
+
+    def get_urls(self):
+        return [path('system/', self.admin_view(self.system_status), name='system_status')] + super().get_urls()
+
+    def system_status(self, request):
+        from .database_backup import create_backup, runtime_status
+        form = BackupForm(request.POST or None)
+        if request.method == 'POST' and form.is_valid():
+            output, size, digest = create_backup()
+            try:
+                LogEntry.objects.create(user=request.user, object_repr='Database backup', action_flag=CHANGE,
+                    change_message='Baza nusxasi tayyorlandi. Brauzerga yuklab olish boshlandi; tashqi saqlash tasdiqlanmagan.')
+            except Exception:
+                output.close()
+                raise
+            response = FileResponse(output, as_attachment=True,
+                filename=f'anordesk-data-{timezone.now():%Y%m%d-%H%M%S}.json.gz', content_type='application/gzip')
+            response['Content-Length'] = size
+            response['X-Backup-SHA256'] = digest
+            return response
+        request.current_app = self.name
+        return TemplateResponse(request, 'owner_console/system_status.html', {
+            **self.each_context(request), 'title': 'Server va zaxira nusxa', 'runtime': runtime_status(), 'form': form,
+        })
 
     def has_permission(self, request):
         return request.user.is_staff and request.user.is_superuser and verified_owner(request.user)
@@ -51,6 +75,10 @@ class OwnerSite(admin.AdminSite):
 
 
 owner_site = OwnerSite(name='owner_console')
+
+
+class BackupForm(forms.Form):
+    private_storage = forms.BooleanField(label='Nusxada shaxsiy ma’lumotlar borligini tushunaman va uni himoyalangan joyda saqlayman')
 
 
 class SupportForm(forms.Form):

@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="owner-support">
+  <h2>Amaldagi server holati</h2>
+  <table class="owner-summary"><tbody>
+    <tr><th>Baza turi</th><td>{{ runtime.database }}</td></tr>
+    <tr><th>RuddyAI sozlangan</th><td>{{ runtime.ai_configured|yesno:"Ha,Yo‘q" }}</td></tr>
+    <tr><th>Bir hisobga kunlik AI limiti</th><td>{{ runtime.ai_daily_limit }}</td></tr>
+    <tr><th>Xizmatning umumiy kunlik AI chegarasi</th><td>{{ runtime.ai_service_limit }}</td></tr>
+    <tr><th>Redis sozlangan</th><td>{{ runtime.redis_configured|yesno:"Ha,Yo‘q" }}</td></tr>
+    <tr><th>Profil rasmlari xizmati sozlangan</th><td>{{ runtime.avatar_configured|yesno:"Ha,Yo‘q" }}</td></tr>
+  </tbody></table>
+  {% if not runtime.external_database %}<p class="owner-delete-note">SQLite ishlatilmoqda. Server qayta yaratilganda ma’lumot yo‘qolmasligi uchun doimiy disk va nusxalarni tekshiring. PostgreSQL’ga o‘tishdan oldin mavjud ma’lumotlarni ko‘chirish kerak.</p>{% endif %}
+  <p>Bu ro‘yxat sozlama mavjudligini ko‘rsatadi. U xizmatning doimiy ishlashi yoki avtomatik backup borligini tasdiqlamaydi.</p>
+  <h2>Baza nusxasini yuklab olish</h2>
+  <p>Hisoblar, NorPad/Timer, savat, AI va Messenger suhbatlari hamda kurs yozuvlari olinadi. Server parollari va API kalitlari nusxaga kirmaydi. Tiklanganda foydalanuvchilar qayta kiradi.</p>
+  <p>Profil rasmlarining fayllari va tashqi videolar alohida xizmatlarda qoladi; bu fayllarning o‘zi ushbu baza nusxasiga kirmaydi. Nusxani serverdan tashqarida saqlang. Bu avtomatik kunlik zaxira emas.</p>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="default" type="submit">Zaxira nusxani yuklab olish</button></form>
+  <p><a href="{% url 'owner_console:index' %}">Boshqaruvga qaytish</a></p>
+</div>
+{% endblock %}

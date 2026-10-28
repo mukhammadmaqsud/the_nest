@@ -28,8 +28,12 @@ const timer = makeStore({ tick() {} });
 class ApiError extends Error { constructor(messageOrStatus, status = messageOrStatus) { super('request failed'); this.status = status; } }
 globalThis.__devices = { pad, timer, ApiError,
   useEffect: effect => { cleanup = effect(); }, useState: value => [value, () => {}],
-  api: async (_, options) => {
+  api: async (path, options) => {
     if (offline) throw new ApiError(0);
+    if (path === '/workspace/revision/') {
+      if (legacyWire) throw new ApiError(404);
+      return { revision: remote.revision };
+    }
     if (!options) { reads++; return respond(remote); }
     if (alwaysConflict) throw new ApiError(409);
     const submitted = JSON.parse(options.body);
@@ -54,8 +58,10 @@ const replacements = {
 };
 let compiled = ts.transpileModule(readFileSync(new URL('../src/components/WorkspaceSync.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 for (const [key, value] of Object.entries(replacements)) compiled = compiled.replaceAll(`'${key}'`, JSON.stringify(value)).replaceAll(`"${key}"`, JSON.stringify(value));
-const oldInterval = globalThis.setInterval, oldClear = globalThis.clearInterval;
-globalThis.setInterval = fn => { periodic = fn; return 1; };
+const oldInterval = globalThis.setInterval, oldClear = globalThis.clearInterval, oldNow = Date.now;
+let now = Date.now();
+Date.now = () => now;
+globalThis.setInterval = fn => { periodic = () => { now += 1500; fn(); }; return 1; };
 globalThis.clearInterval = () => {};
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 try {
@@ -65,7 +71,7 @@ try {
   WorkspaceSync({ children: null }); await settle();
   assert.equal(pad.getState().notes[0].content, 'original');
   remote.data.norpad.notes[0].content = 'phone edit'; remote.revision++;
-  for (let i = 0; i < 3; i++) { periodic(); await settle(); }
+  for (let i = 0; i < 8; i++) { periodic(); await settle(); }
   assert.equal(pad.getState().notes[0].content, 'phone edit', 'a clean desktop automatically receives phone changes');
   pad.setState({ notes: pad.getState().notes.map(note => note.id === 'b' ? { ...note, content: 'desktop edit' } : note) });
   remote.data.norpad.notes.push(n('c', 'phone new note')); remote.revision++;
@@ -114,7 +120,7 @@ try {
   assert.ok(remote.data.norpad.notes.some(note=>note.id==='rollout-new'));
   legacyWire = false;
   remote.data.norpad.notes.push(n('upgraded','Backend upgraded')); remote.revision++;
-  for(let i=0;i<3;i++){periodic();await settle();}
+  for(let i=0;i<8;i++){periodic();await settle();}
   assert.ok(pad.getState().notes.some(note=>note.id==='upgraded'));
   pad.setState({notes:[...pad.getState().notes,n('pending-trash','Last draft must be saved before trash')]});
   alwaysConflict = true;
@@ -128,6 +134,7 @@ try {
   cleanup();
 } finally {
   globalThis.setInterval = oldInterval; globalThis.clearInterval = oldClear;
+  Date.now = oldNow;
   delete globalThis.__devices;
   delete globalThis.document;
 }

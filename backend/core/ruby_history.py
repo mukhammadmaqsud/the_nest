@@ -133,13 +133,13 @@ def conversation(request, conversation_id):
         return private(detail(row))
 
 
-def persistent_study(user, data):
+def persistent_study(user, data, personal_key=None):
     with transaction.atomic():
         conversation = RubyConversation.objects.select_for_update().filter(user=user, pk=data['conversationId']).first()
         if not conversation:
             if RubyConversation.objects.all_with_deleted().filter(pk=data['conversationId']).exists():
                 raise RubyError('ruby_history_missing', 404)
-            if not enabled():
+            if not enabled(personal_key):
                 raise RubyError('ruby_not_configured')
             try:
                 with transaction.atomic():
@@ -156,9 +156,9 @@ def persistent_study(user, data):
             raise RubyError('ruby_in_progress', 409)
         if conversation.turns.filter(status='COMPLETE').count() >= MAX_TURNS:
             raise RubyError('ruby_conversation_full', 409)
-        if not enabled():
+        if not enabled(personal_key):
             raise RubyError('ruby_not_configured')
-        reserve_request(user.pk)
+        reserve_request(user.pk, personal=bool(personal_key))
         if turn:
             turn.status, turn.error_code, turn.attempt = 'PENDING', '', uuid4()
             turn.save(update_fields=['status', 'error_code', 'attempt', 'updated_at'])
@@ -172,7 +172,7 @@ def persistent_study(user, data):
         context = conversation_context(conversation, data['mode'])
         attempt = turn.attempt
     try:
-        reply = generate({**data, 'history': context})
+        reply = generate({**data, 'history': context}, personal_key)
     except RubyError as error:
         RubyStudyTurn.objects.filter(pk=turn.pk, attempt=attempt, status='PENDING').update(status='FAILED', error_code=error.code)
         raise

@@ -8,9 +8,11 @@ import requests
 from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.core.cache import caches
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.db import connection, connections
+from unittest import skipUnless
+from django.test import TestCase, TransactionTestCase, override_settings
 from rest_framework.test import APIClient
-from .models import Profile, Workspace
+from .models import Profile, Workspace, RubyDailyUsage, RubyServiceUsage
 from .ruby_ai import RubyError, reserve_request
 
 
@@ -156,7 +158,7 @@ class RubyStudyTests(TestCase):
         self.assertEqual(self.ask().data['code'], 'ruby_limit')
         self.client.force_authenticate(self.other)
         self.assertEqual(self.ask().status_code, 200)
-        self.assertEqual(self.ask().data['code'], 'ruby_limit')
+        self.assertEqual(self.ask().data['code'], 'ruby_global_limit')
         self.assertEqual(self.provider.call_count, 3)
 
     def test_per_minute_cap(self):
@@ -203,21 +205,46 @@ class RubyStudyTests(TestCase):
             self.assertNotIn('reply', response.data)
 
 
-class RubySharedQuotaTests(SimpleTestCase):
-    def test_shared_redis_counters_hold_under_concurrent_requests(self):
+@skipUnless(connection.vendor == 'postgresql', 'Row-lock concurrency requires PostgreSQL')
+class RubySharedQuotaTests(TransactionTestCase):
+    def test_parallel_requests_cannot_cross_the_tenth_daily_request(self):
+        user = get_user_model().objects.create_user(username='quota-boundary')
+        day = datetime(2026, 1, 2, tzinfo=timezone.utc)
+        RubyDailyUsage.objects.create(user=user, day=day.date(), used=9)
+        config = {'messenger': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': settings.REDIS_URL, 'KEY_PREFIX': f'ruby-boundary-{uuid4()}'}}
+        with override_settings(CACHES=config, RUBY_AI_DAILY_LIMIT=10, RUBY_AI_GLOBAL_DAILY_LIMIT=200), patch('core.ruby_ai.datetime', wraps=datetime) as clock:
+            clock.now.return_value = day
+            def attempt(_):
+                try:
+                    reserve_request(user.pk)
+                    return True
+                except RubyError as error:
+                    self.assertIn(error.code, ('ruby_limit', 'ruby_rate_limit'))
+                    return False
+                finally:
+                    connections.close_all()
+            with ThreadPoolExecutor(max_workers=12) as pool:
+                self.assertEqual(sum(pool.map(attempt, range(12))), 1)
+        self.assertEqual(RubyDailyUsage.objects.get().used, 10)
+        self.assertEqual(RubyServiceUsage.objects.get().used, 1)
+
+    def test_shared_redis_and_durable_counters_hold_under_concurrent_requests(self):
+        users = [get_user_model().objects.create_user(username=f'quota-concurrent-{i}') for i in range(12)]
         for global_limit, same_user, expected in [(2, False, 2), (20, True, 3)]:
+            RubyDailyUsage.objects.all().delete(); RubyServiceUsage.objects.all().delete()
             config = {'messenger': {'BACKEND': 'django.core.cache.backends.redis.RedisCache',
                                    'LOCATION': settings.REDIS_URL, 'KEY_PREFIX': f'ruby-test-{uuid4()}'}}
-            with override_settings(CACHES=config, RUBY_AI_DAILY_LIMIT=10, RUBY_AI_GLOBAL_DAILY_LIMIT=global_limit), patch('core.ruby_ai.datetime') as clock:
+            with override_settings(CACHES=config, RUBY_AI_DAILY_LIMIT=10, RUBY_AI_GLOBAL_DAILY_LIMIT=global_limit), patch('core.ruby_ai.datetime', wraps=datetime) as clock:
                 clock.now.return_value = datetime(2026, 1, 1, tzinfo=timezone.utc)
-
                 def attempt(index):
                     try:
-                        reserve_request('same' if same_user else str(index))
+                        reserve_request(users[0 if same_user else index].pk)
                         return True
                     except RubyError as error:
-                        self.assertEqual(error.code, 'ruby_limit')
+                        self.assertIn(error.code, ('ruby_limit', 'ruby_global_limit', 'ruby_rate_limit'))
                         return False
-
+                    finally:
+                        connections.close_all()
                 with ThreadPoolExecutor(max_workers=12) as pool:
                     self.assertEqual(sum(pool.map(attempt, range(12))), expected)
+                self.assertEqual(RubyServiceUsage.objects.get().used, expected)

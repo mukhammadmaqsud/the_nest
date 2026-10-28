@@ -7,6 +7,7 @@ import { flushPendingEditor } from '@/lib/workspaceFlush';
 import { normalizeMode, replyDocument, type RubyMode, type RubyTurn, type RubyConversation, type RubyConversationDetail, type RubyPending } from '@/modules/ruby/ruby';
 
 interface RubyState {
+  personalKey: string; setPersonalKey: (key: string) => void;
   draft: string; mode: RubyMode; turns: RubyTurn[]; busy: boolean; sending: boolean; loading: boolean; error: string;
   conversationId: string | null; title: string; pending: RubyPending | null; animatedId: string | null;
   conversations: RubyConversation[]; next: string | null; historyBusy: boolean; historyError: string; initialized: boolean;
@@ -17,13 +18,15 @@ interface RubyState {
   send: () => Promise<void>; clear: () => void; save: (id: string) => string | null; finishReveal: (id: string) => void;
 }
 const empty = () => ({ draft: '', mode: 'general' as RubyMode, turns: [] as RubyTurn[], busy: false, sending: false, loading: false, error: '', conversationId: null as string | null, title: '', pending: null as RubyPending | null, animatedId: null as string | null });
-const initial = () => ({ ...empty(), conversations: [] as RubyConversation[], next: null as string | null, historyBusy: false, historyError: '', initialized: false });
+const initial = () => ({ ...empty(), personalKey: '', conversations: [] as RubyConversation[], next: null as string | null, historyBusy: false, historyError: '', initialized: false });
 let controller: AbortController | null = null;
 let selection = 0, accountGeneration = 0, listRevision = 0, readRevision = 0;
 const drafts = new Map<string, { draft: string; mode: RubyMode }>();
 const exports = new Map<string, string>();
 const errors: Record<string, TranslationKey> = {
   ruby_not_configured: 'ruby.notConfigured', ruby_limit: 'ruby.limit', ruby_busy: 'ruby.providerBusy',
+  ruby_rate_limit: 'ruby.rateLimit', ruby_global_limit: 'ruby.globalLimit',
+  ruby_personal_key_invalid: 'ruby.personalKeyInvalid',
   ruby_blocked: 'ruby.blocked', ruby_invalid_response: 'ruby.invalidResponse', ruby_unavailable: 'ruby.unavailable',
   ruby_conversation_full: 'ruby.conversationFull', ruby_in_progress: 'ruby.inProgress', ruby_history_missing: 'ruby.historyMissing', ruby_request_changed: 'error.conflict',
 };
@@ -56,6 +59,7 @@ export const useRubyStore = create<RubyState>((set, get) => {
   const stash = () => { const state = get(); drafts.set(state.conversationId ?? 'new', { draft: state.draft, mode: state.mode }); };
   return {
     ...initial(), setDraft: draft => set({ draft }), setMode: mode => set({ mode: normalizeMode(mode), error: '' }),
+    setPersonalKey: personalKey => { if (!get().sending) set({ personalKey, error: '' }); },
     finishReveal: id => { if (get().animatedId === id) set({ animatedId: null }); },
     initialize: async () => {
       const owner = useAuthStore.getState().user?.id;
@@ -116,7 +120,9 @@ export const useRubyStore = create<RubyState>((set, get) => {
       remember(owner, id); drafts.delete(id); drafts.delete('new');
       set({ conversationId: id, draft: '', busy: true, sending: true, error: '', animatedId: null, pending: { id: requestId, mode, prompt, status: 'PENDING', errorCode: '' } });
       try {
-        const value = await api<{ conversation: RubyConversationDetail }>('/ruddy/study/', { method: 'POST', signal: controller.signal, body: JSON.stringify({ mode, language, prompt, conversationId: id, requestId }) });
+        const value = await api<{ conversation: RubyConversationDetail }>('/ruddy/study/', { method: 'POST', signal: controller.signal,
+          ...(state.personalKey ? { headers: { 'X-Ruddy-API-Key': state.personalKey } } : {}),
+          body: JSON.stringify({ mode, language, prompt, conversationId: id, requestId }) });
         if (currentAccount(owner, generation) && revision === selection) receive(value.conversation, true);
       } catch (error) {
         if (!currentAccount(owner, generation) || revision !== selection) return;

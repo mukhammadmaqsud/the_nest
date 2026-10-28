@@ -36,7 +36,9 @@ class OwnerConsoleMiddleware:
             token = RefreshToken(raw)
             if token.get('provider') != 'google':
                 raise TokenError('Google verification required')
-            user = AccountAuthentication().get_user(token)
+            authentication = AccountAuthentication()
+            authentication.allow_paused_owner = True
+            user = authentication.get_user(token)
             if not verified_owner(user):
                 raise TokenError('Unavailable')
             # Admin permissions exist only on this verified console request.

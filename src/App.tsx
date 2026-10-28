@@ -30,6 +30,7 @@ import WorkspaceSync from './components/WorkspaceSync';
 import LoadingScreen from './components/ui/LoadingScreen';
 import { useAuthStore, type UserRole } from './store/useAuthStore';
 import { BookOpen, Clock3 } from 'lucide-react';
+import AccountActions from './modules/profile/AccountActions';
 
 const Placeholder = ({ name }: { name: string }) => {
   const Icon = name === t('My Courses') || name === t('Course Creator') ? BookOpen : Clock3;
@@ -50,14 +51,17 @@ const Placeholder = ({ name }: { name: string }) => {
 const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
 const LandingPage = lazy(() => import('./modules/landing/LandingPage'));
 
+const TeacherPaused = () => <main className="flex h-full items-center justify-center p-6"><div className="max-w-md space-y-5"><h1 className="text-xl font-semibold">{t('auth.teacherModePaused')}</h1><AccountActions /></div></main>;
+
 const SessionGate = ({ children }: { children: ReactNode }) => {
-  const { isInitializing, sessionError, initialize, logout } = useAuthStore();
+  const { user, isInitializing, sessionError, initialize, logout } = useAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const installed = useInstalledApp();
   if ((pathname === '/' && !installed) || pathname === '/auth/reset') return children;
   if (isInitializing) return <LoadingScreen />;
   if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} onSignOut={sessionError === t('devices.limitError') ? async () => { await logout(); navigate('/auth', { replace: true }); } : undefined} />;
+  if (user?.role === 'TEACHER') return <TeacherPaused />;
   return children;
 };
 
@@ -72,6 +76,7 @@ const ProtectedRoute = ({ role }: { role: UserRole }) => {
   const { user, isAuthenticated, isLoading } = useAuthStore();
   if (isLoading) return <LoadingScreen />;
   if (!isAuthenticated || !user) return <Navigate to="/auth" replace />;
+  if (user.role === 'TEACHER') return <TeacherPaused />;
   if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
   return <Outlet />;
 };
