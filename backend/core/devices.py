@@ -1,5 +1,6 @@
 """Two server-enforced browser slots, protected primary devices and revocation."""
 import logging
+import hashlib
 import re
 import secrets
 from datetime import timedelta
@@ -8,6 +9,7 @@ from uuid import UUID
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.contrib.auth import get_user_model
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
@@ -27,7 +29,16 @@ class DeviceError(APIException):
 
 
 def browser_key(value):
-    return salted_hmac('account-browser-v1', value, algorithm='sha256').hexdigest()
+    # The cookie is already 256 random bits and is not an authentication token.
+    # Its identifier must survive signing-key rotation, just like its DB row.
+    return hashlib.sha256(f'account-browser-v2:{value}'.encode()).hexdigest()
+
+
+def browser_keys(value):
+    # Recognise existing registrations and upgrade them lazily, without freeing
+    # slots or identifying a device by its (non-unique) user agent/IP address.
+    return {browser_key(value), *(salted_hmac('account-browser-v1', value, secret=secret, algorithm='sha256').hexdigest()
+                                 for secret in [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS])}
 
 
 def browser_name(request):
@@ -63,13 +74,14 @@ def enroll_device(user, request=None, device=None):
     if not re.fullmatch(r'[A-Za-z0-9_-]{43}', value):
         value = secrets.token_urlsafe(32)
     key = browser_key(value)
+    keys = browser_keys(value)
     rows = list(AccountDevice.objects.filter(user=user, revoked_at__isnull=True))
     if device is not None:
         device = next((row for row in rows if row.pk == device.pk), None)
         if not device:
             raise DeviceError('device_revoked', 401)
     else:
-        device = next((row for row in rows if row.browser_key == key), None)
+        device = next((row for row in rows if row.browser_key in keys), None)
     if device is None:
         slot = next((slot for slot in (1, 2) if all(row.slot != slot for row in rows)), None)
         if slot is None:
@@ -77,7 +89,7 @@ def enroll_device(user, request=None, device=None):
         device = AccountDevice.objects.create(user=user, slot=slot, browser_key=key, name=browser_name(request))
     else:
         # A valid refresh can recover its browser cookie without creating a slot.
-        if any(row.pk != device.pk and row.browser_key == key for row in rows):
+        if any(row.pk != device.pk and row.browser_key in keys for row in rows):
             value = secrets.token_urlsafe(32)
             key = browser_key(value)
         device.browser_key, device.last_seen_at = key, timezone.now()

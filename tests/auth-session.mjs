@@ -141,5 +141,18 @@ try {
   assert.equal(calls, 1, 'a full device limit does not trigger transient-network retries');
   assert.equal(store.getState().sessionError, 'Two devices are connected');
   assert.equal(store.getState().isLoading, false);
+
+  mock.api = async (path, options) => {
+    assert.equal(path, '/auth/devices/recovery/confirm/');
+    assert.deepEqual(JSON.parse(options.body), { confirm: true });
+    return session;
+  };
+  await store.getState().recoverDevices();
+  assert.equal(store.getState().user.id, 'alice', 'owner recovery adopts only the server-issued session');
+  assert.equal(store.getState().isAuthenticated, true);
+  mock.api = async () => { throw new ApiError('Recovery expired', 401); };
+  await assert.rejects(store.getState().recoverDevices(), error => error.status === 401);
+  assert.equal(store.getState().isAuthenticated, false, 'an invalid recovery proof never grants a session');
+  assert.equal(mock.token, null);
 } finally { delete globalThis.__sessionTest; }
 console.log('PASS: restored sessions, shared startup request, offline/server retries, expired cookies and logout races');

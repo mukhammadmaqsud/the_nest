@@ -135,7 +135,15 @@ def callback(request):
         if not secrets.compare_digest(str(claims.get('nonce', '')), str(state['nonce'])):
             raise ValueError('nonce')
         identity = resolve_identity(claims, state['role'])
-        session = session_response(identity.user, provider='google', request=request)
+        try:
+            session = session_response(identity.user, provider='google', request=request)
+        except DeviceError as error:
+            if error.status_code != 409 or error.detail.get('code') != 'device_limit':
+                raise
+            from .device_recovery import begin
+            response = begin(identity, in_app)
+            response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
+            return response
         response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success{"&app=1" if in_app else ""}')
         response.cookies.update(session.cookies)
         response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')

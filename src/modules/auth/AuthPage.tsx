@@ -9,6 +9,7 @@ import { useAuthStore, type UserRole } from '@/store/useAuthStore';
 import { api } from '@/lib/api';
 import Logo from '@/components/ui/Logo';
 import LoadingScreen from '@/components/ui/LoadingScreen';
+import DeviceRecoveryPage from './DeviceRecoveryPage';
 import { learningReturn, rememberLearningReturn } from '@/lib/learningReturn';
 import { pendingProfileReturn } from '@/lib/profileSharing';
 import { pendingChatReturn } from '@/lib/chatReturn';
@@ -19,6 +20,7 @@ const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app'
 const AuthPage = () => {
   const navigate = useNavigate();
   const installed = useInstalledApp();
+  const recovering = new URLSearchParams(window.location.search).get('google') === 'recovery';
   const { login, register, isLoading, isAuthenticated, user } = useAuthStore();
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [role, setRole] = useState<UserRole>('STUDENT');
@@ -40,8 +42,10 @@ const AuthPage = () => {
     return () => { alive = false; };
   }, [configRetry]);
 
-  if (!isLoading && isAuthenticated && user) return <Navigate to={pendingChatReturn() || pendingProfileReturn() || (user.role === 'STUDENT' ? learningReturn() : null) || homeForRole(user.role)} replace />;
-  if (isLoading) return <LoadingScreen />;
+  const destination = (account: { role: UserRole }) => pendingChatReturn() || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role);
+  if (!recovering && !isLoading && isAuthenticated && user) return <Navigate to={destination(user)} replace />;
+  if (!recovering && isLoading) return <LoadingScreen />;
+  if (recovering) return <DeviceRecoveryPage onRecovered={account => navigate(destination(account), { replace: true })} onCancel={() => navigate('/auth', { replace: true })} />;
 
   const callbackSucceeded = new URLSearchParams(window.location.search).get('google') === 'success';
   const visibleError = error || (callbackSucceeded ? t('Your Google session could not be restored. Please sign in again.') : '');

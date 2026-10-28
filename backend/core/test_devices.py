@@ -7,9 +7,10 @@ from django.core.cache import caches
 from django.db import IntegrityError, close_old_connections, transaction
 from django.test import TestCase, TransactionTestCase, override_settings, RequestFactory
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
-from .devices import DeviceError
+from .devices import DeviceError, browser_key
 from .models import AccountDevice, Profile
 from .views import session_response
 
@@ -63,6 +64,38 @@ class DeviceTests(TestCase):
         self.assertEqual(AccessToken(refresh.data['accessToken'])['sid'], original)
         self.assertEqual(AccountDevice.objects.filter(revoked_at__isnull=True).count(), 2)
         self.assertEqual(AccountDevice.objects.get(pk=original).connected_at, created)
+
+    def test_browser_identifier_survives_signing_key_rotation(self):
+        first, second = self.two()
+        original = first.sid
+        cookie = first.cookies['anordesk_browser'].value
+        with override_settings(SECRET_KEY='rotated-test-signing-key'):
+            self.assertEqual(browser_key(cookie), AccountDevice.objects.get(pk=original).browser_key)
+            self.assertEqual(self.login(first).status_code, 200)
+            self.assertEqual(first.sid, original)
+        self.assertEqual(AccountDevice.objects.filter(revoked_at__isnull=True).count(), 2)
+
+    def test_legacy_cookie_hash_upgrades_without_using_another_slot(self):
+        first, second = self.two()
+        original = first.sid
+        cookie = first.cookies['anordesk_browser'].value
+        legacy = salted_hmac('account-browser-v1', cookie, algorithm='sha256').hexdigest()
+        AccountDevice.objects.filter(pk=original).update(browser_key=legacy)
+        self.assertEqual(self.login(first).status_code, 200)
+        self.assertEqual(first.sid, original)
+        self.assertEqual(AccountDevice.objects.get(pk=original).browser_key, browser_key(cookie))
+
+    def test_configured_previous_key_can_recognise_legacy_browser_cookie(self):
+        first, second = self.two()
+        original = first.sid
+        cookie = first.cookies['anordesk_browser'].value
+        old_key = 'previous-test-key'
+        legacy = salted_hmac('account-browser-v1', cookie, secret=old_key, algorithm='sha256').hexdigest()
+        AccountDevice.objects.filter(pk=original).update(browser_key=legacy)
+        with override_settings(SECRET_KEY='rotated-test-key', SECRET_KEY_FALLBACKS=[old_key]):
+            self.assertEqual(self.login(first).status_code, 200)
+            self.assertEqual(first.sid, original)
+            self.assertEqual(AccountDevice.objects.get(pk=original).browser_key, browser_key(cookie))
 
     def test_authenticated_requests_cannot_bypass_login_rate_limits(self):
         client = self.fresh_client(); self.login(client)

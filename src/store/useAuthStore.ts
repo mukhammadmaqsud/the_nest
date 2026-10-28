@@ -19,6 +19,7 @@ interface AuthState {
   user: AuthUser | null; isAuthenticated: boolean; accessToken: string | null; isLoading: boolean; isInitializing: boolean; sessionError: string | null;
   login: (input: LoginInput) => Promise<AuthUser>;
   register: (input: RegisterInput) => Promise<AuthUser>;
+  recoverDevices: () => Promise<AuthUser>;
   logout: () => Promise<void>; initialize: () => Promise<void>;
   updateProfile: (data: FormData | Partial<Profile>) => Promise<void>;
 }
@@ -50,7 +51,7 @@ export const useAuthStore = create<AuthState>((set) => {
     sessionRevision++;
     set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
   });
-  const authenticate = async (path: string, input: LoginInput) => {
+  const authenticate = async (path: string, input: object) => {
     const revision = ++sessionRevision;
     // Explicit sign-in must stand on the submitted credentials, even if an old
     // account or session restore was present before this attempt.
@@ -68,6 +69,7 @@ export const useAuthStore = create<AuthState>((set) => {
     user: null, isAuthenticated: false, accessToken: null, isLoading: true, isInitializing: true, sessionError: null,
     login: input => authenticate('/auth/login/', input),
     register: input => authenticate('/auth/register/', input),
+    recoverDevices: () => authenticate('/auth/devices/recovery/confirm/', { confirm: true }),
     initialize: () => {
       if (!initializing) {
         const revision = sessionRevision;

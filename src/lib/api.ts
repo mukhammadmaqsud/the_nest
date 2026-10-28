@@ -42,6 +42,7 @@ function responseMessage(error: unknown, status: number): string {
       device_limit: 'devices.limitError', device_primary_protected: 'devices.primaryProtected',
       device_management_locked: 'devices.managementLocked', device_revoked: 'devices.revoked',
       device_missing: 'devices.missing', device_use_logout: 'devices.useLogout',
+      device_recovery_expired: 'devices.recoveryExpired', device_recovery_changed: 'devices.recoveryChanged',
     };
     if (Object.hasOwn(accountErrors, error.code)) return t(accountErrors[error.code]);
   }

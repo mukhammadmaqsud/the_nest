@@ -6,6 +6,7 @@ from core import ruby_ai
 from core import ruby_history
 from core import norpad_trash
 from core import device_views
+from core import device_recovery
 from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
@@ -41,6 +42,8 @@ urlpatterns = [
     path('api/auth/login/', views.login),
     path('api/auth/refresh/', views.refresh),
     path('api/auth/logout/', views.logout),
+    path('api/auth/devices/recovery/', device_recovery.pending),
+    path('api/auth/devices/recovery/confirm/', device_recovery.confirm),
     path('api/account/devices/', device_views.devices),
     path('api/account/devices/<uuid:device_id>/', device_views.remove),
     path('api/account/devices/<uuid:device_id>/primary/', device_views.primary),
