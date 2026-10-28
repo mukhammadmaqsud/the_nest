@@ -24,9 +24,9 @@ try {
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(seo.description)}" />`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escape(seo.title)}" />`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escape(seo.description)}" />`);
-  // Only the public root receives this bootstrap. It stays readable regardless
-  // of installation, stale storage or Android link capture.
-  const bootstrap = `<script id="landing-bootstrap">(()=>{for(const href of ${JSON.stringify(landing.css)}){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+href;document.head.append(link)}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
+  // Only the public root receives this bootstrap. Browsers and crawlers keep
+  // its real HTML; installed windows switch to private entry before first paint.
+  const bootstrap = `<script id="landing-bootstrap">(()=>{if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches){document.documentElement.dataset.appRuntime='installed';const hidden=document.createElement('style');hidden.textContent='#landing-static{display:none}';document.head.append(hidden);location.replace('/app?launch=installed');return}for(const href of ${JSON.stringify(landing.css)}){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+href;document.head.append(link)}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
   const styles = landing.css.map(file => `<link rel="stylesheet" href="/${file}" />`).join('');
   const verifications = [...new Set([process.env.GOOGLE_SITE_VERIFICATION, seo.googleSiteVerification].filter(Boolean))];
   const extra = [

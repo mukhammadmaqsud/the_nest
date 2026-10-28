@@ -9,13 +9,16 @@ import './styles/globals.css';
 import './styles/mobile.css';
 import './styles/workspace.css';
 import { useAuthStore } from './store/useAuthStore';
-import { captureAppRuntime, registerAppWorker } from './lib/appRuntime';
+import { captureAppRuntime, isInstalledApp, registerAppWorker } from './lib/appRuntime';
+import { installAppViewport } from './lib/appViewport';
 import { listenForAppInstall } from './lib/appInstall';
 
 // Apply accent CSS variables before first render (prevents FOUC)
 document.documentElement.lang = language;
 initTheme();
 captureAppRuntime();
+const stopAppViewport = installAppViewport();
+if (import.meta.hot) import.meta.hot.dispose(stopAppViewport);
 listenForAppInstall();
 registerAppWorker();
 void useAuthStore.getState().initialize();
@@ -33,9 +36,9 @@ const mount = () => createRoot(rootEl).render(
 );
 
 // Keep the styled, prerendered public page visible until its interactive module is ready.
-// The public root stays public even when an OS opens it in an installed window.
+// Installed windows never preload or display the public landing.
 // Private app entries use their separate shell and never import the landing.
-if (window.location.pathname === '/' && document.getElementById('landing-static')) {
+if (window.location.pathname === '/' && !isInstalledApp() && document.getElementById('landing-static')) {
   void import('./modules/landing/LandingPage').then(mount).catch(() => {
     // Keep readable HTML and real navigation links if this chunk is unavailable.
   });

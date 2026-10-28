@@ -2,7 +2,7 @@
 
 The production `/` page is rendered from the real landing components at build time into `dist/index.html`. Its HTML includes the Uzbek introduction, tool descriptions and workspace preview, genuine product image sources, navigation and FAQ without JavaScript, cookies or a working API. The browser adds navigation, FAQ and installation behavior. No account stores or private data are serialized into this document.
 
-Private routes use `dist/app-shell.html`, an empty app shell. Direct private app entries never load the landing module or CSS. `/` always renders the public landing, including OS-captured links in standalone windows; installation and old session flags cannot redirect it to login. Session restoration changes CTAs to “Davom etish” without redirecting the homepage. Account access still requires the existing authenticated and role-protected routes.
+Private routes use `dist/app-shell.html`, an empty app shell. Direct private app entries never load the landing module or CSS. `/` renders the public landing in ordinary browser windows. Installed standalone windows replace a root launch with private app entry before first paint; stale session flags cannot redirect a fresh browser root visit to login. Crawlers still receive the complete server HTML. Session restoration changes CTAs to “Davom etish” without redirecting the homepage. Account access still requires the existing authenticated and role-protected routes.
 
 Search signals:
 

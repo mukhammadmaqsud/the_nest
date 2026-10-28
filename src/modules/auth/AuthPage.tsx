@@ -1,3 +1,4 @@
+import { useInstalledApp } from '@/lib/useInstalledApp';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { googleCallbackError } from '@/lib/googleSignIn';
 import { t } from '@/i18n';
@@ -17,6 +18,7 @@ const homeForRole = (role: UserRole) => role === 'TEACHER' ? '/teacher' : '/app'
 
 const AuthPage = () => {
   const navigate = useNavigate();
+  const installed = useInstalledApp();
   const { login, register, isLoading, isAuthenticated, user } = useAuthStore();
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [role, setRole] = useState<UserRole>('STUDENT');
@@ -56,7 +58,7 @@ const AuthPage = () => {
 
   return (
     <main className="auth-page brand-pomegranate">
-      <Link to="/" className="auth-back app-button text-zinc-400"><ArrowLeft size={16} />{t('Back to home')}</Link>
+      {!installed && <Link to="/" className="auth-back app-button text-zinc-400"><ArrowLeft size={16} />{t('Back to home')}</Link>}
       <section className="auth-form">
         <div className="w-full">
           <div className="w-full">

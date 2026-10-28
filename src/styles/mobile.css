@@ -78,3 +78,8 @@
 .app-sidebar-brand { border-bottom:1px solid var(--ui-border); }
 :where(button,a,summary):focus-visible { outline:2px solid var(--accent-text); outline-offset:3px; }
 @media(max-width:767px) { .app-page { padding:20px 16px 28px; } }
+
+/* Native page zoom is disabled only in the installed app; content remains
+   selectable and normal one-finger scrolling/dragging stays available. */
+html[data-app-runtime='installed'],html[data-app-runtime='installed'] body { touch-action:pan-x pan-y; }
+html[data-app-runtime='installed'] #landing-static { display:none; }

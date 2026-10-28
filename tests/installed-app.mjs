@@ -22,11 +22,15 @@ try {
     assert.equal(runtime.isInstalledApp(), true);
     window.navigator.standalone = false; media.matches = false; window.location = { pathname: '/auth', search: '' };
     assert.equal(runtime.isInstalledApp(), true, 'app mode survives sign-out, history navigation and OAuth display-mode changes');
+    window.location = { pathname: '/', search: '' };
+    assert.equal(runtime.isInstalledApp(), true, 'same-window SPA Back to root must stay inside the app');
+    window.location = { pathname: '/auth', search: '' };
     const reloaded = await fresh();
     assert.equal(reloaded.isInstalledApp(), true, 'app mode survives a reload in the same window');
     assert.equal(storage.get('anordesk:installed-window'), '1');
     window.location = { pathname: '/', search: '' }; reloaded.captureAppRuntime();
-    assert.equal(reloaded.isInstalledApp(), false, 'visiting the public root in a browser exits app mode');
+    const browserReload = await fresh(); browserReload.captureAppRuntime();
+    assert.equal(browserReload.isInstalledApp(), false, 'a fresh public browser visit exits stale app mode');
     assert.equal(storage.has('anordesk:installed-window'), false, 'old app markers must not trap a browser visit');
   }
   for (const options of [{}, { path: '/auth', search: '?google=success' }, { path: '/', search: '?app=1&next=https://evil.example' }]) {
@@ -39,6 +43,9 @@ try {
     assert.equal(runtime.isInstalledApp(), false, 'a stale stored flag cannot classify the public browser root as an app');
     runtime.captureAppRuntime(); assert.equal(storage.size, 0);
   }
+  browser(); window.matchMedia = text => ({matches:text.includes('(display-mode: fullscreen)')});
+  const fullscreenBrowser = await fresh(); fullscreenBrowser.captureAppRuntime();
+  assert.equal(fullscreenBrowser.isInstalledApp(), false, 'browser fullscreen is not proof of app installation');
   const { media, listeners } = browser(); const runtime = await fresh(); let updates = 0;
   const stop = runtime.watchAppRuntime(() => updates++);
   media.matches = true; listeners.get('media:change')();

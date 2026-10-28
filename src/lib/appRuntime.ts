@@ -1,14 +1,14 @@
 // App mode affects navigation only. It never grants access to an account.
 const key = 'anordesk:installed-window';
-const query = '(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)';
+const query = '(display-mode: standalone), (display-mode: minimal-ui)';
 let remembered = false;
 
 export function isInstalledApp(): boolean {
   if (typeof window === 'undefined') return false;
   const standalone = (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (standalone || window.matchMedia?.(query).matches) return true;
-  if (window.location.pathname === '/') return false;
   if (remembered) return true;
+  if (window.location.pathname === '/') return false;
   try { return window.sessionStorage.getItem(key) === '1'; } catch { return false; }
 }
 
@@ -18,7 +18,7 @@ export function captureAppRuntime(): void {
   if (typeof window === 'undefined') return;
   // A fresh public browser visit exits any stale app/OAuth navigation context.
   // Actual installed windows are still recognised by their display mode.
-  if (window.location.pathname === '/' && !(window.navigator as Navigator & { standalone?: boolean }).standalone && !window.matchMedia?.(query).matches) {
+  if (!remembered && window.location.pathname === '/' && !(window.navigator as Navigator & { standalone?: boolean }).standalone && !window.matchMedia?.(query).matches) {
     remembered = false;
     try { window.sessionStorage.removeItem(key); } catch { /* Restricted storage. */ }
     return;

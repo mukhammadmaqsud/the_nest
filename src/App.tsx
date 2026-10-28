@@ -1,3 +1,4 @@
+import { useInstalledApp } from '@/lib/useInstalledApp';
 import BrandMetadata from './components/BrandMetadata';
 import { BackNavigationProvider } from './components/BackNavigation';
 import AppUpdateNotice from './components/AppUpdates';
@@ -52,7 +53,8 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
   const { isInitializing, sessionError, initialize, logout } = useAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  if (pathname === '/') return children;
+  const installed = useInstalledApp();
+  if (pathname === '/' && !installed) return children;
   if (isInitializing) return <LoadingScreen />;
   if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} onSignOut={sessionError === t('devices.limitError') ? async () => { await logout(); navigate('/auth', { replace: true }); } : undefined} />;
   return children;
@@ -60,6 +62,8 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
 
 const EntryPage = () => {
   const { user, isAuthenticated } = useAuthStore();
+  const installed = useInstalledApp();
+  if (installed) return <Navigate to={isAuthenticated && user ? homeForRole(user.role) : '/auth'} replace />;
   return <Suspense fallback={<LoadingScreen />}><LandingPage accountHome={isAuthenticated && user ? homeForRole(user.role) : undefined} /></Suspense>;
 };
 
@@ -113,7 +117,8 @@ const RoleAwareFallback = () => {
 
 const App = () => {
   const { pathname } = useLocation();
-  const publicHome = pathname === '/';
+  const installed = useInstalledApp();
+  const publicHome = pathname === '/' && !installed;
   return (
   <div className="h-full w-full min-w-0" onContextMenu={event => event.preventDefault()}>
   <BackNavigationProvider><BrandMetadata />

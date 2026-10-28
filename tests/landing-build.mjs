@@ -40,19 +40,28 @@ for (const path of ['/', '/index.html', '/app-shell.html', '/landing.html', '/go
   assert.equal(matchesFallback.test(path), false, `${path}: never rewrite public files or backend traffic to the shell`);
 }
 
-// All root visits get the same public page, including OS-captured app links.
+// Browsers/crawlers keep public HTML; native app windows redirect before paint.
 const bootstrap = home.match(/<script id="landing-bootstrap">(.*?)<\/script>/s)[1];
 for (const mode of ['browser', 'standalone', 'ios', 'remembered']) {
-  const appended = [];
+  const appended = [], redirects = [];
   const document = { documentElement: { dataset: {} }, head: { append: item => appended.push(item) }, createElement: () => ({}) };
   vm.runInNewContext(bootstrap, {
     document, navigator: { standalone: mode === 'ios' },
     matchMedia: () => ({ matches: mode === 'standalone' }),
+    location: { replace: path => redirects.push(path) },
     sessionStorage: { getItem: () => mode === 'remembered' ? '1' : null },
   });
-  assert.ok(appended.some(item => item.rel === 'stylesheet'), `${mode}: root loads landing styles`);
-  assert.ok(appended.some(item => item.rel === 'modulepreload'));
-  for (const item of appended) assert.ok(existsSync(new URL('../dist' + item.href, import.meta.url)));
-  assert.equal(document.documentElement.dataset.appRuntime, undefined, 'root never hides public content');
+  if (['standalone','ios'].includes(mode)) {
+    assert.deepEqual(redirects, ['/app?launch=installed']);
+    assert.equal(document.documentElement.dataset.appRuntime, 'installed');
+    assert.ok(appended.some(item => item.textContent?.includes('#landing-static{display:none}')));
+    assert.ok(!appended.some(item => item.rel === 'stylesheet' || item.rel === 'modulepreload'), 'app must not preload public CSS or JS');
+  } else {
+    assert.equal(redirects.length, 0);
+    assert.ok(appended.some(item => item.rel === 'stylesheet'));
+    assert.ok(appended.some(item => item.rel === 'modulepreload'));
+    for (const item of appended) assert.ok(existsSync(new URL('../dist' + item.href, import.meta.url)));
+    assert.equal(document.documentElement.dataset.appRuntime, undefined);
+  }
 }
-console.log('PASS: public root in every display mode, private shell isolation and genuine search metadata');
+console.log('PASS: browser-first public entry, installed private entry before paint, private shell isolation and genuine search metadata');
