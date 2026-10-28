@@ -7,16 +7,18 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from .authentication import AccountAuthentication
 from .models import GoogleIdentity, Profile
+from .account_email import canonical_email, quarantined
 
 CONSOLE_PATH = '/api/auth/owner-console/'
 
 
 def owner_email(user):
-    return bool(user and user.email.strip().casefold() in settings.OWNER_CONSOLE_EMAILS)
+    email = canonical_email(getattr(user, 'email', ''))
+    return bool(email and email in {canonical_email(value) for value in settings.OWNER_CONSOLE_EMAILS})
 
 
 def verified_owner(user):
-    return bool(owner_email(user) and user.is_active and Profile.objects.filter(user=user).exists()
+    return bool(owner_email(user) and user.is_active and not quarantined(user) and Profile.objects.filter(user=user).exists()
                 and GoogleIdentity.objects.filter(user=user).exists())
 
 
@@ -49,5 +51,6 @@ class OwnerConsoleMiddleware:
                 response = self.get_response(request)
         response['Cache-Control'] = 'private, no-store'
         response['X-Robots-Tag'] = 'noindex, nofollow, nosnippet'
-        response['Referrer-Policy'] = 'no-referrer'
+        # Keep same-origin form provenance for CSRF; never send it off-site.
+        response['Referrer-Policy'] = 'same-origin'
         return response

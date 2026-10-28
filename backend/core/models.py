@@ -93,6 +93,15 @@ class AccountDevice(models.Model):
         indexes = [models.Index(fields=['user', 'revoked_at'])]
 
 
+class EmailQuarantine(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='email_quarantine_records')
+    original_email = models.CharField(max_length=254)
+    canonical_email = models.CharField(max_length=254, db_index=True)
+    primary_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='duplicate_email_records')
+    created_at = models.DateTimeField(default=timezone.now)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+
 class UsernameRule(models.Model):
     term = models.SlugField(max_length=40, unique=True)
     kind = models.CharField(max_length=12, choices=[('RESERVED', 'Band nom'), ('PROHIBITED', 'Taqiqlangan so‘z')])

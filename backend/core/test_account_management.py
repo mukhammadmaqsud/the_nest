@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import close_old_connections, connection
+from django.db import close_old_connections, connection, IntegrityError, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -109,6 +109,7 @@ class OwnerConsoleTests(TestCase):
         response = self.client.get(CONSOLE_PATH)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'AnorDesk boshqaruvi')
+        self.assertEqual(response['Referrer-Policy'], 'same-origin')
         self.assertNotContains(response, 'Workspace')
         self.assertIn('noindex', response['X-Robots-Tag'])
         self.owner.refresh_from_db()
@@ -116,6 +117,8 @@ class OwnerConsoleTests(TestCase):
         self.assertFalse(self.owner.is_superuser)
         with override_settings(OWNER_CONSOLE_EMAILS=[]):
             self.assertEqual(self.client.get(CONSOLE_PATH).status_code, 404)
+        with override_settings(OWNER_CONSOLE_EMAILS=['console.owner+panel@googlemail.com']):
+            self.assertEqual(self.client.get(CONSOLE_PATH).status_code, 200)
         AccountDevice.objects.filter(user=self.owner).update(revoked_at=timezone.now())
         self.assertEqual(self.client.get(CONSOLE_PATH).status_code, 404)
 
@@ -171,6 +174,12 @@ class OwnerConsoleTests(TestCase):
         self.assertNotIn(grant.token_hash, response.content.decode())
         self.assertNotIn('/auth/reset#', LogEntry.objects.latest('id').change_message)
         self.assertNotContains(self.client.get(self.support_url('reset')), '/auth/reset#')
+
+    def test_owner_forms_require_valid_origin_and_csrf(self):
+        payload = {'reason': 'Verified owner requested this support action', 'verified': 'on'}
+        self.assertEqual(self.client.post(self.support_url('disable'), payload, HTTP_ORIGIN='null').status_code, 403)
+        self.assertEqual(self.client.post(self.support_url('disable'), payload, HTTP_ORIGIN='https://evil.example').status_code, 403)
+        self.assertEqual(self.client.post(self.support_url('disable'), payload, HTTP_ORIGIN='http://testserver').status_code, 302)
 
 
 @override_settings(GOOGLE_AUTH_ONLY=False, OWNER_CONSOLE_EMAILS=['resetowner@gmail.com'])
@@ -308,7 +317,8 @@ class GoogleLinkSecurityTests(TestCase):
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {old.data['accessToken']}")
         self.assertEqual(client.get('/api/workspace/').status_code, 401)
         other = account('duplicateemail')
-        other.email = user.email.upper(); other.save()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            other.email = user.email.upper(); other.save()
         with self.assertRaises(ValueError):
             resolve_identity({'sub': 'unknown', 'email': user.email, 'email_verified': True}, 'STUDENT')
 

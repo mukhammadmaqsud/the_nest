@@ -23,6 +23,7 @@ from .models import Profile, Workspace
 from .workspace_schema import canonical_workspace, legacy_workspace, LEGACY_REFRESH_COOKIE
 from .workspace_validation import validate_workspace
 from .auth_policy import password_allowed
+from .account_email import canonical_email, mailbox_accounts, mailbox_reserved, quarantined
 from .username_policy import normalize_username, validate_username, UsernamePolicyError
 from .auth_throttles import PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle
 
@@ -196,7 +197,7 @@ def register(request):
         return Response({'detail': 'Please sign in with Google.'}, status=403)
     if not isinstance(request.data, dict):
         return Response({'detail': 'Invalid registration details.'}, status=400)
-    email = str(request.data.get('email', '')).strip().lower()
+    email = canonical_email(str(request.data.get('email', '')))
     nickname = str(request.data.get('nickname', ''))
     name = str(request.data.get('name', '')).strip()
     password = request.data.get('password', '')
@@ -211,8 +212,8 @@ def register(request):
         candidate = get_user_model()(username=email, email=email, first_name=name)
         validate_password(password, candidate)
         with transaction.atomic():
-            if get_user_model().objects.filter(email__iexact=email).exists():
-                return Response({'detail': 'Email or nickname is already registered.'}, status=400)
+            if mailbox_accounts(email).exists() or mailbox_reserved(email):
+                return Response({'code': 'email_already_registered', 'detail': 'This email already has an account. Sign in instead.'}, status=400)
             user = get_user_model().objects.create_user(username=email, email=email, password=password)
             Profile.objects.create(user=user, name=name, nickname=nickname, role=role)
             return session_response(user, request=request)
@@ -221,6 +222,8 @@ def register(request):
     except (ValidationError, serializers.ValidationError) as error:
         return Response({'detail': str(error)}, status=400)
     except IntegrityError:
+        if mailbox_accounts(email).exists() or mailbox_reserved(email):
+            return Response({'code': 'email_already_registered', 'detail': 'This email already has an account. Sign in instead.'}, status=400)
         return Response({'detail': 'Email or nickname is already registered.'}, status=400)
 
 @csrf_protect
@@ -233,11 +236,17 @@ def login(request):
         return Response({'detail': 'Please sign in with Google.'}, status=403)
     if not isinstance(request.data, dict) or not isinstance(request.data.get('password', ''), str):
         return Response({'detail': 'Invalid login details.'}, status=400)
-    email = str(request.data.get('email', '')).strip().lower()
+    email = canonical_email(str(request.data.get('email', '')))
     # Older accounts and Google-linked accounts may use an internal username.
     # The sign-in form accepts email; ambiguous email ownership must fail closed.
-    matches = list(get_user_model().objects.filter(email__iexact=email).values_list('username', flat=True)[:2])
-    user = authenticate(username=matches[0] if len(matches) == 1 else email, password=request.data.get('password', '')) if len(matches) < 2 else None
+    matches = list(mailbox_accounts(email).values_list('username', flat=True)[:2]) if email else []
+    user = None
+    if len(matches) == 1:
+        user = authenticate(username=matches[0], password=request.data.get('password', ''))
+    else:
+        # Preserve Django's dummy hash for unknown email addresses without
+        # authenticating an old internal username that happens to be that email.
+        get_user_model()().set_password(request.data.get('password', ''))
     if not user or not Profile.objects.filter(user=user).exists():
         return Response({'detail': 'Email or password is incorrect.'}, status=401)
     if not password_allowed(user):
@@ -258,7 +267,7 @@ def refresh(request):
             user = get_user_model().objects.select_for_update().get(pk=token['user_id'], is_active=True)
             OutstandingToken.objects.select_for_update().filter(jti=token['jti']).first()
             token.check_blacklist()
-            if not Profile.objects.filter(user=user).exists():
+            if not Profile.objects.filter(user=user).exists() or quarantined(user):
                 raise TokenError('Account unavailable')
             if token.get('provider') != 'google' and not password_allowed(user):
                 raise TokenError('Please sign in with Google.')

@@ -1260,5 +1260,8 @@
   "auth.repeatPassword": "Repeat password",
   "auth.savePassword": "Save password",
   "auth.passwordMismatch": "The passwords do not match. Check them again.",
-  "auth.passwordResetWeak": "Choose a stronger password of at least 8 characters, different from your name or email. Avoid common or all-numeric passwords."
+  "auth.passwordResetWeak": "Choose a stronger password of at least 8 characters, different from your name or email. Avoid common or all-numeric passwords.",
+  "auth.emailRegistered": "This email already has an account. Sign in instead; use Google if the account is linked to Google.",
+  "auth.emailConflict": "The accounts associated with this email need to be reviewed. Do not create another account; contact the administrator for help.",
+  "auth.oneEmailHint": "Each email has one AnorDesk account. If you joined with Google, continue using the Google button."
 }

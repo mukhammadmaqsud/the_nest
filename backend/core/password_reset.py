@@ -16,8 +16,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.exceptions import APIException
 from .auth_policy import password_allowed
-from .devices import revoke_device
-from .models import AccountDevice, PasswordResetGrant, Profile
+from .devices import revoke_account_sessions
+from .models import PasswordResetGrant, Profile
 from .views import AuthBootstrapThrottle, AuthThrottle, require_csrf
 from .owner_access import owner_email, verified_owner
 
@@ -115,8 +115,7 @@ def confirm(request):
         user.set_password(password)
         user.save(update_fields=['password'])
         PasswordResetGrant.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
-        for device in AccountDevice.objects.filter(user=user, revoked_at__isnull=True):
-            revoke_device(device)
+        revoke_account_sessions(user)
         LogEntry.objects.log_actions(user_id=grant.issued_by_id,
             queryset=get_user_model().objects.filter(pk=user.pk), action_flag=CHANGE,
             change_message=f'Foydalanuvchi bir martalik ruxsat #{grant.pk} orqali parolini yangiladi. Eski sessiyalar tugatildi.')

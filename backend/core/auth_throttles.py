@@ -2,6 +2,7 @@
 import hashlib
 from django.conf import settings
 from rest_framework.throttling import SimpleRateThrottle
+from .account_email import canonical_email
 
 
 class IpThrottle(SimpleRateThrottle):
@@ -38,7 +39,7 @@ class PasswordAccountThrottle(SimpleRateThrottle):
 
     def get_cache_key(self, request, view):
         data = request.data if isinstance(request.data, dict) else {}
-        email = str(data.get('email', ''))[:254].strip().casefold()
+        email = canonical_email(str(data.get('email', ''))[:254])
         # Do not retain raw email addresses in cache keys, and do not let a
         # pre-existing Authorization header switch anonymous guessing quotas.
         ident = hashlib.sha256(f'{self.get_ident(request)}:{email}'.encode()).hexdigest()

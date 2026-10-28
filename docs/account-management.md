@@ -25,6 +25,16 @@ Panel egalari hamda doimiy staff/superuser hisoblari bu support amallaridan himo
 
 Google hisoblari parol havolasi orqali qayta ochilmaydi. Ularning Google kirishi Google’ning hisobni tiklash jarayoni orqali tiklanadi; AnorDesk panelidan yo‘qolgan qurilma sessiyalarini tozalash mumkin. Google’ga ilk bor bog‘lanishda avvalgi tasdiqlanmagan parol va sessiyalar bekor qilinadi. Allaqachon Google’ga bog‘langan hisoblarning eski parol tokenlari ham qabul qilinmaydi. Google’ga bog‘lanmagan parol hisoblari saqlanadi.
 
+## Bitta email — bitta hisob
+
+`core.0019` migratsiyasi Django’ning mavjud User jadvaliga `account_unique_mailbox` funksional unique indeksini o‘rnatadi. Bu tekshiruv faqat API’da emas, baza darajasida ishlaydi: parallel Google/parol registratsiyalari ham ikkinchi hisob yarata olmaydi. Email bo‘shligi/harf registri va Gmail’dagi nuqta, `+qo‘shimcha`, `googlemail.com` variantlari bir manzil hisoblanadi. Boshqa domenlarda nuqta va `+` olib tashlanmaydi. Bo‘sh emailli ichki test/system yozuvlari indeksga kirmaydi. Ushbu indeks core migratsiyasiga tegishli; tayyor auth modelini jonli tizimda almashtirish talab qilinmaydi.
+
+Migratsiya eski takroriy guruhlarni tekshiradi. Guruhda aynan bitta Google identity bo‘lsa, o‘sha hisob emailni saqlaydi. Qolgan hisoblar **o‘chirilmaydi**: eski email `EmailQuarantine` tarixiga yoziladi, hisobning kirishi yopiladi, paroli yaroqsiz qilinadi va sessiya/tiklash ruxsatlari bekor qilinadi. Daftarlar, varaqlar, AI va Messenger suhbatlari, profil username’i hamda hisob ID’lari o‘zgarmaydi. Google tasdig‘i bo‘lmagan yoki bir nechta Google identity mavjud guruhda asosiy hisob taxmin qilinmaydi — takroriy yozuvlar tekshirilguncha kirishi yopiladi. PostgreSQL’da tozalash va indeks yaratish bitta tranzaksiyada hisob yozuvchilarini bloklab bajariladi; eski release shu paytda ikkinchi hisob qo‘sha olmaydi.
+
+Panelda original email bo‘yicha qidirsangiz, yopilgan yozuv ham **«Takroriy hisob: kirish yopilgan. Yozuvlar saqlangan»** belgisi bilan ko‘rinadi. Shunchaki «Faollashtirish» uni ochmaydi. Zarur bo‘lsa, **«Emailni tekshirib hisobni tiklash»** amalida hisob va email egaligini tekshirib sabab yozing. Boshqa hisob band qilgan emailga tiklash taqiqlanadi. Parol hisobi bo‘sh, tekshirilgan emailga tiklanadi va egasi yangi parol tanlashi uchun bir martalik havola beriladi. Google hisobi faqat o‘zining avvalgi Google emailiga tiklanadi va Google orqali kiradi. Hech bir amal ikki hisobning shaxsiy ma’lumotlarini avtomatik qo‘shmaydi.
+
+Migratsiya maxfiy ma’lumotlarni saqlash va himoya holatini o‘zboshimcha qaytarmaslik uchun qaytarilmaydigan deb belgilangan. Production’da migratsiyani orqaga aylantirib `EmailQuarantine` tarixini yo‘qotmang; tiklashni tasdiqlangan support amali orqali bajaring. Baza backup’i alohida talab bo‘lib qoladi.
+
 ## Username qoidalari
 
 Registratsiya va username o‘zgartirish bitta server siyosatidan foydalanadi. 3–40 ta lotin harfi, raqam, `_` yoki `-`; kamida bitta harf yoki raqam kerak. Harf registri, ajratgichlar, oxiridagi raqamlar va keng tarqalgan raqamli almashtirishlar hisobga olinadi. Boshlang‘ich ro‘yxatda AnorDesk, NorPad, RuddyAI, rasmiy xizmat nomlari, admin/support nomlari va nomaqbul so‘zlar bor.

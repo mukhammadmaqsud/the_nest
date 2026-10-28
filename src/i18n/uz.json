@@ -1260,5 +1260,8 @@
   "auth.repeatPassword": "Parolni takrorlang",
   "auth.savePassword": "Parolni saqlash",
   "auth.passwordMismatch": "Parollar bir xil emas. Qayta tekshiring.",
-  "auth.passwordResetWeak": "Kamida 8 ta belgidan iborat, ism yoki emailingizga o‘xshamaydigan kuchliroq parol tanlang. Oddiy va faqat raqamli parol ishlatmang."
+  "auth.passwordResetWeak": "Kamida 8 ta belgidan iborat, ism yoki emailingizga o‘xshamaydigan kuchliroq parol tanlang. Oddiy va faqat raqamli parol ishlatmang.",
+  "auth.emailRegistered": "Bu email bilan hisob mavjud. Yangi hisob ochish o‘rniga kiring; Google’ga bog‘langan bo‘lsa, «Google orqali davom etish»ni tanlang.",
+  "auth.emailConflict": "Bu emailga bog‘langan hisoblar tekshirilishi kerak. Yangi hisob ochmang; yordam uchun administratorga murojaat qiling.",
+  "auth.oneEmailHint": "Har bir email uchun bitta AnorDesk hisobi ochiladi. Google orqali kirgan bo‘lsangiz, o‘sha tugmadan foydalaning."
 }

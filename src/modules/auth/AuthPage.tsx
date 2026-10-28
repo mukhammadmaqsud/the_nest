@@ -90,7 +90,7 @@ const AuthPage = () => {
               ))}
             </div>
             <form onSubmit={submit} className="mt-7 space-y-4">
-              <p className="text-xs leading-6 text-zinc-400">{t(mode === 'login' ? 'Enter the password you created for AnorDesk.' : 'Create a separate password for your AnorDesk account.')}</p>
+              <p className="text-xs leading-6 text-zinc-400">{t(mode === 'login' ? 'Enter the password you created for AnorDesk.' : 'auth.oneEmailHint')}</p>
               {mode === 'register' && google.teacherRegistrationOpen && <fieldset>
                 <legend className="mb-2 text-xs text-zinc-500">{t('Join as')}</legend>
                 <div className="grid grid-cols-2 gap-2">

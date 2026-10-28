@@ -45,6 +45,7 @@ function responseMessage(error: unknown, status: number): string {
       device_recovery_expired: 'devices.recoveryExpired', device_recovery_changed: 'devices.recoveryChanged',
       username_reserved: 'auth.usernameReserved', username_inappropriate: 'auth.usernameInappropriate', username_invalid: 'auth.usernameInvalid',
       google_sign_in_required: 'auth.googleRequired', password_reset_invalid: 'auth.passwordResetInvalid', password_reset_password: 'auth.passwordResetWeak',
+      email_already_registered: 'auth.emailRegistered',
     };
     if (Object.hasOwn(accountErrors, error.code)) return t(accountErrors[error.code]);
   }

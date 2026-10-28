@@ -138,6 +138,15 @@ def revoke_device(device):
     transaction.on_commit(lambda: notify_revoked(str(device.pk)))
 
 
+def revoke_account_sessions(user):
+    """Caller holds the user lock. Include refresh tokens predating device IDs."""
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+    for device in AccountDevice.objects.filter(user=user, revoked_at__isnull=True):
+        revoke_device(device)
+    ids = OutstandingToken.objects.filter(user=user, expires_at__gt=timezone.now(), blacklistedtoken__isnull=True).values_list('pk', flat=True)
+    BlacklistedToken.objects.bulk_create([BlacklistedToken(token_id=key) for key in ids], ignore_conflicts=True)
+
+
 def change_device(user, session_id, target_id, primary=False):
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)

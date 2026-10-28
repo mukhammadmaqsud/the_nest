@@ -18,11 +18,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .devices import DeviceError
-from .models import AccountDevice, GoogleIdentity, PasswordResetGrant, Profile
-from .devices import revoke_device
+from .models import GoogleIdentity, PasswordResetGrant, Profile
+from .devices import revoke_account_sessions
 from django.utils import timezone
 from .views import AuthBootstrapThrottle, session_response
 from .auth_throttles import GoogleOAuthThrottle, GoogleOAuthBurstThrottle
+from .account_email import canonical_email, mailbox_accounts, mailbox_reserved, quarantined
 
 COOKIE = 'anordesk_google_state'
 
@@ -84,23 +85,45 @@ class TeacherRegistrationClosed(ValueError):
     pass
 
 
+class EmailConflict(ValueError):
+    pass
+
+
 def resolve_identity(claims, role):
+    # The database index arbitrates password/OAuth and parallel OAuth creates.
+    # Retry after a losing insert rolls back, then resolve the winning identity.
+    for attempt in range(2):
+        try:
+            return _resolve_identity(claims, role)
+        except IntegrityError:
+            if attempt:
+                raise
+
+
+def _resolve_identity(claims, role):
     subject = claims.get('sub')
-    email = str(claims.get('email', '')).strip().lower()
+    email = canonical_email(str(claims.get('email', '')))
     if not subject or not email or claims.get('email_verified') is not True:
         raise ValueError('unverified')
     with transaction.atomic():
         identity = GoogleIdentity.objects.select_for_update().filter(subject=subject).first()
         if identity:
-            if not identity.user.is_active or not Profile.objects.filter(user=identity.user).exists():
+            if not identity.user.is_active or not Profile.objects.filter(user=identity.user).exists() or quarantined(identity.user):
                 raise ValueError('inactive')
+            # Subject is the credential. An email change must not silently bind
+            # another account or leave a second account for the current mailbox.
+            if canonical_email(identity.user.email) != email:
+                raise EmailConflict()
             return identity
-        matches = list(get_user_model().objects.filter(email__iexact=email)[:2])
+        matches = list(mailbox_accounts(email)[:2])
         if len(matches) > 1:
             raise ValueError('account_link')
         user = matches[0] if matches else None
         if user:
             user = get_user_model().objects.select_for_update().get(pk=user.pk)
+            linked = GoogleIdentity.objects.filter(user=user).first()
+            if linked and linked.subject == subject and user.is_active and Profile.objects.filter(user=user).exists() and not quarantined(user):
+                return linked
             # Google is authoritative for Gmail and verified Workspace domains.
             # A verified third-party email alone must not claim an existing account.
             authoritative = email.endswith(('@gmail.com', '@googlemail.com')) or bool(claims.get('hd'))
@@ -108,10 +131,11 @@ def resolve_identity(claims, role):
                 raise ValueError('account_link')
             user.set_unusable_password()
             user.save(update_fields=['password'])
-            for device in AccountDevice.objects.filter(user=user, revoked_at__isnull=True):
-                revoke_device(device)
+            revoke_account_sessions(user)
             PasswordResetGrant.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
         else:
+            if mailbox_reserved(email):
+                raise EmailConflict()
             # Re-check at callback time: a flow may have started before the freeze.
             if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
                 raise TeacherRegistrationClosed()
@@ -160,6 +184,8 @@ def callback(request):
         response.cookies.update(session.cookies)
         response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
         return response
+    except EmailConflict:
+        return finish_error('email_conflict', in_app)
     except TeacherRegistrationClosed:
         return finish_error('teacher_registration_closed', in_app)
     except DeviceError as error:

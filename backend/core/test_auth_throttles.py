@@ -41,3 +41,9 @@ class AuthQuotaTests(TestCase):
         self.assertEqual(self.client.post('/api/auth/login/', {'email': 'learner@example.com', 'password': 'wrong'}, format='json').status_code, 429)
         self.assertEqual(self.client.post('/api/auth/login/', {'email': 'another@example.com', 'password': 'wrong'}, format='json').status_code, 401)
         self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 302)
+
+    def test_gmail_aliases_share_the_same_password_guessing_quota(self):
+        for index in range(20):
+            email = 'learner@gmail.com' if index % 2 else f'l.e.a.r.n.e.r+attempt{index}@googlemail.com'
+            self.assertEqual(self.client.post('/api/auth/login/', {'email': email, 'password': 'wrong'}, format='json').status_code, 401)
+        self.assertEqual(self.client.post('/api/auth/login/', {'email': 'learner+another@gmail.com', 'password': 'wrong'}, format='json').status_code, 429)

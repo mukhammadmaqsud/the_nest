@@ -7,6 +7,7 @@ assert.equal(googleCallbackError('?google_error=cancelled'),'Google sign-in was 
 assert.equal(googleCallbackError('?google_error=configuration'),'Google sign-in is currently unavailable.');
 assert.equal(googleCallbackError('?google_error=device_limit'),'devices.limitError');
 assert.equal(googleCallbackError('?google_error=teacher_registration_closed'),'auth.teacherPaused');
+assert.equal(googleCallbackError('?google_error=email_conflict'),'auth.emailConflict');
 assert.equal(googleCallbackError('?google_error=verification'),'Google sign-in was not completed. Please try again.');
 assert.equal(googleCallbackError('?google_error=%3Cscript%3E'),'Google sign-in was not completed. Please try again.','raw OAuth error input is never displayed');
 console.log('PASS: same-origin Google redirects, role selection, callback error mapping and untrusted query input');

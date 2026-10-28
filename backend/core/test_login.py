@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from .models import Profile, GoogleIdentity
@@ -38,17 +39,15 @@ class EmailLoginTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.data['code'], 'google_sign_in_required')
 
-    def test_unusable_password_inactive_missing_profile_and_ambiguous_email_fail_closed(self):
+    def test_unusable_inactive_missing_profile_fail_and_duplicate_email_is_rejected(self):
         user = self.account()
         user.set_unusable_password(); user.save(update_fields=['password'])
         self.assertEqual(self.login().status_code, 401)
         user.set_password('Legacy-password!2026'); user.is_active = False; user.save()
         self.assertEqual(self.login().status_code, 401)
         user.is_active = True; user.save()
-        other = self.account(username='second-account', email='LEARNER@example.com')
-        self.assertEqual(self.login().status_code, 401)
-        other.email = 'different@example.com'
-        other.save(update_fields=['email'])
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.account(username='second-account', email='LEARNER@example.com')
         user.profile.delete()
         self.assertEqual(self.login().status_code, 401)
 

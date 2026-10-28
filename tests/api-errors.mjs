@@ -35,6 +35,7 @@ try {
     [400, { password: ['This password is too short. It must contain at least 8 characters.'] }, 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.'],
     [400, { nickname: ['Nickname is already taken.'] }, 'Bu foydalanuvchi nomi band.'],
     [400, { code: 'username_reserved' }, 'Bu nom platforma yoki rasmiy xizmat uchun band. Boshqa username tanlang.'],
+    [400, { code: 'email_already_registered' }, 'Bu email bilan hisob mavjud. Yangi hisob ochish o‘rniga kiring; Google’ga bog‘langan bo‘lsa, «Google orqali davom etish»ni tanlang.'],
     [400, { nickname: ['Username contains prohibited language.'] }, 'Bu username’da nomaqbul so‘z bor. Boshqa nom tanlang.'],
     [403, { code: 'google_sign_in_required' }, 'Bu hisob Google’ga bog‘langan. «Google orqali davom etish»ni tanlang.'],
     [400, { code: 'password_reset_invalid' }, 'Tiklash havolasi noto‘g‘ri, eskirgan yoki ishlatilgan. Hisobni tiklash uchun yangi havola oling.'],

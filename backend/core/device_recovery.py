@@ -17,6 +17,7 @@ from .devices import DeviceError, revoke_device
 from .models import AccountDevice, GoogleIdentity, Profile
 from .views import AuthBootstrapThrottle, AuthThrottle, require_csrf, session_response
 from .workspace_schema import LEGACY_REFRESH_COOKIE
+from .account_email import quarantined
 
 COOKIE = 'anordesk_device_recovery'
 PATH = '/api/auth/devices/recovery/'
@@ -52,7 +53,7 @@ def _pending(request):
         if not isinstance(proof, dict) or not isinstance(proof.get('devices'), list) or len(proof['devices']) != 2:
             raise ValueError('Invalid recovery proof')
         identity = GoogleIdentity.objects.select_related('user').get(pk=proof['identity'], user__is_active=True)
-        if not Profile.objects.filter(user_id=identity.user_id).exists():
+        if not Profile.objects.filter(user_id=identity.user_id).exists() or quarantined(identity.user):
             raise ValueError('Unavailable account')
         return identity, proof['devices']
     except (signing.BadSignature, KeyError, TypeError, ValueError, GoogleIdentity.DoesNotExist):

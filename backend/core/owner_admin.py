@@ -5,15 +5,16 @@ from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from .auth_policy import password_allowed
-from .devices import revoke_device
-from .models import AccountDevice, PasswordResetGrant, Profile, UsernameRule
+from .devices import revoke_account_sessions
+from .models import AccountDevice, EmailQuarantine, PasswordResetGrant, Profile, UsernameRule
+from .account_email import canonical_email, mailbox_accounts, quarantined
 from .password_reset import issue_reset
 from .owner_access import owner_email, verified_owner
 from .username_policy import normalize_username
@@ -54,6 +55,12 @@ class SupportForm(forms.Form):
         widget=forms.Textarea(attrs={'rows': 3}), help_text='Faqat username yoki rasmning o‘zi egalik dalili emas.')
     verified = forms.BooleanField(label='Hisob egasini tekshirdim va aynan shu amalni so‘raganini tasdiqlayman')
 
+    def __init__(self, *args, restore_email=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if restore_email:
+            self.fields['email'] = forms.EmailField(label='Egasi tasdiqlangan email', max_length=254,
+                help_text='Boshqa faol hisobda ishlatilayotgan emailni tanlamang. Eski va yangi email egaligini tekshiring.')
+
 
 class ActiveFilter(admin.SimpleListFilter):
     title = 'Hisob holati'
@@ -80,17 +87,17 @@ class RoleFilter(admin.SimpleListFilter):
 
 
 class AccountAdmin(admin.ModelAdmin):
-    list_display = ['public_username', 'account_email', 'login_method', 'account_active', 'active_devices', 'registered_at']
+    list_display = ['public_username', 'account_email', 'email_status', 'login_method', 'account_active', 'active_devices', 'registered_at']
     list_filter = [ActiveFilter, RoleFilter]
-    search_fields = ['email', 'profile__nickname', 'profile__name']
+    search_fields = ['email', 'email_quarantine_records__original_email', 'profile__nickname', 'profile__name']
     list_per_page = 30
-    readonly_fields = ['public_username', 'account_email', 'profile_name', 'profile_role', 'login_method', 'active_devices', 'account_active', 'registered_at']
+    readonly_fields = ['public_username', 'account_email', 'email_status', 'profile_name', 'profile_role', 'login_method', 'active_devices', 'account_active', 'registered_at']
     fields = readonly_fields
     actions = None
     change_form_template = 'owner_console/account_change.html'
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related('profile', 'google_identity').annotate(
+        return super().get_queryset(request).select_related('profile', 'google_identity').prefetch_related('email_quarantine_records').annotate(
             device_count=Count('account_devices', filter=Q(account_devices__revoked_at__isnull=True), distinct=True))
 
     @admin.display(description='Username')
@@ -109,7 +116,14 @@ class AccountAdmin(admin.ModelAdmin):
 
     @admin.display(description='Email', ordering='email')
     def account_email(self, obj):
-        return obj.email
+        return obj.email or next((row.original_email for row in obj.email_quarantine_records.all() if not row.resolved_at), '—')
+
+    @admin.display(description='Email holati')
+    def email_status(self, obj):
+        record = next((row for row in obj.email_quarantine_records.all() if not row.resolved_at), None)
+        if record:
+            return 'Takroriy hisob: kirish yopilgan. Yozuvlar saqlangan.' + (f' Asosiy hisob ID: {record.primary_user_id}.' if record.primary_user_id else ' Egasi tekshirilishi kerak.')
+        return 'Hisobga biriktirilgan' if obj.email else 'Email kiritilmagan'
 
     @admin.display(description='Faol', boolean=True, ordering='is_active')
     def account_active(self, obj):
@@ -146,6 +160,10 @@ class AccountAdmin(admin.ModelAdmin):
         if obj and not owner_email(obj) and not obj.is_staff and not obj.is_superuser:
             options = [('devices', 'Eski ulanishlarni tugatish'),
                        ('disable' if obj.is_active else 'enable', 'Hisobni vaqtincha bloklash' if obj.is_active else 'Hisobni faollashtirish')]
+            if quarantined(obj):
+                options = [('devices', 'Eski ulanishlarni tugatish')]
+                if hasattr(obj, 'google_identity') or not settings.GOOGLE_AUTH_ONLY:
+                    options.insert(0, ('restore-email', 'Emailni tekshirib hisobni tiklash'))
             if not settings.GOOGLE_AUTH_ONLY and obj.is_active and password_allowed(obj):
                 options.insert(0, ('reset', 'Parol tiklash havolasi'))
             controls = [(label, reverse('owner_console:auth_user_support', args=[obj.pk, operation])) for operation, label in options]
@@ -153,14 +171,15 @@ class AccountAdmin(admin.ModelAdmin):
         return super().change_view(request, object_id, form_url, {**context, **(extra_context or {})})
 
     def support(self, request, object_id, operation):
-        if operation not in ('reset', 'devices', 'enable', 'disable'):
+        if operation not in ('reset', 'devices', 'enable', 'disable', 'restore-email'):
             raise Http404
         target = self.get_object(request, str(object_id))
         if not target or owner_email(target) or target.is_staff or target.is_superuser:
             raise Http404
         titles = {'reset': 'Bir martalik parol tiklash havolasi', 'devices': 'Hisob ulanishlarini tugatish',
-                  'enable': 'Hisobni faollashtirish', 'disable': 'Hisobni vaqtincha bloklash'}
-        form = SupportForm(request.POST or None)
+                  'enable': 'Hisobni faollashtirish', 'disable': 'Hisobni vaqtincha bloklash',
+                  'restore-email': 'Saqlangan hisobni tekshirilgan email bilan tiklash'}
+        form = SupportForm(request.POST or None, restore_email=operation == 'restore-email')
         reset_url = None
         if request.method == 'POST' and form.is_valid():
             try:
@@ -169,14 +188,35 @@ class AccountAdmin(admin.ModelAdmin):
                     if owner_email(user) or user.is_staff or user.is_superuser:
                         raise Http404
                     reason = form.cleaned_data['reason']
-                    if operation == 'reset':
+                    if operation == 'restore-email':
+                        google = hasattr(user, 'google_identity')
+                        if (settings.GOOGLE_AUTH_ONLY and not google) or not quarantined(user) or not Profile.objects.filter(user=user).exists():
+                            raise ValueError('Bu hisobni bu usulda tiklab bo‘lmaydi.')
+                        email = canonical_email(form.cleaned_data['email'])
+                        if google and not EmailQuarantine.objects.filter(user=user, canonical_email=email, resolved_at__isnull=True).exists():
+                            raise ValueError('Google hisobiga faqat Google tasdiqlagan avvalgi emailni qaytarish mumkin.')
+                        if mailbox_accounts(email).exclude(pk=user.pk).exists():
+                            raise ValueError('Bu email boshqa hisobga biriktirilgan. Avval egasini tekshirib, boshqa email tanlang.')
+                        user.email = email
+                        user.is_active = True
+                        user.set_unusable_password()
+                        user.save(update_fields=['email', 'is_active', 'password'])
+                        EmailQuarantine.objects.filter(user=user, resolved_at__isnull=True).update(resolved_at=timezone.now())
+                        EmailQuarantine.objects.filter(canonical_email=email, resolved_at__isnull=True).exclude(user=user).update(primary_user=user)
+                        revoke_account_sessions(user)
+                        detail = f'Takroriy hisob tekshirilgan email bilan tiklandi; {reason}'
+                        if not google:
+                            grant, reset_url = issue_reset(request.user, user, reason)
+                            detail += f'; parol tiklash ruxsati #{grant.pk}'
+                    elif operation == 'reset':
                         grant, reset_url = issue_reset(request.user, user, reason)
                         detail = f'Parol tiklash ruxsati #{grant.pk}; {reason}'
                     else:
                         if operation in ('devices', 'disable'):
-                            for device in AccountDevice.objects.filter(user=user, revoked_at__isnull=True):
-                                revoke_device(device)
+                            revoke_account_sessions(user)
                         if operation in ('enable', 'disable'):
+                            if operation == 'enable' and quarantined(user):
+                                raise ValueError('Avval email egaligini tekshirib, hisobning emailini tiklang.')
                             if not Profile.objects.filter(user=user).exists():
                                 raise ValueError('O‘chirilgan yoki yo‘q profilni bu yerdan faollashtirib bo‘lmaydi.')
                             user.is_active = operation == 'enable'
@@ -185,15 +225,18 @@ class AccountAdmin(admin.ModelAdmin):
                         detail = f'{titles[operation]}; {reason}'
                     LogEntry.objects.log_actions(user_id=request.user.pk,
                         queryset=get_user_model().objects.filter(pk=user.pk), action_flag=CHANGE, change_message=detail)
+                target = user
                 if not reset_url:
                     self.message_user(request, 'Amal bajarildi. Hisobdagi yozuvlar va suhbatlar saqlanadi.', messages.SUCCESS)
                     return HttpResponseRedirect(reverse('owner_console:auth_user_change', args=[target.pk]))
             except ValueError as error:
                 form.add_error(None, str(error))
+            except IntegrityError:
+                form.add_error(None, 'Bu email band. Hisob o‘zgartirilmadi; boshqa email bilan qayta tekshiring.')
         request.current_app = self.admin_site.name
         return TemplateResponse(request, 'owner_console/support.html', {
             **self.admin_site.each_context(request), 'title': titles[operation], 'target': target,
-            'target_username': self.public_username(target), 'operation': operation, 'form': form,
+            'target_username': self.public_username(target), 'target_email': self.account_email(target), 'operation': operation, 'form': form,
             'reset_url': reset_url, 'opts': self.opts,
             'back_url': reverse('owner_console:auth_user_change', args=[target.pk]),
         })
