@@ -1,18 +1,8 @@
 """Owner-requested retirement of one known duplicate; keep its sibling intact."""
-import hashlib
-
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.db import migrations
 from django.utils import timezone
-
-
-# Both spellings were supplied in the support request. Keep the private email
-# out of source control while checking the real, retained Google identity.
-KEEP_EMAIL_DIGESTS = {
-    '93451b092dd5dd6a2ef2563ea5d31d026bc86feba8169a13f8b225206e2aa5c6',
-    'd4b1433cd77ead07a06933374eff8b7b989df9b737b5c42168122e68030e16cf',
-}
 
 
 def canonical(value):
@@ -40,10 +30,10 @@ def retire_requested_account(apps, schema_editor):
         raise RuntimeError('Requested cleanup stopped: an account is missing.')
     if source.is_deleted and not source_user.is_active:
         return
-    Identity = apps.get_model('core', 'GoogleIdentity')
-    digest = hashlib.sha256(canonical(keep_user.email).encode()).hexdigest()
-    if retained.is_deleted or not keep_user.is_active or digest not in KEEP_EMAIL_DIGESTS or not Identity.objects.using(alias).filter(user_id=20).exists():
-        raise RuntimeError('Requested cleanup stopped: retained Google account does not match the support request.')
+    # The owner selected the exact profile, not an auth-provider conversion.
+    # Preserve its current email, password, Google identity and sessions as-is.
+    if retained.is_deleted or not keep_user.is_active:
+        raise RuntimeError('Requested cleanup stopped: retained account is unavailable.')
     protected = {canonical(value) for value in settings.OWNER_CONSOLE_EMAILS}
     if source_user.is_staff or source_user.is_superuser or canonical(source_user.email) in protected:
         raise RuntimeError('Requested cleanup stopped: source account has administrator protection.')
@@ -51,6 +41,7 @@ def retire_requested_account(apps, schema_editor):
     # These updates, credential revocations and the migration record commit once.
     now = timezone.now()
     User.objects.using(alias).filter(pk=2).update(is_active=False, password=make_password(None))
+    apps.get_model('core', 'GoogleIdentity').objects.using(alias).filter(user_id=2).delete()
     Profile.objects.using(alias).filter(pk=source.pk).update(is_deleted=True, deleted_at=now)
     apps.get_model('core', 'Workspace').objects.using(alias).filter(user_id=2).update(is_deleted=True, deleted_at=now)
     apps.get_model('core', 'AccountDevice').objects.using(alias).filter(user_id=2, revoked_at__isnull=True).update(revoked_at=now, is_primary=False)
