@@ -28,8 +28,11 @@ FRONTEND_ORIGINS += env_list('GOOGLE_FRONTEND_URL')
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
-INSTALLED_APPS = ['daphne', 'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.staticfiles', 'django.contrib.postgres', 'corsheaders', 'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'core.apps.CoreConfig', 'courses.apps.CoursesConfig', 'messaging.apps.MessagingConfig']
-MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.common.CommonMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
+INSTALLED_APPS = ['daphne', 'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles', 'django.contrib.admin.apps.SimpleAdminConfig', 'django.contrib.postgres', 'corsheaders', 'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'core.apps.CoreConfig', 'courses.apps.CoursesConfig', 'messaging.apps.MessagingConfig']
+MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'core.owner_access.OwnerConsoleMiddleware', 'django.middleware.common.CommonMiddleware', 'django.contrib.messages.middleware.MessageMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
+TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'DIRS': [BASE_DIR / 'core' / 'templates'], 'APP_DIRS': True, 'OPTIONS': {
+    'context_processors': ['django.template.context_processors.request', 'django.contrib.auth.context_processors.auth', 'django.contrib.messages.context_processors.messages'],
+}}]
 ROOT_URLCONF = 'config.urls'
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
@@ -65,7 +68,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip().rstrip('/')
 SUPABASE_SERVICE_ROLE_KEY = os.getenv('SUPABASE_SERVICE_ROLE_KEY', '').strip()
 SUPABASE_AVATAR_BUCKET = os.getenv('SUPABASE_AVATAR_BUCKET', 'avatars').strip()
-STATIC_URL = '/static/'
+STATIC_URL = '/api/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {
     'default': {'BACKEND': 'core.avatar_storage.AvatarStorage'},
@@ -98,6 +101,9 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 # keeps password sign-in available unless Google-only mode is explicitly enabled.
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '0') == '1'
 TEACHER_REGISTRATION_OPEN = os.getenv('TEACHER_REGISTRATION_OPEN', '0') == '1'
+GOOGLE_OAUTH_RATE = os.getenv('GOOGLE_OAUTH_RATE', '600/hour')
+GOOGLE_OAUTH_BURST_RATE = os.getenv('GOOGLE_OAUTH_BURST_RATE', '300/min')
+OWNER_CONSOLE_EMAILS = [email.casefold() for email in env_list('OWNER_CONSOLE_EMAILS')]
 
 # Gemini is separate from OAuth. No provider call is made until explicitly enabled.
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()

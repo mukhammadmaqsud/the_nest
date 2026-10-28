@@ -93,6 +93,32 @@ class AccountDevice(models.Model):
         indexes = [models.Index(fields=['user', 'revoked_at'])]
 
 
+class UsernameRule(models.Model):
+    term = models.SlugField(max_length=40, unique=True)
+    kind = models.CharField(max_length=12, choices=[('RESERVED', 'Band nom'), ('PROHIBITED', 'Taqiqlangan so‘z')])
+    match = models.CharField(max_length=8, choices=[('EXACT', 'Aynan nom'), ('PREFIX', 'Nom boshida'), ('CONTAINS', 'Nom ichida')], default='EXACT')
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['kind', 'term']
+        verbose_name = 'username qoidasi'
+        verbose_name_plural = 'Username qoidalari'
+
+    def __str__(self):
+        return self.term
+
+
+class PasswordResetGrant(models.Model):
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    password_fingerprint = models.CharField(max_length=64, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='support_password_resets')
+    issued_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='issued_password_resets')
+    reason = models.CharField(max_length=500)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(db_index=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+
 class Workspace(SoftDeleteModel):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     data = models.JSONField(default=dict)

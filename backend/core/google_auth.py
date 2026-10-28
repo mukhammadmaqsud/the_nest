@@ -18,8 +18,11 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .devices import DeviceError
-from .models import GoogleIdentity, Profile
-from .views import AuthBootstrapThrottle, AuthThrottle, session_response
+from .models import AccountDevice, GoogleIdentity, PasswordResetGrant, Profile
+from .devices import revoke_device
+from django.utils import timezone
+from .views import AuthBootstrapThrottle, session_response
+from .auth_throttles import GoogleOAuthThrottle, GoogleOAuthBurstThrottle
 
 COOKIE = 'anordesk_google_state'
 
@@ -46,7 +49,7 @@ def config(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([GoogleOAuthThrottle, GoogleOAuthBurstThrottle])
 def start(request):
     if not enabled():
         return Response({'detail': 'Google sign-in is not configured.'}, status=503)
@@ -92,13 +95,22 @@ def resolve_identity(claims, role):
             if not identity.user.is_active or not Profile.objects.filter(user=identity.user).exists():
                 raise ValueError('inactive')
             return identity
-        user = get_user_model().objects.filter(email__iexact=email).first()
+        matches = list(get_user_model().objects.filter(email__iexact=email)[:2])
+        if len(matches) > 1:
+            raise ValueError('account_link')
+        user = matches[0] if matches else None
         if user:
+            user = get_user_model().objects.select_for_update().get(pk=user.pk)
             # Google is authoritative for Gmail and verified Workspace domains.
             # A verified third-party email alone must not claim an existing account.
             authoritative = email.endswith(('@gmail.com', '@googlemail.com')) or bool(claims.get('hd'))
             if not authoritative or GoogleIdentity.objects.filter(user=user).exists() or not user.is_active or not Profile.objects.filter(user=user).exists():
                 raise ValueError('account_link')
+            user.set_unusable_password()
+            user.save(update_fields=['password'])
+            for device in AccountDevice.objects.filter(user=user, revoked_at__isnull=True):
+                revoke_device(device)
+            PasswordResetGrant.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
         else:
             # Re-check at callback time: a flow may have started before the freeze.
             if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
@@ -112,7 +124,7 @@ def resolve_identity(claims, role):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([GoogleOAuthThrottle, GoogleOAuthBurstThrottle])
 def callback(request):
     in_app = False
     if not enabled():

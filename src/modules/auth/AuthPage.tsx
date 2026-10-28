@@ -21,6 +21,7 @@ const AuthPage = () => {
   const navigate = useNavigate();
   const installed = useInstalledApp();
   const recovering = new URLSearchParams(window.location.search).get('google') === 'recovery';
+  const resetCompleted = new URLSearchParams(window.location.search).get('reset') === 'success';
   const { login, register, isLoading, isAuthenticated, user } = useAuthStore();
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [role, setRole] = useState<UserRole>('STUDENT');
@@ -43,7 +44,7 @@ const AuthPage = () => {
   }, [configRetry]);
 
   const destination = (account: { role: UserRole }) => pendingChatReturn() || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role);
-  if (!recovering && !isLoading && isAuthenticated && user) return <Navigate to={destination(user)} replace />;
+  if (!recovering && !resetCompleted && !isLoading && isAuthenticated && user) return <Navigate to={destination(user)} replace />;
   if (!recovering && isLoading) return <LoadingScreen />;
   if (recovering) return <DeviceRecoveryPage onRecovered={account => navigate(destination(account), { replace: true })} onCancel={() => navigate('/auth', { replace: true })} />;
 
@@ -69,6 +70,7 @@ const AuthPage = () => {
             <Logo iconClassName="h-9 w-9" className="mb-8" />
             <h2 className="text-2xl font-semibold tracking-tight text-white">{mode === 'login' ? t("Return to your space") : t("Create your space")}</h2>
             <p className="mt-2 text-sm text-zinc-400">{t("design.authHint")}</p>
+            {resetCompleted && <p role="status" className="mt-4 text-sm leading-6 text-zinc-300">{t('auth.passwordResetDone')}</p>}
             <div className="mt-7 space-y-4">
               {!google && !configError && <p role="status" className="text-sm text-zinc-400">{t('Preparing sign-in…')}</p>}
               {google?.enabled && <>
@@ -99,7 +101,7 @@ const AuthPage = () => {
                   </label>)}
                 </div>
               </fieldset>}
-              {mode === 'register' && <label className="block text-xs text-zinc-500">{t("Nickname")}<input required pattern="[a-z0-9_-]+" maxLength={40} value={nickname} onChange={event => setNickname(event.target.value.toLowerCase())} placeholder={t("your_nickname")} className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-accent" /></label>}
+              {mode === 'register' && <label className="block text-xs text-zinc-500">{t("Nickname")}<input required minLength={3} pattern="[a-z0-9_-]+" maxLength={40} value={nickname} onChange={event => setNickname(event.target.value.toLowerCase())} placeholder={t("your_nickname")} className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-accent" /><span className="mt-2 block leading-5">{t('auth.usernameHint')}</span></label>}
               {mode === 'register' && <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Full name")}</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Your name")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
               <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
               <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t(mode === 'register' ? 'At least 8 characters' : 'Password')} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>

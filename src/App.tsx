@@ -9,6 +9,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './modules/auth/AuthPage';
+import PasswordResetPage from './modules/auth/PasswordResetPage';
 import NorPad from './modules/norpad/NorPad';
 import RubyAI from './modules/ruby/RubyAI';
 import WorkspaceHome from './modules/workspace/WorkspaceHome';
@@ -54,7 +55,7 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const installed = useInstalledApp();
-  if (pathname === '/' && !installed) return children;
+  if ((pathname === '/' && !installed) || pathname === '/auth/reset') return children;
   if (isInitializing) return <LoadingScreen />;
   if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} onSignOut={sessionError === t('devices.limitError') ? async () => { await logout(); navigate('/auth', { replace: true }); } : undefined} />;
   return children;
@@ -127,6 +128,7 @@ const App = () => {
     <Route path="/" element={<EntryPage />} />
     <Route path={legacyPadRoute} element={<LegacyRedirect to="/app/norpad" />} />
     <Route path="/auth" element={<AuthPage />} />
+    <Route path="/auth/reset" element={<PasswordResetPage />} />
     <Route path="/chat/*" element={<StandaloneMessenger />} />
     <Route path="/u/:nickname" element={<SharedProfileRoute />} />
     <Route path="/marketplace" element={<MarketplacePage />} />

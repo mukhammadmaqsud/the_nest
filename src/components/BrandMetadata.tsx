@@ -10,8 +10,8 @@ export default function BrandMetadata() {
   const publicHome = pathname === '/';
   const indexable = publicHome || /^\/marketplace(?:\/[^/]+)?\/?$/.test(pathname) || /^\/u\/[^/]+\/?$/.test(pathname);
   const accent = useThemeStore(state => state.accent);
-  const palette = pathname === '/' || pathname === '/auth' || pathname.startsWith('/marketplace') ? ACCENT_PRESETS.pomegranate : accent;
-  const title = pathname === '/' ? undefined : pathname === '/auth' ? t('Sign in')
+  const palette = pathname === '/' || pathname.startsWith('/auth') || pathname.startsWith('/marketplace') ? ACCENT_PRESETS.pomegranate : accent;
+  const title = pathname === '/' ? undefined : pathname === '/auth/reset' ? t('auth.passwordResetTitle') : pathname === '/auth' ? t('Sign in')
     : pathname === '/app' ? t('Dashboard') : pathname === '/app/workspace' ? t('Workspace')
     : pathname === '/app/norpad' ? 'NorPad' : (pathname === '/app/ruddy' || pathname === '/app/ruby') ? 'RuddyAI' : pathname === '/app/timer' ? t('Timer')
     : pathname.startsWith('/app/marketplace') || pathname.startsWith('/marketplace') ? t('Marketplace')

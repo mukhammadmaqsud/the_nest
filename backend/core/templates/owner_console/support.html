@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="owner-support">
+  <p><strong>{{ target_username }}</strong> · {{ target.email }}</p>
+  {% if reset_url %}
+    <h2>Tiklash havolasi tayyor</h2>
+    <p>Havola 15 daqiqa amal qiladi va bir marta ishlatiladi. Uni faqat egasi tasdiqlangan foydalanuvchiga xususiy yo‘l bilan yuboring. Yangi parolni uning o‘zi tanlaydi.</p>
+    <label for="reset-link">Nusxalash uchun havola</label>
+    <textarea id="reset-link" readonly rows="3" spellcheck="false">{{ reset_url }}</textarea>
+    <p>Havola faqat hozir ko‘rsatiladi. Qayta yaratilsa, oldingi havola bekor qilinadi. Parol muvaffaqiyatli yangilanganda avvalgi qurilma sessiyalari ham tugatiladi.</p>
+  {% else %}
+    {% if operation == 'devices' %}<p>Asosiy qurilma bilan birga barcha eski ulanishlar tugatiladi. Daftarlar, yozuvlar va suhbatlar o‘chirilmaydi.</p>{% elif operation == 'disable' %}<p>Hisobga kirish bloklanadi va faol sessiyalar tugatiladi. Ma’lumotlar o‘chirilmaydi.</p>{% elif operation == 'reset' %}<p>Bu amal eski parolni ko‘rsatmaydi. Hisob egasi bir martalik havola orqali yangi parol tanlaydi. Google hisoblari Google orqali tiklanadi.</p>{% endif %}
+    <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+      <p><label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>{{ form.reason }}{{ form.reason.errors }}<span class="help">{{ form.reason.help_text }}</span></p>
+      <label class="owner-check" for="{{ form.verified.id_for_label }}">{{ form.verified }}<span>{{ form.verified.label }}</span></label>{{ form.verified.errors }}
+      <button type="submit" class="default">Tasdiqlab davom etish</button>
+    </form>
+  {% endif %}
+  <p><a href="{{ back_url }}">Hisobga qaytish</a></p>
+</div>
+{% endblock %}

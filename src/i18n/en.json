@@ -1244,5 +1244,21 @@
   "profile.totalStudyTime": "Total study time",
   "profile.totalSessions": "Completed sessions",
   "profile.sessionCount": "{count}",
-  "profile.todayGoal": "Today’s goal"
+  "profile.todayGoal": "Today’s goal",
+  "auth.usernameReserved": "This name is reserved for the platform or an official service. Choose another username.",
+  "auth.usernameInappropriate": "This username contains inappropriate language. Choose another name.",
+  "auth.usernameInvalid": "Use 3–40 Latin letters, numbers, underscores or hyphens for your username.",
+  "auth.usernameHint": "3–40 characters. Official service names and inappropriate words are not accepted.",
+  "auth.googleRequired": "This account is linked to Google. Choose Continue with Google.",
+  "auth.passwordResetTitle": "Choose a new password",
+  "auth.checkingReset": "Checking recovery link…",
+  "auth.passwordResetInvalid": "The recovery link is invalid, expired or already used. Request a new link.",
+  "auth.passwordChanged": "Password changed",
+  "auth.passwordResetDone": "Your password has changed and previous connections have ended. Sign in with your new password.",
+  "auth.passwordResetHint": "Only you should know your new password. The admin does not see your old or new password.",
+  "auth.newPassword": "New password",
+  "auth.repeatPassword": "Repeat password",
+  "auth.savePassword": "Save password",
+  "auth.passwordMismatch": "The passwords do not match. Check them again.",
+  "auth.passwordResetWeak": "Choose a stronger password of at least 8 characters, different from your name or email. Avoid common or all-numeric passwords."
 }

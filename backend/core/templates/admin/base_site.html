@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | AnorDesk boshqaruvi{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'core/owner.css' %}">{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'owner_console:index' %}">AnorDesk boshqaruvi</a></div>{% endblock %}
+{% block usertools %}<div id="user-tools"><span>{{ user.profile.nickname }}</span> · <a href="/profile">AnorDesk’ga qaytish</a></div>{% endblock %}
+{% block nav-global %}{% endblock %}

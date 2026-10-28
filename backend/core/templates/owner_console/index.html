@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="owner-support">
+  <p>Foydalanuvchini username yoki email orqali toping. Kirish muammosini hal qiling yoki username qoidalarini boshqaring.</p>
+  <h2><a href="{% url 'owner_console:auth_user_changelist' %}">Foydalanuvchilar</a></h2>
+  <p>Parol tiklash havolasi, eski qurilma ulanishlari va hisob holati. Har bir yordam amali tarixga yoziladi.</p>
+  <h2><a href="{% url 'owner_console:core_usernamerule_changelist' %}">Username qoidalari</a></h2>
+  <p>Rasmiy xizmatlar uchun band nomlar va nomaqbul so‘zlar. Yangi qoidalar mavjud username’larni avtomatik o‘zgartirmaydi.</p>
+</div>
+{% endblock %}

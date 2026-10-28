@@ -22,6 +22,9 @@ from functools import wraps
 from .models import Profile, Workspace
 from .workspace_schema import canonical_workspace, legacy_workspace, LEGACY_REFRESH_COOKIE
 from .workspace_validation import validate_workspace
+from .auth_policy import password_allowed
+from .username_policy import normalize_username, validate_username, UsernamePolicyError
+from .auth_throttles import PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -135,8 +138,13 @@ class ProfileSerializer(serializers.ModelSerializer):
             transaction.on_commit(cleanup_previous)
         return updated
     def validate_nickname(self, value):
-        value = value.lower()
-        if Profile.objects.all_with_deleted().filter(nickname=value).exclude(pk=self.instance.pk).exists():
+        value = normalize_username(value)
+        if self.instance is None or value != self.instance.nickname:
+            try:
+                value = validate_username(value)
+            except UsernamePolicyError as error:
+                raise serializers.ValidationError(str(error), code=error.code) from None
+        if Profile.objects.all_with_deleted().filter(nickname=value).exclude(pk=getattr(self.instance, 'pk', None)).exists():
             raise serializers.ValidationError('Nickname is already taken.')
         return value
     def validate_interests(self, value):
@@ -181,7 +189,7 @@ def csrf(request):
 @csrf_protect
 @api_view(['POST'])
 @permission_classes([AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle])
 @require_csrf
 def register(request):
     if settings.GOOGLE_AUTH_ONLY:
@@ -189,7 +197,7 @@ def register(request):
     if not isinstance(request.data, dict):
         return Response({'detail': 'Invalid registration details.'}, status=400)
     email = str(request.data.get('email', '')).strip().lower()
-    nickname = str(request.data.get('nickname', '')).strip().lower()
+    nickname = str(request.data.get('nickname', ''))
     name = str(request.data.get('name', '')).strip()
     password = request.data.get('password', '')
     try:
@@ -197,7 +205,7 @@ def register(request):
         if role == Profile.Role.TEACHER and not settings.TEACHER_REGISTRATION_OPEN:
             return Response({'code': 'teacher_registration_closed', 'detail': 'Teacher registration is temporarily paused.'}, status=403)
         serializers.EmailField().run_validation(email)
-        serializers.SlugField(max_length=40).run_validation(nickname)
+        nickname = validate_username(nickname)
         serializers.CharField(max_length=100).run_validation(name)
         password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False).run_validation(password)
         candidate = get_user_model()(username=email, email=email, first_name=name)
@@ -208,6 +216,8 @@ def register(request):
             user = get_user_model().objects.create_user(username=email, email=email, password=password)
             Profile.objects.create(user=user, name=name, nickname=nickname, role=role)
             return session_response(user, request=request)
+    except UsernamePolicyError as error:
+        return Response({'code': error.code, 'detail': str(error)}, status=400)
     except (ValidationError, serializers.ValidationError) as error:
         return Response({'detail': str(error)}, status=400)
     except IntegrityError:
@@ -216,7 +226,7 @@ def register(request):
 @csrf_protect
 @api_view(['POST'])
 @permission_classes([AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle])
 @require_csrf
 def login(request):
     if settings.GOOGLE_AUTH_ONLY:
@@ -230,6 +240,8 @@ def login(request):
     user = authenticate(username=matches[0] if len(matches) == 1 else email, password=request.data.get('password', '')) if len(matches) < 2 else None
     if not user or not Profile.objects.filter(user=user).exists():
         return Response({'detail': 'Email or password is incorrect.'}, status=401)
+    if not password_allowed(user):
+        return Response({'code': 'google_sign_in_required', 'detail': 'Please sign in with Google.'}, status=403)
     return session_response(user, request=request)
 
 @csrf_protect
@@ -248,6 +260,8 @@ def refresh(request):
             token.check_blacklist()
             if not Profile.objects.filter(user=user).exists():
                 raise TokenError('Account unavailable')
+            if token.get('provider') != 'google' and not password_allowed(user):
+                raise TokenError('Please sign in with Google.')
             if settings.GOOGLE_AUTH_ONLY and (token.get('provider') != 'google' or not hasattr(user, 'google_identity')):
                 return Response({'detail': 'Please sign in with Google.'}, status=401)
             device = find_device(user.pk, token.get('sid')) if 'sid' in token else None

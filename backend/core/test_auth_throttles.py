@@ -1,0 +1,43 @@
+from unittest.mock import Mock, patch
+from django.core import signing
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+from .google_auth import COOKIE
+
+
+@override_settings(GOOGLE_AUTH_ONLY=False, GOOGLE_CLIENT_ID='test-client', GOOGLE_CLIENT_SECRET='test-secret')
+class AuthQuotaTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client = APIClient(enforce_csrf_checks=True)
+        self.client.credentials(HTTP_X_CSRFTOKEN=self.client.get('/api/auth/csrf/').data['csrfToken'])
+
+    def test_one_hundred_google_flows_from_one_network_do_not_share_old_twenty_request_quota(self):
+        exchange = Mock()
+        exchange.json.return_value = {'id_token': 'verified-in-test'}
+        with patch('core.google_auth.requests.post', return_value=exchange), patch('core.google_auth.id_token.verify_oauth2_token') as verify:
+            for index in range(100):
+                client = APIClient()
+                self.assertEqual(client.get('/api/auth/google/start/').status_code, 302)
+                state = signing.loads(client.cookies[COOKIE].value, salt=COOKIE)
+                verify.return_value = {'sub': f'nat-{index}', 'email': f'nat-{index}@gmail.com', 'email_verified': True, 'nonce': state['nonce']}
+                response = client.get('/api/auth/google/callback/', {'state': state['state'], 'code': 'code'})
+                self.assertEqual(response.status_code, 302)
+                self.assertIn('google=success', response.url)
+
+    @override_settings(GOOGLE_OAUTH_BURST_RATE='2/min')
+    def test_oauth_burst_limit_still_exists_and_is_separate_from_password_guessing(self):
+        for _ in range(2):
+            self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 302)
+        self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 429)
+        self.assertEqual(self.client.post('/api/auth/login/', {'email': 'user@example.com', 'password': 'wrong'}, format='json').status_code, 401)
+
+    def test_password_guessing_remains_account_and_ip_bounded(self):
+        for index in range(20):
+            email = '  LEARNER@example.com  ' if index % 2 else 'learner@example.com'
+            self.assertEqual(self.client.post('/api/auth/login/', {'email': email, 'password': 'wrong'}, format='json').status_code, 401)
+        self.assertEqual(self.client.post('/api/auth/login/', {'email': 'learner@example.com', 'password': 'wrong'}, format='json').status_code, 429)
+        self.assertEqual(self.client.post('/api/auth/login/', {'email': 'another@example.com', 'password': 'wrong'}, format='json').status_code, 401)
+        self.assertEqual(self.client.get('/api/auth/google/start/').status_code, 302)

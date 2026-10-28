@@ -43,6 +43,8 @@ function responseMessage(error: unknown, status: number): string {
       device_management_locked: 'devices.managementLocked', device_revoked: 'devices.revoked',
       device_missing: 'devices.missing', device_use_logout: 'devices.useLogout',
       device_recovery_expired: 'devices.recoveryExpired', device_recovery_changed: 'devices.recoveryChanged',
+      username_reserved: 'auth.usernameReserved', username_inappropriate: 'auth.usernameInappropriate', username_invalid: 'auth.usernameInvalid',
+      google_sign_in_required: 'auth.googleRequired', password_reset_invalid: 'auth.passwordResetInvalid', password_reset_password: 'auth.passwordResetWeak',
     };
     if (Object.hasOwn(accountErrors, error.code)) return t(accountErrors[error.code]);
   }
@@ -69,6 +71,9 @@ function responseMessage(error: unknown, status: number): string {
     [/email or password/, 'error.login'],
     [/already registered/, 'error.duplicate'],
     [/nickname.*taken/, 'error.nickname'],
+    [/username is reserved/, 'auth.usernameReserved'],
+    [/username contains prohibited/, 'auth.usernameInappropriate'],
+    [/3 to 40 latin/, 'auth.usernameInvalid'],
     [/password.*too short/, 'error.passwordShort'],
     [/password.*too common/, 'error.passwordCommon'],
     [/password.*entirely numeric/, 'error.passwordNumeric'],

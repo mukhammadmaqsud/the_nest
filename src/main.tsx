@@ -12,10 +12,13 @@ import { useAuthStore } from './store/useAuthStore';
 import { captureAppRuntime, isInstalledApp, registerAppWorker } from './lib/appRuntime';
 import { installAppViewport } from './lib/appViewport';
 import { listenForAppInstall } from './lib/appInstall';
+import { capturePasswordResetEntry } from './lib/passwordResetEntry';
 
 // Apply accent CSS variables before first render (prevents FOUC)
 document.documentElement.lang = language;
 initTheme();
+capturePasswordResetEntry();
+window.addEventListener('hashchange', capturePasswordResetEntry);
 captureAppRuntime();
 const stopAppViewport = installAppViewport();
 if (import.meta.hot) import.meta.hot.dispose(stopAppViewport);

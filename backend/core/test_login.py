@@ -31,10 +31,12 @@ class EmailLoginTests(TestCase):
         self.assertIn('anordesk_refresh', response.cookies)
         self.assertEqual(self.client.post('/api/auth/refresh/').status_code, 200)
 
-    def test_google_linked_password_account_keeps_its_existing_password(self):
+    def test_google_linked_account_rejects_its_legacy_password(self):
         user = self.account(username='google:internal')
         GoogleIdentity.objects.create(user=user, subject='test-google-subject')
-        self.assertEqual(self.login().status_code, 200)
+        response = self.login()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.data['code'], 'google_sign_in_required')
 
     def test_unusable_password_inactive_missing_profile_and_ambiguous_email_fail_closed(self):
         user = self.account()

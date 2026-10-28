@@ -7,12 +7,15 @@ from core import ruby_history
 from core import norpad_trash
 from core import device_views
 from core import device_recovery
+from core import password_reset
+from core.owner_admin import owner_site
 from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
 from messaging import contacts as address_book
 
 urlpatterns = [
+    path('api/auth/owner-console/', owner_site.urls),
     path('api/norpad/trash/', norpad_trash.trash),
     path('api/norpad/trash/move/', norpad_trash.move),
     path('api/norpad/trash/empty/', norpad_trash.empty),
@@ -42,6 +45,8 @@ urlpatterns = [
     path('api/auth/login/', views.login),
     path('api/auth/refresh/', views.refresh),
     path('api/auth/logout/', views.logout),
+    path('api/auth/password-reset/', password_reset.pending),
+    path('api/auth/password-reset/confirm/', password_reset.confirm),
     path('api/auth/devices/recovery/', device_recovery.pending),
     path('api/auth/devices/recovery/confirm/', device_recovery.confirm),
     path('api/account/devices/', device_views.devices),

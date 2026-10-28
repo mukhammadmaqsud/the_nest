@@ -52,6 +52,7 @@ for (const [path, name] of Object.entries({
   './modules/messenger/MessengerProvider': 'messenger-provider',
   './modules/messenger/StandaloneMessenger': 'standalone-messenger',
   './modules/auth/AuthPage': 'auth', './modules/dashboard/Dashboard': 'dashboard', './modules/workspace/WorkspaceHome': 'workspace', './modules/marketplace/MarketplacePage': 'marketplace', './modules/messenger/MessengerPage': 'messenger',
+  './modules/auth/PasswordResetPage': 'password-reset',
   './modules/norpad/NorPad': 'norpad', './modules/timer/Timer': 'timer', './modules/ruby/RubyAI': 'ruby',
   './modules/profile/ProfilePage': 'profile', './modules/teacher/TeacherDashboard': 'teacher',
   './modules/profile/SharedProfilePage': 'shared-profile',
@@ -63,6 +64,7 @@ const render = path => renderToStaticMarkup(createElement(MemoryRouter, { initia
 try {
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
   assert.ok(render('/chat').includes('data-test="standalone-messenger"'));
+  assert.ok(render('/auth/reset').includes('data-test="password-reset"'), 'recovery is available before sign-in');
   render('/'); // Begin loading the public-only lazy module.
   await new Promise(resolve => setImmediate(resolve));
   const html = render('/');
