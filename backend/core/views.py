@@ -128,7 +128,17 @@ class ProfileSerializer(serializers.ModelSerializer):
         except Exception:
             # A failed file upload must not leave an unsaved FieldFile on the
             # cached profile or poison a caller's surrounding transaction.
-            instance.refresh_from_db()
+            uploaded = instance.avatar
+            if uploaded and uploaded.name != previous and getattr(uploaded, '_committed', False):
+                try:
+                    storage.delete(uploaded.name)
+                except Exception:
+                    logger.warning('Failed profile update avatar cleanup was deferred.')
+            try:
+                instance.refresh_from_db()
+            except Profile.DoesNotExist:
+                # A permanent deletion may have won the race with the upload.
+                pass
             raise
         if previous and updated.avatar.name != previous:
             def cleanup_previous():

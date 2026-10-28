@@ -4,3 +4,5 @@
 .owner-support .owner-check{display:flex;align-items:flex-start;gap:10px;min-height:44px;line-height:1.6}.owner-check input[type=checkbox]{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:#be123c}.owner-support .help{display:block;margin-top:8px;color:var(--body-quiet-color);font-size:13px}
 
 .owner-support input[type=email]{box-sizing:border-box;width:100%;min-height:44px;font-size:16px}
+
+.owner-summary{width:100%;margin:24px 0}.owner-summary caption{text-align:left;font-size:15px;font-weight:600;padding-bottom:12px}.owner-summary th{font-weight:400;text-transform:none;letter-spacing:0;font-size:14px}.owner-summary td{text-align:right}.owner-delete-note{border-left:2px solid #fda4af;padding-left:14px}.owner-delete input[type=text]{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}.owner-delete .owner-check{margin-top:20px}.owner-delete button{margin-top:24px}

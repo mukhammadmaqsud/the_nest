@@ -116,5 +116,5 @@ class AvatarStorage(Storage):
             return
         response = requests.delete(f'https://{project}.supabase.co/storage/v1/object/{bucket}',
             headers=headers, json={'prefixes': [f'{remote[3]}.webp']}, timeout=(3, 10), allow_redirects=False)
-        if response.status_code not in (200, 204):
+        if response.status_code not in (200, 204, 404):
             raise AvatarStorageUnavailable()

@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="owner-support">
+  {% if receipt.completed_at %}<h2>O‘chirish yakunlandi</h2><p>Hisob va unga bog‘langan yozuvlar bazadan butunlay o‘chirildi.</p>{% else %}<h2>Profil rasmini tozalash kutilmoqda</h2><p>Hisob va bazadagi yozuvlar o‘chirildi. Profil rasmini saqlash xizmatidan tozalash hali yakunlanmadi.</p>{% endif %}
+  <p>Hisob ID: {{ receipt.deleted_user_id }} · {{ receipt.created_at }}</p>
+  {% if receipt.summary.shared_avatar_retained %}<p>Rasmga boshqa profil ham bog‘langanligi sababli umumiy fayl saqlandi. O‘chirilgan hisobning rasmga bog‘lanishi olib tashlandi.</p>{% endif %}
+  {% if receipt.file_error %}<p role="alert">{{ receipt.file_error }}</p>{% endif %}
+  <table class="owner-summary"><caption>O‘chirilgan yozuvlar</caption><tbody>{% for label, count in summary %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}</tbody></table>
+  {% if not receipt.completed_at %}<form method="post" action="{{ retry_url }}">{% csrf_token %}<button type="submit">Rasmni tozalashni qayta sinash</button></form>{% endif %}
+  <p><a href="{{ accounts_url }}">Foydalanuvchilarga qaytish</a></p>
+</div>
+{% endblock %}

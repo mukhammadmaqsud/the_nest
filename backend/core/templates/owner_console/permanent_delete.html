@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="owner-support owner-delete">
+  <p><strong>@{{ target_username }}</strong> · {{ target_email }}</p>
+  <p>Hisob, profil va quyidagi ma’lumotlar jonli platformadan butunlay o‘chiriladi. Savatdagi yozuvlar ham kiradi. Bu amalni paneldan bekor qilib bo‘lmaydi.</p>
+  <table class="owner-summary"><caption>O‘chiriladigan ma’lumotlar</caption><tbody>{% for label, count in summary %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}</tbody></table>
+  {% if has_chats %}<p class="owner-delete-note">Messenger suhbatlari va ulardagi xabarlar suhbatdoshlar ro‘yxatidan ham o‘chadi.</p>{% endif %}
+  {% if has_courses %}<p class="owner-delete-note">Bu hisob yaratgan kurslar, darslar va ularga tegishli yozilishlar ham o‘chadi. Boshqa o‘quvchilarning shu kurslarga kirishi tugaydi.</p>{% endif %}
+  {% if shared_avatar %}<p>Profil rasmiga boshqa hisob ham bog‘langan. Umumiy fayl saqlanadi; bu hisobning rasmga bog‘lanishi olib tashlanadi.</p>{% endif %}
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    <p><label for="{{ form.confirmation.id_for_label }}">{{ form.confirmation.label }}: <strong>{{ target_username }}</strong></label>{{ form.confirmation }}{{ form.confirmation.errors }}</p>
+    <label class="owner-check" for="{{ form.verified.id_for_label }}">{{ form.verified }}<span>{{ form.verified.label }}</span></label>{{ form.verified.errors }}
+    <p class="help">{{ form.verified.help_text }}</p>
+    <label class="owner-check" for="{{ form.irreversible.id_for_label }}">{{ form.irreversible }}<span>{{ form.irreversible.label }}</span></label>{{ form.irreversible.errors }}
+    <button type="submit" class="default">Hisob va barcha ma’lumotlarni butunlay o‘chirish</button>
+  </form>
+  <p><a href="{{ back_url }}">Hisobga qaytish</a></p>
+</div>
+{% endblock %}

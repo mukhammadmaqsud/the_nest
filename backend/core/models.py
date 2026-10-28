@@ -93,6 +93,21 @@ class AccountDevice(models.Model):
         indexes = [models.Index(fields=['user', 'revoked_at'])]
 
 
+class AccountDeletion(models.Model):
+    deleted_user_id = models.PositiveBigIntegerField(db_index=True)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='account_deletions')
+    created_at = models.DateTimeField(default=timezone.now)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    summary = models.JSONField(default=dict)
+    avatar_name = models.CharField(max_length=300, blank=True)
+    file_error = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        verbose_name = 'hisobni o‘chirish amali'
+        verbose_name_plural = 'Hisoblarni o‘chirish tarixi'
+
+
 class EmailQuarantine(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='email_quarantine_records')
     original_email = models.CharField(max_length=254)

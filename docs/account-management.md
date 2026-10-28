@@ -13,7 +13,7 @@ Qiymat berilmasa, panel hammaga yopiq. Emailning o‘zi yetarli emas: Google ide
 
 ## Foydalanuvchiga yordam
 
-**Foydalanuvchilar** ichida email yoki username qidiring va hisobni oching. Panel shaxsiy daftarlar, AI suhbatlari yoki Messenger xabarlarini ko‘rsatmaydi. Hisobni o‘chirish, rolini almashtirish va parol hashini ko‘rish funksiyalari berilmagan.
+**Foydalanuvchilar** ichida email yoki username qidiring va hisobni oching. Panel shaxsiy daftarlar, AI suhbatlari yoki Messenger xabarlarini ko‘rsatmaydi. Rolni almashtirish va parol hashini ko‘rish funksiyalari berilmagan. Hisobni butunlay o‘chirish alohida tasdiqlash sahifasida bajariladi.
 
 Amallar:
 
@@ -24,6 +24,16 @@ Amallar:
 Panel egalari hamda doimiy staff/superuser hisoblari bu support amallaridan himoyalangan. Har bir tasdiqlangan amal sabab bilan admin tarixiga yoziladi. Parol tiklashning yakunlanishi ham qayd etiladi; raw token yoki yangi parol tarixga yozilmaydi. Tiklash proof’i URL fragmentidan darhol chiqarilib HttpOnly cookie’ga almashtiriladi; bazada faqat uning hashi saqlanadi. Ishlatilgan/eskirgan ruxsat, hisob paroli yoki emaili o‘zgarishi, Google’ga bog‘lanishi, bloklanishi yoki ruxsat bergan egadan vakolat olib tashlanishi havolani yaroqsiz qiladi.
 
 Google hisoblari parol havolasi orqali qayta ochilmaydi. Ularning Google kirishi Google’ning hisobni tiklash jarayoni orqali tiklanadi; AnorDesk panelidan yo‘qolgan qurilma sessiyalarini tozalash mumkin. Google’ga ilk bor bog‘lanishda avvalgi tasdiqlanmagan parol va sessiyalar bekor qilinadi. Allaqachon Google’ga bog‘langan hisoblarning eski parol tokenlari ham qabul qilinmaydi. Google’ga bog‘lanmagan parol hisoblari saqlanadi.
+
+## Butunlay o‘chirish
+
+Hisob ichida **«Hisob va barcha ma’lumotlarni o‘chirish»** ni oching. Sahifa bog‘langan yozuvlar sonini ko‘rsatadi. Egasi aynan to‘liq o‘chirishni so‘raganini tekshiring, username’ni kiriting va ikkala tasdiqni belgilang. Oddiy bloklashdan farqli ravishda bu amal profil, NorPad/Timer ma’lumotlari va savat/arxivlar, AI savol-javoblari, Messenger suhbatlari, kontaktlar/bloklar, dars natijalari, kursga yozilish/xarid yozuvlari, Google bog‘lanishi, email tarixi, qurilmalar, brauzer sessiyalari va JWT tokenlarini bazadan jismonan o‘chiradi. Yumshoq o‘chirilgan yozuvlar ham olinadi.
+
+Shu hisob ishtirok etgan Messenger suhbatlari ikki tomon uchun o‘chadi. Hisob yaratgan kurslar va ularga tegishli darslar, savol-javoblar, boshqa o‘quvchilarning yozilishlari ham o‘chadi. Bu oqibatlar tasdiqlash sahifasida mavjud yozuvlarga qarab ko‘rsatiladi. Boshqa hisoblarning mustaqil daftar, AI suhbati, kurs va suhbatlariga tegilmaydi. Amaldagi panel egalari, staff/superuser hamda operatorning o‘z hisobini bu yo‘l bilan o‘chirish taqiqlangan; tayyor Django bulk-delete yo‘li yopiq qoladi.
+
+DB amali bitta tranzaksiyada bajariladi. Bog‘lanma o‘chirishga to‘sqinlik qilsa, barcha DB o‘zgarishlari bekor bo‘ladi va rasm o‘chirilmaydi. Profil rasmi DB tasdiqlangach storage’dan tozalanadi. Provider vaqtincha ishlamasa, natija sahifasi **«Profil rasmini tozalash kutilmoqda»** deb ko‘rsatadi va qayta sinash tugmasi beradi. Navbat bazada saqlanadi; keyingi migratsiyada kichik partiya qayta tekshiriladi yoki `python manage.py cleanup_account_files --limit 20` bajariladi. Boshqa profil ham aynan o‘sha rasm faylidan foydalansa, umumiy fayl saqlanadi va bu holat sahifada tushuntiriladi.
+
+Tarixda o‘chirilgan hisobning ID’si, operator, vaqt va yozuvlar soni qoladi; tasdiqlash uchun yozilgan username, email, eski parol va shaxsiy matnlar yangi o‘chirish tarixiga ko‘chirilmaydi. Bu jonli platforma va unga tegishli storage’dagi o‘chirishdir; tashqi video servislaridagi kontent, foydalanuvchi yuklab olgan nusxalar va bazaning tashqi backup siyosatini bu tugma boshqarmaydi.
 
 ## Bitta email — bitta hisob
 

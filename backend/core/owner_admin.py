@@ -18,6 +18,8 @@ from .account_email import canonical_email, mailbox_accounts, quarantined
 from .password_reset import issue_reset
 from .owner_access import owner_email, verified_owner
 from .username_policy import normalize_username
+from .account_deletion import AccountDeletionError, LABELS, cleanup_file, confirmation_for, delete_account, ensure_deletable, preview
+from .models import AccountDeletion
 
 
 class OwnerSite(admin.AdminSite):
@@ -34,7 +36,8 @@ class OwnerSite(admin.AdminSite):
         apps = super().get_app_list(request, app_label)
         models = [model for app in apps for model in app['models']]
         for model in models:
-            model['name'] = 'Foydalanuvchilar' if model['object_name'] == 'User' else 'Username qoidalari'
+            model['name'] = {'User': 'Foydalanuvchilar', 'UsernameRule': 'Username qoidalari',
+                'AccountDeletion': 'Hisoblarni o‘chirish tarixi'}.get(model['object_name'], model['name'])
         return [{'name': 'Boshqaruv', 'app_label': 'anordesk', 'app_url': reverse('owner_console:index'), 'has_module_perms': True, 'models': models}] if models else []
 
     def login(self, request, extra_context=None):
@@ -72,6 +75,13 @@ class ActiveFilter(admin.SimpleListFilter):
 
     def queryset(self, request, queryset):
         return queryset.filter(is_active=self.value() == 'yes') if self.value() in ('yes', 'no') else queryset
+
+
+class PermanentDeletionForm(forms.Form):
+    confirmation = forms.CharField(label='Tasdiqlash uchun username’ni kiriting', max_length=255)
+    verified = forms.BooleanField(label='Hisob egasini tekshirdim va barcha ma’lumotlarini o‘chirishni aynan o‘zi so‘raganini tasdiqlayman',
+        help_text='Faqat username yoki rasmning o‘zi yetarli emas. Egasi bilan ishonchli aloqa orqali tekshiring.')
+    irreversible = forms.BooleanField(label='Bu amal qaytarilmasligini va ko‘rsatilgan bog‘liq yozuvlar ham o‘chishini tushunaman')
 
 
 class RoleFilter(admin.SimpleListFilter):
@@ -120,6 +130,8 @@ class AccountAdmin(admin.ModelAdmin):
 
     @admin.display(description='Email holati')
     def email_status(self, obj):
+        if getattr(getattr(obj, 'profile', None), 'is_deleted', False):
+            return 'Hisob yopilgan. Saqlangan ma’lumotlarini butunlay o‘chirish mumkin.'
         record = next((row for row in obj.email_quarantine_records.all() if not row.resolved_at), None)
         if record:
             return 'Takroriy hisob: kirish yopilgan. Yozuvlar saqlangan.' + (f' Asosiy hisob ID: {record.primary_user_id}.' if record.primary_user_id else ' Egasi tekshirilishi kerak.')
@@ -151,7 +163,8 @@ class AccountAdmin(admin.ModelAdmin):
         return False
 
     def get_urls(self):
-        return [path('<int:object_id>/support/<slug:operation>/', self.admin_site.admin_view(self.support),
+        return [path('<int:object_id>/permanent-delete/', self.admin_site.admin_view(self.permanent_delete), name='auth_user_permanent_delete'),
+            path('<int:object_id>/support/<slug:operation>/', self.admin_site.admin_view(self.support),
             name='auth_user_support')] + super().get_urls()
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
@@ -167,8 +180,37 @@ class AccountAdmin(admin.ModelAdmin):
             if not settings.GOOGLE_AUTH_ONLY and obj.is_active and password_allowed(obj):
                 options.insert(0, ('reset', 'Parol tiklash havolasi'))
             controls = [(label, reverse('owner_console:auth_user_support', args=[obj.pk, operation])) for operation, label in options]
+            controls.append(('Hisob va barcha ma’lumotlarni o‘chirish', reverse('owner_console:auth_user_permanent_delete', args=[obj.pk])))
         context = {'support_controls': controls, 'show_save': False, 'show_save_and_continue': False, 'show_save_and_add_another': False}
         return super().change_view(request, object_id, form_url, {**context, **(extra_context or {})})
+
+    def permanent_delete(self, request, object_id):
+        target = self.get_object(request, str(object_id))
+        if not target:
+            raise Http404
+        try:
+            ensure_deletable(request.user, target)
+        except (PermissionError, AccountDeletionError):
+            raise Http404 from None
+        form = PermanentDeletionForm(request.POST or None)
+        if request.method == 'POST' and form.is_valid():
+            try:
+                receipt = delete_account(request.user, target.pk, form.cleaned_data['confirmation'])
+                return HttpResponseRedirect(reverse('owner_console:core_accountdeletion_change', args=[receipt.pk]))
+            except AccountDeletionError as error:
+                form.add_error(None, str(error))
+            except get_user_model().DoesNotExist:
+                raise Http404 from None
+        request.current_app = self.admin_site.name
+        counts = preview(target)
+        return TemplateResponse(request, 'owner_console/permanent_delete.html', {
+            **self.admin_site.each_context(request), 'title': 'Hisobni butunlay o‘chirish',
+            'target_username': confirmation_for(target), 'target_email': self.account_email(target), 'form': form,
+            'summary': [(LABELS[key], value) for key, value in counts.items() if value and key in LABELS],
+            'has_chats': bool(counts['chats']), 'has_courses': bool(counts['courses']),
+            'shared_avatar': bool(counts.get('shared_avatar_retained')),
+            'back_url': reverse('owner_console:auth_user_change', args=[target.pk]),
+        })
 
     def support(self, request, object_id, operation):
         if operation not in ('reset', 'devices', 'enable', 'disable', 'restore-email'):
@@ -268,5 +310,48 @@ class UsernameRuleAdmin(admin.ModelAdmin):
         return super().changelist_view(request, {'title': 'Username qoidalari', **(extra_context or {})})
 
 
+class AccountDeletionAdmin(admin.ModelAdmin):
+    list_display = ['id', 'deleted_user_id', 'status', 'created_at', 'requested_by']
+    actions = None
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(request, {'title': 'Hisoblarni o‘chirish tarixi', **(extra_context or {})})
+
+    @admin.display(description='Holati')
+    def status(self, obj):
+        return 'Yakunlangan' if obj.completed_at else 'Rasmni tozalash kutilmoqda'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_urls(self):
+        return [path('<int:object_id>/retry-files/', self.admin_site.admin_view(self.retry_files), name='core_accountdeletion_retry')] + super().get_urls()
+
+    def retry_files(self, request, object_id):
+        if request.method != 'POST':
+            from django.http import HttpResponseNotAllowed
+            return HttpResponseNotAllowed(['POST'])
+        if not self.get_object(request, str(object_id)):
+            raise Http404
+        cleanup_file(object_id)
+        return HttpResponseRedirect(reverse('owner_console:core_accountdeletion_change', args=[object_id]))
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        receipt = self.get_object(request, object_id)
+        if not receipt:
+            raise Http404
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, 'owner_console/deletion_receipt.html', {
+            **self.admin_site.each_context(request), 'title': 'Hisobni o‘chirish natijasi', 'receipt': receipt,
+            'summary': [(LABELS.get(key, key), value) for key, value in receipt.summary.items() if value and key in LABELS],
+            'retry_url': reverse('owner_console:core_accountdeletion_retry', args=[receipt.pk]),
+            'accounts_url': reverse('owner_console:auth_user_changelist'),
+        })
+
+
 owner_site.register(get_user_model(), AccountAdmin)
 owner_site.register(UsernameRule, UsernameRuleAdmin)
+owner_site.register(AccountDeletion, AccountDeletionAdmin)
