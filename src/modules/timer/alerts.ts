@@ -146,7 +146,13 @@ export async function deliverTimerCompletion(event: TimerCompletion, account: st
   // a cold reopening or after restoring a previous device's workspace.
   const age = Date.now()-event.deadline;
   if (age < 0 || age > 120_000 || !valid()) return;
-  if (preferences.sound && audio && audio.state !== 'running') await prepareTimerSound();
+  if (preferences.sound && audio && audio.state !== 'running') {
+    // Some background browsers leave resume() pending until another gesture.
+    // That must never prevent the independently permitted OS notification.
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try { await Promise.race([prepareTimerSound(), new Promise(resolve => { timeout = setTimeout(resolve, 200); })]); }
+    finally { clearTimeout(timeout); }
+  }
   const canSound = preferences.sound && audio?.state === 'running';
   const canNotify = preferences.notifications && notificationPermission() === 'granted';
   // Notification permission is shared by tabs; an unarmed tab otherwise wins

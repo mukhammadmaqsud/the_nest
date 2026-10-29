@@ -8,7 +8,7 @@ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getIte
 const sound={contexts:0,resumes:0,starts:0,frequencies:[]};
 class FakeContext {
  state='suspended';currentTime=0;destination={};
- constructor(){sound.contexts++;}
+ constructor(){sound.contexts++;sound.lastContext=this;}
  async resume(){this.state='running';sound.resumes++;}
  createOscillator(){return{frequency:{set value(value){sound.frequencies.push(value);}},connect(){},disconnect(){},start(){sound.starts++;},stop(){}};}
  createGain(){return{gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}};}
@@ -81,6 +81,16 @@ assert.ok(native.slice(-2).every(item=>item.title.includes('Dam olish')),'both b
 document.visibilityState='hidden';document.hasFocus=()=>false;
 const backgroundCount=native.length;await deliverTimerCompletion(make('background'),'alice');assert.equal(native.length,backgroundCount+1);
 document.visibilityState='visible';document.hasFocus=()=>true;
+// A background browser may never resolve AudioContext.resume(). Native
+// notifications must remain independent of this promise.
+const context=sound.lastContext,resume=context.resume;context.state='suspended';context.resume=()=>new Promise(()=>{});
+let notificationDeadline;
+const beforeSuspended=native.length;
+try {
+ await Promise.race([deliverTimerCompletion(make('suspended-audio'),'alice'),new Promise((_,reject)=>{notificationDeadline=setTimeout(()=>reject(Error('suspended audio blocked notification')),1500);})]);
+ assert.equal(native.length,beforeSuspended+1);
+ assert.equal(native.at(-1).options.silent,false,'OS sound is available when the browser cannot play');
+} finally {clearTimeout(notificationDeadline);context.resume=resume;context.state='running';}
 timerAlerts.update({sound:false});
 const muted=sound.starts;await deliverTimerCompletion(make('muted'),'alice');
 assert.equal(sound.starts,muted);assert.equal(native.at(-1).options.silent,true);
