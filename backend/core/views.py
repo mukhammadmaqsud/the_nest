@@ -394,6 +394,8 @@ def workspace_revision(request):
 
 @api_view(['GET', 'PUT', 'DELETE'])
 def workspace(request):
+    from .norpad_formats import CAPABILITY, readable_workspace, protect_rich_content
+    rich_client = request.headers.get('X-NorPad-Features') == CAPABILITY
     if request.method == 'PUT' and not isinstance(request.data, dict):
         return Response({'detail': 'Invalid workspace structure.'}, status=400)
     with transaction.atomic():
@@ -412,11 +414,15 @@ def workspace(request):
                 return Response({'detail': 'Invalid or oversized workspace.'}, status=400)
             data = canonical_workspace(data)
             validate_workspace(data)
+            if not rich_client:
+                protect_rich_content(canonical_workspace(item.data), data)
             item.archive_removed_content(data)
             item.data = data
             item.revision += 1
             item.save()
         data = canonical_workspace(item.data)
+        if not rich_client:
+            data = readable_workspace(data)
         if request.headers.get('X-Workspace-Schema') != 'norpad-v1':
             data = legacy_workspace(data)
-        return Response({'data': data, 'revision': item.revision})
+        return Response({'data': data, 'revision': item.revision}, headers={'X-NorPad-Features': CAPABILITY})
