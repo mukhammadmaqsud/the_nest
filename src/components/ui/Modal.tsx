@@ -3,10 +3,11 @@ import { ArrowLeft, X } from 'lucide-react';
 import { t } from '@/i18n';
 import { useBackLayer } from '@/lib/useBackLayer';
 
-export default function Modal({ title, children, onClose, compact = false, panel = false, onBack, className = '', bodyClassName = '' }: { title: string; children: ReactNode; onClose: () => void; compact?: boolean; panel?: boolean; onBack?: () => void; className?: string; bodyClassName?: string }) {
+export default function Modal({ title, children, onClose, compact = false, panel = false, onBack, className = '', bodyClassName = '' }: { title: string; children: ReactNode; onClose: () => void | boolean; compact?: boolean; panel?: boolean; onBack?: () => void; className?: string; bodyClassName?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useBackLayer(true, () => { if (onBack) { onBack(); return false; } onClose(); });
+  const previousTitle = useRef(title);
+  useBackLayer(true, () => { if (onBack) { onBack(); return false; } return onClose(); });
   useEffect(() => {
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
@@ -14,7 +15,10 @@ export default function Modal({ title, children, onClose, compact = false, panel
     (element.querySelector<HTMLElement>('[data-autofocus]') ?? element).focus({ preventScroll: true });
     return () => { element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
-  useEffect(() => { if (panel && dialog.current?.open) dialog.current.focus({ preventScroll: true }); }, [panel, title]);
+  useEffect(() => {
+    if (panel && previousTitle.current !== title && dialog.current?.open) dialog.current.focus({ preventScroll: true });
+    previousTitle.current = title;
+  }, [panel, title]);
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!panel || !viewport) return;
