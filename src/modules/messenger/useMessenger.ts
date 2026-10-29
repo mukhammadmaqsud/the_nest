@@ -46,6 +46,15 @@ export function useMessengerController() {
   const messageRows = useRef<Record<string, ChatMessage[]>>({});
   const historyRequests = useRef<Record<string, number>>({});
   const seenNotifications = useRef(new Set<string>());
+  const forgetConversation = useCallback((id: string) => {
+    // An explicit server denial is different from an outage. Do not keep a
+    // device copy of a thread that no longer exists or is no longer accessible.
+    conversationRows.current = conversationRows.current.filter(row => row.id !== id);
+    messageRows.current = { ...messageRows.current, [id]: [] };
+    setConversations(conversationRows.current);
+    setMessages(rows => ({ ...rows, [id]: [] }));
+    void saveSnapshot(userId, { conversations: conversationRows.current, messages: messageRows.current });
+  }, [userId]);
   const fail = useCallback((failure: unknown) => {
     if (mounted.current) setError(failure instanceof ChatFailure ? failure.code : 'unavailable');
   }, []);
@@ -98,6 +107,7 @@ export function useMessengerController() {
     try { result = await current.read<HistoryPage>('history', { conversationId, ...(before ? { before } : {}) }); }
     catch (error) {
       if (!mounted.current || current !== client.current || historyRequests.current[conversationId] !== generation) return;
+      if (error instanceof ChatFailure && error.code === 'not_found') forgetConversation(conversationId);
       throw error;
     }
     if (!mounted.current || current !== client.current || historyRequests.current[conversationId] !== generation) return;
@@ -112,7 +122,7 @@ export function useMessengerController() {
       const last = result.messages.at(-1);
       if (last) read(conversationId, last.id);
     }
-  }, [accept, read, replacePage, upsert]);
+  }, [accept, read, replacePage, upsert, forgetConversation]);
 
   const loadInbox = useCallback(async (socket: MessengerClient) => {
     const request = ++inboxRequest.current;
@@ -317,6 +327,8 @@ export function useMessengerController() {
       if (page.messages[0]) historyCursors.current[page.conversation.id] = page.messages[0].id;
       upsert(page.conversation); replacePage(page.conversation.id, page.messages, previous); accept(page.messages); setHasMore(rows => ({ ...rows, [page.conversation.id]: page.hasMore }));
     } catch (failure) {
+      if (mounted.current && client.current === socket && openRequest.current === request && known && failure instanceof ChatFailure && failure.code === 'not_found') forgetConversation(known.id);
+      if (mounted.current && client.current === socket && openRequest.current === request && known && active.current === known.id) fail(failure);
       if (mounted.current && client.current === socket && openRequest.current === request) { setLoading(false); setOpenError(failure instanceof ChatFailure ? failure.code : 'unavailable'); }
     } finally {
       if (mounted.current && client.current === socket && openRequest.current === request) { opening.current = null; setOpeningPeerId(null); }

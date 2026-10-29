@@ -189,7 +189,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   }, [composerText, chat.activeId]);
 
   async function send(sticker: StickerId | '' = '') {
-    if (!chat.activeId || conversation?.canSend === false || (editing && !connected) || working || (!sticker && !composerText.trim())) return;
+    if (!chat.activeId || !conversation || conversation.canSend === false || (editing && !connected) || working || (!sticker && !composerText.trim())) return;
     if (editing) {
       if (sticker) return;
       setWorking(true); const saved = await chat.edit(editing, editDraft.trim()); setWorking(false);
@@ -291,12 +291,12 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
         </div>
         {editing && <div className="chat-edit-banner"><Pencil size={16} /><div><strong>{t('chat.edit')}</strong><p>{editing.body}</p></div><button className="chat-icon-button" aria-label={t('chat.cancelEdit')} onClick={() => setEditing(null)}><X size={17} /></button></div>}
         <>{conversation?.canSend === false ? conversation.blocked || conversation.canRequest === false ? <div className="chat-contact-request" role="status"><LockKeyhole size={22} /><p className="text-sm text-zinc-400">{t(conversation.blockedByMe ? 'contacts.youBlocked' : 'contacts.messagesRestricted')}</p>{conversation.blockedByMe && <button onClick={() => setEditingContact({ person: conversation.peer, blocked: true })}>{t('contacts.manage')}</button>}</div> : <ContactRequest key={conversation.id} conversation={conversation} connected={connected} onAction={(action, data) => chat.conversationAction(action, conversation.id, data)} /> : <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
-          <button type="button" className="chat-icon-button" disabled={working} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); setPickerOpen(true); }}><Smile size={23} strokeWidth={1.6} /></button>
-          <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(offline ? 'chat.offlineQueuePlaceholder' : 'chat.write')} value={composerText} maxLength={4000} rows={1} disabled={!!editing && !connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
+          <button type="button" className="chat-icon-button" disabled={!conversation || working} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); setPickerOpen(true); }}><Smile size={23} strokeWidth={1.6} /></button>
+          <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(offline ? 'chat.offlineQueuePlaceholder' : 'chat.write')} value={composerText} maxLength={4000} rows={1} disabled={!conversation || !!editing && !connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
             if (event.key === 'Escape' && editing) { event.preventDefault(); setEditing(null); }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); void send(); }
           }} />
-          <button className="chat-send" disabled={!!editing && !connected || !composerText.trim() || working} aria-label={t(editing ? 'chat.saveEdit' : 'chat.send')}>{working ? <LoaderCircle size={19} className="animate-spin" /> : editing ? <Check size={21} /> : <Send size={19} />}</button>
+          <button className="chat-send" disabled={!conversation || !!editing && !connected || !composerText.trim() || working} aria-label={t(editing ? 'chat.saveEdit' : 'chat.send')}>{working ? <LoaderCircle size={19} className="animate-spin" /> : editing ? <Check size={21} /> : <Send size={19} />}</button>
         </form>}</>
       </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p></div>}
     </section>
