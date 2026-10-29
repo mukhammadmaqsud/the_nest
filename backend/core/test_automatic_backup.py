@@ -86,6 +86,21 @@ class AutomaticBackupTests(TransactionTestCase):
             self.assertEqual(request.call_args_list[1].kwargs['json']['public'], False)
             self.assertTrue(all(call.kwargs['allow_redirects'] is False for call in request.call_args_list))
 
+    def test_supabase_wrapped_missing_bucket_and_concurrent_creation_are_handled(self):
+        with patch('core.automatic_backup.requests.request') as request:
+            request.side_effect = [
+                Mock(status_code=400, json=lambda: {'statusCode': '404', 'error': 'Bucket not found', 'message': 'Bucket not found'}),
+                Mock(status_code=400, json=lambda: {'statusCode': '409', 'error': 'Duplicate'}),
+                Mock(status_code=200, json=lambda: {'public': False}),
+            ]
+            PrivateBackupStorage().ensure_private()
+            self.assertEqual(request.call_args_list[1].args[0], 'POST')
+        with patch('core.automatic_backup.requests.request', return_value=Mock(status_code=400,
+                json=lambda: {'statusCode': '403', 'message': 'Permission denied'})) as request:
+            with self.assertRaisesMessage(BackupError, 'bucket_access_http_400'):
+                PrivateBackupStorage().ensure_private()
+            self.assertEqual(request.call_count, 1, 'permission rejection must not trigger bucket creation')
+
     def test_download_checks_actual_bytes_not_just_provider_metadata(self):
         response = Mock(status_code=200, iter_content=lambda _: iter([b'corrupted']))
         with patch('core.automatic_backup.requests.request', return_value=response):

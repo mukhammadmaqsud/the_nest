@@ -32,6 +32,23 @@ class BackupError(Exception):
     pass
 
 
+def storage_error_status(response):
+    """Storage can wrap its 404/409 error inside an HTTP 400 response."""
+    if response.status_code != 400:
+        return response.status_code
+    try:
+        body = response.json()
+        if isinstance(body, dict):
+            code = str(body.get('statusCode', ''))
+            if code in ('404', '409'):
+                return int(code)
+            if body.get('code') == 'NoSuchBucket' or body.get('message') == 'Bucket not found':
+                return 404
+    except ValueError:
+        pass
+    return response.status_code
+
+
 class PrivateBackupStorage:
     def __init__(self):
         try:
@@ -53,14 +70,14 @@ class PrivateBackupStorage:
 
     def ensure_private(self):
         response = self.request('GET', f'/bucket/{self.bucket}')
-        if response.status_code == 404:
+        if storage_error_status(response) == 404:
             created = self.request('POST', '/bucket', json={'id': self.bucket, 'name': self.bucket,
                 'public': False, 'file_size_limit': MAX_BYTES, 'allowed_mime_types': ['application/gzip', 'text/plain']})
-            if created.status_code not in (200, 201, 409):
-                raise BackupError('bucket_create')
+            if storage_error_status(created) not in (200, 201, 409):
+                raise BackupError(f'bucket_create_http_{created.status_code}')
             response = self.request('GET', f'/bucket/{self.bucket}')
         if response.status_code != 200:
-            raise BackupError('bucket_access')
+            raise BackupError(f'bucket_access_http_{response.status_code}')
         try:
             metadata = response.json()
         except ValueError:
@@ -227,6 +244,6 @@ def backup_status():
             'bucket': settings.DATABASE_BACKUP_BUCKET,
             'retention_days': settings.DATABASE_BACKUP_RETENTION_DAYS,
             'state': state,
-            'error_message': explanations.get(state.error, explanations['backup_failed']) if state and state.error else '',
+            'error_message': explanations.get(state.error.split('_http_')[0], explanations['backup_failed']) if state and state.error else '',
             'running': bool(state and state.lease_until and state.lease_until > timezone.now()),
             'overdue': bool(state and state.last_success and state.last_success < timezone.now()-timedelta(hours=36))}

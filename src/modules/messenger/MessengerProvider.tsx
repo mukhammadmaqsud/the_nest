@@ -31,6 +31,7 @@ function AccountMessenger({ children }: { children: ReactNode }) {
 
 export default function MessengerProvider({ children }: { children: ReactNode }) {
   const id = useAuthStore(state => state.user?.id);
-  const offline = useAuthStore(state => state.offlineSession);
-  return id && !offline ? <AccountMessenger key={id}>{children}</AccountMessenger> : children;
+  // Keep the same provider mounted across connectivity changes so unsent
+  // drafts stay in memory. The client and API guard already block offline I/O.
+  return id ? <AccountMessenger key={id}>{children}</AccountMessenger> : children;
 }
