@@ -16,6 +16,8 @@ import {
 import { useEditorState, type Editor } from '@tiptap/react';
 import TableToolbar from './TableToolbar';
 import HighlightPalette from './HighlightPalette';
+import TextColorPalette from './TextColorPalette';
+import BlockTools from './BlockTools';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -53,7 +55,7 @@ export const ToolbarButton: React.FC<ToolbarButtonProps> = ({
       'norpad-toolbar-button flex shrink-0 items-center justify-center w-11 h-11 md:w-8 md:h-8 rounded-lg [&>svg]:h-4 [&>svg]:w-4 md:[&>svg]:h-3.5 md:[&>svg]:w-3.5',
       'transition-all duration-150 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft',
       isActive
-        ? 'bg-accent-muted text-accent-soft shadow-[0_0_12px_var(--accent-muted)] ring-1 ring-inset ring-accent'
+        ? 'bg-accent-muted text-accent-soft'
         : 'text-zinc-400 hover:text-accent-soft hover:bg-accent-muted',
       disabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
     ].join(' ')}
@@ -79,6 +81,8 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
       marks: ['bold', 'italic', 'underline', 'strike', 'highlight', 'bulletList', 'orderedList', 'blockquote'].map(mark => ed?.isActive(mark) ?? false),
       heading: ed?.getAttributes('heading').level ?? 0,
       highlightColor: ed?.getAttributes('highlight').color ?? null,
+      textColor: ed?.getAttributes('textColor').color ?? null,
+      codeBlock: ed?.isActive('codeBlock') ?? false,
     }),
   });
   const isInTable = editorState?.isInTable ?? false;
@@ -86,13 +90,15 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
   if (!editor) return null;
 
   return (
-    <div className="norpad-toolbar flex min-w-0 w-full max-w-full flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#151518]/90 shadow-[0_8px_32px_#0004,inset_0_1px_0_#ffffff05] backdrop-blur-xl md:w-fit md:rounded-2xl">
+    <div className="norpad-toolbar flex min-w-0 w-full max-w-full flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#151518]/90 shadow-[0_8px_32px_#0004,inset_0_1px_0_#ffffff05] backdrop-blur-xl md:w-fit md:rounded-lg">
 
       {/* ── Main formatting row ── */}
       <div
-        className="norpad-format-row flex min-w-0 items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-1 py-1 scrollbar-thin md:px-2 md:py-2 md:justify-center md:flex-wrap md:overflow-x-visible"
+        className="norpad-format-row flex min-w-0 items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-1 py-1 scrollbar-thin md:px-2 md:py-1 md:justify-center md:flex-wrap md:overflow-x-visible"
         aria-label={t("Formatting toolbar")}
       >
+        <BlockTools editor={editor} />
+        <Divider />
         {/* ── Text style ── */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -126,6 +132,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
           <Strikethrough size={14} strokeWidth={2} />
         </ToolbarButton>
 
+        <TextColorPalette editor={editor} />
         <HighlightPalette editor={editor} />
 
         <Divider />

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { BellRing, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { BellRing } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Modal from '@/components/ui/Modal';
 import { useTimerStore } from '@/store/useTimerStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { t } from '@/i18n';
@@ -13,6 +14,7 @@ export default function TimerRuntime() {
   const account = useAuthStore(s => s.user?.id);
   const preferences = useSyncExternalStore(timerAlerts.subscribe, timerAlerts.getSnapshot, timerAlerts.getServerSnapshot);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   useEffect(() => {
     if (!account) return;
     let alive = true;
@@ -76,8 +78,9 @@ export default function TimerRuntime() {
   if (!completion) return null;
   const copy = completionCopy(completion);
   const dismiss = () => { stopTimerSound(); if (account) void closeTimerNotification(account, completion.id); useTimerStore.getState().dismissCompletion(); };
-  return <aside role="alert" aria-atomic="true" className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-[75] w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-accent bg-[var(--theme-canvas)] p-4 shadow-xl md:bottom-6 md:right-6">
-    <div className="flex items-start gap-3"><BellRing size={21} className="mt-1 shrink-0 text-accent-soft" aria-hidden="true" /><div className="min-w-0 flex-1"><h2 className="text-base font-semibold text-zinc-100">{copy.title}</h2><p className="mt-1 text-sm leading-6 text-zinc-400">{copy.body}</p></div><button type="button" onClick={dismiss} aria-label={t('chat.dismiss')} className="app-icon-button -mr-1 -mt-1"><X size={17} /></button></div>
-    <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={dismiss} className="app-button app-button-secondary">{t('timerAlert.dismiss')}</button><button type="button" onClick={() => { dismiss(); navigate('/app/timer'); }} className="app-button app-button-primary">{t('Open full timer')}</button></div>
-  </aside>;
+  const inTimer = pathname === '/app/timer' || pathname === '/teacher/timer';
+  return <Modal compact title={copy.title} onClose={dismiss} className="timer-completion-dialog">
+    <div role="status" className="flex items-start gap-3"><BellRing size={23} className="mt-1 shrink-0 text-accent-soft" aria-hidden="true" /><div><p className="text-sm leading-6 text-zinc-300">{copy.body}</p>{preferences.sound && <p className="mt-2 text-xs leading-5 text-zinc-400">{t('timerAlert.repeats')}</p>}</div></div>
+    <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" onClick={dismiss} className="app-button app-button-secondary">{t('timerAlert.stop')}</button>{inTimer ? <button type="button" onClick={() => { dismiss(); void prepareTimerSound(); useTimerStore.getState().start(); }} disabled={completion.nextMode === 'pomodoro' && !useTimerStore.getState().task.trim()} className="app-button app-button-primary">{t(completion.nextMode === 'pomodoro' ? 'timerAlert.startFocus' : 'timerAlert.startBreak')}</button> : <button type="button" onClick={() => { dismiss(); navigate('/app/timer'); }} className="app-button app-button-primary">{t('Open full timer')}</button>}</div>
+  </Modal>;
 }

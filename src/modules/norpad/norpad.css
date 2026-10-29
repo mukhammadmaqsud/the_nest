@@ -181,3 +181,45 @@
   .norpad-library-search button { min-width:44px; height:44px; }
 }
 @supports(-webkit-touch-callout:none) { .norpad-library-search input { font-size:16px; } .norpad-library-search input::placeholder { font-size:14px; } }
+
+/* A working page: compact tools, generous usable width, quiet typography. */
+.norpad-editor-header { display:flex; align-items:center; flex-shrink:0; gap:8px; min-height:48px; padding:2px 20px; }
+.norpad-editor-header .norpad-tool { width:36px; height:36px; }
+.norpad-toolbar-dock { display:flex; justify-content:flex-start; padding:8px 24px; background:var(--paper-canvas); }
+.norpad-editor .norpad-paper { width:calc(100% - 48px); max-width:1440px; min-height:calc(100% - 76px); margin:0 auto 24px; padding:24px 28px 96px; border-radius:10px; text-align:left; }
+.norpad-editor .norpad-title { display:block; width:100%; min-height:40px; margin:0 0 18px; padding:0; resize:none; overflow:hidden; border:0; outline:none; background:transparent; color:var(--ui-text); font-size:clamp(26px,2.3vw,36px); line-height:1.3; letter-spacing:-.035em; font-weight:600; caret-color:var(--accent-hex); }
+.norpad-title::placeholder { color:var(--ui-muted); }
+.norpad-title-divider { display:none; }
+.norpad-editor .norpad-prose { color:var(--ui-text); }
+.norpad-editor .norpad-prose p { color:inherit; }
+.norpad-editor .norpad-prose blockquote { margin:20px 0; padding:4px 0 4px 16px; }
+.norpad-editor .norpad-prose blockquote p { font:inherit; color:var(--ui-muted); }
+.norpad-editor .norpad-prose pre { margin:16px 0; padding:16px 18px; border:1px solid var(--ui-border); border-radius:8px; background:#0004; color:#e4e4e7; overflow-x:auto; white-space:pre; overflow-wrap:normal; tab-size:2; font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; scrollbar-width:thin; }
+.norpad-editor .norpad-prose pre code { display:block; padding:0; background:none; color:inherit; font:inherit; }
+.norpad-editor .norpad-prose :not(pre)>code { padding:2px 5px; border-radius:4px; background:var(--ui-raised); color:var(--accent-text); font-size:.88em; }
+.norpad-text-colors { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; padding:0 4px 8px; }
+.norpad-text-colors button { display:grid; place-items:center; height:44px; border:1px solid var(--ui-border); border-radius:8px; background:#ffffff03; }
+.norpad-text-colors button:hover,.norpad-text-colors [aria-pressed=true] { background:#ffffff0b; border-color:currentColor; }
+.norpad-toggle { position:relative; margin:12px 0; padding-left:30px; }
+.norpad-toggle-button { position:absolute; left:0; top:0; display:grid; place-items:center; width:28px; height:32px; border-radius:5px; color:var(--ui-muted); }
+.norpad-toggle-button:hover { background:var(--accent-muted); color:var(--accent-text); }
+.norpad-toggle-button svg { transition:transform .15s ease; }
+.norpad-toggle[data-open=true]>.norpad-toggle-button svg { transform:rotate(90deg); }
+.norpad-toggle summary { display:block; min-height:32px; padding:2px 0; font-weight:500; list-style:none; }
+.norpad-toggle summary::marker,.norpad-toggle summary::-webkit-details-marker { display:none; }
+.norpad-toggle summary:empty::before { content:attr(data-placeholder); color:var(--ui-muted); pointer-events:none; }
+.norpad-toggle [data-type=detailsContent] { padding:6px 0 2px 12px; border-left:1px solid var(--ui-border); }
+.norpad-toggle [data-type=detailsContent]>:first-child { margin-top:0; }
+.norpad-toggle[data-open=false]>.norpad-toggle-content>[data-type=detailsContent] { display:none; }
+.norpad-unfiled-pages { margin:0; padding:0; border:0; }
+@container norpad (max-width:760px) {
+ .norpad-editor-header { padding:2px 8px; min-height:44px; }
+ .norpad-toolbar-dock { padding:6px 10px; }
+ .norpad-editor .norpad-paper { width:calc(100% - 20px); padding:20px 18px 64px; border-radius:8px; }
+ .norpad-editor .norpad-title { font-size:26px; margin-bottom:18px; }
+ .norpad-toggle { padding-left:44px; }
+ .norpad-toggle summary { min-height:44px; padding-block:8px; }
+ .norpad-toggle-button { width:44px; height:44px; }
+ .norpad-editor-header .norpad-tool { width:44px; height:44px; }
+}
+@media(prefers-reduced-motion:reduce) { .norpad-toggle-button svg { transition:none; } }

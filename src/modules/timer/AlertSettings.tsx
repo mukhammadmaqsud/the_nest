@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Bell, Check, Volume2 } from 'lucide-react';
 import { t } from '@/i18n';
-import { enableTimerNotifications, notificationPermission, playTimerSound, prepareTimerSound, timerAlerts } from './alerts';
+import { enableTimerNotifications, notificationPermission, playTimerSound, prepareTimerSound, stopTimerSound, timerAlerts } from './alerts';
 
 export function NotificationControl() {
   const prefs = useSyncExternalStore(timerAlerts.subscribe, timerAlerts.getSnapshot, timerAlerts.getServerSnapshot);
@@ -16,6 +16,7 @@ export function NotificationControl() {
   if (permission === 'unsupported') return <p className="text-xs leading-5 text-zinc-500">{t('timerAlert.unsupported')}</p>;
   if (permission === 'denied') return <p className="text-xs leading-5 text-zinc-400">{t('timerAlert.blocked')}</p>;
   const enabled = permission === 'granted' && prefs.notifications;
+  if (permission === 'granted') return <input type="checkbox" role="switch" className="app-switch" aria-label={t('timerSettings.browserNotifications')} checked={prefs.notifications} onChange={event => timerAlerts.update({ notifications: event.target.checked })} />;
   return <button type="button" disabled={busy} onClick={() => {
     if (enabled) { timerAlerts.update({ notifications: false }); return; }
     prepareTimerSound(); setBusy(true);
@@ -29,14 +30,13 @@ export default function AlertSettings() {
   const prefs = useSyncExternalStore(timerAlerts.subscribe, timerAlerts.getSnapshot, timerAlerts.getServerSnapshot);
   const [testFailed, setTestFailed] = useState(false);
   const wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
-  return <div className="mt-5 border-t border-white/10 pt-4">
-    <h3 className="text-sm font-medium text-zinc-200">{t('timerAlert.settings')}</h3>
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <label className="flex min-h-11 items-center gap-3 text-sm text-zinc-300"><input type="checkbox" className="app-switch" role="switch" checked={prefs.sound} onChange={event => timerAlerts.update({ sound: event.target.checked })} />{t('timerAlert.sound')}</label>
-      <button type="button" disabled={!prefs.sound} onClick={() => { void prepareTimerSound().then(ready => setTestFailed(!ready || !playTimerSound())); }} className="app-button app-button-secondary disabled:opacity-40"><Volume2 size={15} />{t('timerAlert.test')}</button>
-    </div>
-    {testFailed && <p role="status" className="mt-2 text-xs leading-5 text-amber-200">{t('timerAlert.soundBlocked')}</p>}
-    {wakeSupported && <label className="mt-2 flex min-h-11 items-center gap-3 text-sm text-zinc-300"><input type="checkbox" className="app-switch" role="switch" checked={prefs.keepAwake} onChange={event => timerAlerts.update({ keepAwake: event.target.checked })} /><span>{t('timerAlert.keepAwake')}</span></label>}
-    <p className="mt-3 text-xs leading-5 text-zinc-500">{t('timerAlert.backgroundHint')}</p>
+  return <div>
+    <h3 className="settings-section-title">{t('timerAlert.settings')}</h3>
+    <label className="settings-row"><span>{t('timerAlert.sound')}<small>{t('timerAlert.repeats')}</small></span><input type="checkbox" className="app-switch" role="switch" checked={prefs.sound} onChange={event => timerAlerts.update({ sound: event.target.checked })} /></label>
+    <div className="flex items-center justify-between gap-4 border-b border-[var(--ui-border)] py-3"><span className="text-sm text-zinc-300">{t('timerSettings.browserNotifications')}</span><NotificationControl /></div>
+    {wakeSupported && <label className="settings-row"><span>{t('timerAlert.keepAwake')}</span><input type="checkbox" className="app-switch" role="switch" checked={prefs.keepAwake} onChange={event => timerAlerts.update({ keepAwake: event.target.checked })} /></label>}
+    <button type="button" disabled={!prefs.sound} onClick={() => { stopTimerSound(); void prepareTimerSound().then(ready => setTestFailed(!ready || !playTimerSound())); }} className="app-button app-button-secondary mt-5 disabled:opacity-40"><Volume2 size={15} />{t('timerAlert.test')}</button>
+    {testFailed && <p role="status" className="settings-hint text-amber-200">{t('timerAlert.soundBlocked')}</p>}
+    <p className="settings-hint">{t('timerAlert.backgroundHint')}</p>
   </div>;
 }

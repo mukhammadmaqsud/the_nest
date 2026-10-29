@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Check, NotebookPen } from 'lucide-react';
-import Modal from '@/components/ui/Modal';
+import SettingsPanel from '@/components/ui/SettingsPanel';
 import { t } from '@/i18n';
 import { notebookColor } from '@/lib/notebookColors';
 import ColorPicker from './ColorPicker';
@@ -26,12 +26,12 @@ export default function NotebookSettings({ book, onClose, onSaved }: { book?: No
       onSaved(useNorPadStore.getState().activeNotebookId!);
     }
   };
-  return <Modal compact title={t(book ? 'norpad.notebookSettings' : 'norpad.newNotebook')} onClose={onClose}>
+  return <SettingsPanel title={t(book ? 'norpad.notebookSettings' : 'norpad.newNotebook')} onClose={onClose}>
     <form onSubmit={save}>
       <div className="norpad-notebook-preview" style={{ '--book-color': preview } as CSSProperties}><span className="norpad-cover"><NotebookPen size={22} /></span><strong>{title.trim() || t('norpad.newNotebook')}</strong></div>
       <label className="block text-xs text-zinc-400">{t('norpad.notebookName')}<input data-autofocus required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} className="norpad-name-input" /></label>
       <ColorPicker label={t('norpad.notebookColor')} value={color} onChange={setColor} />
       <div className="mt-5 flex justify-end gap-2"><button type="button" className="app-button app-button-secondary" onClick={onClose}>{t('Cancel')}</button><button className="app-button app-button-primary" disabled={!title.trim()}><Check size={16} />{t('Save')}</button></div>
     </form>
-  </Modal>;
+  </SettingsPanel>;
 }

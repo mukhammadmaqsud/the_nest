@@ -6,19 +6,18 @@ import TimerDigits from './TimerDigits';
 import Controls from './Controls';
 import DailyGoal from './DailyGoal';
 import { useState } from 'react';
-import { Settings2, Check, ChevronDown } from 'lucide-react';
+import { Settings2, ChevronDown } from 'lucide-react';
 import { useBackLayer } from '@/lib/useBackLayer';
-import AlertSettings, { NotificationControl } from './AlertSettings';
+import TimerSettings from './TimerSettings';
 import { prepareTimerSound } from './alerts';
 
 export default function Timer() {
-  const { mode, timeLeft, isRunning, hasStarted, settings, task, setTask, announcement, completion, start, history, updateSettings } = useTimerStore();
+  const { mode, timeLeft, isRunning, hasStarted, settings, task, setTask, announcement, completion, start, history } = useTimerStore();
   const totals = useTimerStore(selectTodayFocus);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const showSettings = settingsOpen;
   const showHistory = historyOpen && !isRunning;
-  useBackLayer(showSettings, () => setSettingsOpen(false), 20);
   useBackLayer(showHistory, () => setHistoryOpen(false), 20);
   const modeLabel = mode === 'pomodoro' ? t('Pomodoro') : mode === 'shortBreak' ? t('Short Break') : t('Long Break');
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
@@ -26,22 +25,12 @@ export default function Timer() {
     <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-4 py-3 sm:px-10 sm:py-6">
       <header className="flex w-full items-center justify-between gap-4">
         <h1 className="app-page-title text-zinc-200">{t('Timer')}</h1>
-        <button onClick={() => setSettingsOpen(value => !value)} title={t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft"><Settings2 size={16} />{t('Timer settings')}</button>
+        <button onClick={() => setSettingsOpen(value => !value)} title={t('Timer settings')} aria-expanded={showSettings} aria-haspopup="dialog" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft"><Settings2 size={16} />{t('Timer settings')}</button>
       </header>
-      <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
-      <section className="rounded-3xl border border-[var(--accent-border)] theme-surface p-5 sm:p-6">
-        <div className="mb-5 flex items-center justify-between"><div><h2 className="text-sm font-medium text-zinc-200">{t("Design your rhythm")}</h2><p className="mt-1 text-xs text-zinc-500">{t("A study routine that works for you.")}</p></div><button onClick={() => setSettingsOpen(false)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-medium text-accent-foreground transition hover:brightness-110"><Check size={13} />{t("Done")}</button></div>
-        <div className="mb-5 flex justify-center"><ModeSelector /></div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {(['pomodoro', 'shortBreak', 'longBreak'] as const).map(key => <label key={key} className="text-xs text-zinc-500">{key === 'pomodoro' ? t("Study (minutes)") : key === 'shortBreak' ? t("Short break (minutes)") : t("Long break (minutes)")}<input disabled={hasStarted} type="number" min={1} max={180} value={settings[key] / 60} onChange={e => updateSettings({ [key]: Number(e.target.value) * 60 })} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-zinc-200 disabled:opacity-40" /></label>)}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">{[[15, 3], [25, 5], [45, 10], [50, 10]].map(([focus, rest]) => <button key={focus} disabled={hasStarted} onClick={() => updateSettings({ pomodoro: focus * 60, shortBreak: rest * 60 })} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-accent hover:text-accent-soft disabled:opacity-30">{t('timerPreset', { focus, rest })}</button>)}</div>
-        {hasStarted && <p className="mt-4 text-xs text-accent-soft">{t("Finish or reset this session to change its rhythm.")}</p>}
-        <AlertSettings />
-      </section>
-      </div></div>
+      {settingsOpen && <TimerSettings onClose={() => setSettingsOpen(false)} />}
 
       <div className="flex w-full flex-1 flex-col items-center justify-center py-4 sm:py-10">
+        <div className="mb-5"><ModeSelector /></div>
         <form className="w-full max-w-sm text-center" onSubmit={event => { event.preventDefault(); prepareTimerSound(); start(); }}>
           {mode === 'pomodoro' ? <>
             <label htmlFor="focus-intention" className="text-base text-zinc-400">{t('What will you work on?')}</label>
@@ -56,7 +45,6 @@ export default function Timer() {
           </div>
         </div>
         <Controls />
-        <div className="mt-1 max-w-sm text-center"><NotificationControl /></div>
         <p id="intent-hint" className="sr-only">{mode === 'pomodoro' && !task.trim() ? t('Name your intention to begin.') : ''}</p>
         <p role="status" aria-live="polite" className={announcement && !completion ? 'mt-4 max-w-sm text-center text-sm text-zinc-400' : 'sr-only'}>{!completion && announcement}</p>
         <div className="mt-5 w-full max-w-md sm:mt-7"><DailyGoal /></div>

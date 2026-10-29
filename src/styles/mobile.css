@@ -83,3 +83,34 @@
    selectable and normal one-finger scrolling/dragging stays available. */
 html[data-app-runtime='installed'],html[data-app-runtime='installed'] body { touch-action:pan-x pan-y; }
 html[data-app-runtime='installed'] #landing-static { display:none; }
+
+/* Settings stay in one place: right-hand panel on desktop, full screen on mobile. */
+.app-dialog.is-panel { inset:0 0 0 auto; margin:0; width:min(640px,calc(100vw - 32px)); height:100dvh; max-height:100dvh; max-width:100vw; border-width:0 0 0 1px; border-radius:0; box-shadow:-12px 0 48px #0004; background:var(--ui-panel); }
+.app-dialog.is-panel>.app-dialog-header { min-height:64px; padding:8px 20px; gap:8px; }
+.app-dialog.is-panel>.app-dialog-header h2 { flex:1; font-size:17px; }
+.app-dialog.is-panel>.app-dialog-body { flex:1; padding:24px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+.app-dialog.is-panel .app-settings-title { font-size:16px; }
+.app-dialog.is-panel .app-settings-section { padding:20px; border-radius:12px; box-shadow:none; background:none; }
+.settings-tabs { display:flex; gap:6px; padding:4px; margin-bottom:24px; border-radius:10px; background:var(--ui-raised); }
+.settings-tabs button { flex:1; min-height:44px; border-radius:7px; color:var(--ui-muted); font-size:14px; }
+.settings-tabs button[aria-selected=true] { color:var(--ui-text); background:var(--ui-panel); box-shadow:0 1px 3px #0002; }
+.settings-tabs button:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.settings-section-title { margin-bottom:16px; color:var(--ui-text); font-size:16px; font-weight:600; }
+.settings-row { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:72px; padding:14px 0; border-bottom:1px solid var(--ui-border); color:var(--ui-text); font-size:14px; }
+.settings-row>span { flex:1; }
+.settings-row small { display:block; margin-top:4px; max-width:380px; color:var(--ui-muted); font-size:12px; line-height:1.6; }
+.settings-footer { display:flex; justify-content:flex-end; gap:8px; margin-top:24px; padding-top:20px; border-top:1px solid var(--ui-border); }
+.settings-hint { margin-top:12px; color:var(--ui-muted); font-size:13px; line-height:1.7; }
+@media(max-width:639px) {
+ .app-dialog.is-panel { width:100vw; border:0; }
+ .app-dialog.is-panel>.app-dialog-header { min-height:60px; padding:calc(8px + env(safe-area-inset-top)) 16px 8px; }
+ .app-dialog.is-panel>.app-dialog-body { padding:20px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+}
+@media(prefers-reduced-motion:no-preference) { .app-dialog.is-panel[open] { animation:settings-panel-enter .18s ease-out; } }
+@keyframes settings-panel-enter { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
+.timer-duration-field { display:flex; align-items:center; gap:10px; flex:0 0 auto !important; color:var(--ui-muted); }
+.timer-duration-field input { width:80px; min-height:44px; padding:10px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); font-size:16px; text-align:center; }
+.timer-duration-field input:focus-visible,.timer-presets select:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.timer-duration-field input:disabled { opacity:.5; }
+.timer-presets { display:grid; gap:10px; margin-top:24px; color:var(--ui-muted); font-size:13px; }
+.timer-presets select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); font-size:14px; }

@@ -31,6 +31,7 @@ export const timerAlerts = {
 
 let audio: AudioContext | null = null;
 const tones = new Set<OscillatorNode>();
+let alarm: ReturnType<typeof setInterval> | undefined;
 
 /** Must run synchronously from Start/test clicks; never request permissions on load. */
 export function prepareTimerSound(): Promise<boolean> {
@@ -46,13 +47,17 @@ export function prepareTimerSound(): Promise<boolean> {
 }
 
 export function stopTimerSound(): void {
+  clearInterval(alarm); alarm = undefined;
+  stopTones();
+}
+function stopTones(): void {
   for (const tone of tones) { try { tone.stop(); } catch { /* Already ended. */ } }
   tones.clear();
 }
 
 export function playTimerSound(): boolean {
   if (!preferences.sound || !audio || audio.state !== 'running') return false;
-  stopTimerSound();
+  stopTones();
   try {
     const context = audio;
     // A finite, clearly audible three-note chime; no network/audio dependency.
@@ -70,6 +75,16 @@ export function playTimerSound(): boolean {
     });
     return true;
   } catch { stopTimerSound(); return false; }
+}
+
+export function startTimerAlarm(valid: () => boolean): boolean {
+  stopTimerSound();
+  if (!valid() || !playTimerSound()) return false;
+  const until = Date.now() + 60_000;
+  alarm = setInterval(() => {
+    if (!valid() || !preferences.sound || Date.now() >= until || !playTimerSound()) stopTimerSound();
+  }, 4000);
+  return true;
 }
 
 export const notificationPermission = (): NotificationPermission | 'unsupported' => {
@@ -130,12 +145,15 @@ export async function deliverTimerCompletion(event: TimerCompletion, account: st
   // Old completions still get an in-app notice. Don't ring hours-old alarms on
   // a cold reopening or after restoring a previous device's workspace.
   const age = Date.now()-event.deadline;
+  if (age < 0 || age > 120_000 || !valid()) return;
+  if (preferences.sound && audio && audio.state !== 'running') await prepareTimerSound();
   const canSound = preferences.sound && audio?.state === 'running';
   const canNotify = preferences.notifications && notificationPermission() === 'granted';
-  // A silent, never-interacted background tab must not claim the alert ahead
-  // of the tab where the learner actually enabled sound/notifications.
-  if (age < 0 || age > 120_000 || !canSound && !canNotify || !await claim(account, event.id, valid) || !valid()) return;
-  const played = playTimerSound();
+  // Notification permission is shared by tabs; an unarmed tab otherwise wins
+  // the receipt and suppresses the audible alarm in the learner's active tab.
+  if (!canSound && canNotify) await new Promise(resolve => setTimeout(resolve, 250));
+  if (!canSound && !canNotify || !await claim(account, event.id, valid) || !valid()) return;
+  const played = startTimerAlarm(valid);
   if (!preferences.notifications || notificationPermission() !== 'granted') return;
   const { title, body } = completionCopy(event);
   const options: NotificationOptions = { body, tag: notificationTag(account, event.id), icon: '/app-icon-192.png',

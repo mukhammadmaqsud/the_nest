@@ -3,7 +3,7 @@ import { ArrowUpRight, Clock3, Globe, LoaderCircle, LockKeyhole, MessageCircle, 
 import { Link } from 'react-router-dom';
 import { formatNumber, t, type TranslationKey } from '@/i18n';
 import { api } from '@/lib/api';
-import Modal from '@/components/ui/Modal';
+import SettingsPanel from '@/components/ui/SettingsPanel';
 import RoleBadge from '@/components/ui/RoleBadge';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import ProfileShareActions from '@/modules/profile/ProfileShareActions';
@@ -40,7 +40,7 @@ export default function MessengerProfile({ person, profilePath, blocked, onClose
   const conversation = profileConversation(concealed, relationship);
   const name = concealed ? `@${profile?.nickname}` : profile?.name || `@${person.username}`;
   const focusSeconds = own ? history.reduce((total, row) => total + row.focusSeconds, 0) : profile?.focusSeconds ?? 0;
-  return <Modal compact title={t(own ? 'chat.myProfile' : 'Profile')} onClose={onClose}>
+  return <SettingsPanel title={t(own ? 'chat.myProfile' : 'Profile')} onClose={onClose}>
     {!profile ? error ? <div className="chat-profile-state" role="alert"><p>{t('chat.profileUnavailable')}</p><button type="button" onClick={() => { setError(false); setRetry(value => value + 1); }}>{t('Retry')}</button></div> : <div className="chat-profile-state" role="status"><LoaderCircle size={24} className="animate-spin" /><p>{t('Opening profile…')}</p></div> : <>
       <div className="chat-profile-identity">
         {concealed ? <span className="chat-profile-private-avatar"><LockKeyhole size={28} /></span> : <ProfileAvatar url={profile.avatar} name={name} className="h-20 w-20 rounded-[26px] text-3xl" />}
@@ -62,5 +62,5 @@ export default function MessengerProfile({ person, profilePath, blocked, onClose
       </div>}
       <Link to={profilePath} className="chat-profile-full">{t('chat.fullProfile')}<ArrowUpRight size={16} /></Link>
     </>}
-  </Modal>;
+  </SettingsPanel>;
 }

@@ -50,6 +50,7 @@ jobs:
       - run: node tests/ruddy-markdown.mjs
       - run: node tests/profile-sharing.mjs
       - run: node tests/norpad-title.mjs
+      - run: node tests/norpad-rich-text.mjs
       - run: node tests/workspace-sync.mjs
       - run: node tests/workspace-merge.mjs
       - run: node tests/workspace-devices.mjs

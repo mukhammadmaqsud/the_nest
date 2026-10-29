@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { t } from '@/i18n';
 import { useBackLayer } from '@/lib/useBackLayer';
 
-export default function Modal({ title, children, onClose, compact = false }: { title: string; children: ReactNode; onClose: () => void; compact?: boolean }) {
+export default function Modal({ title, children, onClose, compact = false, panel = false, onBack, className = '', bodyClassName = '' }: { title: string; children: ReactNode; onClose: () => void; compact?: boolean; panel?: boolean; onBack?: () => void; className?: string; bodyClassName?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useBackLayer(true, onClose);
+  useBackLayer(true, () => { if (onBack) { onBack(); return false; } onClose(); });
   useEffect(() => {
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
@@ -14,7 +14,24 @@ export default function Modal({ title, children, onClose, compact = false }: { t
     (element.querySelector<HTMLElement>('[data-autofocus]') ?? element).focus({ preventScroll: true });
     return () => { element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
+  useEffect(() => { if (panel && dialog.current?.open) dialog.current.focus({ preventScroll: true }); }, [panel, title]);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!panel || !viewport) return;
+    const resize = () => {
+      const element = dialog.current;
+      if (!element) return;
+      element.style.height = `${viewport.height}px`;
+      element.style.maxHeight = `${viewport.height}px`;
+      element.style.top = `${viewport.offsetTop}px`;
+    };
+    resize();
+    viewport.addEventListener('resize', resize);
+    viewport.addEventListener('scroll', resize);
+    return () => { viewport.removeEventListener('resize', resize); viewport.removeEventListener('scroll', resize); };
+  }, [panel]);
   return <dialog ref={dialog} tabIndex={-1} aria-labelledby={titleId} onCancel={event => { event.stopPropagation(); event.preventDefault(); onClose(); }} onKeyDown={event => {
+    if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); onClose(); return; }
     if (event.key !== 'Tab') return;
     event.stopPropagation();
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]')].filter(element => element.tabIndex >= 0 && element.getClientRects().length);
@@ -25,8 +42,8 @@ export default function Modal({ title, children, onClose, compact = false }: { t
     if (event.target !== event.currentTarget) return;
     const box = event.currentTarget.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
-  }} className={`app-dialog ${compact ? 'is-compact' : ''}`}>
-    <header className="app-dialog-header"><h2 id={titleId}>{title}</h2><button type="button" onClick={onClose} aria-label={t('chat.close')} className="app-icon-button"><X size={19} /></button></header>
-    <div className="app-dialog-body">{children}</div>
+  }} className={`app-dialog ${panel ? 'is-panel' : compact ? 'is-compact' : ''} ${className}`}>
+    <header className="app-dialog-header">{onBack && <button type="button" onClick={onBack} aria-label={t('messengerSettings.back')} className="app-icon-button"><ArrowLeft size={19} /></button>}<h2 id={titleId}>{title}</h2><button type="button" onClick={onClose} aria-label={t('chat.close')} className="app-icon-button"><X size={19} /></button></header>
+    <div className={`app-dialog-body ${bodyClassName}`}>{children}</div>
   </dialog>;
 }

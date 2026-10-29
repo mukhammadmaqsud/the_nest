@@ -3,7 +3,7 @@ import { ArrowLeft, Ban, Check, LoaderCircle, MessageCircle, MoreHorizontal, Sea
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '@/lib/api';
 import { t } from '@/i18n';
-import Modal from '@/components/ui/Modal';
+import SettingsPanel from '@/components/ui/SettingsPanel';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import { personName, type ChatPerson } from './protocol';
 import { smsInviteUrl } from '@/lib/smsInvite';
@@ -39,7 +39,7 @@ export function ContactEditor({ person, profilePath, onClose, initiallyBlocked =
     } catch (failure) { setError(failure instanceof Error ? failure.message : t('error.generic')); }
     finally { setBusy(false); }
   };
-  return <Modal title={t('contacts.contact')} onClose={() => { if (!busy) onClose(); }}>
+  return <SettingsPanel title={t('contacts.contact')} onClose={() => { if (!busy) onClose(); }}>
     <div className="flex items-center gap-3"><ProfileAvatar url={person.isPublic === false ? null : person.avatar} name={personName(person)} className="h-14 w-14 rounded-2xl text-xl" /><div className="min-w-0"><strong className="block truncate text-base">{personName(person)}</strong><Link to={profilePath} onClick={onClose} className="mt-1 block text-xs text-accent-soft">@{person.username} · {t('chat.viewProfile')}</Link></div></div>
     {error && <p role="alert" className="mt-4 text-xs leading-6 text-rose-300">{error}</p>}
     {loading ? <p role="status" className="mt-6 flex gap-2 text-sm text-zinc-400"><LoaderCircle size={18} className="animate-spin" />{t('contacts.loading')}</p> : <>
@@ -51,7 +51,7 @@ export function ContactEditor({ person, profilePath, onClose, initiallyBlocked =
       </form>
       <div className="mt-6 border-t border-white/10 pt-5">{confirmBlock && !blocked && <p className="mb-3 text-xs leading-6 text-zinc-400">{t('contacts.blockHint')}</p>}<button disabled={busy} type="button" onClick={() => { if (!blocked && !confirmBlock) setConfirmBlock(true); else void act('block'); }} className={`${button} bg-rose-400/5 text-rose-300`}><Ban size={16} />{t(blocked ? 'contacts.unblock' : confirmBlock ? 'contacts.confirmBlock' : 'contacts.block')}</button></div>
     </>}
-  </Modal>;
+  </SettingsPanel>;
 }
 
 export function NewContact({ search, profilePath, onClose, initialInvite = false }: { search: (query: string, signal?: AbortSignal) => Promise<{ users: ChatPerson[] }>; profilePath: (person: ChatPerson) => string; onClose: () => void; initialInvite?: boolean }) {
@@ -72,14 +72,14 @@ export function NewContact({ search, profilePath, onClose, initialInvite = false
   if (selected) return <ContactEditor person={selected} profilePath={profilePath(selected)} onClose={onClose} />;
   const text = t('contacts.inviteText', { url: new URL('/', window.location.origin).href });
   const sms = phone.trim() ? smsInviteUrl(phone, text) : null;
-  return <Modal title={t(invite ? 'contacts.invite' : 'contacts.add')} onClose={onClose}>{invite ? <>
+  return <SettingsPanel title={t(invite ? 'contacts.invite' : 'contacts.add')} onClose={onClose}>{invite ? <>
     <button type="button" className="mb-5 flex min-h-11 items-center gap-2 text-xs text-zinc-400" onClick={() => setInvite(false)}><ArrowLeft size={16} />{t('contacts.username')}</button>
     <label className="block text-xs text-zinc-400">{t('contacts.invitePhone')}<input type="tel" value={phone} maxLength={40} onChange={event => setPhone(event.target.value)} placeholder="+998 90 123 45 67" className={field} /></label>
     {phone.trim() && !sms && <p className="mt-2 text-xs text-rose-300">{t('profile.phoneInvalid')}</p>}
     <p className="mt-4 text-xs leading-6 text-zinc-400">{t('contacts.smsHint')}</p>
     <p className="mt-4 break-words rounded-2xl border border-white/10 bg-black/20 p-4 text-sm leading-7 text-zinc-300">{text}</p>
     {sms ? <a href={sms} className={`${button} mt-5 bg-accent text-accent-foreground`}><MessageCircle size={16} />{t('contacts.openSms')}</a> : <button disabled type="button" className={`${button} mt-5 bg-accent text-accent-foreground`}><MessageCircle size={16} />{t('contacts.openSms')}</button>}
-  </> : <><label className="text-xs text-zinc-400">{t('contacts.username')}<input value={query} maxLength={41} onChange={event => { setQuery(event.target.value); setPeople([]); setLoading(false); }} autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="@username" className={field} /></label><p className="mt-3 text-xs leading-6 text-zinc-500">{t('contacts.findHint')}</p>{loading && <p role="status" className="mt-5 text-xs text-zinc-400">{t('chat.searching')}</p>}{error && <p role="alert" className="mt-4 text-xs text-rose-300">{error}</p>}<div className="mt-4 max-h-64 overflow-y-auto">{people.map(person => <button type="button" key={person.id} className="chat-person" onClick={() => setSelected(person)}><ProfileAvatar url={person.isPublic === false ? null : person.avatar} name={personName(person)} className="h-10 w-10 rounded-xl" /><span className="min-w-0 flex-1 text-left"><strong className="block truncate text-sm">{personName(person)}</strong><span className="mt-1 block text-xs text-zinc-500">@{person.username}</span></span><UserPlus size={17} /></button>)}</div><div className="mt-5 border-t border-white/10 pt-4"><button type="button" onClick={() => setInvite(true)} className={`${button} bg-white/5 text-accent-soft`}><MessageCircle size={17} />{t('contacts.invite')}</button></div></>}</Modal>;
+  </> : <><label className="text-xs text-zinc-400">{t('contacts.username')}<input value={query} maxLength={41} onChange={event => { setQuery(event.target.value); setPeople([]); setLoading(false); }} autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="@username" className={field} /></label><p className="mt-3 text-xs leading-6 text-zinc-500">{t('contacts.findHint')}</p>{loading && <p role="status" className="mt-5 text-xs text-zinc-400">{t('chat.searching')}</p>}{error && <p role="alert" className="mt-4 text-xs text-rose-300">{error}</p>}<div className="mt-4 max-h-64 overflow-y-auto">{people.map(person => <button type="button" key={person.id} className="chat-person" onClick={() => setSelected(person)}><ProfileAvatar url={person.isPublic === false ? null : person.avatar} name={personName(person)} className="h-10 w-10 rounded-xl" /><span className="min-w-0 flex-1 text-left"><strong className="block truncate text-sm">{personName(person)}</strong><span className="mt-1 block text-xs text-zinc-500">@{person.username}</span></span><UserPlus size={17} /></button>)}</div><div className="mt-5 border-t border-white/10 pt-4"><button type="button" onClick={() => setInvite(true)} className={`${button} bg-white/5 text-accent-soft`}><MessageCircle size={17} />{t('contacts.invite')}</button></div></>}</SettingsPanel>;
 }
 
 export function ContactsPanel({ query, blockedOnly, onOpen, onEdit }: { query: string; blockedOnly: boolean; onOpen: (person: ChatPerson) => void; onEdit: (person: ChatPerson, blocked: boolean) => void }) {

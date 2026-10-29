@@ -41,6 +41,19 @@ assert.equal(sound.contexts,1);assert.equal(sound.resumes,1);
 await deliverTimerCompletion(focus,'alice');
 assert.equal(sound.starts,6,'foreground completion produces a finite audible chime');
 assert.equal(native.length,0);assert.equal(permissionCalls,0,'completion itself must never prompt for permission');
+// Repeating alarms are bounded and stop immediately on acknowledgement.
+alerts.stopTimerSound();
+const originalInterval=globalThis.setInterval,originalClear=globalThis.clearInterval,originalNow=Date.now;
+const intervals=new Map();let intervalId=0,now=Date.now(),validAlarm=true;
+globalThis.setInterval=(callback,delay)=>{assert.equal(delay,4000);const id=++intervalId;intervals.set(id,callback);return id;};
+globalThis.clearInterval=id=>intervals.delete(id);Date.now=()=>now;
+try {
+ const before=sound.starts;assert.equal(alerts.startTimerAlarm(()=>validAlarm),true);assert.equal(sound.starts,before+6);
+ now+=4000;[...intervals.values()][0]();assert.equal(sound.starts,before+12,'the alarm rings again without another completion event');
+ alerts.stopTimerSound();assert.equal(intervals.size,0,'acknowledgement cancels the next chime');
+ alerts.startTimerAlarm(()=>validAlarm);validAlarm=false;[...intervals.values()][0]();assert.equal(intervals.size,0,'switching account or starting the next session stops the alarm');
+ validAlarm=true;alerts.startTimerAlarm(()=>validAlarm);now+=60000;[...intervals.values()][0]();assert.equal(intervals.size,0,'an unattended alarm is bounded to one minute');
+} finally {alerts.stopTimerSound();globalThis.setInterval=originalInterval;globalThis.clearInterval=originalClear;Date.now=originalNow;}
 await enableTimerNotifications();assert.equal(permissionCalls,1);
 await deliverTimerCompletion(make('focus-2'),'alice');
 assert.equal(native.length,1,'system notification must also be shown with the app focused');
@@ -51,11 +64,17 @@ assert.ok(native[0].title.includes('O‘qish'));
 await alerts.closeTimerNotification('alice','focus-2');
 assert.equal(queriedTag,native[0].options.tag,'acknowledgement closes only this account and completion notification');
 assert.equal(workerClosed,1);
+// A tab with shared notification permission but no unlocked audio must not
+// steal the delivery receipt from an already armed window.
+const silentTab=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// independent silent tab').toString('base64'));
+const preferred=make('prefer-audible');const beforePreferred=sound.starts,noticesBeforePreferred=native.length;
+await Promise.all([silentTab.deliverTimerCompletion(preferred,'alice'),deliverTimerCompletion(preferred,'alice')]);
+assert.equal(sound.starts,beforePreferred+6);assert.equal(native.length,noticesBeforePreferred+1);
 const starts=sound.starts;
 const event=make('deduplicated');
 await Promise.all([deliverTimerCompletion(event,'alice'),deliverTimerCompletion(event,'alice'),deliverTimerCompletion(event,'alice')]);
 assert.equal(sound.starts,starts+6,'parallel completions and repeated ticks only ring once');
-assert.equal(native.length,2);
+assert.equal(native.length,noticesBeforePreferred+2);
 assert.ok([...storage.values()].every(value=>!value.includes('task')&&!value.includes('accessToken')));
 for(const mode of ['shortBreak','longBreak'])await deliverTimerCompletion(make(mode,mode),'alice');
 assert.ok(native.slice(-2).every(item=>item.title.includes('Dam olish')),'both break types notify');
