@@ -20,6 +20,8 @@ Verified Google owner uchun xususiy boshqaruv konsoli alohida ishlaydi. Bu istis
 
 ## Server yuki
 
+2026-10-29: login/qidiruv spam’i uchun umumiy atomik Redis budjetlari, erta middleware, parol/Google parallel ishlov chegaralari va frontend `Retry-After` qo‘shildi. Aniq limitlar, failover va proxy/edge cheklovlari: [So‘rovlarni cheklash](request-protection.md).
+
 `GET /api/workspace/revision/` faqat shu hisob revision’ini qaytaradi, `private, no-store`. Oddiy GET qatorni `FOR UPDATE` bilan bloklamaydi. Frontend faol oynada taxminan 10–12 soniyada yengil revision tekshiradi; o‘zgarish bo‘lsagina to‘liq workspace oladi. Bir daqiqadan ko‘p idle holatda tekshiruv oralig‘i taxminan bir daqiqa. Hidden oynada remote polling yo‘q; saqlanmagan mahalliy o‘zgarishlar yuborilishda davom etadi. Fokus/online qaytganda darhol tekshiriladi. Eski backendning 404/405 javobida to‘liq GET fallback bor; konfliktlar, outbox, logout flush va hisob izolyatsiyasi saqlanadi.
 
 ## Baza va nusxa

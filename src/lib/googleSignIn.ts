@@ -13,5 +13,6 @@ export function googleCallbackError(search: string): TranslationKey | null {
   if (query.get('google_error') === 'email_conflict') return 'auth.emailConflict';
   if (query.get('google_error') === 'cancelled') return 'Google sign-in was cancelled.';
   if (query.get('google_error') === 'configuration') return 'Google sign-in is currently unavailable.';
+  if (query.get('google_error') === 'busy') return 'error.serverBusy';
   return 'Google sign-in was not completed. Please try again.';
 }

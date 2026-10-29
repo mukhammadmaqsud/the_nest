@@ -1,11 +1,11 @@
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from core.request_limits import SharedUserThrottle
 from .devices import change_device, device_list
 from .views import require_csrf
 
 
-class DeviceThrottle(UserRateThrottle):
+class DeviceThrottle(SharedUserThrottle):
     scope = 'account_devices'
     rate = '30/min'
 

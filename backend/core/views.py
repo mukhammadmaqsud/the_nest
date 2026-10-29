@@ -8,10 +8,10 @@ from django.db import transaction, IntegrityError
 from django.db.models import F, Q
 from django.middleware.csrf import get_token
 from rest_framework import serializers, status
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes, authentication_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from .request_limits import SharedUserThrottle, limit_password_work, consume
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django.views.decorators.csrf import csrf_protect
 from django.conf import settings
@@ -26,18 +26,27 @@ from .auth_policy import password_allowed
 from .account_email import canonical_email, mailbox_accounts, mailbox_reserved, quarantined
 from .username_policy import normalize_username, validate_username, UsernamePolicyError
 from .auth_throttles import PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle
+from .authentication import PublicEntryAuthentication
 
 logger = logging.getLogger(__name__)
 
-class AuthBootstrapThrottle(UserRateThrottle):
+class AuthBootstrapThrottle(SharedUserThrottle):
     scope = 'bootstrap'
 
+    def allow_request(self, request, view):
+        # Render's health probe uses this existing no-DB endpoint too. Keep it
+        # bounded without turning healthy periodic probes into hourly lockouts.
+        if settings.REQUEST_LIMITS_ENABLED and request.path == '/api/auth/csrf/':
+            self.retry_after = consume([(f'csrf:{self.get_ident(request)}', 600, 60)])
+            return not self.retry_after
+        return super().allow_request(request, view)
 
-class AuthThrottle(UserRateThrottle):
+
+class AuthThrottle(SharedUserThrottle):
     scope = 'auth'
 
 
-class ProfileWriteThrottle(UserRateThrottle):
+class ProfileWriteThrottle(SharedUserThrottle):
     scope = 'profile_write'
     rate = '60/min'
 
@@ -196,6 +205,7 @@ def session_response(user, provider='password', request=None, device=None):
         return response
 
 @api_view(['GET'])
+@authentication_classes([PublicEntryAuthentication])
 @permission_classes([AllowAny])
 @throttle_classes([AuthBootstrapThrottle])
 def csrf(request):
@@ -203,9 +213,11 @@ def csrf(request):
 
 @csrf_protect
 @api_view(['POST'])
+@authentication_classes([PublicEntryAuthentication])
 @permission_classes([AllowAny])
 @throttle_classes([PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle])
 @require_csrf
+@limit_password_work
 def register(request):
     if settings.GOOGLE_AUTH_ONLY:
         return Response({'detail': 'Please sign in with Google.'}, status=403)
@@ -242,15 +254,19 @@ def register(request):
 
 @csrf_protect
 @api_view(['POST'])
+@authentication_classes([PublicEntryAuthentication])
 @permission_classes([AllowAny])
 @throttle_classes([PasswordIpThrottle, PasswordBurstThrottle, PasswordAccountThrottle])
 @require_csrf
+@limit_password_work
 def login(request):
     if settings.GOOGLE_AUTH_ONLY:
         return Response({'detail': 'Please sign in with Google.'}, status=403)
     if not isinstance(request.data, dict) or not isinstance(request.data.get('password', ''), str):
         return Response({'detail': 'Invalid login details.'}, status=400)
     email = canonical_email(str(request.data.get('email', '')))
+    if len(email) > 254 or len(request.data.get('password', '')) > 128:
+        return Response({'detail': 'Invalid login details.'}, status=400)
     # Older accounts and Google-linked accounts may use an internal username.
     # The sign-in form accepts email; ambiguous email ownership must fail closed.
     matches = list(mailbox_accounts(email).values_list('username', flat=True)[:2]) if email else []
@@ -269,6 +285,7 @@ def login(request):
 
 @csrf_protect
 @api_view(['POST'])
+@authentication_classes([PublicEntryAuthentication])
 @permission_classes([AllowAny])
 @throttle_classes([AuthBootstrapThrottle])
 @require_csrf

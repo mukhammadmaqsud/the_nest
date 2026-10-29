@@ -12,7 +12,7 @@ from rest_framework.decorators import api_view, parser_classes, throttle_classes
 from rest_framework.exceptions import NotFound, ParseError, PermissionDenied, ValidationError
 from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from core.request_limits import SharedUserThrottle
 
 from core.models import Profile
 from .models import DirectConversation, SavedContact, UserBlock
@@ -44,7 +44,7 @@ def publish_profile_change(user_id):
         logger.warning('Messenger settings notification deferred (%s)', type(error).__name__)
 
 
-class AddressBookThrottle(UserRateThrottle):
+class AddressBookThrottle(SharedUserThrottle):
     scope = 'address_book'
     rate = '60/min'
 

@@ -11,7 +11,7 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from core.request_limits import SharedUserThrottle
 from .models import RubyConversation, RubyStudyTurn
 from .ruby_ai import RubyError, enabled, generate, reserve_request, StrictSerializer
 from .views import require_csrf
@@ -21,7 +21,7 @@ MAX_TURNS = 100
 PENDING_TTL = timedelta(seconds=90)
 
 
-class HistoryThrottle(UserRateThrottle):
+class HistoryThrottle(SharedUserThrottle):
     scope = 'ruby_history'
     rate = '120/min'
 

@@ -6,14 +6,14 @@ from django.db.models import Exists, OuterRef, Q
 from django.db.models.fields.json import KeyTextTransform
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from core.request_limits import SharedUserThrottle
 from .models import Workspace, WorkspaceArchive
 from .views import require_csrf
 from .workspace_schema import canonical_workspace
 from .workspace_validation import validate_workspace, valid_notebook_color
 
 
-class TrashThrottle(UserRateThrottle):
+class TrashThrottle(SharedUserThrottle):
     scope = 'norpad_trash'
     rate = '60/min'
 

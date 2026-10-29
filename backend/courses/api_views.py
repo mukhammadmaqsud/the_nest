@@ -11,7 +11,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from core.request_limits import SharedUserThrottle
 
 from .access import available_enrollments, check_id, learning_course, learning_lesson, owned_course, require_role
 from .models import Course, CourseSection, Enrollment, Lesson, LessonProgress, LessonQuestion
@@ -19,14 +19,19 @@ from .presentation import course_data, course_outline, question_data, saved_prog
 from .serializers import CourseEditorSerializer, LessonEditorSerializer, ProgressSerializer, PublicationSerializer, QuestionSerializer, SectionEditorSerializer
 
 
-class LearningWriteThrottle(UserRateThrottle):
+class LearningWriteThrottle(SharedUserThrottle):
     rate = '240/hour'
     scope = 'learning_write'
 
 
-class ProgressThrottle(UserRateThrottle):
+class ProgressThrottle(SharedUserThrottle):
     rate = '1200/hour'
     scope = 'learning_progress'
+
+
+class CatalogThrottle(SharedUserThrottle):
+    scope = 'catalog'
+    rate = '60/min'
 
 
 def private(data, status=200):
@@ -59,6 +64,7 @@ def catalog_rows():
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([CatalogThrottle])
 def catalog(request):
     rows = catalog_rows()
     query = request.query_params.get('q', '').strip()
@@ -73,6 +79,7 @@ def catalog(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([CatalogThrottle])
 def catalog_detail(request, course_id):
     check_id(course_id)
     course = get_object_or_404(catalog_rows(), pk=course_id)

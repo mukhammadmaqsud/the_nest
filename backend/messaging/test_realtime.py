@@ -27,6 +27,7 @@ from .services import ChatError, execute
 
 class RealtimeMessengerTests(TransactionTestCase):
     def setUp(self):
+        caches['default'].clear()
         self.users = []
         for name in ('alice', 'bob', 'outsider', 'private'):
             user = get_user_model().objects.create_user(username=f'chat-{name}')
@@ -301,9 +302,10 @@ class RealtimeMessengerTests(TransactionTestCase):
 
     async def test_malformed_frames_rate_limit_and_expiration(self):
         socket = await self.connect(self.users[0])
-        with patch('messaging.consumers.rate_allowed', return_value=False):
+        with patch('messaging.consumers.rate_allowed', return_value=False), patch('messaging.consumers.session_allowed') as checked:
             response = await self.request(socket, 'inbox')
             self.assertEqual(response['code'], 'rate_limited')
+            checked.assert_not_called()
         await socket.send_to(text_data='[not json')
         self.assertEqual((await socket.receive_output())['code'], 4400)
         await socket.disconnect(); self.sockets.remove(socket)
@@ -314,6 +316,15 @@ class RealtimeMessengerTests(TransactionTestCase):
         socket = await self.connect(self.users[0], self.token(self.users[0], lifetime=timedelta(seconds=2)))
         closed = await socket.receive_output(timeout=3)
         self.assertEqual(closed['code'], 4401)
+        await self.close_all()
+
+    async def test_unknown_protocol_frames_close_without_database_work(self):
+        socket = await self.connect(self.users[0])
+        with patch('messaging.consumers.session_allowed') as checked:
+            await socket.send_json_to({'id': 'bad-operation', 'action': 'not-a-real-action'})
+            self.assertEqual((await socket.receive_json_from())['code'], 'invalid')
+            self.assertEqual((await socket.receive_output())['code'], 4400)
+            checked.assert_not_called()
         await self.close_all()
 
     async def test_edits_and_peer_deletion_are_live_revisioned_and_member_scoped(self):

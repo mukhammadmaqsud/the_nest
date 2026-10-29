@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import secrets
+from functools import wraps
 from urllib.parse import urlencode
 
 import requests
@@ -13,7 +14,7 @@ from django.http import HttpResponseRedirect
 from google.auth.transport.requests import Request
 from google.auth.exceptions import GoogleAuthError
 from google.oauth2 import id_token
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes, authentication_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -23,6 +24,7 @@ from .devices import revoke_account_sessions
 from django.utils import timezone
 from .views import AuthBootstrapThrottle, session_response
 from .auth_throttles import GoogleOAuthThrottle, GoogleOAuthBurstThrottle
+from .request_limits import work_slot, consume
 from .account_email import canonical_email, mailbox_accounts, mailbox_reserved, quarantined
 from .auth_policy import teacher_paused, TeacherModePaused
 
@@ -40,6 +42,7 @@ class TimedRequest(Request):
 
 
 @api_view(['GET'])
+@authentication_classes([])
 @permission_classes([AllowAny])
 @throttle_classes([AuthBootstrapThrottle])
 def config(request):
@@ -51,6 +54,7 @@ def config(request):
 
 
 @api_view(['GET'])
+@authentication_classes([])
 @permission_classes([AllowAny])
 @throttle_classes([GoogleOAuthThrottle, GoogleOAuthBurstThrottle])
 def start(request):
@@ -156,9 +160,27 @@ def check_teacher_access(user):
         raise TeacherModePaused()
 
 
+def limit_google_work(view):
+    @wraps(view)
+    def guarded(request):
+        with work_slot('google-workers', settings.GOOGLE_MAX_CONCURRENT) as acquired:
+            if not acquired:
+                try:
+                    in_app = signing.loads(request.COOKIES.get(COOKIE, ''), salt=COOKIE, max_age=600).get('app') is True
+                except (ValueError, signing.BadSignature):
+                    in_app = False
+                response = finish_error('busy', in_app)
+                response['Cache-Control'] = 'no-store'
+                return response
+            return view(request)
+    return guarded
+
+
 @api_view(['GET'])
+@authentication_classes([])
 @permission_classes([AllowAny])
 @throttle_classes([GoogleOAuthThrottle, GoogleOAuthBurstThrottle])
+@limit_google_work
 def callback(request):
     in_app = False
     if not enabled():
@@ -170,6 +192,8 @@ def callback(request):
         in_app = state.get('app') is True
         if request.query_params.get('error') or not request.query_params.get('code'):
             return finish_error('cancelled', in_app)
+        if settings.REQUEST_LIMITS_ENABLED and consume([(f'google-state:{state["state"]}', 1, 600)]):
+            raise ValueError('state_reused')
         tokens_response = requests.post('https://oauth2.googleapis.com/token', data={
             'code': request.query_params['code'], 'client_id': settings.GOOGLE_CLIENT_ID,
             'client_secret': settings.GOOGLE_CLIENT_SECRET, 'redirect_uri': settings.GOOGLE_REDIRECT_URI,

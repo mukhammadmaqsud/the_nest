@@ -4,15 +4,20 @@ from django.core.cache import caches
 from django.core.handlers.asgi import ASGIRequest
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from core.request_limits import SharedUserThrottle
 from core.models import Profile
 from .models import STICKERS
 from .services import ChatError, profile_relationship, search_people
 
 logger = logging.getLogger(__name__)
 
-class PeopleSearchThrottle(UserRateThrottle):
-    scope = 'messenger_people'
+class PeopleSearchThrottle(SharedUserThrottle):
+    scope = 'directory'
+    rate = '60/min'
+
+
+class RelationshipThrottle(SharedUserThrottle):
+    scope = 'messenger_relationship'
     rate = '120/min'
 
 
@@ -33,7 +38,7 @@ def people(request):
 
 
 @api_view(['GET'])
-@throttle_classes([PeopleSearchThrottle])
+@throttle_classes([RelationshipThrottle])
 def relationship(request, user_id):
     if not Profile.objects.filter(user=request.user, user__is_active=True).exists():
         response = Response({'code': 'unauthorized'}, status=403)

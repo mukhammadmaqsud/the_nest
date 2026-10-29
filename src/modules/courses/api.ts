@@ -31,7 +31,7 @@ export function useLearningResource<T>(path: string | null, refreshOnFocus = tru
   const userId = useAuthStore((state) => state.user?.id);
   const identity = `${userId ?? 'public'}:${path}`;
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ identity: string; data: T | null; loading: boolean; error: boolean }>({
+  const [state, setState] = useState<{ identity: string; data: T | null; loading: boolean; error: boolean; errorMessage?: string }>({
     identity,
     data: null,
     loading: !!path,
@@ -52,13 +52,14 @@ export function useLearningResource<T>(path: string | null, refreshOnFocus = tru
       try {
         const data = await api<T>(path, { signal: request.signal });
         if (!request.signal.aborted) setState({ identity, data, loading: false, error: false });
-      } catch {
+      } catch (failure) {
         if (!request.signal.aborted)
           setState((previous) => ({
             identity,
             data: previous.identity === identity ? previous.data : null,
             loading: false,
             error: true,
+            errorMessage: failure instanceof Error && 'retryAfter' in failure && failure.retryAfter ? failure.message : undefined,
           }));
       }
     };

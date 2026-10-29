@@ -1293,5 +1293,6 @@
   "offline.title": "Internetsiz davom eting",
   "offline.toolsHint": "Shu qurilmadagi konspektlaringiz bilan ishlang yoki Timer’da mashg‘ulot boshlang. Internet qaytganda o‘zgarishlar sinxronlanadi.",
   "offline.networkHint": "Kirish, RuddyAI, Messenger va savat uchun internet kerak.",
-  "offline.notPrepared": "Offline nusxa hali tayyor emas. Bu qurilmada hisobingizni bir marta internet bilan oching."
+  "offline.notPrepared": "Offline nusxa hali tayyor emas. Bu qurilmada hisobingizni bir marta internet bilan oching.",
+  "error.serverBusy": "Server hozir band. Bir oz kutib, qayta urinib ko‘ring."
 }

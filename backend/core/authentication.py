@@ -1,10 +1,20 @@
 from django.conf import settings
 from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.authentication import BaseAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from .models import Profile
 from .devices import session_active
 from .auth_policy import password_allowed, TeacherModePaused
 from .account_email import quarantined
+
+
+class PublicEntryAuthentication(BaseAuthentication):
+    """Ignore unrelated bearer headers on sign-in; retain API 401 semantics."""
+    def authenticate(self, request):
+        return None
+
+    def authenticate_header(self, request):
+        return 'Bearer realm="api"'
 
 
 class AccountAuthentication(JWTAuthentication):

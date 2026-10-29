@@ -29,7 +29,7 @@ ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 INSTALLED_APPS = ['daphne', 'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles', 'django.contrib.admin.apps.SimpleAdminConfig', 'django.contrib.postgres', 'corsheaders', 'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'core.apps.CoreConfig', 'courses.apps.CoursesConfig', 'messaging.apps.MessagingConfig']
-MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'core.owner_access.OwnerConsoleMiddleware', 'django.middleware.common.CommonMiddleware', 'django.contrib.messages.middleware.MessageMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
+MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware', 'core.request_limits.RequestLimitMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'core.owner_access.OwnerConsoleMiddleware', 'django.middleware.common.CommonMiddleware', 'django.contrib.messages.middleware.MessageMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
 TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'DIRS': [BASE_DIR / 'core' / 'templates'], 'APP_DIRS': True, 'OPTIONS': {
     'context_processors': ['django.template.context_processors.request', 'django.contrib.auth.context_processors.auth', 'django.contrib.messages.context_processors.messages'],
 }}]
@@ -58,7 +58,7 @@ if not DATABASE_URL and os.getenv('POSTGRES_HOST'):
         }
     }
 AUTH_PASSWORD_VALIDATORS = [{'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'}, {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'}, {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'}, {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'}]
-REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['core.authentication.AccountAuthentication'], 'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'], 'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle'], 'DEFAULT_THROTTLE_RATES': {'anon': '60/hour', 'auth': '20/hour', 'bootstrap': '600/hour'}}
+REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['core.authentication.AccountAuthentication'], 'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'], 'DEFAULT_THROTTLE_CLASSES': ['core.request_limits.SharedAnonThrottle'], 'DEFAULT_THROTTLE_RATES': {'anon': '60/hour', 'auth': '20/hour', 'bootstrap': '600/hour'}}
 SIMPLE_JWT = {'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15), 'REFRESH_TOKEN_LIFETIME': timedelta(days=30), 'ROTATE_REFRESH_TOKENS': True, 'BLACKLIST_AFTER_ROTATION': True}
 TIME_ZONE = 'UTC'
 USE_TZ = True
@@ -128,10 +128,19 @@ CHANNEL_LAYERS = {'default': {'BACKEND': 'channels_redis.core.RedisChannelLayer'
     'hosts': [{'address': REDIS_URL, 'socket_connect_timeout': 3, 'socket_timeout': 15}], 'capacity': 100, 'expiry': 60, 'group_expiry': 3600,
 }}} if REDIS_URL else {}
 CACHES = {
-    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL,
+                'KEY_PREFIX': 'anordesk-http', 'OPTIONS': {'socket_connect_timeout': .3, 'socket_timeout': .5}}
+               if IS_RENDER and REDIS_URL else {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
     'messenger': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL,
                   'OPTIONS': {'socket_connect_timeout': 3, 'socket_timeout': 3}},
 }
+REQUEST_LIMITS_ENABLED = os.getenv('REQUEST_LIMITS_ENABLED', '1' if IS_RENDER else '0') == '1'
+REQUEST_LIMIT_TRUSTED_PROXY_HOPS = max(0, int(os.getenv('REQUEST_LIMIT_TRUSTED_PROXY_HOPS', '1' if IS_RENDER else '0')))
+PASSWORD_MAX_CONCURRENT = max(1, int(os.getenv('PASSWORD_MAX_CONCURRENT', '2')))
+GOOGLE_MAX_CONCURRENT = max(1, int(os.getenv('GOOGLE_MAX_CONCURRENT', '8')))
+LOGGING = {'version': 1, 'disable_existing_loggers': False,
+           'filters': {'expected_traffic': {'()': 'core.log_filters.ExpectedTrafficRejection'}},
+           'loggers': {'django.request': {'filters': ['expected_traffic']}}}
 WEBSOCKET_ALLOWED_ORIGINS = list(dict.fromkeys(FRONTEND_ORIGINS + env_list('WEBSOCKET_ALLOWED_ORIGINS')))
 _backend_host = os.getenv('RENDER_EXTERNAL_HOSTNAME', '')
 MESSENGER_WEBSOCKET_URL = os.getenv('MESSENGER_WEBSOCKET_URL',

@@ -5,6 +5,7 @@ assert.equal(googleStartUrl('TEACHER'),'/api/auth/google/start/?role=TEACHER');
 assert.equal(googleCallbackError('?google=success'),null,'callback query alone does not authenticate anyone');
 assert.equal(googleCallbackError('?google_error=cancelled'),'Google sign-in was cancelled.');
 assert.equal(googleCallbackError('?google_error=configuration'),'Google sign-in is currently unavailable.');
+assert.equal(googleCallbackError('?google_error=busy'),'error.serverBusy');
 assert.equal(googleCallbackError('?google_error=device_limit'),'devices.limitError');
 assert.equal(googleCallbackError('?google_error=teacher_registration_closed'),'auth.teacherPaused');
 assert.equal(googleCallbackError('?google_error=email_conflict'),'auth.emailConflict');

@@ -14,6 +14,14 @@ let onSessionExpired: (() => void) | null = null;
 let onAccessTokenChange: ((token: string | null) => void) | null = null;
 let localWorkspaceOnly = false;
 export const setLocalWorkspaceOnly = (local: boolean) => { localWorkspaceOnly = local; };
+const cooldowns = new Map<string, { until: number; status: number }>();
+const requestFamily = (path: string) => {
+  if (/^\/auth\/(login|register|password-reset\/confirm)\//.test(path)) return 'password';
+  if (path.startsWith('/workspace/')) return 'workspace';
+  if (path.startsWith('/catalog/')) return 'catalog';
+  if (path.startsWith('/messenger/people/')) return 'directory';
+  return path.split('?')[0];
+};
 export const setAccessTokenHandler = (handler: (token: string | null) => void) => { onAccessTokenChange = handler; };
 export const setSessionExpiredHandler = (handler: () => void) => { onSessionExpired = handler; };
 function expireSession(generation: number) {
@@ -25,6 +33,7 @@ let csrfToken = '';
 let csrfRequest: Promise<void> | null = null;
 let refreshing: Promise<{ accessToken: string; user: unknown }> | null = null;
 export const setAccessToken = (token: string | null, userId: string | null = null) => {
+  if (accountId !== (token ? userId : null)) cooldowns.clear();
   accessToken = token;
   accountId = token ? userId : null;
   authGeneration++;
@@ -34,7 +43,8 @@ export const setAccessToken = (token: string | null, userId: string | null = nul
 export class ApiError extends Error {
   status: number;
   details: unknown;
-  constructor(message: string, status: number, details: unknown = null) { super(message); this.status = status; this.details = details; }
+  retryAfter: number | null;
+  constructor(message: string, status: number, details: unknown = null, retryAfter: number | null = null) { super(message); this.status = status; this.details = details; this.retryAfter = retryAfter; }
 }
 
 function responseMessage(error: unknown, status: number): string {
@@ -68,6 +78,7 @@ function responseMessage(error: unknown, status: number): string {
   }
   if (status === 503 && JSON.stringify(error).toLowerCase().includes('avatar storage')) return t('profile.photoUnavailable');
   if (status === 429) return t('error.throttled');
+  if (status === 413 || status === 414) return t('error.large');
   if (status === 409) return t('error.conflict');
   if (status >= 500) return t('error.generic');
   const message = JSON.stringify(error).toLowerCase();
@@ -118,6 +129,12 @@ async function loadCsrf() {
 export async function api<T>(path: string, options: RequestInit = {}, retry = true, csrfRetry = true): Promise<T> {
   // Offline identity never grants server access, even during reconnection.
   if (localWorkspaceOnly && !['/auth/csrf/', '/auth/refresh/'].includes(path)) throw new ApiError(t('error.network'), 0);
+  const family = requestFamily(path);
+  for (const key of ['*', family]) {
+    const cooldown = cooldowns.get(key);
+    if (cooldown && cooldown.until > Date.now()) throw new ApiError(t(cooldown.status === 429 ? 'error.throttled' : 'error.serverBusy'), cooldown.status, { code: 'rate_limited' }, Math.ceil((cooldown.until-Date.now())/1000));
+    if (cooldown) cooldowns.delete(key);
+  }
   const requestGeneration = authGeneration;
   const requestAccount = accountId;
   const method = options.method ?? 'GET';
@@ -158,7 +175,16 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
       }
       error = { detail: 'CSRF verification failed.' };
     }
-    throw new ApiError(responseMessage(error, response.status), response.status, error);
+    let retryAfter: number | null = null;
+    if (response.status === 429 || (response.status === 503 && error?.code === 'server_busy')) {
+      const header = Number(response.headers.get('Retry-After'));
+      retryAfter = Number.isFinite(header) && header > 0 ? Math.min(3600, Math.ceil(header)) : 2;
+      if (requestGeneration === authGeneration && requestAccount === accountId) {
+        if (cooldowns.size >= 64) cooldowns.delete(cooldowns.keys().next().value!);
+        cooldowns.set(error?.code === 'rate_limited' ? '*' : family, { until: Date.now()+retryAfter*1000, status: response.status });
+      }
+    }
+    throw new ApiError(error?.code === 'server_busy' ? t('error.serverBusy') : responseMessage(error, response.status), response.status, error, retryAfter);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

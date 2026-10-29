@@ -19,6 +19,7 @@ from .auth_policy import password_allowed
 from .devices import revoke_account_sessions
 from .models import PasswordResetGrant, Profile
 from .views import AuthBootstrapThrottle, AuthThrottle, require_csrf
+from .request_limits import limit_password_work
 from .owner_access import owner_email, verified_owner
 
 COOKIE = 'anordesk_password_reset'
@@ -96,6 +97,7 @@ def pending(request):
 @permission_classes([AllowAny])
 @throttle_classes([AuthThrottle])
 @require_csrf
+@limit_password_work
 def confirm(request):
     grant = pending_grant(request.COOKIES.get(COOKIE))
     data = request.data if isinstance(request.data, dict) else {}

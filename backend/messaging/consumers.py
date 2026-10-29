@@ -3,6 +3,7 @@ import json
 import logging
 import time
 from uuid import uuid4
+from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.conf import settings
@@ -12,6 +13,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from core.authentication import AccountAuthentication
 from core.models import Profile
 from core.devices import session_active
+from core.request_limits import client_ip, consume, directory_budget
 from .services import ChatError, execute
 
 logger = logging.getLogger(__name__)
@@ -58,7 +60,19 @@ def rate_allowed(user_id, action):
                     return False
             except ValueError:
                 return False
-    return True
+    return action != 'search' or not consume([directory_budget(user_id)])
+
+
+@sync_to_async(thread_sensitive=False)
+def connection_allowed(scope):
+    if not settings.REQUEST_LIMITS_ENABLED:
+        return True
+    meta = {'REMOTE_ADDR': (scope.get('client') or ('0.0.0.0', 0))[0]}
+    for key, value in scope.get('headers', []):
+        if key.lower() == b'x-forwarded-for':
+            meta['HTTP_X_FORWARDED_FOR'] = value.decode('ascii', errors='ignore')
+    ip = client_ip(meta)
+    return not consume([(f'ws-connect:{ip}', 600, 60), (f'ws-connect-burst:{ip}', 120, 10)])
 
 
 class MessengerConsumer(AsyncJsonWebsocketConsumer):
@@ -72,12 +86,16 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
         self.device_group = None
         self.session_id = None
         self.expires = 0
+        self.rate_rejections = 0
         # Authenticate in the first TLS frame, never in URL query strings/logs.
         if not settings.REDIS_URL:
             await self.close(code=1013)
             return
         if self.scope.get('query_string'):
             await self.close(code=4400)
+            return
+        if not await connection_allowed(self.scope):
+            await self.close(code=1013)
             return
         await self.accept()
         self.deadline = asyncio.create_task(self.close_after(10, 4401))
@@ -138,12 +156,17 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             return
         if not isinstance(request_id, str) or not 1 <= len(request_id) <= 64 or action not in ('ping', 'inbox', 'search', 'open', 'history', 'send', 'edit', 'delete', 'deleteMessage', 'deleteConversation', 'clearHistory', 'chatPreferences', 'contactRequest', 'contactRespond', 'pin', 'read'):
             await self.send_json({'type': 'error', 'id': request_id if isinstance(request_id, str) else None, 'code': 'invalid'})
+            # An invalid protocol frame must not become an unlimited echo loop
+            # outside the action budget. Valid actions with invalid inputs still
+            # return their normal bounded errors without closing the thread.
+            await self.close(code=4400)
             return
         try:
-            if not await session_allowed(self.user.pk, self.session_id, touch=True):
-                raise ChatError('unauthorized')
             if not await rate_allowed(self.user.pk, action):
                 raise ChatError('rate_limited')
+            self.rate_rejections = 0
+            if not await session_allowed(self.user.pk, self.session_id, touch=True):
+                raise ChatError('unauthorized')
             if action == 'ping':
                 if self.epoch != await broker_epoch():
                     await self.close(code=1012)
@@ -161,6 +184,10 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({'type': 'result', 'id': request_id, **result})
         except ChatError as error:
             await self.send_json({'type': 'error', 'id': request_id, 'code': error.code})
+            if error.code == 'rate_limited':
+                self.rate_rejections += 1
+                if self.rate_rejections >= 3:
+                    await self.close(code=4429)
             if error.code == 'unauthorized':
                 await self.close(code=4401)
         except Exception:

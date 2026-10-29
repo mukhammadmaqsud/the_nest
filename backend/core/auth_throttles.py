@@ -1,11 +1,11 @@
 """Separate OAuth traffic from password guessing; shared NATs are expected."""
 import hashlib
 from django.conf import settings
-from rest_framework.throttling import SimpleRateThrottle
+from .request_limits import SharedThrottle
 from .account_email import canonical_email
 
 
-class IpThrottle(SimpleRateThrottle):
+class IpThrottle(SharedThrottle):
     def get_cache_key(self, request, view):
         return self.cache_format % {'scope': self.scope, 'ident': self.get_ident(request)}
 
@@ -34,7 +34,7 @@ class PasswordBurstThrottle(IpThrottle):
     rate = '120/min'
 
 
-class PasswordAccountThrottle(SimpleRateThrottle):
+class PasswordAccountThrottle(SharedThrottle):
     scope = 'auth'
 
     def get_cache_key(self, request, view):

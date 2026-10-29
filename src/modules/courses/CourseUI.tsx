@@ -8,10 +8,12 @@ export function ResourceStatus({
   loading,
   error,
   retry,
+  errorMessage,
 }: {
   loading: boolean;
   error: boolean;
   retry: () => void;
+  errorMessage?: string;
 }) {
   if (loading)
     return (
@@ -22,7 +24,7 @@ export function ResourceStatus({
   if (error)
     return (
       <div role="status" className="rounded-2xl border border-white/10 p-6 text-center">
-        <p className="text-sm text-zinc-400">{t('learning.error')}</p>
+        <p className="text-sm text-zinc-400">{errorMessage || t('learning.error')}</p>
         <button type="button" onClick={retry} className={`${secondaryClass} mt-4`}>
           {t('Retry')}
         </button>

@@ -4,11 +4,19 @@ services:
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-    startCommand: daphne --websocket-max-message-size 24000 --websocket-max-frame-size 24000 -b 0.0.0.0 -p $PORT --websocket_connect_timeout 10 --ping-interval 25 --ping-timeout 15 config.asgi:application
+    startCommand: daphne --http-timeout 60 --websocket-max-message-size 24000 --websocket-max-frame-size 24000 -b 0.0.0.0 -p $PORT --websocket_connect_timeout 10 --ping-interval 25 --ping-timeout 15 config.asgi:application
     healthCheckPath: /api/auth/csrf/
     envVars:
       - key: DJANGO_DEBUG
         value: "0"
+      - key: REQUEST_LIMITS_ENABLED
+        value: "1"
+      - key: REQUEST_LIMIT_TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: PASSWORD_MAX_CONCURRENT
+        value: "2"
+      - key: GOOGLE_MAX_CONCURRENT
+        value: "8"
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: REDIS_URL
