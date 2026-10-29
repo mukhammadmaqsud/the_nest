@@ -12,6 +12,17 @@
   </tbody></table>
   {% if not runtime.external_database %}<p class="owner-delete-note">SQLite ishlatilmoqda. Server qayta yaratilganda ma’lumot yo‘qolmasligi uchun doimiy disk va nusxalarni tekshiring. PostgreSQL’ga o‘tishdan oldin mavjud ma’lumotlarni ko‘chirish kerak.</p>{% endif %}
   <p>Bu ro‘yxat xizmat sozlanganini ko‘rsatadi. Zaxiralashning haqiqiy natijasi quyida alohida ko‘rsatiladi.</p>
+  <h2>Messenger ulanishi</h2>
+  <p>Serverdagi haqiqiy Redis aloqasi, limit komandasi va alohida sinov xabarining yetib borishini tekshiring. Foydalanuvchilarning suhbatlari o‘qilmaydi yoki o‘zgartirilmaydi. Kalit va parollar ko‘rsatilmaydi.</p>
+  <form method="post">{% csrf_token %}<button type="submit" name="action" value="messenger_check">Messenger ulanishini tekshirish</button></form>
+  {% if diagnostic %}<table class="owner-summary"><tbody>
+    <tr><th>Amaldagi commit</th><td>{{ diagnostic.commit }}</td></tr>
+    <tr><th>Server interfeysi</th><td>{{ diagnostic.interface }}</td></tr>
+    <tr><th>WebSocket manzili to‘g‘ri</th><td>{{ diagnostic.websocket_valid|yesno:"Ha,Yo‘q" }}</td></tr>
+    <tr><th>Sayt manziliga ruxsat bor</th><td>{{ diagnostic.origin_allowed|yesno:"Ha,Yo‘q" }}</td></tr>
+    <tr><th>So‘rov himoyasi yoqilgan</th><td>{{ diagnostic.request_limits|yesno:"Ha,Yo‘q" }}</td></tr>
+    {% for check in diagnostic.checks %}<tr><th>{{ check.name }}</th><td><code>{{ check.code }}</code></td></tr>{% endfor %}
+  </tbody></table><p><code>ok</code> — ishlayapti. Boshqa kod xizmatning aynan qaysi qismida xato borligini bildiradi. Natijalarni qo‘llab-quvvatlashga yuborishingiz mumkin.</p>{% endif %}
   <h2>Avtomatik zaxiralash</h2>
   <p>Har kuni baza nusxasi Supabase’dagi alohida yopiq joyga yuboriladi. Yuklangan fayl qayta o‘qilib, hajmi va SHA-256 tekshirilgandan keyingina muvaffaqiyatli deb belgilanadi. Server parollari va API kalitlari nusxaga kirmaydi; ochiq havola yaratilmaydi.</p>
   <table class="owner-summary"><tbody>

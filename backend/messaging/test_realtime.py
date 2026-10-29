@@ -212,6 +212,23 @@ class RealtimeMessengerTests(TransactionTestCase):
         finally:
             await self.close_all()
 
+    async def test_atomic_hardening_with_shared_redis_keeps_authenticated_live_delivery_working(self):
+        config = {**settings.CACHES, 'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': settings.REDIS_URL,
+            'KEY_PREFIX': 'live-hardening-'+uuid4().hex,
+            'OPTIONS': {'socket_connect_timeout': .3, 'socket_timeout': .5},
+        }}
+        with override_settings(REQUEST_LIMITS_ENABLED=True, REQUEST_LIMIT_TRUSTED_PROXY_HOPS=0, CACHES=config):
+            one, two = await self.connect(self.users[0]), await self.connect(self.users[1])
+            try:
+                cid = (await self.request(one, 'open', userId=str(self.users[1].pk)))['conversation']['id']
+                sent = await self.request(one, 'send', conversationId=cid, body='Shared limits live check', clientId=str(uuid4()))
+                self.assertEqual((await self.event(two, sent['message']['id']))['message']['body'], 'Shared limits live check')
+                self.assertEqual((await self.request(one, 'ping'))['type'], 'result')
+                self.assertEqual((await self.request(two, 'history', conversationId=cid))['messages'][0]['id'], sent['message']['id'])
+            finally:
+                await self.close_all()
+
     async def test_messenger_privacy_changes_invalidate_both_live_clients_and_recheck_permissions(self):
         sender, owner = self.users[:2]
         one, two = await self.connect(sender), await self.connect(owner)

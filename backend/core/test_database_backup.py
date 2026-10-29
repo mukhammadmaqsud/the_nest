@@ -11,6 +11,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import caches
 from django.core.management import call_command, CommandError
 from django.test import TransactionTestCase, override_settings
+from unittest.mock import patch
 from rest_framework.test import APIClient
 from messaging.models import DirectConversation, Message
 from .database_backup import create_backup
@@ -50,6 +51,25 @@ class DatabaseBackupTests(TransactionTestCase):
         self.assertFalse(any(row['model'] in ('core.accountdevice', 'sessions.session') for row in records))
         self.assertTrue(all(row['fields']['token'] == '' for row in records if row['model'] == 'token_blacklist.outstandingtoken'))
         response.close()
+
+    def test_messenger_diagnostic_is_owner_only_csrf_protected_and_cannot_start_a_backup(self):
+        payload = {'action': 'messenger_check', 'private_storage': 'on'}
+        self.assertEqual(APIClient().post(self.url, payload).status_code, 404)
+        with patch('messaging.runtime_checks.runtime_checks', return_value={
+            'commit': '1234567', 'interface': 'WSGI', 'websocket_valid': True,
+            'origin_allowed': True, 'request_limits': True,
+            'checks': [{'name': 'Redis aloqa', 'code': 'redis_quota'}],
+        }) as checked, patch('core.database_backup.create_backup') as backup:
+            self.client.credentials()
+            self.assertEqual(self.client.post(self.url, payload).status_code, 403)
+            checked.assert_not_called()
+            self.client.credentials(HTTP_X_CSRFTOKEN=self.client.cookies['csrftoken'].value)
+            response = self.client.post(self.url, payload)
+            self.assertContains(response, 'redis_quota')
+            self.assertEqual(response['Cache-Control'], 'private, no-store')
+            self.assertNotIn('Content-Disposition', response)
+            checked.assert_called_once_with('WSGI')
+            backup.assert_not_called()
 
     def test_backup_preserves_soft_trash_and_cyclic_chat_references_and_restores_in_isolated_database(self):
         peer = get_user_model().objects.create_user(username='backup-peer', email='backup-peer@example.invalid')
