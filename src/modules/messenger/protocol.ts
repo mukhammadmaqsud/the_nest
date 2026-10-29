@@ -40,6 +40,12 @@ export function mergeConversation(rows: Conversation[], incoming: Conversation):
   return [...rows.filter(row => row.id !== incoming.id), incoming].sort((a, b) =>
     Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt.localeCompare(a.updatedAt) || compareIds(b.id, a.id));
 }
+
+// Replace a successful first page, while preserving live events that arrived
+// during its request. A failed reload must never erase the last good inbox.
+export function replaceInbox(rows: Conversation[], page: Conversation[], previous: Map<string, number>): Conversation[] {
+  return page.reduce(mergeConversation, rows.filter(row => !previous.has(row.id) || row.version > previous.get(row.id)!));
+}
 export function mergeMessages(rows: ChatMessage[], incoming: ChatMessage[], boundary?: string): ChatMessage[] {
   const byId = new Map(rows.map(row => [row.id, row]));
   for (const message of incoming) {
@@ -50,6 +56,13 @@ export function mergeMessages(rows: ChatMessage[], incoming: ChatMessage[], boun
     if (!previous?.deleted && (message.deleted || (message.revision ?? 0) >= (previous?.revision ?? 0))) byId.set(message.id, message);
   }
   return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
+}
+
+export function replaceHistory(rows: ChatMessage[], page: ChatMessage[], previous: Map<string, number>): ChatMessage[] {
+  // A fresh snapshot drops missed deletions but preserves tombstones and
+  // messages/edits received while the read was in flight.
+  return mergeMessages(rows.filter(row => row.deleted || row.hidden || !previous.has(row.id) ||
+    (row.revision ?? 0) > previous.get(row.id)!), page);
 }
 
 export function websocketUrl(value: string, origin: string): string {

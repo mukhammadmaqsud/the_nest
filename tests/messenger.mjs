@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { mergeConversation, mergeMessages, websocketUrl, compareIds, inboxView } from '../src/modules/messenger/protocol.ts';
+import { mergeConversation, mergeMessages, replaceHistory, replaceInbox, websocketUrl, compareIds, inboxView } from '../src/modules/messenger/protocol.ts';
 import { profileConversation } from '../src/modules/messenger/profileConversation.ts';
 import { parseAppearance } from '../src/modules/messenger/appearance.ts';
 
@@ -36,6 +36,10 @@ const removed = {...text,body:'',deleted:true};
 assert.deepEqual(mergeMessages([removed],[text]),[removed], 'late history/acks cannot resurrect deleted messages');
 assert.deepEqual(mergeMessages([text],[text,removed]),[removed]);
 const edited={...text,body:'Updated',revision:2,editedAt:'2026-10-20T10:00:00Z'};
+assert.deepEqual(replaceHistory([text],[],new Map([[text.id,0]])),[],'authoritative history removes messages deleted while disconnected');
+assert.deepEqual(replaceHistory([edited],[text],new Map([[text.id,0]])),[edited],'late snapshots preserve live edits');
+assert.deepEqual(replaceHistory([removed],[text],new Map([[text.id,0]])),[removed],'snapshot replacement cannot undo tombstones');
+assert.deepEqual(replaceHistory([text],[],new Map()),[text],'new messages received during the request remain visible');
 assert.deepEqual(mergeMessages([edited],[{...text,revision:0}]),[edited],'late history cannot undo an edit');
 assert.deepEqual(mergeMessages([text],[edited]),[edited]);
 assert.deepEqual(mergeMessages([edited],[{...removed,revision:3}]),[{...removed,revision:3}]);
@@ -44,6 +48,10 @@ assert.deepEqual(mergeMessages([{...text,id:'20'}],[{...removed,id:'20'}],'100')
 assert.equal(compareIds('9007199254740993','9007199254740992'),1,'IDs retain precision beyond JS safe integers');
 const conversation = {id:'1',peer:{id:'2',name:'Peer',username:'peer',role:'STUDENT'},updatedAt:text.createdAt,version:3,pinnedMessage:null,lastMessage:removed,readId:'0',peerReadId:'0',unread:false};
 assert.deepEqual(mergeConversation([conversation],{...conversation,version:2,pinnedMessage:text}),[conversation]);
+const liveConversation={...conversation,version:4};
+const arrived={...conversation,id:'3',version:1};
+const oldSnapshot=new Map([['1',3],['2',3]]);
+assert.deepEqual(replaceInbox([liveConversation,{...conversation,id:'2'},arrived],[conversation],oldSnapshot).map(row=>[row.id,row.version]).sort(),[['1',4],['3',1]],'a fresh snapshot removes missed deletes and preserves newer events received in flight');
 assert.equal(websocketUrl('/ws/messenger/','https://anordesk.uz'),'wss://anordesk.uz/ws/messenger/');
 assert.equal(websocketUrl('wss://api.example.com/ws/messenger/','https://anordesk.uz'),'wss://api.example.com/ws/messenger/');
 assert.equal(websocketUrl('/ws/messenger/','http://localhost:5173'),'ws://localhost:5173/ws/messenger/');
@@ -54,17 +62,24 @@ const dataModule=code=>'data:text/javascript;base64,'+Buffer.from(code).toString
 globalThis.__messengerAuth={user:{id:'alice'},accessToken:'memory-token'};
 const friend={id:'42',name:'Saidaxadxon',username:'saidaxadxon',role:'STUDENT'};
 globalThis.__messengerDirectoryRequests=[];
+globalThis.__messengerReadRequests=[];
+globalThis.__messengerSnapshot={inbox:{conversations:[conversation],next:null},history:{conversation,messages:[text],hasMore:false}};
 const apiModule=dataModule(`
 export class ApiError extends Error {
  constructor(message,status,details){super(message);this.status=status;this.details=details;}
 }
 export async function api(path,options){
+ if(path.startsWith('/messenger/inbox/')||path.startsWith('/messenger/conversations/')){
+  globalThis.__messengerReadRequests.push(path);
+  if(globalThis.__messengerReadDelay)await globalThis.__messengerReadDelay;
+  return path.startsWith('/messenger/inbox/')?globalThis.__messengerSnapshot.inbox:globalThis.__messengerSnapshot.history;
+ }
  if(path.startsWith('/messenger/people/?q=')){
   globalThis.__messengerDirectoryRequests.push({path,signal:options?.signal});
   if(globalThis.__messengerDirectoryDelay)await globalThis.__messengerDirectoryDelay;
   return {users:[{id:'42',name:'Saidaxadxon',username:'saidaxadxon',role:'STUDENT'}]};
  }
- if(path!='/messenger/config/')throw Error('Chat attempted HTTP data request');
+ if(path!='/messenger/config/')throw Error('Unexpected HTTP chat request');
  if(globalThis.__messengerBrokerFailure)throw new ApiError('Broker unavailable',503,{code:'messenger_broker_unavailable'});
  if(globalThis.__messengerSetupMissing)throw new ApiError('Setup required',503,{code:globalThis.__messengerSetupMissing,missing:['redis']});
  if(globalThis.__messengerConfigFailure)throw Error('Service unavailable');
@@ -91,6 +106,11 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const statuses=[],events=[];let boots=0;
 const client=new MessengerClient('alice',status=>statuses.push(status),()=>boots++,event=>events.push(event));
 try{
+ assert.equal((await client.read('inbox')).conversations.length,1,'cold inbox can load before the live socket is ready');
+ assert.equal((await client.open('42',conversation.id)).messages[0].body,text.body,'existing chat history can open without a live socket');
+ const cursor={at:text.createdAt,id:'1',pinned:true};
+ await client.read('inbox',{before:cursor});
+ assert.deepEqual(JSON.parse(new URL(globalThis.__messengerReadRequests.at(-1),'https://anordesk.uz').searchParams.get('before')),cursor);
  client.start();await tick();const socket=FakeSocket.instances.at(-1);
  assert.equal(socket.url,'wss://anordesk.uz/ws/messenger/');
  socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token'});
@@ -116,11 +136,21 @@ try{
  const inbox=client.request('inbox');const request=socket.frames.at(-1);
  socket.receive({type:'result',id:request.id,conversations:[conversation],next:null});
  assert.equal((await inbox).conversations.length,1);
+ const historyFallback=client.read('history',{conversationId:'1'});const fallbackFrame=socket.frames.at(-1);
+ socket.receive({type:'error',id:fallbackFrame.id,code:'unavailable'});
+ assert.equal((await historyFallback).messages[0].body,text.body,'a broker error while reading falls back to the database snapshot');
+ const readCount=globalThis.__messengerReadRequests.length;
+ const deniedHistory=client.read('history',{conversationId:'99'});const deniedFrame=socket.frames.at(-1);
+ socket.receive({type:'error',id:deniedFrame.id,code:'forbidden'});
+ await assert.rejects(deniedHistory,error=>error.code==='forbidden');
+ assert.equal(globalThis.__messengerReadRequests.length,readCount,'permission failures must not switch transports');
  const deletion=client.request('delete',{conversationId:'1',messageId:'3'});const deleteId=socket.frames.at(-1).id;
  socket.receive({type:'error',id:deleteId,code:'forbidden'});await assert.rejects(deletion,error=>error.code==='forbidden');
  socket.receive({type:'conversation.updated',conversation,message:removed});assert.equal(events.length,1);
  const waiting=client.request('history',{conversationId:'1'});const rejected=assert.rejects(waiting,error=>error.code==='offline');
  navigator.onLine=false;client.offline();await rejected;assert.equal(statuses.at(-1),'offline');
+ await assert.rejects(client.read('inbox'),error=>error.code==='offline');
+ assert.equal(globalThis.__messengerReadRequests.length,readCount,'offline reads never queue requests');
  await assert.rejects(client.search('saidaxadxon'),error=>error.code==='offline');
  assert.equal(globalThis.__messengerDirectoryRequests.length,0,'offline typing must not queue network requests');
  navigator.onLine=true;client.wake();await tick();const restored=FakeSocket.instances.at(-1);assert.notEqual(restored,socket);
@@ -187,7 +217,10 @@ try{
   {
    globalThis.__messengerBrokerFailure=true;
    const failed=new MessengerClient('alice',()=>{},()=>{},()=>{});
-   try{await assert.rejects(failed.open('42'),error=>error.code==='broker_unavailable');}
+   try{
+    await assert.rejects(failed.open('42'),error=>error.code==='broker_unavailable');
+    assert.equal((await failed.read('inbox')).conversations.length,1,'old chats remain readable when the broker is unavailable');
+   }
    finally{failed.stop();delete globalThis.__messengerBrokerFailure;}
   }
   {
@@ -200,6 +233,14 @@ try{
    await rejected;assert.equal(authStates.at(-1),'error','repeated authentication rejection must not refresh forever');
    authenticating.stop();assert.equal(timers.size,0);
   }
+  let releaseSnapshot;
+  globalThis.__messengerReadDelay=new Promise(resolve=>{releaseSnapshot=resolve;});
+  const oldAccount=new MessengerClient('alice',()=>{},()=>{},()=>{});
+  const oldHistory=oldAccount.read('history',{conversationId:'1'});
+  const rejectedHistory=assert.rejects(oldHistory,error=>error.code==='offline');
+  globalThis.__messengerAuth={user:{id:'bob'},accessToken:'other-account-token'};
+  releaseSnapshot();await rejectedHistory;oldAccount.stop();delete globalThis.__messengerReadDelay;
+  globalThis.__messengerAuth={user:{id:'alice'},accessToken:'memory-token'};
   let release;
   globalThis.__messengerDirectoryDelay=new Promise(resolve=>{release=resolve;});
   const detached=new MessengerClient('alice',()=>{},()=>{},()=>{});
@@ -212,6 +253,6 @@ try{
   recovery.stop();globalThis.setTimeout=setTimer;globalThis.clearTimeout=clearTimer;delete globalThis.__messengerConfigFailure;delete globalThis.__messengerSetupMissing;delete globalThis.__messengerBrokerFailure;
  }
 }finally{
- client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;delete globalThis.__messengerDirectoryRequests;delete globalThis.__messengerDirectoryDelay;
+ client.stop();for(const [key,descriptor] of Object.entries(originals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}delete globalThis.__messengerAuth;delete globalThis.__messengerDirectoryRequests;delete globalThis.__messengerDirectoryDelay;delete globalThis.__messengerReadRequests;delete globalThis.__messengerSnapshot;delete globalThis.__messengerReadDelay;
 }
 console.log('PASS: Messenger URL/TLS checks, tombstones, revisions, precise IDs, socket auth, requests, errors, reconnect, account isolation and truthful inbox/loading/error states');

@@ -245,7 +245,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
               {chat.openingPeerId === row.peer.id && <LoaderCircle size={15} className="shrink-0 animate-spin" aria-label={t('chat.opening')} />}
             </button><div className="chat-inbox-row-tools"><time>{row.lastMessage && formatDate(row.updatedAt, { hour: '2-digit', minute: '2-digit' })}</time><button className="chat-icon-button" aria-label={t('chat.conversationActions')} aria-haspopup="menu" onClick={event => showConversationMenu(row, event.currentTarget.getBoundingClientRect())}><MoreHorizontal size={17} /></button></div>
           </div>)}
-          {chat.inboxCursor && <button className="chat-load" onClick={() => void chat.moreInbox()} disabled={!connected}>{t('chat.moreConversations')}</button>}
+          {chat.inboxCursor && <button className="chat-load" onClick={() => void chat.moreInbox()} disabled={offline}>{t('chat.moreConversations')}</button>}
         </>}
       </div>
       {!connected && chat.conversations.length > 0 && <div className="chat-connection" role="status"><span className="chat-status-dot" />{connectionLabel}{chat.status !== 'offline' && chat.status !== 'unconfigured' && <button className="ml-auto text-accent-soft" onClick={chat.retry}><span>{t('chat.retryLoad')}</span></button>}</div>}
@@ -259,7 +259,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
         {localNotice && <div className="chat-error" role="alert"><p>{localNotice}</p><button aria-label={t('chat.dismiss')} onClick={() => setLocalNotice('')}><X size={16} /></button></div>}
         <div className="chat-message-area">
           <div ref={list} className="chat-message-scroll scrollbar-thin" onScroll={event => { const el = event.currentTarget; setNearBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 100); }}>
-            {chat.hasMore[chat.activeId] && <button className="chat-load" disabled={chat.loading || chat.loadingMore || !connected} onClick={() => {
+            {chat.hasMore[chat.activeId] && <button className="chat-load" disabled={chat.loading || chat.loadingMore || offline} onClick={() => {
               const before = list.current; const height = before?.scrollHeight ?? 0;
               void chat.loadMore().then(() => requestAnimationFrame(() => { if (before) before.scrollTop += before.scrollHeight - height; }));
             }}>{chat.loadingMore ? <LoaderCircle className="animate-spin" size={16} /> : <ChevronDown className="rotate-180" size={16} />}{t('chat.older')}</button>}

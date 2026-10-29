@@ -157,6 +157,7 @@ export class MessengerClient {
   };
   async open(peerId: string, conversationId?: string): Promise<HistoryPage> {
     if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (conversationId) return this.read<HistoryPage>('history', { conversationId });
     if (!this.ready) await new Promise<void>((resolve, reject) => {
       const waiter: ReadyWaiter = { resolve, reject, timer: setTimeout(() => {
         this.waiters.delete(waiter); reject(new ChatFailure('timeout'));
@@ -165,7 +166,33 @@ export class MessengerClient {
       this.wake();
     });
     // Existing threads remain accessible if the peer later hides their profile.
-    return conversationId ? this.request<HistoryPage>('history', { conversationId }) : this.request<HistoryPage>('open', { userId: peerId });
+    return this.request<HistoryPage>('open', { userId: peerId });
+  }
+  async read<T>(action: 'inbox' | 'history', data: Record<string, unknown> = {}): Promise<T> {
+    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (this.ready) {
+      try { return await this.request<T>(action, data, 5_000); }
+      catch (error) {
+        if (!(error instanceof ChatFailure) || !['offline', 'timeout', 'unavailable'].includes(error.code)) throw error;
+      }
+    }
+    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    const params = new URLSearchParams();
+    if (data.before !== undefined) params.set('before', action === 'inbox' ? JSON.stringify(data.before) : String(data.before));
+    const path = action === 'inbox' ? '/messenger/inbox/' : `/messenger/conversations/${encodeURIComponent(String(data.conversationId))}/history/`;
+    try {
+      const result = await api<T>(path + (params.size ? `?${params}` : ''));
+      if (!this.current()) throw new ChatFailure('offline');
+      return result;
+    } catch (error) {
+      if (!this.current()) throw new ChatFailure('offline');
+      if (error instanceof ApiError) {
+        const details = error.details;
+        const code = details && typeof details === 'object' && 'code' in details ? String(details.code) : '';
+        throw new ChatFailure(error.status === 401 ? 'unauthorized' : error.status === 429 ? 'rate_limited' : code || 'unavailable');
+      }
+      throw error;
+    }
   }
   async search(query: string, signal?: AbortSignal): Promise<{ users: ChatPerson[] }> {
     if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
@@ -175,11 +202,11 @@ export class MessengerClient {
     if (!this.current()) throw new ChatFailure('offline');
     return result;
   }
-  request<T = Record<string, never>>(action: string, data: Record<string, unknown> = {}): Promise<T> {
+  request<T = Record<string, never>>(action: string, data: Record<string, unknown> = {}, timeoutMs = 15_000): Promise<T> {
     if (!this.ready || this.socket?.readyState !== WebSocket.OPEN || !this.current()) return Promise.reject(new ChatFailure('offline'));
     const id = crypto.randomUUID();
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new ChatFailure('timeout')); }, 15_000);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new ChatFailure('timeout')); }, timeoutMs);
       this.pending.set(id, { resolve: value => resolve(value as T), reject, timer });
       try { this.socket!.send(JSON.stringify({ ...data, id, action })); }
       catch { clearTimeout(timer); this.pending.delete(id); reject(new ChatFailure('offline')); }

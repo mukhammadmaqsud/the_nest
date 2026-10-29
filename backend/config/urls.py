@@ -33,6 +33,8 @@ urlpatterns = [
     path('api/ruby/conversations/<uuid:conversation_id>/', ruby_history.conversation),
     path('media/avatars/<str:filename>', views.legacy_avatar),
     path('api/messenger/config/', messenger.config),
+    path('api/messenger/inbox/', messenger.inbox),
+    path('api/messenger/conversations/<int:conversation_id>/history/', messenger.conversation_history),
     path('api/messenger/people/', messenger.people),
     path('api/messenger/relationship/<int:user_id>/', messenger.relationship),
     path('api/messenger/contacts/', address_book.contacts),
