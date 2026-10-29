@@ -34,6 +34,14 @@ class OwnerSite(admin.AdminSite):
 
     def system_status(self, request):
         from .database_backup import create_backup, runtime_status
+        from .automatic_backup import backup_status, request_backup
+        if request.method == 'POST' and request.POST.get('action') == 'backup_now':
+            if settings.DATABASE_BACKUP_ENABLED:
+                request_backup()
+                messages.info(request, 'Zaxiralash so‘rovi yuborildi. Natijani ko‘rish uchun birozdan so‘ng sahifani yangilang.')
+            else:
+                messages.warning(request, 'Avtomatik zaxiralash server sozlamasida o‘chirilgan.')
+            return HttpResponseRedirect(reverse('owner_console:system_status'))
         form = BackupForm(request.POST or None)
         if request.method == 'POST' and form.is_valid():
             output, size, digest = create_backup()
@@ -51,6 +59,7 @@ class OwnerSite(admin.AdminSite):
         request.current_app = self.name
         return TemplateResponse(request, 'owner_console/system_status.html', {
             **self.each_context(request), 'title': 'Server va zaxira nusxa', 'runtime': runtime_status(), 'form': form,
+            'backup': backup_status(),
         })
 
     def has_permission(self, request):

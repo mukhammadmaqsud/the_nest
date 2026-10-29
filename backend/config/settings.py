@@ -69,6 +69,10 @@ MEDIA_ROOT = BASE_DIR / 'media'
 SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip().rstrip('/')
 SUPABASE_SERVICE_ROLE_KEY = os.getenv('SUPABASE_SERVICE_ROLE_KEY', '').strip()
 SUPABASE_AVATAR_BUCKET = os.getenv('SUPABASE_AVATAR_BUCKET', 'avatars').strip()
+# Reuse the existing server-only Storage credentials; never use the public avatar bucket.
+DATABASE_BACKUP_ENABLED = os.getenv('DATABASE_BACKUP_ENABLED', '1' if IS_RENDER else '0') == '1'
+DATABASE_BACKUP_BUCKET = os.getenv('DATABASE_BACKUP_BUCKET', 'anordesk-backups').strip()
+DATABASE_BACKUP_RETENTION_DAYS = max(7, int(os.getenv('DATABASE_BACKUP_RETENTION_DAYS', '14')))
 STATIC_URL = '/api/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {

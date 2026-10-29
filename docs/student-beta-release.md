@@ -34,7 +34,27 @@ CLI, backend katalogidan:
 python manage.py backup_database --output /private/backups/anordesk-YYYYMMDD.json.gz
 ```
 
-Fayl va `.sha256` 0600 huquqi bilan yaratiladi; mavjud fayl qayta yozilmaydi. Avtomatik jadval, offsite saqlash va retention hali server operatori bilan sozlanishi kerak.
+Fayl va `.sha256` 0600 huquqi bilan yaratiladi; mavjud fayl qayta yozilmaydi.
+
+2026-10-29: avtomatik offsite zaxiralash qo‘shildi. Render ASGI serverida `DATABASE_BACKUP_ENABLED` default `1`; boshqa muhitlarda default `0`. Jadval boshqaruv buyruqlari, migratsiya yoki testlarda ishga tushmaydi. Mavjud server-only Supabase kaliti bilan `anordesk-backups` **alohida yopiq bucket** yaratiladi/tekshiriladi; avatar yoki public bucket ishlatilsa upload rad etiladi. Yangi pulli resurs buyurtma qilinmaydi; Supabase loyihasining mavjud storage/egress limiti amal qiladi.
+
+- Birinchi tekshiruv startup’dan 30 soniya keyin, keyingilari 15 daqiqada. Har UTC kuniga bitta muvaffaqiyatli nusxa; database lease parallel server jarayonlarini to‘sadi. Xatoda keyingi tekshiruv qayta urinadi.
+- Render Free uxlaganda vaqt bo‘yicha kafolat yo‘q. Server qayta uyg‘onsa o‘tkazib yuborilgan kunni ushlaydi; o‘sha kunlarning eski holatlari qayta yaratilmaydi. Mustaqil cron/always-on rejim keyingi hosting qarori bo‘lishi mumkin.
+- `.json.gz` TLS orqali yuboriladi; qayta yuklab o‘qishdagi SHA-256/hajm tekshiruvidan keyin `.sha256` yoziladi va bazada muvaffaqiyat receipt’i saqlanadi. Nusxa 50 MB’dan katta bo‘lsa upload rad etiladi va owner status’da xato ko‘rinadi.
+- `DATABASE_BACKUP_RETENTION_DAYS=14` (kamida 7). So‘nggi kamida 7 ta tekshirilgan nusxa himoyalanadi. Eski fayllarni o‘chirish faqat yangi nusxa tasdiqlangandan keyin va faqat shu backup prefix’ida ishlaydi. Xato avvalgi yaxshi nusxalarni o‘chirmaydi.
+- Xususiy `/system/` sahifasida oxirgi urinish, tekshirilgan nusxa vaqti, hajm, checksum, stale/xato va «Hozir zaxiralash» bor. POST verified owner/CSRF himoyasida. Muvaffaqiyatli vaqt ko‘rinmaguncha production offsite nusxa bor deb da’vo qilinmasin.
+- Operator kerak bo‘lsa `python manage.py backup_database --offsite` bilan ham ishga tushira oladi. Tiklash uchun Supabase yopiq bucket’dan arxiv va sidecar’ni serverdan tashqariga olib, quyidagi command ishlatiladi. Ochiq/signed download URL yaratilmaydi.
+
+Backup foydalanuvchi ma’lumotlari va parol **hash**larini o‘z ichiga oladi; server parollari yoki raw JWT/API kalitlari yo‘q. Butunlay o‘chirilgan hisob oldingi nusxalarda retention tugaguncha bo‘lishi mumkin. Bu avatar/video fayllari uchun zaxira emas.
+
+## NorPad va Timer offline
+
+- Production worker faqat build manifest’dagi aniq public JS/CSS/static asset’lar va bo‘sh `app-shell.html`ni CacheStorage’ga oladi. API/auth javoblari, user rasmlari, Messenger xabarlari va tokenlar cache’ga olinmaydi. Noto‘liq yangi build oldingi ishchi worker/cache’ni almashtirmaydi.
+- Hisobga kirib workspace yuklanganidan keyin shu qurilmada qayta ochish ishlaydi. Faqat oxirgi online tasdiqlangan **o‘quvchi** uchun minimal local identity bor; 7 kun online tekshiruv bo‘lmasa ishlatilmaydi. Bu API credential emas: offline holatda `isAuthenticated=false`, token yo‘q va server so‘rovlari refresh/CSRF’dan tashqari bloklanadi.
+- Account-scoped server base va mavjud outbox orqali NorPad yaratish/tahrirlash, daftar/rang/tartib o‘zgarishlari va Timer sozlama/mashg‘uloti qayta ochilganda tiklanadi. LocalStorage’da mavjud qurilma ma’lumotlari ishlatiladi; umumiy store yoki boshqa hisob cache’i offline hisobga o‘tmaydi.
+- Internet qaytganda avval haqiqiy sessiya tekshiriladi, so‘ng remote snapshot va pending o‘zgarishlar mavjud conflict/recovered-copy mexanizmi bilan birlashtiriladi. Auth 401 yoki device limit offline identity’ni ham bekor qiladi; saqlangan outbox o‘chirilmaydi.
+- Yangi login, RuddyAI, Messenger, kurslar, profilni o‘zgartirish va server savati internet talab qiladi. Offline boshqa sahifalar mahalliy NorPad/Timer yo‘llarini ko‘rsatadi. LocalStorage/CacheStorage OS tomonidan o‘chirilishi mumkin; offline nusxa offsite backup o‘rnini bosmaydi.
+- Oddiy brauzerning `/` manzili online landing bo‘lib qoladi, o‘rnatilgan ilova `/app?launch=installed`dan boshlanadi. `/chat` worker’i o‘zgartirilmaydi. Service worker sabab offline sinov development modulida emas, production preview’da bajariladi.
 
 Tiklash faqat **alohida bo‘sh bazada**, shu kod/migratsiyalar bilan:
 
@@ -51,4 +71,4 @@ Mahalliy PostgreSQL → alohida bo‘sh SQLite tiklashda yumshoq o‘chirilgan p
 
 Brauzer tekshiruvlari: 1440/1024/768/390px; limit 1→0, yopilgan yuborish, shaxsiy kalit, storage/header izolyatsiyasi, reload’da tozalanish va owner download. Mahalliy provider javobi sintetik; haqiqiy Gemini sifati/kvotasi va jismoniy Android/iOS tekshiruvi alohida qoladi.
 
-2026-10-28 kuni egasi production xususiy sahifasidan baza turi PostgreSQL, AI limiti 10/200, Redis va avatar sozlamalari mavjudligini tasdiqladi. Bu sessiyada uning Render/Google browser sessiyasi ulanmagan. Baza provayderi, avtomatik offsite backup, production nusxasining haqiqiy tiklanishi, Search Console indexing natijasi va foydalanuvchilar piloti hali tashqi tasdiq talab qiladi. Pulli server sotib olinmagan.
+2026-10-28 kuni egasi production xususiy sahifasidan baza turi PostgreSQL, AI limiti 10/200, Redis va avatar sozlamalari mavjudligini tasdiqladi. Bu sessiyada uning Render/Google browser sessiyasi ulanmagan. Avtomatik backup kodi 2026-10-29 qo‘shildi; production offsite muvaffaqiyat receipt’i va production nusxasining haqiqiy tiklanishi alohida tasdiqlanadi. Baza provayderi, Search Console indexing natijasi va foydalanuvchilar piloti hali tashqi tasdiq talab qiladi. Pulli server sotib olinmagan.

@@ -12,13 +12,15 @@ export const api = (...args) => globalThis.__sessionTest.api(...args);
 export const setAccessToken = token => { globalThis.__sessionTest.token = token; globalThis.__sessionTest.tokenHandler?.(token); };
 export const setAccessTokenHandler = handler => { globalThis.__sessionTest.tokenHandler = handler; };
 export const setSessionExpiredHandler = handler => { globalThis.__sessionTest.expiredHandler = handler; };
+export const setLocalWorkspaceOnly = () => {};
 `);
 const { ApiError } = await import(apiStub);
 const compiled = ts.transpileModule(readFileSync(new URL('../src/store/useAuthStore.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replaceAll("'zustand'", JSON.stringify(import.meta.resolve('zustand')))
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href))
   .replaceAll("'@/lib/api'", JSON.stringify(apiStub));
-const { useAuthStore: store } = await import(moduleUrl(compiled));
+const withOffline = compiled.replaceAll("'@/lib/offlineIdentity'", JSON.stringify(new URL('../src/lib/offlineIdentity.ts', import.meta.url).href));
+const { useAuthStore: store } = await import(moduleUrl(withOffline));
 const session = { accessToken: 'restored-token', user: { id: 'alice', role: 'STUDENT', profile: { onboardingComplete: true } } };
 try {
   let complete, calls = 0;

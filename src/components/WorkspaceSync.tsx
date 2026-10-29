@@ -34,6 +34,7 @@ function normalize(raw: Partial<Data>): Data {
 }
 export default function WorkspaceSync({ children }: { children: ReactNode }) {
   const userId = useAuthStore(s => s.user?.id);
+  const offline = useAuthStore(s => s.offlineSession);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -54,6 +55,11 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     let unsubscribePad = () => {};
     let unsubscribeTimer = () => {};
     const cacheKey = `anordesk-outbox-${userId}`;
+    const baseKey = `anordesk-workspace-base-${userId}`;
+    const rememberBase = () => {
+      try { localStorage.setItem(baseKey, JSON.stringify({ data: base, revision })); }
+      catch { setStatus(t('Offline backup storage is full. Keep this page open until changes sync.')); }
+    };
     const retain = () => {
       if (!alive || applying || !ready) return;
       const data = snapshot();
@@ -77,11 +83,13 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       legacyServer = isLegacyWorkspace(response.data);
       base = normalize(response.data);
       revision = response.revision;
+      rememberBase();
       apply(merged);
       retain();
     };
     const sync = async (pull = false): Promise<void> => {
       if (!alive) return;
+      if (offline) { flushPendingEditor(); retain(); if (pull) throw new ApiError(t('offline.networkHint'), 0); return; }
       if (running) { await running; return sync(pull); }
       running = (async () => {
         try {
@@ -116,6 +124,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
               legacyServer = isLegacyWorkspace(response.data);
               base = normalize(response.data);
               revision = response.revision;
+              rememberBase();
               retain();
               setStatus('');
               return;
@@ -136,11 +145,17 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     };
     const load = async () => {
       try {
-        const response = await api<Payload>('/workspace/');
+        let response: Payload;
+        if (offline) {
+          const cached = JSON.parse(localStorage.getItem(baseKey) ?? 'null');
+          if (!cached || !Number.isInteger(cached.revision) || !cached.data || typeof cached.data !== 'object') throw new Error(t('offline.notPrepared'));
+          response = cached;
+        } else response = await api<Payload>('/workspace/');
         if (!alive) return;
         legacyServer = isLegacyWorkspace(response.data);
         base = normalize(response.data);
         revision = response.revision;
+        if (!offline) rememberBase();
         let pending: Outbox | null = null;
         try { const raw = readBrandStorage(cacheKey); pending = raw ? JSON.parse(raw) : null; }
         catch { setStatus(t('Unable to restore local backup. Server data is available.')); }
@@ -151,13 +166,13 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         ready = true;
         unsubscribePad = useNorPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
-        if (!pending && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
+        if (!offline && !pending && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
         useTimerStore.getState().tick();
         retain();
         setLoadedUserId(userId);
         setLoadError(null);
         setWorkspaceFlush((pull = false) => sync(pull));
-        interval = setInterval(() => {
+        if (!offline) interval = setInterval(() => {
           if (!alive || running) return;
           const now = Date.now();
           const pull = document.visibilityState !== 'hidden' && now - lastCheck >= (now - lastActivity < 60_000 ? 10_000 : 60_000);
@@ -198,7 +213,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       window.removeEventListener('keydown', activity);
       document.removeEventListener('visibilitychange', visibilityChanged);
     };
-  }, [userId, retry]);
+  }, [userId, retry, offline]);
   if (!userId || loadedUserId !== userId) return <LoadingScreen message={loadError ?? t('Loading your workspace…')} onRetry={loadError ? () => { setLoadError(null); setRetry(value => value + 1); } : undefined} />;
   return <>{status && <div role="status" className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-lg rounded-xl border border-amber-400/20 bg-[#18140f]/95 px-4 py-3 text-sm text-amber-200 shadow-lg backdrop-blur-xl">{status}</div>}{children}</>;
 }

@@ -16,3 +16,8 @@ application = ProtocolTypeRouter({
         path('ws/messenger/', MessengerConsumer.as_asgi()),
     ]), settings.WEBSOCKET_ALLOWED_ORIGINS),
 })
+
+# Deliberately outside AppConfig.ready(): collectstatic/migrate/tests must not
+# launch background jobs. On Render Free the next wake catches up a missed day.
+from core.automatic_backup import start_scheduler
+start_scheduler()

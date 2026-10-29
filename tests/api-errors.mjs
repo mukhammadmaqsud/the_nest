@@ -5,7 +5,7 @@ import ts from 'typescript';
 const source = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href));
-const { api, ApiError, setAccessToken, restoreSession, setSessionExpiredHandler, setAccessTokenHandler } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const { api, ApiError, setAccessToken, restoreSession, setSessionExpiredHandler, setAccessTokenHandler, setLocalWorkspaceOnly } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const originalFetch = globalThis.fetch;
 const originalWindow = globalThis.window;
 // Exercise actual API calls with a stale production build variable on all hosts.
@@ -30,6 +30,14 @@ if (originalWindow === undefined) delete globalThis.window;
 else globalThis.window = originalWindow;
 
 try {
+  let offlineCalls = 0;
+  globalThis.fetch = async () => { offlineCalls++; throw new Error('must not reach server'); };
+  setLocalWorkspaceOnly(true);
+  for (const path of ['/workspace/', '/ruddy/config/', '/me/', '/auth/logout/', '/auth/login/']) {
+    await assert.rejects(api(path), error => error instanceof ApiError && error.status === 0);
+  }
+  assert.equal(offlineCalls, 0, 'offline identity cannot call protected or sign-in APIs, even with a live network');
+  setLocalWorkspaceOnly(false);
   for (const [status, payload, expected] of [
     [401, { detail: 'Email or password is incorrect.' }, 'Elektron pochta yoki parol noto‘g‘ri.'],
     [400, { password: ['This password is too short. It must contain at least 8 characters.'] }, 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.'],

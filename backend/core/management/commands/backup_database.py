@@ -8,9 +8,17 @@ class Command(BaseCommand):
     help = 'Create a private .json.gz data backup and SHA-256 sidecar, without printing user data.'
 
     def add_arguments(self, parser):
-        parser.add_argument('--output', required=True)
+        destination = parser.add_mutually_exclusive_group(required=True)
+        destination.add_argument('--output')
+        destination.add_argument('--offsite', action='store_true')
 
     def handle(self, *args, **options):
+        if options['offsite']:
+            from core.automatic_backup import run_backup
+            if not run_backup(force=True):
+                raise CommandError('Offsite backup was skipped or failed. Check the private owner console for status.')
+            self.stdout.write('Private offsite backup uploaded and SHA-256 verified.')
+            return
         path = Path(options['output'])
         if not path.name.endswith('.json.gz'):
             raise CommandError('Choose an output filename ending in .json.gz.')

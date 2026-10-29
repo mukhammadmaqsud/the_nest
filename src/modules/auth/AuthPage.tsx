@@ -22,7 +22,7 @@ const AuthPage = () => {
   const installed = useInstalledApp();
   const recovering = new URLSearchParams(window.location.search).get('google') === 'recovery';
   const resetCompleted = new URLSearchParams(window.location.search).get('reset') === 'success';
-  const { login, register, isLoading, isAuthenticated, user } = useAuthStore();
+  const { login, register, isLoading, isAuthenticated, offlineSession, user } = useAuthStore();
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [role, setRole] = useState<UserRole>('STUDENT');
   const [name, setName] = useState('');
@@ -44,6 +44,7 @@ const AuthPage = () => {
   }, [configRetry]);
 
   const destination = (account: { role: UserRole }) => pendingChatReturn() || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role);
+  if (offlineSession && user) return <Navigate to="/app" replace />;
   if (!recovering && !resetCompleted && !isLoading && isAuthenticated && user) return <Navigate to={destination(user)} replace />;
   if (!recovering && isLoading) return <LoadingScreen />;
   if (recovering) return <DeviceRecoveryPage onRecovered={account => navigate(destination(account), { replace: true })} onCancel={() => navigate('/auth', { replace: true })} />;

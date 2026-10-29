@@ -31,5 +31,6 @@ function AccountMessenger({ children }: { children: ReactNode }) {
 
 export default function MessengerProvider({ children }: { children: ReactNode }) {
   const id = useAuthStore(state => state.user?.id);
-  return id ? <AccountMessenger key={id}>{children}</AccountMessenger> : children;
+  const offline = useAuthStore(state => state.offlineSession);
+  return id && !offline ? <AccountMessenger key={id}>{children}</AccountMessenger> : children;
 }

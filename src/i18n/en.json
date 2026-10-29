@@ -1287,5 +1287,11 @@
   "ruby.settings": "Settings",
   "ruby.settingsAction": "RuddyAI settings",
   "ruby.allowanceTitle": "Request allowance",
-  "ruby.about": "About RuddyAI"
+  "ruby.about": "About RuddyAI",
+  "offline.localStatus": "Offline · changes stay on this device",
+  "offline.reconnect": "Check connection",
+  "offline.title": "Continue offline",
+  "offline.toolsHint": "Work with notes saved on this device or start a Timer session. Changes sync when your connection returns.",
+  "offline.networkHint": "Sign-in, RuddyAI, Messenger and trash require an internet connection.",
+  "offline.notPrepared": "An offline copy is not ready yet. Open your account once while connected on this device."
 }

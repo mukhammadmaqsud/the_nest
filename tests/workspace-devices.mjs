@@ -45,7 +45,7 @@ globalThis.__devices = { pad, timer, ApiError,
   },
 };
 const hooks = url('export const useEffect = globalThis.__devices.useEffect; export const useState = globalThis.__devices.useState;');
-const stores = url('export const useNorPadStore = globalThis.__devices.pad; export const useTimerStore = globalThis.__devices.timer; export const localDay = () => "2026-10-14"; export const useAuthStore = select => select({user: {id: "alice"}});');
+const stores = url('export const useNorPadStore = globalThis.__devices.pad; export const useTimerStore = globalThis.__devices.timer; export const localDay = () => "2026-10-14"; export const useAuthStore = select => select(globalThis.__devices.auth ?? {user: {id: "alice"}});');
 const replacements = {
   'react': hooks, 'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   '@/lib/api': url('export const api = globalThis.__devices.api; export const ApiError = globalThis.__devices.ApiError;'),
@@ -132,6 +132,37 @@ try {
   assert.ok(remote.data.norpad.notes.some(note=>note.id==='pending-trash'));
   assert.equal(storage.has('anordesk-outbox-alice'), false);
   cleanup();
+  // Cold offline reopening uses a verified per-account base, not the generic
+  // in-memory store or another user's persisted workspace.
+  const beforeOfflineReads = reads;
+  globalThis.__devices.auth = { user: { id: 'alice' }, offlineSession: true };
+  offline = true;
+  pad.setState({ notes: [n('wrong-memory', 'Unrelated account memory')] });
+  WorkspaceSync({ children: null }); await settle();
+  assert.equal(reads, beforeOfflineReads);
+  assert.ok(!pad.getState().notes.some(note => note.id === 'wrong-memory'));
+  pad.setState({ notes: [...pad.getState().notes, n('cold-offline', 'Saved without internet')] });
+  timer.setState({ task: 'Offline focus task' });
+  cleanup();
+  pad.setState({ notes: [] });
+  WorkspaceSync({ children: null }); await settle();
+  assert.ok(pad.getState().notes.some(note => note.id === 'cold-offline'));
+  assert.equal(timer.getState().task, 'Offline focus task');
+  await assert.rejects(flushWorkspace(true), error => error.status === 0, 'offline flush cannot pretend the server archived or restored trash');
+  cleanup();
+  remote.data.norpad.notes.push(n('other-device-while-offline', 'Changed remotely')); remote.revision++;
+  offline = false;
+  globalThis.__devices.auth.offlineSession = false;
+  WorkspaceSync({ children: null }); await settle(); periodic(); await settle();
+  assert.ok(remote.data.norpad.notes.some(note => note.id === 'cold-offline'));
+  assert.ok(remote.data.norpad.notes.some(note => note.id === 'other-device-while-offline'));
+  assert.equal(remote.data.timer.task, 'Offline focus task');
+  assert.equal(storage.has('anordesk-outbox-alice'), false);
+  cleanup();
+  globalThis.__devices.auth = { user: { id: 'bob' }, offlineSession: true };
+  offline = true;
+  WorkspaceSync({ children: null }); await settle(); cleanup();
+  assert.equal(storage.has('anordesk-outbox-bob'), false, 'missing Bob cache must not claim Alice data');
 } finally {
   globalThis.setInterval = oldInterval; globalThis.clearInterval = oldClear;
   Date.now = oldNow;

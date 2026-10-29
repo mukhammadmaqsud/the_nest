@@ -11,10 +11,27 @@
     <tr><th>Profil rasmlari xizmati sozlangan</th><td>{{ runtime.avatar_configured|yesno:"Ha,Yo‘q" }}</td></tr>
   </tbody></table>
   {% if not runtime.external_database %}<p class="owner-delete-note">SQLite ishlatilmoqda. Server qayta yaratilganda ma’lumot yo‘qolmasligi uchun doimiy disk va nusxalarni tekshiring. PostgreSQL’ga o‘tishdan oldin mavjud ma’lumotlarni ko‘chirish kerak.</p>{% endif %}
-  <p>Bu ro‘yxat sozlama mavjudligini ko‘rsatadi. U xizmatning doimiy ishlashi yoki avtomatik backup borligini tasdiqlamaydi.</p>
+  <p>Bu ro‘yxat xizmat sozlanganini ko‘rsatadi. Zaxiralashning haqiqiy natijasi quyida alohida ko‘rsatiladi.</p>
+  <h2>Avtomatik zaxiralash</h2>
+  <p>Har kuni baza nusxasi Supabase’dagi alohida yopiq joyga yuboriladi. Yuklangan fayl qayta o‘qilib, hajmi va SHA-256 tekshirilgandan keyingina muvaffaqiyatli deb belgilanadi. Server parollari va API kalitlari nusxaga kirmaydi; ochiq havola yaratilmaydi.</p>
+  <table class="owner-summary"><tbody>
+    <tr><th>Avtomatik zaxiralash</th><td>{{ backup.enabled|yesno:"Yoqilgan,O‘chirilgan" }}</td></tr>
+    <tr><th>Saqlash xizmati sozlangan</th><td>{{ backup.configured|yesno:"Ha,Yo‘q" }}</td></tr>
+    <tr><th>Yopiq saqlash joyi</th><td>{{ backup.bucket }}</td></tr>
+    <tr><th>Saqlash muddati</th><td>{{ backup.retention_days }} kun; kamida oxirgi 7 ta nusxa saqlanadi</td></tr>
+    <tr><th>Oxirgi urinish (UTC)</th><td>{{ backup.state.last_attempt|date:"Y-m-d H:i"|default:"Hali yo‘q" }}</td></tr>
+    <tr><th>Oxirgi tekshirilgan nusxa (UTC)</th><td>{{ backup.state.last_success|date:"Y-m-d H:i"|default:"Hali tasdiqlanmagan" }}</td></tr>
+    {% if backup.state.last_success %}<tr><th>Nusxa hajmi</th><td>{{ backup.state.size|filesizeformat }}</td></tr><tr><th>SHA-256</th><td style="overflow-wrap:anywhere">{{ backup.state.sha256 }}</td></tr>{% endif %}
+  </tbody></table>
+  {% if backup.running %}<p role="status">Zaxiralash bajarilmoqda. Birozdan keyin sahifani yangilang.</p>{% endif %}
+  {% if backup.state.error %}<p class="owner-delete-note">{{ backup.error_message }} <small>({{ backup.state.error }})</small></p>{% endif %}
+  {% if backup.state.cleanup_error %}<p>Yangi nusxa saqlandi, ammo eski nusxalarni tozalash tugamadi. Kod: <code>{{ backup.state.cleanup_error }}</code>.</p>{% endif %}
+  {% if backup.overdue %}<p class="owner-delete-note">Oxirgi muvaffaqiyatli nusxa 36 soatdan eski. Saqlash xizmati va server loglarini tekshiring.</p>{% endif %}
+  <p>Render Free uxlagan paytda vazifa ishlamaydi. Server uyg‘onganda o‘tkazib yuborilgan kun uchun nusxa olinadi. Bu aniq soatdagi cron yoki bazani har bir o‘zgarishgacha tiklash xizmati emas.</p>
+  {% if backup.enabled %}<form method="post">{% csrf_token %}<button type="submit" name="action" value="backup_now"{% if backup.running %} disabled{% endif %}>Hozir zaxiralash</button></form>{% endif %}
   <h2>Baza nusxasini yuklab olish</h2>
   <p>Hisoblar, NorPad/Timer, savat, AI va Messenger suhbatlari hamda kurs yozuvlari olinadi. Server parollari va API kalitlari nusxaga kirmaydi. Tiklanganda foydalanuvchilar qayta kiradi.</p>
-  <p>Profil rasmlarining fayllari va tashqi videolar alohida xizmatlarda qoladi; bu fayllarning o‘zi ushbu baza nusxasiga kirmaydi. Nusxani serverdan tashqarida saqlang. Bu avtomatik kunlik zaxira emas.</p>
+  <p>Profil rasmlarining fayllari va tashqi videolar alohida xizmatlarda qoladi; bu fayllarning o‘zi baza nusxasiga kirmaydi. Quyidagi tugma kompyuteringizga qo‘shimcha nusxa olish uchun.</p>
   <form method="post">{% csrf_token %}{{ form.as_p }}<button class="default" type="submit">Zaxira nusxani yuklab olish</button></form>
   <p><a href="{% url 'owner_console:index' %}">Boshqaruvga qaytish</a></p>
 </div>

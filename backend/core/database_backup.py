@@ -9,7 +9,7 @@ from django.db import connection, transaction
 
 # Restore requires fresh login; old sessions/recovery grants must not revive.
 EXCLUDED = ['contenttypes', 'auth.permission', 'sessions',
-            'core.AccountDevice', 'core.PasswordResetGrant']
+            'core.AccountDevice', 'core.PasswordResetGrant', 'core.DatabaseBackupState']
 
 
 def create_backup():

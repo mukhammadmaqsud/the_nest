@@ -266,3 +266,17 @@ class Organization(TimestampedModel):
 
     def __str__(self):
         return self.name
+
+
+class DatabaseBackupState(models.Model):
+    """Singleton scheduling/verification receipt, without credentials or user data."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    last_attempt = models.DateTimeField(null=True)
+    last_success = models.DateTimeField(null=True)
+    object_name = models.CharField(max_length=180, blank=True)
+    sha256 = models.CharField(max_length=64, blank=True)
+    size = models.PositiveBigIntegerField(default=0)
+    error = models.CharField(max_length=40, blank=True)
+    cleanup_error = models.CharField(max_length=40, blank=True)
+    lease_until = models.DateTimeField(null=True)
+    lease_token = models.UUIDField(null=True)

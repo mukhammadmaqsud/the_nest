@@ -1287,5 +1287,11 @@
   "ruby.settings": "Sozlamalar",
   "ruby.settingsAction": "RuddyAI sozlamalari",
   "ruby.allowanceTitle": "So‘rovlar limiti",
-  "ruby.about": "RuddyAI haqida"
+  "ruby.about": "RuddyAI haqida",
+  "offline.localStatus": "Offline · o‘zgarishlar shu qurilmada saqlanadi",
+  "offline.reconnect": "Ulanishni tekshirish",
+  "offline.title": "Internetsiz davom eting",
+  "offline.toolsHint": "Shu qurilmadagi konspektlaringiz bilan ishlang yoki Timer’da mashg‘ulot boshlang. Internet qaytganda o‘zgarishlar sinxronlanadi.",
+  "offline.networkHint": "Kirish, RuddyAI, Messenger va savat uchun internet kerak.",
+  "offline.notPrepared": "Offline nusxa hali tayyor emas. Bu qurilmada hisobingizni bir marta internet bilan oching."
 }

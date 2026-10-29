@@ -14,6 +14,8 @@ Joriy implementatsiya va tekshiruv chegaralari: [O‘quvchi beta relizi](../stud
 
 ## Joriy holat
 
+- 2026-10-29 qo‘shimchasi: foydalanuvchi avtomatik zaxiralashni va NorPad/Timer offline rejimini tasdiqladi. Alohida yopiq Supabase bucket’ga kunlik tekshirilgan arxiv, retention va xususiy status; production app-shell cache, per-account cold offline qayta ochish va online sessiya tekshiruvdan keyin merge implementatsiya qilindi. Tafsilotlar `docs/student-beta-release.md`da. Production backup’ning birinchi haqiqiy muvaffaqiyat receipt’i tashqi tekshiruv bo‘lib qoladi; local storage bunday receipt o‘rnini bosmaydi.
+
 - Avvalgi hisob boshqaruvi relizi: `30b8b61` — xususiy paneldan hisob va bog‘langan ma’lumotlarni butunlay o‘chirish. Shu relizdagi 283 backend testi va CI muvaffaqiyatli o‘tgan.
 - Quyidagi ishlar implementatsiya qilindi va mahalliy tekshirildi. Kodning chiqarilishi CI va jonli tekshiruv bilan kuzatiladi; tashqi servis tasdiqlari alohida qoladi.
 - AI kunlik hisob modellari va `0023` migratsiyasi, qolgan so‘rovlar/Beta, session-only shaxsiy Gemini kaliti, yengil workspace revision so‘rovi, owner paneli uchun baza diagnostikasi/zaxira nusxa implementatsiya qilindi. Ustoz sahifasi qoralamasi relizdan chiqarildi.

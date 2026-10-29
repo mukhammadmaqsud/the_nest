@@ -31,6 +31,7 @@ import LoadingScreen from './components/ui/LoadingScreen';
 import { useAuthStore, type UserRole } from './store/useAuthStore';
 import { BookOpen, Clock3 } from 'lucide-react';
 import AccountActions from './modules/profile/AccountActions';
+import OfflineWorkspace from './components/OfflineWorkspace';
 
 const Placeholder = ({ name }: { name: string }) => {
   const Icon = name === t('My Courses') || name === t('Course Creator') ? BookOpen : Clock3;
@@ -66,16 +67,16 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
 };
 
 const EntryPage = () => {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, offlineSession } = useAuthStore();
   const installed = useInstalledApp();
-  if (installed) return <Navigate to={isAuthenticated && user ? homeForRole(user.role) : '/auth'} replace />;
+  if (installed) return <Navigate to={(isAuthenticated || offlineSession) && user ? homeForRole(user.role) : '/auth'} replace />;
   return <Suspense fallback={<LoadingScreen />}><LandingPage accountHome={isAuthenticated && user ? homeForRole(user.role) : undefined} /></Suspense>;
 };
 
 const ProtectedRoute = ({ role }: { role: UserRole }) => {
-  const { user, isAuthenticated, isLoading } = useAuthStore();
+  const { user, isAuthenticated, offlineSession, isLoading } = useAuthStore();
   if (isLoading) return <LoadingScreen />;
-  if (!isAuthenticated || !user) return <Navigate to="/auth" replace />;
+  if ((!isAuthenticated && !offlineSession) || !user) return <Navigate to="/auth" replace />;
   if (user.role === 'TEACHER') return <TeacherPaused />;
   if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
   return <Outlet />;
@@ -99,7 +100,8 @@ const AppShell = ({ role, children }: { role: UserRole; children: ReactNode }) =
   const location = useLocation();
   const navigate = useNavigate();
   const activeModule = moduleFromPath(location.pathname, role);
-  return <WorkspaceSync><AppUpdateNotice />{role === 'STUDENT' && <CourseProgressSync />}<MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}>{children}</MainLayout></WorkspaceSync>;
+  const offline = useAuthStore(state => state.offlineSession);
+  return <WorkspaceSync><AppUpdateNotice />{role === 'STUDENT' && !offline && <CourseProgressSync />}<MainLayout activeModule={activeModule} onNavigate={(id) => navigate(workspaceNavigation(role).find(item => item.id === id)?.to ?? homeForRole(role))}><OfflineWorkspace>{children}</OfflineWorkspace></MainLayout></WorkspaceSync>;
 };
 
 const SharedProfileRoute = () => {

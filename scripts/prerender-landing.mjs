@@ -16,6 +16,23 @@ try {
   // shell under its own name so crawlers receive the complete public page.
   await writeFile(resolve(root, 'dist/app-shell.html'), document.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, follow" />'));
   const manifest = JSON.parse(await readFile(resolve(root, 'dist/.vite/manifest.json'), 'utf8'));
+  const assets = new Set();
+  const visited = new Set();
+  function includeStatic(key) {
+    if (visited.has(key)) return;
+    visited.add(key);
+    const item = manifest[key];
+    assert.ok(item, `Missing offline entry: ${key}`);
+    assets.add('/' + item.file);
+    for (const file of [...(item.css ?? []), ...(item.assets ?? [])]) assets.add('/' + file);
+    for (const dependency of item.imports ?? []) includeStatic(dependency);
+  }
+  includeStatic('index.html');
+  const version = JSON.parse(await readFile(resolve(root, 'dist/app-version.json'), 'utf8')).version;
+  const worker = (await readFile(resolve(root, 'public/app-sw.js'), 'utf8'))
+    .replace('__ANORDESK_OFFLINE_VERSION__', version)
+    .replace('/* ANORDESK_OFFLINE_ASSETS */ []', JSON.stringify([...assets]));
+  await writeFile(resolve(root, 'dist/app-sw.js'), worker);
   const landing = manifest['src/modules/landing/LandingPage.tsx'];
   assert.ok(landing?.file && landing.css?.length, 'Public page must have its real production CSS and module');
   document = document.replace('<div id="root"></div>', `<div id="root"><div id="landing-static">${content}</div></div>`)

@@ -25,6 +25,14 @@ if (import.meta.hot) import.meta.hot.dispose(stopAppViewport);
 listenForAppInstall();
 registerAppWorker();
 void useAuthStore.getState().initialize();
+const refreshConnectivity = () => {
+  const state = useAuthStore.getState();
+  if (state.offlineSession || (navigator.onLine === false && state.isAuthenticated)) void state.initialize();
+};
+window.addEventListener('online', refreshConnectivity);
+window.addEventListener('offline', refreshConnectivity);
+window.addEventListener('pageshow', refreshConnectivity);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshConnectivity(); });
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('Root element not found');

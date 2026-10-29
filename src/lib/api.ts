@@ -12,6 +12,8 @@ let accountId: string | null = null;
 let authGeneration = 0;
 let onSessionExpired: (() => void) | null = null;
 let onAccessTokenChange: ((token: string | null) => void) | null = null;
+let localWorkspaceOnly = false;
+export const setLocalWorkspaceOnly = (local: boolean) => { localWorkspaceOnly = local; };
 export const setAccessTokenHandler = (handler: (token: string | null) => void) => { onAccessTokenChange = handler; };
 export const setSessionExpiredHandler = (handler: () => void) => { onSessionExpired = handler; };
 function expireSession(generation: number) {
@@ -92,6 +94,7 @@ function responseMessage(error: unknown, status: number): string {
 }
 
 async function request(url: string, options: RequestInit): Promise<Response> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ApiError(t('error.network'), 0);
   try {
     const uploadingAvatar = options.body instanceof FormData && options.body.has('avatar');
     const timeout = AbortSignal.timeout(uploadingAvatar ? 45_000 : 20_000);
@@ -113,6 +116,8 @@ async function loadCsrf() {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}, retry = true, csrfRetry = true): Promise<T> {
+  // Offline identity never grants server access, even during reconnection.
+  if (localWorkspaceOnly && !['/auth/csrf/', '/auth/refresh/'].includes(path)) throw new ApiError(t('error.network'), 0);
   const requestGeneration = authGeneration;
   const requestAccount = accountId;
   const method = options.method ?? 'GET';

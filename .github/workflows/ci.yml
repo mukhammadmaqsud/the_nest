@@ -57,6 +57,7 @@ jobs:
       - run: node tests/landing-routing.mjs
       - run: node tests/landing-build.mjs
       - run: node tests/installed-app.mjs
+      - run: node tests/offline-app.mjs
       - run: node tests/app-viewport.mjs
       - run: node tests/learning.mjs
       - run: node tests/messenger.mjs

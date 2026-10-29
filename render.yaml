@@ -21,6 +21,12 @@ services:
         sync: false
       - key: SUPABASE_AVATAR_BUCKET
         value: avatars
+      - key: DATABASE_BACKUP_ENABLED
+        value: "1"
+      - key: DATABASE_BACKUP_BUCKET
+        value: anordesk-backups
+      - key: DATABASE_BACKUP_RETENTION_DAYS
+        value: "14"
       - key: DJANGO_ALLOWED_HOSTS
         sync: false
       - key: CORS_ALLOWED_ORIGINS

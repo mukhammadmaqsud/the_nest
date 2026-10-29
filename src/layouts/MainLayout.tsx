@@ -24,6 +24,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
   const { pathname } = useLocation();
   const isRunning = useTimerStore(state => state.isRunning);
   const role = useAuthStore(state => state.user?.role);
+  const offline = useAuthStore(state => state.offlineSession);
   const hasUnread = useOptionalMessenger()?.hasUnread ?? false;
   const timerEnabled = role === 'STUDENT';
   const messenger = activeModule === 'messenger' || activeModule === 'teacher-messenger';
@@ -55,7 +56,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
 
       {/* ── Main Content ── */}
       <main className={`min-w-0 flex-1 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] ${keyboard ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(4rem+env(safe-area-inset-bottom))]'} md:pb-0`}>
-        <ProfileCompletionNotice profilePath={role === 'TEACHER' ? '/teacher/profile' : '/profile'} />
+        {!offline && <ProfileCompletionNotice profilePath={role === 'TEACHER' ? '/teacher/profile' : '/profile'} />}
         {/* Content area — each module manages its own padding and scroll */}
         <div className="min-h-0 flex-1 overflow-hidden">
           <div key={pathname} className="h-full min-h-0 min-w-0 motion-safe:animate-page-enter">

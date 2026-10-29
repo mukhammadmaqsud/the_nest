@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { create } from 'zustand';
-import { api, ApiError, restoreSession, setAccessToken, setSessionExpiredHandler, setAccessTokenHandler } from '@/lib/api';
+import { api, ApiError, restoreSession, setAccessToken, setSessionExpiredHandler, setAccessTokenHandler, setLocalWorkspaceOnly } from '@/lib/api';
+import { forgetOfflineIdentity, isDeviceOffline, readOfflineIdentity, rememberOfflineIdentity } from '@/lib/offlineIdentity';
 
 export type UserRole = 'STUDENT' | 'TEACHER';
 export interface Profile {
@@ -16,7 +17,7 @@ export interface AuthUser { id: string; name: string; email: string; role: UserR
 export interface LoginInput { email: string; password: string }
 export interface RegisterInput extends LoginInput { name: string; nickname: string; role: UserRole }
 interface AuthState {
-  user: AuthUser | null; isAuthenticated: boolean; accessToken: string | null; isLoading: boolean; isInitializing: boolean; sessionError: string | null;
+  user: AuthUser | null; isAuthenticated: boolean; offlineSession: boolean; accessToken: string | null; isLoading: boolean; isInitializing: boolean; sessionError: string | null;
   login: (input: LoginInput) => Promise<AuthUser>;
   register: (input: RegisterInput) => Promise<AuthUser>;
   recoverDevices: () => Promise<AuthUser>;
@@ -25,6 +26,7 @@ interface AuthState {
 }
 type Session = { user: AuthUser; accessToken: string };
 let initializing: Promise<void> | null = null;
+let initializingRevision = -1;
 let sessionRevision = 0;
 const restoreRetryDelays = [0, 750, 2_000];
 const deviceLimit = (error: unknown) => error instanceof ApiError && error.details && typeof error.details === 'object' && 'code' in error.details && error.details.code === 'device_limit';
@@ -49,43 +51,73 @@ export const useAuthStore = create<AuthState>((set) => {
   setAccessTokenHandler(accessToken => set({ accessToken }));
   setSessionExpiredHandler(() => {
     sessionRevision++;
-    set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
+    forgetOfflineIdentity();
+    setLocalWorkspaceOnly(false);
+    set({ user: null, accessToken: null, isAuthenticated: false, offlineSession: false, isLoading: false, isInitializing: false, sessionError: null });
   });
   const authenticate = async (path: string, input: object) => {
     const revision = ++sessionRevision;
     // Explicit sign-in must stand on the submitted credentials, even if an old
     // account or session restore was present before this attempt.
     setAccessToken(null);
-    set({ user: null, accessToken: null, isAuthenticated: false, isLoading: true, isInitializing: false, sessionError: null });
+    forgetOfflineIdentity();
+    setLocalWorkspaceOnly(false);
+    set({ user: null, accessToken: null, isAuthenticated: false, offlineSession: false, isLoading: true, isInitializing: false, sessionError: null });
     try {
       const session = await api<Session>(path, { method: 'POST', body: JSON.stringify(input) });
       if (revision !== sessionRevision) throw new ApiError(t('error.expired'), 401);
       setAccessToken(session.accessToken, session.user.id);
+      rememberOfflineIdentity(session.user);
       set({ ...session, isAuthenticated: true });
       return session.user;
     } finally { if (revision === sessionRevision) set({ isLoading: false }); }
   };
   return {
-    user: null, isAuthenticated: false, accessToken: null, isLoading: true, isInitializing: true, sessionError: null,
+    user: null, isAuthenticated: false, offlineSession: false, accessToken: null, isLoading: true, isInitializing: true, sessionError: null,
     login: input => authenticate('/auth/login/', input),
     register: input => authenticate('/auth/register/', input),
     recoverDevices: () => authenticate('/auth/devices/recovery/confirm/', { confirm: true }),
-    initialize: () => {
+    initialize: (): Promise<void> => {
+      if (isDeviceOffline()) {
+        const cached = readOfflineIdentity();
+        if (cached) {
+          // No token is fabricated. Protected local tools explicitly allow this
+          // state; all server authentication remains unchanged.
+          sessionRevision++;
+          setAccessToken(null);
+          setLocalWorkspaceOnly(true);
+          set({ user: cached, offlineSession: true, isAuthenticated: false, accessToken: null,
+            isLoading: false, isInitializing: false, sessionError: null });
+          return Promise.resolve();
+        }
+      }
+      if (initializing && initializingRevision !== sessionRevision) {
+        return initializing.then(() => useAuthStore.getState().initialize());
+      }
       if (!initializing) {
         const revision = sessionRevision;
-        set({ isLoading: true, isInitializing: true, sessionError: null });
+        initializingRevision = revision;
+        const reconnecting = useAuthStore.getState().offlineSession;
+        set({ isLoading: !reconnecting, isInitializing: !reconnecting, sessionError: null });
         initializing = (async () => {
           try {
             const session = await restorePersistedSession();
-            if (revision === sessionRevision) set({ ...session, isAuthenticated: true });
+            if (revision === sessionRevision) {
+              rememberOfflineIdentity(session.user);
+              setLocalWorkspaceOnly(false);
+              set({ ...session, isAuthenticated: true, offlineSession: false });
+            }
           } catch (error) {
             if (revision !== sessionRevision) return;
-            if (error instanceof ApiError && error.status === 401) {
+            if (error instanceof ApiError && (error.status === 401 || deviceLimit(error))) {
               setAccessToken(null);
-              set({ user: null, accessToken: null, isAuthenticated: false });
+              forgetOfflineIdentity();
+              setLocalWorkspaceOnly(false);
+              set({ user: null, accessToken: null, isAuthenticated: false, offlineSession: false,
+                sessionError: deviceLimit(error) ? error.message : null });
             } else {
               // A sleeping backend or offline connection does not mean logout.
-              set({ sessionError: deviceLimit(error) && error instanceof Error ? error.message : t('Unable to restore your session. Check your connection and retry.') });
+              if (!reconnecting) set({ sessionError: deviceLimit(error) && error instanceof Error ? error.message : t('Unable to restore your session. Check your connection and retry.') });
             }
           } finally {
             if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });
@@ -104,7 +136,8 @@ export const useAuthStore = create<AuthState>((set) => {
       }
       if (revision !== sessionRevision) return;
       setAccessToken(null);
-      set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, isInitializing: false, sessionError: null });
+      forgetOfflineIdentity();
+      set({ user: null, accessToken: null, isAuthenticated: false, offlineSession: false, isLoading: false, isInitializing: false, sessionError: null });
     },
     updateProfile: async data => {
       const revision = sessionRevision;
@@ -112,6 +145,7 @@ export const useAuthStore = create<AuthState>((set) => {
       const user = await api<AuthUser>('/me/', { method: 'PATCH', body: data instanceof FormData ? data : JSON.stringify(data) });
       if (revision !== sessionRevision || owner !== user.id || useAuthStore.getState().user?.id !== owner) throw new ApiError(t('error.expired'), 401);
       set({ user });
+      rememberOfflineIdentity(user);
     },
   };
 });
