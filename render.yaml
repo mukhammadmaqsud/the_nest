@@ -5,7 +5,7 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
     startCommand: daphne --http-timeout 60 --websocket-max-message-size 24000 --websocket-max-frame-size 24000 -b 0.0.0.0 -p $PORT --websocket_connect_timeout 10 --ping-interval 25 --ping-timeout 15 config.asgi:application
-    healthCheckPath: /api/auth/csrf/
+    healthCheckPath: /healthz/
     envVars:
       - key: DJANGO_DEBUG
         value: "0"

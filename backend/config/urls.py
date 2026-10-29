@@ -13,8 +13,10 @@ from courses import views as course_views
 from courses import api_views as learning
 from messaging import views as messenger
 from messaging import contacts as address_book
+from core.health import health
 
 urlpatterns = [
+    path('healthz/', health, name='health'),
     path('api/auth/owner-console/', owner_site.urls),
     path('api/norpad/trash/', norpad_trash.trash),
     path('api/norpad/trash/move/', norpad_trash.move),
