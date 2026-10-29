@@ -1292,7 +1292,7 @@
   "offline.reconnect": "Check connection",
   "offline.title": "Continue offline",
   "offline.toolsHint": "Work with notes saved on this device or start a Timer session. Changes sync when your connection returns.",
-  "offline.networkHint": "Sign-in, RuddyAI, Messenger and trash require an internet connection.",
+  "offline.networkHint": "Sign-in and RuddyAI require internet. Queued messages send when the app is open and connected again.",
   "offline.notPrepared": "An offline copy is not ready yet. Open your account once while connected on this device.",
   "error.serverBusy": "The server is busy. Please wait a moment and retry.",
   "timerAlert.focusTitle": "Study session complete",
@@ -1309,5 +1309,10 @@
   "timerAlert.blocked": "Notifications are blocked. Enable them in the browser’s site settings.",
   "timerAlert.unsupported": "This browser does not support system notifications. Sound and the in-app notice remain available.",
   "timerAlert.keepAwake": "Keep the screen awake while the timer runs",
-  "timerAlert.backgroundHint": "If your phone suspends or closes the app, the alert can be delayed. Keep the app open for timely alerts."
+  "timerAlert.backgroundHint": "If your phone suspends or closes the app, the alert can be delayed. Keep the app open for timely alerts.",
+  "chat.queued": "Queued",
+  "chat.offlineQueuePlaceholder": "Write a message — sends when you reconnect",
+  "chat.storageUnavailable": "Could not save the message on this device. Your draft is intact; check your connection or browser storage and retry.",
+  "chat.outboxFull": "100 messages are queued. Wait for them to send before adding more.",
+  "ruby.personalKeyDisabled": "Personal API connections have been removed. Refresh and continue with your AnorDesk allowance."
 }

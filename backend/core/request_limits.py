@@ -250,14 +250,15 @@ class RequestLimitMiddleware:
         if len(request.META.get('QUERY_STRING', '')) > 2048:
             return self.rejected(request, 414, 'request_too_large')
         # Reject oversized credential submissions before DRF parses/hashes them.
-        if path.startswith('/api/auth/') and request.method == 'POST':
+        if request.method == 'POST' and (path.startswith('/api/auth/') or path == '/api/messenger/action/'):
+            body_limit = 24_000 if path == '/api/messenger/action/' else 16_384
             try:
-                if int(request.META.get('CONTENT_LENGTH') or 0) > 16_384:
+                if int(request.META.get('CONTENT_LENGTH') or 0) > body_limit:
                     return self.rejected(request, 413, 'request_too_large')
             except ValueError:
                 return self.rejected(request, 400, 'invalid_request')
-            body = request.read(16_385)
-            if len(body) > 16_384:
+            body = request.read(body_limit + 1)
+            if len(body) > body_limit:
                 return self.rejected(request, 413, 'request_too_large')
             request._body = body
             request._stream = BytesIO(body)

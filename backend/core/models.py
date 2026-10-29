@@ -97,6 +97,8 @@ class RubyDailyUsage(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='ruby_daily_usage')
     day = models.DateField()
     used = models.PositiveIntegerField(default=0)
+    minute_started_at = models.DateTimeField(null=True)
+    minute_used = models.PositiveIntegerField(default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'day'], name='ruby_user_day_unique')]

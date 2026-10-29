@@ -13,8 +13,9 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from core.authentication import AccountAuthentication
 from core.models import Profile
 from core.devices import session_active
-from core.request_limits import client_ip, consume, directory_budget
+from core.request_limits import client_ip, consume
 from .services import ChatError, execute
+from .limits import action_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -49,18 +50,7 @@ def broker_epoch():
 
 @database_sync_to_async
 def rate_allowed(user_id, action):
-    # Shared Redis counters bound traffic across processes and browser tabs.
-    cache = caches['messenger']
-    maximum_per_action = 10 if action == 'contactRequest' else 30 if action == 'open' else 60 if action == 'send' else 120
-    for category, maximum in [('all', 180), (action, maximum_per_action)]:
-        key = f'messenger:rate:{user_id}:{category}:{int(time.time() // 60)}'
-        if not cache.add(key, 1, timeout=70):
-            try:
-                if cache.incr(key) > maximum:
-                    return False
-            except ValueError:
-                return False
-    return action != 'search' or not consume([directory_budget(user_id)])
+    return action_allowed(user_id, action)
 
 
 @sync_to_async(thread_sensitive=False)

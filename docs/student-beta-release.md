@@ -6,17 +6,13 @@ Hozir faqat o‘quvchi rejimi ochiq. `TEACHER_MODE_ENABLED` default `0`; yangi u
 
 Verified Google owner uchun xususiy boshqaruv konsoli alohida ishlaydi. Bu istisno ustozning oddiy platforma API’lariga kirishini ochmaydi. Ustoz rejimini keyin ochish alohida reliz: frontend pauza ekranini ham muvofiqlashtirish kerak.
 
-## RuddyAI limiti va shaxsiy kalit
+## RuddyAI limiti
 
-- AnorDesk kaliti bilan bitta hisobga kuniga ko‘pi bilan **10 ta provider urinish**. Pastroq server limiti bo‘lsa, haqiqiy qiymat ko‘rsatiladi; yuqori env qiymati 10 dan oshira olmaydi.
-- Kun UTC 00:00 da yangilanadi (Toshkent 05:00). Asosiy composer’da kichik qolgan/jami hisoblagich bor. To‘liq limit, reset vaqti, shaxsiy kalit, Beta va maxfiylik ma’lumoti RuddyAI yon panelining «Sozlamalar» ko‘rinishida. API maydoni ham shu panel ichida ochiladi; alohida modal yoki asosiy sahifada izohlar devori yo‘q.
-- Kunlik foydalanuvchi va umumiy hisob bazada, row-lock va unique constraint bilan saqlanadi. Redis qayta ishga tushishi hisobni nollamaydi. Oldingi Redis hisoblari dastlab ko‘chiriladi; limitga yetgan hisob ham qayta nollanmaydi.
-- Umumiy `RUBY_AI_GLOBAL_DAILY_LIMIT` default 200 bo‘lib qoladi. Bu xarajat himoyasi: har bir 100 foydalanuvchiga albatta 10 tadan javob kafolati emas. Avtomatik budjet oshirilmaydi.
-- Tezlik himoyasi ikkala rejimda ham 3/minute. Provider xatolari yuborilgan urinish hisoblanadi; noto‘g‘ri input, pin, eksport, tarix va bir xil tugallangan request ID’ni qayta o‘qish hisoblanmaydi.
-- **O‘z API kalitim** faqat Gemini kalitini qabul qiladi. Shaxsiy rejim platformaning kunlik 10 ta limiti va umumiy AI budjetini ishlatmaydi. Google loyihasining narxi, model ruxsati va kvotasi amal qiladi. Noto‘g‘ri kalitda AnorDesk kalitiga yashirin fallback yo‘q.
-- Kalit React/Zustand’ning persist qilinmaydigan sessiya xotirasida; reload/logout/account switch’da tozalanadi. Faqat study POST’ida `X-Ruddy-API-Key` header’i bilan serverga, keyin fixed HTTPS Gemini endpoint’iga beriladi. URL, prompt/history, DB, local/sessionStorage va ilova loglariga yozilmaydi. Backend tashqi URL yoki model tanlashni mijozga bermaydi.
-- `RUBY_AI_ENABLED=0` ikkala rejimni ham o‘chiradi. Platforma kaliti bo‘lmasa, lekin xizmat yoqilgan bo‘lsa, shaxsiy kalitdan foydalanish mumkin.
-- UI’da Beta va o‘qishga moslanganligi aytiladi. Mahsulot Gemini’ni server yo‘riqnomalari bilan ishlatadi; model alohida fine-tune qilingan yoki AnorDesk tomonidan o‘qitilgan deb da’vo qilinmaydi.
+- Shaxsiy Gemini API ulash olib tashlandi. Eski `X-Ruddy-API-Key` header'i qabul qilinmaydi; server kaliti faqat Render'da qoladi.
+- Bitta hisobga kuniga ko‘pi bilan **10 ta provider urinish**, umumiy xizmat uchun default 200/kun. Kun UTC 00:00 da yangilanadi (Toshkent 05:00). Bu umumiy budjet 100 foydalanuvchining har biriga 10 tadan javobni kafolatlamaydi.
+- 3/minute va kunlik limitlar endi PostgreSQL'da qisqa row-lock bilan tekshiriladi; Redis uzilishi AI limitini tekshirishni to‘xtatmaydi. Avvalgi bazadagi kunlik hisob saqlanadi. Baza xatosida so‘rov to‘xtaydi.
+- Composer'da qolgan/jami hisoblagich, yon panelda reset vaqti, Beta va maxfiylik ma’lumoti bor. Provider xatolari urinish hisoblanadi; noto‘g‘ri input, tarix va tugallangan bir xil request ID qayta o‘qilishi hisoblanmaydi.
+- Model server yo‘riqnomalari bilan o‘qishga moslangan; alohida fine-tune qilingan deb da’vo qilinmaydi. Haqiqiy javob tezligi Gemini va hosting mavjudligiga bog‘liq.
 
 ## Server yuki
 

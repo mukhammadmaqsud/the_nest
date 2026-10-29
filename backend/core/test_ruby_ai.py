@@ -83,6 +83,7 @@ class RubyStudyTests(TestCase):
         from .ruddy_prompts import MODE_INSTRUCTIONS
         for mode in ('general', 'mentor', 'plan', 'practice'):
             caches['messenger'].clear()
+            RubyDailyUsage.objects.update(minute_used=0)
             response = self.ask(mode=mode)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.data['reply'], REPLY)
@@ -116,6 +117,7 @@ class RubyStudyTests(TestCase):
         for mode, reply in replies:
             with self.subTest(mode=mode):
                 caches['messenger'].clear()
+                RubyDailyUsage.objects.update(minute_used=0)
                 self.provider.return_value = result(reply)
                 response = self.client.post('/api/ruddy/study/', {'mode': mode, 'language': 'en', 'prompt': 'Continue'}, format='json')
                 self.assertEqual(response.status_code, 200)
@@ -167,17 +169,36 @@ class RubyStudyTests(TestCase):
         self.assertEqual(self.ask().status_code, 429)
         self.assertEqual(self.provider.call_count, 3)
 
-    def test_quota_storage_failure_fails_closed(self):
-        with patch('core.ruby_ai.caches') as cache:
-            cache.__getitem__.return_value.add.side_effect = ConnectionError('private Redis diagnostics')
+    def test_redis_failure_does_not_disable_ai_but_database_failure_fails_closed(self):
+        with patch('django.core.cache.backends.locmem.LocMemCache.get', side_effect=ConnectionError('Redis-like outage')):
+            # Quotas and config no longer touch the Messenger cache.
+            from .ruby_ai import usage
+            self.assertEqual(usage(self.user.pk)['remaining'], 10)
+            reserve_request(self.user.pk)
+        from django.core.cache.backends.redis import RedisCache
+        from . import request_limits
+        unavailable = RedisCache('redis://127.0.0.1:1/0', {'KEY_PREFIX': 'ai-outage'})
+        request_limits._offline_until.clear()
+        request_limits._fallback.clear()
+        self.addCleanup(request_limits._offline_until.clear)
+        self.addCleanup(request_limits._fallback.clear)
+        with override_settings(REQUEST_LIMITS_ENABLED=True), patch('core.request_limits.caches', {'default': unavailable}), patch.object(unavailable._cache, 'get_client', side_effect=ConnectionError('synthetic outage')):
+            with self.assertLogs('core.request_limits', level='WARNING'):
+                self.assertEqual(self.client.get('/api/ruddy/config/').status_code, 200)
+            self.assertEqual(self.ask().status_code, 200)
+        self.provider.assert_called_once()
+        self.provider.reset_mock()
+        from django.db import DatabaseError
+        with patch('core.ruby_ai.RubyServiceUsage.objects.get_or_create', side_effect=DatabaseError('private database diagnostics')):
             response = self.ask()
         self.assertEqual(response.status_code, 503)
-        self.assertNotIn('Redis', json.dumps(response.data))
+        self.assertNotIn('diagnostics', json.dumps(response.data))
         self.provider.assert_not_called()
 
     def test_provider_quota_and_server_errors_are_not_retried_or_reflected(self):
         for status, expected in [(429, 'ruby_busy'), (401, 'ruby_unavailable'), (500, 'ruby_unavailable'), (302, 'ruby_unavailable')]:
             caches['messenger'].clear()
+            RubyDailyUsage.objects.update(minute_used=0)
             self.provider.reset_mock()
             self.provider.return_value = Mock(status_code=status, text='private-key-and-diagnostics')
             response = self.ask()
@@ -199,6 +220,7 @@ class RubyStudyTests(TestCase):
             (Mock(status_code=200, content=b'json', json=Mock(return_value={'candidates': []})), 'ruby_invalid_response'),
         ]:
             caches['messenger'].clear()
+            RubyDailyUsage.objects.update(minute_used=0)
             self.provider.return_value = provider_result
             response = self.ask()
             self.assertEqual(response.data['code'], expected)

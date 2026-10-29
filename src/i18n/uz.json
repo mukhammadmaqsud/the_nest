@@ -1292,7 +1292,7 @@
   "offline.reconnect": "Ulanishni tekshirish",
   "offline.title": "Internetsiz davom eting",
   "offline.toolsHint": "Shu qurilmadagi konspektlaringiz bilan ishlang yoki Timer’da mashg‘ulot boshlang. Internet qaytganda o‘zgarishlar sinxronlanadi.",
-  "offline.networkHint": "Kirish, RuddyAI, Messenger va savat uchun internet kerak.",
+  "offline.networkHint": "Kirish va RuddyAI uchun internet kerak. Messenger’dagi navbatga qo‘yilgan xabarlar ilova ochiq bo‘lib, ulanish tiklanganda yuboriladi.",
   "offline.notPrepared": "Offline nusxa hali tayyor emas. Bu qurilmada hisobingizni bir marta internet bilan oching.",
   "error.serverBusy": "Server hozir band. Bir oz kutib, qayta urinib ko‘ring.",
   "timerAlert.focusTitle": "O‘qish vaqti tugadi",
@@ -1309,5 +1309,10 @@
   "timerAlert.blocked": "Bildirishnomalar bloklangan. Yoqish uchun brauzerning sayt sozlamalarini oching.",
   "timerAlert.unsupported": "Bu brauzer tizim bildirishnomalarini qo‘llamaydi. Ovoz va ilova ichidagi xabar ishlaydi.",
   "timerAlert.keepAwake": "Timer ishlayotganda ekranni ochiq saqlash",
-  "timerAlert.backgroundHint": "Telefon ilovani to‘xtatsa yoki butunlay yopsangiz, signal kechikishi mumkin. Vaqtida signal uchun ilovani ochiq qoldiring."
+  "timerAlert.backgroundHint": "Telefon ilovani to‘xtatsa yoki butunlay yopsangiz, signal kechikishi mumkin. Vaqtida signal uchun ilovani ochiq qoldiring.",
+  "chat.queued": "Navbatda",
+  "chat.offlineQueuePlaceholder": "Xabar yozing — internet qaytganda yuboriladi",
+  "chat.storageUnavailable": "Xabar qurilmaga saqlanmadi. Matningiz saqlandi; internetni yoki brauzer xotirasini tekshirib, yana urinib ko‘ring.",
+  "chat.outboxFull": "Navbatda 100 ta xabar bor. Ular yuborilgach yana yozishingiz mumkin.",
+  "ruby.personalKeyDisabled": "Shaxsiy API ulash olib tashlandi. Sahifani yangilab, AnorDesk limiti bilan davom eting."
 }

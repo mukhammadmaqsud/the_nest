@@ -69,6 +69,7 @@ export class ApiError extends Error {
  constructor(message,status,details){super(message);this.status=status;this.details=details;}
 }
 export async function api(path,options){
+ if(path==='/messenger/action/'){globalThis.__messengerCommands??=[];globalThis.__messengerCommands.push(JSON.parse(options.body));return globalThis.__messengerSnapshot.history;}
  if(path.startsWith('/messenger/inbox/')||path.startsWith('/messenger/conversations/')){
   globalThis.__messengerReadRequests.push(path);
   if(globalThis.__messengerReadDelay)await globalThis.__messengerReadDelay;
@@ -120,10 +121,8 @@ try{
  client.wake();client.wake();await tick();
  assert.equal(FakeSocket.instances.length,handshakeCount,'chat click and duplicate focus events must preserve the in-flight handshake');
  socket.receive({type:'ready',userId:'alice'});assert.equal(boots,1);assert.equal(statuses.at(-1),'connected');
- await tick();const openFrame=socket.frames.at(-1);
- assert.equal(openFrame.action,'open');assert.equal(openFrame.userId,'42','one chat intent resumes automatically after authentication');
- socket.receive({type:'result',id:openFrame.id,conversation,messages:[],hasMore:false});
  assert.equal((await opening).conversation.id,conversation.id);
+ assert.equal(globalThis.__messengerCommands.at(-1).action,'open','opening a chat never waits for a WebSocket handshake');
  const existing=client.open('42',conversation.id);const existingFrame=socket.frames.at(-1);
  assert.equal(existingFrame.action,'history','an existing thread remains accessible when its peer becomes private');
  assert.equal(existingFrame.conversationId,conversation.id);
@@ -188,7 +187,7 @@ try{
     setupClient.start();await tick();
     assert.deepEqual(setupStates,['connecting','unconfigured'],'missing deployment configuration is distinct from a transient error');
     assert.equal(timers.size,0,'missing deployment configuration must not cause endless retries');
-    await assert.rejects(setupClient.open('42'),error=>error.code==='setup_required','an unavailable chat must fail visibly, never redirect to a profile');
+    assert.equal((await setupClient.open('42')).conversation.id,conversation.id,'HTTP opens a chat even when live transport is unconfigured');
     assert.equal(timers.size,0,'failed chat intents clean up their connection deadline');
     const abort=new AbortController();
     assert.deepEqual((await setupClient.search('@SAIDAXADXON',abort.signal)).users,[friend],'public users remain discoverable while Messenger is unconfigured');
@@ -201,14 +200,6 @@ try{
    }finally{setupClient.stop();}
   }
   {
-   const slow=new MessengerClient('alice',()=>{},()=>{},()=>{});
-   const pendingOpen=slow.open('42');const rejected=assert.rejects(pendingOpen,error=>error.code==='timeout');
-   await tick();
-   const [deadline,timer]=[...timers.entries()].find(([,timer])=>timer.delay===45_000);
-   timers.delete(deadline);timer.callback();await rejected;
-   slow.stop();assert.equal(timers.size,0,'abandoned chat attempts leave no timers');
-  }
-  {
    const stopped=new MessengerClient('alice',()=>{},()=>{},()=>{});
    const pendingOpen=stopped.open('42');const rejected=assert.rejects(pendingOpen,error=>error.code==='offline');
    stopped.stop();await rejected;await tick();
@@ -218,7 +209,7 @@ try{
    globalThis.__messengerBrokerFailure=true;
    const failed=new MessengerClient('alice',()=>{},()=>{},()=>{});
    try{
-    await assert.rejects(failed.open('42'),error=>error.code==='broker_unavailable');
+    assert.equal((await failed.open('42')).conversation.id,conversation.id,'a broker outage does not prevent opening a conversation');
     assert.equal((await failed.read('inbox')).conversations.length,1,'old chats remain readable when the broker is unavailable');
    }
    finally{failed.stop();delete globalThis.__messengerBrokerFailure;}
@@ -226,11 +217,11 @@ try{
   {
    const authStates=[];
    const authenticating=new MessengerClient('alice',state=>authStates.push(state),()=>{},()=>{});
-   const pendingOpen=authenticating.open('42');const rejected=assert.rejects(pendingOpen,error=>error.code==='unauthorized');
+   authenticating.start();
    await tick();const first=FakeSocket.instances.at(-1);first.open();first.close(4401);
    await tick();await nextRetry();
    const second=FakeSocket.instances.at(-1);assert.notEqual(first,second);second.open();second.close(4401);
-   await rejected;assert.equal(authStates.at(-1),'error','repeated authentication rejection must not refresh forever');
+   assert.equal(authStates.at(-1),'error','repeated authentication rejection must not refresh forever');
    authenticating.stop();assert.equal(timers.size,0);
   }
   let releaseSnapshot;

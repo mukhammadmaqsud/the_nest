@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, LoaderCircle, LockKeyhole, Menu, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, UserPlus, Sticker as StickerIcon, WifiOff, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, LoaderCircle, LockKeyhole, Menu, MessageCircle, MoreHorizontal, Pencil, Pin, Search, Send, Smile, UserPlus, Sticker as StickerIcon, WifiOff, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useBackLayer } from '@/lib/useBackLayer';
 import { formatDate, t } from '@/i18n';
@@ -120,9 +120,9 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   const todayFocus = useTimerStore(selectTodayFocus);
   const focusData = { day: localDay(), focusSeconds: todayFocus.focusSeconds, sessions: todayFocus.completedSessions };
   const lastId = rows.at(-1)?.id;
-  const connected = chat.status === 'connected';
+  const connected = (chat.status === 'connected' || chat.httpReady) && navigator.onLine && !useAuthStore.getState().offlineSession;
   const offline = chat.status === 'offline';
-  const inboxState = inboxView(chat.status, chat.inboxStatus, inboxRows.length + requestRows.length);
+  const inboxState = inboxView(connected ? 'connected' : chat.status, chat.inboxStatus, inboxRows.length + requestRows.length);
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;
   const ownPerson: ChatPerson = { id: user.id, name: user.profile.name, username: user.profile.nickname, role: user.role, avatar: user.profile.avatar, isPublic: user.profile.isPublic };
@@ -189,7 +189,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   }, [composerText, chat.activeId]);
 
   async function send(sticker: StickerId | '' = '') {
-    if (!chat.activeId || conversation?.canSend === false || !connected || working || (!sticker && !composerText.trim())) return;
+    if (!chat.activeId || conversation?.canSend === false || (editing && !connected) || working || (!sticker && !composerText.trim())) return;
     if (editing) {
       if (sticker) return;
       setWorking(true); const saved = await chat.edit(editing, editDraft.trim()); setWorking(false);
@@ -201,7 +201,10 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
       try { await flushWorkspace(); } catch { setLocalNotice(t('chat.focusSyncError')); setWorking(false); return; }
       setWorking(false);
     }
-    void chat.send({ clientId: crypto.randomUUID(), conversationId: chat.activeId, body: sticker ? '' : draft.trim(), sticker, createdAt: new Date().toISOString(), failed: false, ...(sticker === 'focus-score' ? { day: focusData.day, stickerData: focusData } : {}) });
+    setWorking(true);
+    const queued = await chat.send({ clientId: crypto.randomUUID(), conversationId: chat.activeId, body: sticker ? '' : draft.trim(), sticker, createdAt: new Date().toISOString(), failed: false, ...(sticker === 'focus-score' ? { day: focusData.day, stickerData: focusData } : {}) });
+    setWorking(false);
+    if (!queued) return;
     if (!sticker) setDrafts(previous => ({ ...previous, [chat.activeId!]: '' }));
     setNearBottom(true); picker.current?.close();
   }
@@ -217,7 +220,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
     await chat.messageAction(action, selected.conversationId, unpin ? null : selected.id);
     setWorking(false); setSelected(null);
   }
-  const errorKey = chat.error === 'request_cooldown' ? 'chat.requestCooldown' : chat.error === 'request_required' || chat.error === 'request_pending' ? 'chat.requestApprovalHint' : chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : chat.error === 'conflict' ? 'chat.editConflict' : 'chat.error';
+  const errorKey = chat.error === 'request_cooldown' ? 'chat.requestCooldown' : chat.error === 'request_required' || chat.error === 'request_pending' ? 'chat.requestApprovalHint' : chat.error === 'rate_limited' ? 'chat.rateLimited' : chat.error === 'forbidden' ? 'chat.forbidden' : chat.error === 'not_found' ? 'chat.notFound' : chat.error === 'conflict' ? 'chat.editConflict' : chat.error === 'storage_unavailable' ? 'chat.storageUnavailable' : chat.error === 'outbox_full' ? 'chat.outboxFull' : 'chat.error';
   const openErrorKey = chat.openError === 'offline' ? 'chat.offline' : chat.openError === 'setup_required' ? 'chat.unconfigured' : chat.openError === 'unauthorized' ? 'chat.sessionExpired' : chat.openError === 'timeout' ? 'chat.openTimeout' : chat.openError === 'broker_unavailable' ? 'chat.serviceUnavailableHint' : chat.openError === 'not_found' ? 'chat.notFound' : chat.openError === 'rate_limited' ? 'chat.rateLimited' : 'chat.openError';
 
   return <div className={`chat-shell ${chat.activeId ? 'chat-thread-open' : ''}`} data-chat-motion={appearance.animations ? 'full' : 'reduced'} style={{ '--chat-font-size': `${appearance.fontSize}px` } as CSSProperties} data-app-unsaved={Object.values(drafts).some(value => !!value) || !!editing || chat.pending.length > 0}>
@@ -281,19 +284,19 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
             })}
             {pending.map(message => <div className="chat-message-row is-mine" key={message.clientId}><div className={`chat-bubble ${message.sticker ? 'is-sticker' : ''}`}>
               {message.sticker ? <Sticker id={message.sticker} data={message.stickerData} /> : <p className="chat-message-body">{message.body}</p>}
-              <div className="chat-message-meta">{message.failed ? <button disabled={!connected} className="text-rose-300" onClick={() => void chat.send(message)}>{t('chat.retrySend')}</button> : <><LoaderCircle size={11} className="animate-spin" /><span>{t('chat.sending')}</span></>}</div>
+              <div className="chat-message-meta">{message.failed ? <button disabled={!connected} className="text-rose-300" onClick={() => void chat.send(message)}>{t('chat.retrySend')}</button> : <><Clock3 size={11} /><span>{t('chat.queued')}</span></>}</div>
             </div></div>)}
           </div>
           {!nearBottom && <button className="chat-jump" aria-label={t('chat.latest')} onClick={() => { setNearBottom(true); list.current?.scrollTo({ top: list.current.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }}><ArrowDown size={20} /></button>}
         </div>
         {editing && <div className="chat-edit-banner"><Pencil size={16} /><div><strong>{t('chat.edit')}</strong><p>{editing.body}</p></div><button className="chat-icon-button" aria-label={t('chat.cancelEdit')} onClick={() => setEditing(null)}><X size={17} /></button></div>}
         <>{conversation?.canSend === false ? conversation.blocked || conversation.canRequest === false ? <div className="chat-contact-request" role="status"><LockKeyhole size={22} /><p className="text-sm text-zinc-400">{t(conversation.blockedByMe ? 'contacts.youBlocked' : 'contacts.messagesRestricted')}</p>{conversation.blockedByMe && <button onClick={() => setEditingContact({ person: conversation.peer, blocked: true })}>{t('contacts.manage')}</button>}</div> : <ContactRequest key={conversation.id} conversation={conversation} connected={connected} onAction={(action, data) => chat.conversationAction(action, conversation.id, data)} /> : <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
-          <button type="button" className="chat-icon-button" disabled={!connected} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); setPickerOpen(true); }}><Smile size={23} strokeWidth={1.6} /></button>
-          <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(connected ? 'chat.write' : 'chat.offlineComposer')} value={composerText} maxLength={4000} rows={1} disabled={!connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
+          <button type="button" className="chat-icon-button" disabled={working} aria-label={t('chat.openPicker')} onClick={() => { caret.current = composer.current?.selectionStart ?? composerText.length; selectionEnd.current = composer.current?.selectionEnd ?? caret.current; picker.current?.showModal(); setPickerOpen(true); }}><Smile size={23} strokeWidth={1.6} /></button>
+          <textarea ref={composer} aria-label={t('chat.write')} placeholder={t(offline ? 'chat.offlineQueuePlaceholder' : 'chat.write')} value={composerText} maxLength={4000} rows={1} disabled={!!editing && !connected || working} onChange={event => editing ? setEditDraft(event.target.value) : setDrafts(previous => ({ ...previous, [chat.activeId!]: event.target.value }))} onKeyDown={event => {
             if (event.key === 'Escape' && editing) { event.preventDefault(); setEditing(null); }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); void send(); }
           }} />
-          <button className="chat-send" disabled={!connected || !composerText.trim() || working} aria-label={t(editing ? 'chat.saveEdit' : 'chat.send')}>{working ? <LoaderCircle size={19} className="animate-spin" /> : editing ? <Check size={21} /> : <Send size={19} />}</button>
+          <button className="chat-send" disabled={!!editing && !connected || !composerText.trim() || working} aria-label={t(editing ? 'chat.saveEdit' : 'chat.send')}>{working ? <LoaderCircle size={19} className="animate-spin" /> : editing ? <Check size={21} /> : <Send size={19} />}</button>
         </form>}</>
       </> : <div className="chat-welcome"><span className="chat-empty-icon"><MessageCircle size={32} strokeWidth={1.3} /></span><h2>{t('chat.welcome')}</h2><p>{t('chat.chooseConversation')}</p></div>}
     </section>
@@ -307,7 +310,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
           const next = composerText.slice(0, at) + emoji + composerText.slice(end);
           if (next.length > 4000) return;
           if (editing) setEditDraft(next); else setDrafts(previous => ({ ...previous, [chat.activeId!]: next })); caret.current = at + emoji.length; selectionEnd.current = caret.current;
-        }}>{emoji}</button>)}</div> : <div key="stickers" className="chat-sticker-panel"><div className="chat-sticker-grid">{stickerIds.filter(id => id !== 'focus-score').map(id => <button key={id} disabled={!connected || working} aria-label={t(`chat.sticker.${id}`)} onClick={() => void send(id)}><Sticker id={id} small /><span>{t(`chat.sticker.${id}`)}</span></button>)}</div><button className="chat-focus-share" disabled={!connected || working} onClick={() => void send('focus-score')} aria-label={t('chat.sticker.focus-score')}><Sticker id="focus-score" small data={focusData} /><span className="chat-focus-share-copy"><strong>{t('chat.shareFocus')}</strong><span>{t('chat.focusPreview', { minutes: Math.floor(focusData.focusSeconds / 60) })}</span></span>{working ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}</button></div>}
+        }}>{emoji}</button>)}</div> : <div key="stickers" className="chat-sticker-panel"><div className="chat-sticker-grid">{stickerIds.filter(id => id !== 'focus-score').map(id => <button key={id} disabled={working} aria-label={t(`chat.sticker.${id}`)} onClick={() => void send(id)}><Sticker id={id} small /><span>{t(`chat.sticker.${id}`)}</span></button>)}</div><button className="chat-focus-share" disabled={!connected || working} onClick={() => void send('focus-score')} aria-label={t('chat.sticker.focus-score')}><Sticker id="focus-score" small data={focusData} /><span className="chat-focus-share-copy"><strong>{t('chat.shareFocus')}</strong><span>{t('chat.focusPreview', { minutes: Math.floor(focusData.focusSeconds / 60) })}</span></span>{working ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}</button></div>}
       </div>
     </dialog>
     {selectedCurrent && !selectedCurrent.deleted && menuAnchor && <MessageActions key={selectedCurrent.id} message={selectedCurrent} anchor={menuAnchor} mine={selectedCurrent.senderId === chat.userId} connected={connected && !working} pinned={conversation?.pinnedMessage?.id === selectedCurrent.id} onClose={() => setSelected(null)} onAct={act} onDelete={() => { setDeleteTarget({ conversationId: selectedCurrent.conversationId, messageId: selectedCurrent.id, peerName: conversation ? conversationName(conversation) : '' }); setSelected(null); }} onEdit={() => { setEditing(selectedCurrent); setEditDraft(selectedCurrent.body); setPickerTab('emoji'); setSelected(null); requestAnimationFrame(() => composer.current?.focus()); }} />}

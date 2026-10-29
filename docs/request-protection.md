@@ -34,3 +34,5 @@ Redis ishlamasa, o‘qish limitlari bitta jarayondagi ko‘pi bilan 4096 kalitli
 - Mahalliy ASGI/Redis HTTP sinovi: parallel noto‘g‘ri loginlar, katalogning 60/61-so‘rovi, katta body va bosimdan keyin sog‘lom CSRF endpoint’i. Jonli serverga katta oqim yuborilmaydi.
 
 Bu ilova darajasidagi resurs/so‘rov himoyasi. Internet kanalini to‘ldiradigan distributed DDoS, TLS/HTTP ulanishlari va trafik Render/Vercel’gacha yetib kelishidan oldin to‘xtatilishi hosting/CDN/WAF darajasida hal qilinadi. Bu sessiyada yangi edge firewall qoidasi yoki pulli resurs sozlanmagan. To‘g‘ridan-to‘g‘ri Render origin ham ilova limiteridan o‘tadi, ammo tashqi Vercel firewall’ini avtomatik meros olmaydi.
+
+2026-10-29 Messenger/RuddyAI reliability: HTTP and WebSocket actions now share `messaging/limits.py` budgets. Broker/cache failure cannot invalidate a committed HTTP message. AI minute and daily limits are all durable PostgreSQL counters; AI no longer requires Redis to reserve its allowance. Existing ingress, authentication and directory protections remain enabled. See [Messenger delivery](messenger-recovery.md) and [RuddyAI](ruby-ai.md).

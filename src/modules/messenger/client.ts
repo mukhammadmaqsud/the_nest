@@ -7,7 +7,6 @@ export class ChatFailure extends Error {
   constructor(code: string) { super(code); this.code = code; }
 }
 type Pending = { resolve: (data: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
-type ReadyWaiter = { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
 
 export class MessengerClient {
   private socket: WebSocket | null = null;
@@ -22,7 +21,6 @@ export class MessengerClient {
   private authTimeout: ReturnType<typeof setTimeout> | undefined;
   private lastPong = 0;
   private pending = new Map<string, Pending>();
-  private waiters = new Set<ReadyWaiter>();
   private account: string;
   private onStatus: (status: ConnectionStatus) => void;
   private onReady: () => void;
@@ -33,19 +31,7 @@ export class MessengerClient {
   }
   start() { void this.connect(); }
   private current() { return !this.stopped && useAuthStore.getState().user?.id === this.account; }
-  private finishWaiters(error?: ChatFailure) {
-    for (const waiter of this.waiters) {
-      clearTimeout(waiter.timer);
-      if (error) waiter.reject(error); else waiter.resolve();
-    }
-    this.waiters.clear();
-  }
-  private status(value: ConnectionStatus) {
-    this.onStatus(value);
-    if (value === 'offline') this.finishWaiters(new ChatFailure('offline'));
-    if (value === 'unconfigured') this.finishWaiters(new ChatFailure('setup_required'));
-    if (value === 'error') this.finishWaiters(new ChatFailure('unauthorized'));
-  }
+  private status(value: ConnectionStatus) { this.onStatus(value); }
   private async connect() {
     if (!this.current() || this.connecting || this.ready) return;
     if (!navigator.onLine) { this.status('offline'); return; }
@@ -72,7 +58,6 @@ export class MessengerClient {
           this.status('connected');
           this.heartbeat = setInterval(() => this.ping(), 25_000);
           this.onReady();
-          this.finishWaiters();
         } else if (frame.type === 'conversation.updated' && this.ready) {
           this.onEvent(frame as unknown as ChatEvent);
         } else if (frame.type === 'permissions.changed' && this.ready) {
@@ -117,9 +102,6 @@ export class MessengerClient {
           // Focus/online events check again after deployment without requiring reinstall.
           return;
         }
-        if (error instanceof ApiError && error.status === 503 && details && typeof details === 'object' && 'code' in details && details.code === 'messenger_broker_unavailable') {
-          this.finishWaiters(new ChatFailure('broker_unavailable'));
-        }
         this.status(navigator.onLine ? 'unavailable' : 'offline'); this.schedule();
       }
     }
@@ -158,15 +140,25 @@ export class MessengerClient {
   async open(peerId: string, conversationId?: string): Promise<HistoryPage> {
     if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
     if (conversationId) return this.read<HistoryPage>('history', { conversationId });
-    if (!this.ready) await new Promise<void>((resolve, reject) => {
-      const waiter: ReadyWaiter = { resolve, reject, timer: setTimeout(() => {
-        this.waiters.delete(waiter); reject(new ChatFailure('timeout'));
-      }, 45_000) };
-      this.waiters.add(waiter);
-      this.wake();
-    });
-    // Existing threads remain accessible if the peer later hides their profile.
-    return this.request<HistoryPage>('open', { userId: peerId });
+    return this.command<HistoryPage>('open', { userId: peerId });
+  }
+  async command<T = Record<string, never>>(action: string, data: Record<string, unknown> = {}): Promise<T> {
+    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    try {
+      // A message is committed independently of the notification broker. Its
+      // clientId makes a lost HTTP response safe to retry on either transport.
+      const result = await api<T>('/messenger/action/', { method: 'POST', body: JSON.stringify({ ...data, action }) });
+      if (!this.current()) throw new ChatFailure('offline');
+      return result;
+    } catch (error) {
+      if (!this.current()) throw new ChatFailure('offline');
+      if (error instanceof ApiError) {
+        const details = error.details;
+        const code = details && typeof details === 'object' && 'code' in details ? String(details.code) : '';
+        throw new ChatFailure(error.status === 401 ? 'unauthorized' : error.status === 429 ? 'rate_limited' : error.status === 0 || error.status >= 500 ? 'unavailable' : code || 'invalid');
+      }
+      throw error;
+    }
   }
   async read<T>(action: 'inbox' | 'history', data: Record<string, unknown> = {}): Promise<T> {
     if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
@@ -215,7 +207,6 @@ export class MessengerClient {
   stop() {
     this.stopped = true;
     clearTimeout(this.retry); this.reset();
-    this.finishWaiters(new ChatFailure('offline'));
     if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null; }
   }
 }

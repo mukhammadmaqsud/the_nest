@@ -1,5 +1,8 @@
 import json
 import logging
+import asyncio
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.conf import settings
 from django.core.cache import caches
 from django.core.handlers.asgi import ASGIRequest
@@ -9,6 +12,8 @@ from core.request_limits import SharedUserThrottle
 from core.models import Profile
 from .models import STICKERS
 from .services import ChatError, execute, profile_relationship, search_people
+from .limits import action_allowed
+from core.views import require_csrf
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +30,45 @@ class RelationshipThrottle(SharedUserThrottle):
 class MessengerReadThrottle(SharedUserThrottle):
     scope = 'messenger_read'
     rate = '60/min'
+
+
+async def publish_events(events):
+    layer = get_channel_layer()
+    if layer:
+        for user_id, event in events:
+            await layer.group_send(f'messenger.user.{user_id}', {'type': 'chat.event', 'payload': event})
+
+
+async def bounded_publish(events):
+    # The database is the delivery authority. A broken broker must not turn a
+    # committed message into a failed send or hold the HTTP request indefinitely.
+    try:
+        await asyncio.wait_for(publish_events(events), timeout=.75)
+    except Exception as error:
+        logger.warning('Messenger live broadcast deferred (%s)', type(error).__name__)
+
+
+@api_view(['POST'])
+@throttle_classes([])  # Same per-account action budgets as the socket, below.
+@require_csrf
+def action(request):
+    data = request.data
+    allowed = ('open', 'send', 'edit', 'deleteMessage', 'deleteConversation', 'clearHistory',
+               'chatPreferences', 'contactRequest', 'contactRespond', 'pin', 'read')
+    if not isinstance(data, dict) or data.get('action') not in allowed:
+        return Response({'code': 'invalid'}, status=400, headers={'Cache-Control': 'private, no-store'})
+    name = data['action']
+    if not action_allowed(request.user.pk, name):
+        return Response({'code': 'messenger_rate_limited'}, status=429, headers={'Retry-After': '60', 'Cache-Control': 'private, no-store'})
+    try:
+        result, events = execute(request.user, name, data)
+    except ChatError as error:
+        return Response({'code': error.code}, status=404 if error.code == 'not_found' else 403 if error.code in ('unauthorized', 'forbidden') else 409 if error.code == 'conflict' else 400,
+                        headers={'Cache-Control': 'private, no-store'})
+    # execute() owns its transaction; publication happens after its commit.
+    if events and settings.REDIS_URL:
+        async_to_sync(bounded_publish)(events)
+    return Response(result, headers={'Cache-Control': 'private, no-store'})
 
 
 def read_snapshot(user, action, data):

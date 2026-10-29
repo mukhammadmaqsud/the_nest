@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, BookOpen, ChevronRight, MessageCircle, ListChecks, LoaderCircle, KeyRound, PanelLeft, Plus, RotateCw, Shuffle, Target } from 'lucide-react';
+import { ArrowUp, BookOpen, ChevronRight, MessageCircle, ListChecks, LoaderCircle, PanelLeft, Plus, RotateCw, Shuffle, Target } from 'lucide-react';
 import RuddyIcon from '@/components/ui/RuddyIcon';
 import { api } from '@/lib/api';
 import { t } from '@/i18n';
@@ -12,11 +12,10 @@ import { useBackLayer } from '@/lib/useBackLayer';
 import Answer from './Answer';
 import History from './History';
 import ModeSelector from './ModeSelector';
-import PersonalKey from './PersonalKey';
 import './ruby.css';
 
 const icons = { general: MessageCircle, mentor: BookOpen, plan: ListChecks, practice: Target };
-interface Config { enabled: boolean; personalKeyEnabled?: boolean; dailyLimit: number; maxPrompt: number; used?: number; remaining?: number; resetsAt?: string }
+interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number; used?: number; remaining?: number; resetsAt?: string }
 
 function resizeInput(input: HTMLTextAreaElement | null) {
   if (!input) return;
@@ -26,7 +25,7 @@ function resizeInput(input: HTMLTextAreaElement | null) {
 }
 
 export default function RubyAI() {
-  const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, personalKey, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
+  const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
   const account = useAuthStore(state => state.user!.id);
   const [ideas, setIdeas] = useState(() => nextIdeas(account));
   const [configState, setConfig] = useState<(Config & { account: string }) | null>(null);
@@ -97,8 +96,8 @@ export default function RubyAI() {
     observer.observe(content.current!);
     return () => observer.disconnect();
   }, []);
-  const exhausted = !personalKey && config?.remaining === 0;
-  const serviceReady = personalKey ? !!config?.personalKeyEnabled : !!config?.enabled;
+  const exhausted = config?.remaining === 0;
+  const serviceReady = !!config?.enabled;
   const submit = (event?: FormEvent) => { event?.preventDefault(); if (serviceReady && !exhausted) { following.current = true; void send(); } };
   const showSettings = () => { setSettingsOpen(true); setHistory(true); };
   const start = (next: RubyMode) => { setMode(next); setDraft(t(`ruby.idea.${ideas[next]}.prompt`)); field.current?.focus({ preventScroll: true }); };
@@ -106,7 +105,7 @@ export default function RubyAI() {
   return <div className="ruby-shell" ref={root} data-history={history ? 'open' : 'closed'}>
     {history && narrow && <button className="ruby-history-backdrop" aria-label={t('chat.close')} onClick={() => setHistory(false)} />}
     <History visible={history} settingsOpen={settingsOpen} onSettingsChange={setSettingsOpen} onClose={() => setHistory(false)} onNew={newChat} onSelect={id => { void open(id); if (narrow) setHistory(false); }} settings={<>
-      {config && <section className="ruby-settings-usage"><h3>{t('ruby.allowanceTitle')}</h3><p className="ruby-allowance" role="status">{personalKey ? t('ruby.personalAllowance') : (typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)) : t('ruby.dailyLimitOnly')).replace('{limit}', String(config.dailyLimit))}</p>{config.resetsAt && !personalKey && <p className="ruby-reset-time">{t('ruby.resetsAt').replace('{time}', new Date(config.resetsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }))}</p>}<PersonalKey key={account} available={!!config.personalKeyEnabled} /></section>}
+      {config && <section className="ruby-settings-usage"><h3>{t('ruby.allowanceTitle')}</h3><p className="ruby-allowance" role="status">{(typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)) : t('ruby.dailyLimitOnly')).replace('{limit}', String(config.dailyLimit))}</p>{config.resetsAt && <p className="ruby-reset-time">{t('ruby.resetsAt').replace('{time}', new Date(config.resetsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }))}</p>}</section>}
       <details><summary>{t('ruby.about')}</summary><p>{t('ruby.betaExplanation')}</p></details>
       <details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details>
     </>} />
@@ -133,7 +132,7 @@ export default function RubyAI() {
         <div className="ruby-input-row">
           <textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} />
           <div className="ruddy-composer-tools">
-            <div className="ruby-composer-options"><ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />{config && <button type="button" className="ruby-quota-short" onClick={showSettings} aria-controls="ruby-side-panel" aria-expanded={history && settingsOpen} aria-label={t('ruby.settingsAction') + ' · ' + (personalKey ? t('ruby.personalMode') : (typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)).replace('{limit}', String(config.dailyLimit)) : t('ruby.dailyLimitOnly').replace('{limit}', String(config.dailyLimit))))} title={t('ruby.settingsAction')}>{personalKey ? <><KeyRound size={13} />API</> : <>{config.remaining ?? '–'}/{config.dailyLimit}</>}</button>}</div>
+            <div className="ruby-composer-options"><ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />{config && <button type="button" className="ruby-quota-short" onClick={showSettings} aria-controls="ruby-side-panel" aria-expanded={history && settingsOpen} aria-label={t('ruby.settingsAction') + ' · ' + ((typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)).replace('{limit}', String(config.dailyLimit)) : t('ruby.dailyLimitOnly').replace('{limit}', String(config.dailyLimit))))} title={t('ruby.settingsAction')}>{config.remaining ?? '–'}/{config.dailyLimit}</button>}</div>
             <button type="submit" className="ruby-send" disabled={!serviceReady || exhausted || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
           </div>
         </div>

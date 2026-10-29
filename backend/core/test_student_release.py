@@ -45,7 +45,8 @@ class StudentAIReleaseTests(TestCase):
 
     def test_ten_requests_across_urls_and_cache_restarts_then_exactly_zero_remaining(self):
         for index in range(10):
-            caches['messenger'].clear()  # Includes minute window expiry/restart.
+            caches['messenger'].clear()
+            RubyDailyUsage.objects.update(minute_used=0)  # Simulate separate minutes.
             self.assertEqual(self.ask('/api/ruby/study/' if index % 2 else '/api/ruddy/study/').status_code, 200)
             quota = self.client.get('/api/ruddy/config/').data
             self.assertEqual((quota['dailyLimit'], quota['used'], quota['remaining']), (10, index + 1, 9 - index))
@@ -67,17 +68,17 @@ class StudentAIReleaseTests(TestCase):
             self.assertEqual(self.ask().status_code, 200)
             self.assertEqual(self.client.get('/api/ruddy/config/').data['remaining'], 9)
 
-    def test_legacy_redis_counts_are_imported_without_resetting_existing_allowance(self):
-        day = datetime.now(timezone.utc).strftime('%Y%m%d')
-        caches['messenger'].set(f'ruby:v1:day:{self.user.pk}:{day}', 7)
-        caches['messenger'].set(f'ruby:v1:global:{day}', 50)
+    def test_durable_counts_remain_the_authority_after_retiring_redis_import(self):
+        day = datetime.now(timezone.utc).date()
+        RubyDailyUsage.objects.create(user=self.user, day=day, used=7)
+        RubyServiceUsage.objects.create(day=day, used=50)
         self.assertEqual(self.ask().status_code, 200)
         self.assertEqual(RubyDailyUsage.objects.get(user=self.user).used, 8)
         self.assertEqual(RubyServiceUsage.objects.get().used, 51)
 
-    def test_exhausted_legacy_allowance_survives_a_rejection_and_redis_restart(self):
-        day = datetime.now(timezone.utc).strftime('%Y%m%d')
-        caches['messenger'].set(f'ruby:v1:day:{self.user.pk}:{day}', 10)
+    def test_exhausted_durable_allowance_survives_a_rejection_and_redis_restart(self):
+        day = datetime.now(timezone.utc).date()
+        RubyDailyUsage.objects.create(user=self.user, day=day, used=10)
         self.assertEqual(self.ask().data['code'], 'ruby_limit')
         self.assertEqual(RubyDailyUsage.objects.get(user=self.user).used, 10)
         caches['messenger'].clear()
@@ -99,34 +100,23 @@ class StudentAIReleaseTests(TestCase):
         self.assertEqual(self.provider.call_count, 2)
 
     @override_settings(GEMINI_API_KEY='')
-    def test_personal_key_uses_only_fixed_provider_and_never_enters_history_or_quota(self):
-        day = datetime.now(timezone.utc).date()
-        RubyDailyUsage.objects.create(user=self.user, day=day, used=10)
-        RubyServiceUsage.objects.create(day=day, used=200)
-        response = self.ask(HTTP_X_RUDDY_API_KEY=SYNTHETIC_KEY, payload={'conversationId': str(uuid4()), 'requestId': str(uuid4())})
-        self.assertEqual(response.status_code, 200)
-        args, kwargs = self.provider.call_args
-        self.assertEqual(args[0], 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent')
-        self.assertEqual(kwargs['headers']['x-goog-api-key'], SYNTHETIC_KEY)
-        self.assertNotIn(SYNTHETIC_KEY, json.dumps(kwargs['json']))
-        self.assertNotIn(SYNTHETIC_KEY, json.dumps(response.data))
-        self.assertNotIn(SYNTHETIC_KEY, str(list(RubyStudyTurn.objects.values())))
-        self.assertEqual(RubyDailyUsage.objects.get().used, 10)
-        self.assertEqual(RubyServiceUsage.objects.get().used, 200)
-        config = self.client.get('/api/ruddy/config/').data
-        self.assertFalse(config['enabled']); self.assertTrue(config['personalKeyEnabled'])
-        self.assertTrue(config['beta'])
-
-    def test_invalid_personal_keys_and_provider_rejections_do_not_fall_back_to_site_key(self):
-        self.assertEqual(self.ask(HTTP_X_RUDDY_API_KEY='invalid').data['code'], 'ruby_personal_key_invalid')
-        self.provider.assert_not_called()
-        self.provider.return_value = Mock(status_code=403)
+    def test_personal_keys_are_disabled_even_when_site_key_is_missing(self):
         response = self.ask(HTTP_X_RUDDY_API_KEY=SYNTHETIC_KEY)
-        self.assertEqual(response.data['code'], 'ruby_personal_key_invalid')
-        self.provider.assert_called_once()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['code'], 'ruby_personal_key_disabled')
+        self.provider.assert_not_called()
         self.assertFalse(RubyDailyUsage.objects.exists())
-        with override_settings(RUBY_AI_ENABLED=False):
-            self.assertEqual(self.ask(HTTP_X_RUDDY_API_KEY=SYNTHETIC_KEY).data['code'], 'ruby_not_configured')
+        config = self.client.get('/api/ruddy/config/').data
+        self.assertFalse(config['enabled'])
+        self.assertFalse(config['personalKeyEnabled'])
+
+    def test_removed_personal_header_cannot_bypass_site_quota(self):
+        for key in ('invalid', SYNTHETIC_KEY):
+            self.assertEqual(self.ask(HTTP_X_RUDDY_API_KEY=key).data['code'], 'ruby_personal_key_disabled')
+        self.provider.assert_not_called()
+        self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(self.provider.call_args.kwargs['headers']['x-goog-api-key'], 'synthetic-site-key')
+        self.assertEqual(RubyDailyUsage.objects.get().used, 1)
 
 
 @override_settings(TEACHER_MODE_ENABLED=False, TEACHER_REGISTRATION_OPEN=True, GOOGLE_AUTH_ONLY=False, CHANNEL_LAYERS={}, CACHES=CACHE)

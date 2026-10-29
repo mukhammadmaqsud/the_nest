@@ -100,6 +100,29 @@ class RealtimeMessengerTests(TransactionTestCase):
             self.assertEqual(response.json(), {'code': 'messenger_setup_required', 'missing': ['redis']})
             self.assertEqual((await api.get('/api/me/', headers=headers)).status_code, 200)
 
+    async def test_http_send_reaches_live_recipient_and_concurrent_retries_commit_once(self):
+        alice, bob = self.users[:2]
+        sender, receiver = await self.connect(alice), await self.connect(bob)
+        try:
+            opened = await self.request(sender, 'open', userId=str(bob.pk))
+            cid = opened['conversation']['id']
+            api = AsyncClient()
+            headers = {'Authorization': f'Bearer {self.token(alice)}'}
+            client_id = str(uuid4())
+            payload = {'action': 'send', 'conversationId': cid, 'clientId': client_id, 'body': 'HTTP delivery with live notification'}
+            first, retry = await asyncio.gather(*[api.post('/api/messenger/action/', payload, content_type='application/json', headers=headers) for _ in range(2)])
+            self.assertEqual(first.status_code, 200)
+            self.assertEqual(retry.status_code, 200)
+            message_id = first.json()['message']['id']
+            self.assertEqual(retry.json()['message']['id'], message_id)
+            self.assertEqual((await self.event(receiver, message_id))['message']['body'], payload['body'])
+            self.assertEqual(await database_sync_to_async(Message.objects.filter(client_id=client_id).count)(), 1)
+            await database_sync_to_async(AccountDevice.objects.filter(pk=self.device_ids[alice.pk]).update)(revoked_at=timezone.now())
+            response = await api.post('/api/messenger/action/', {**payload, 'clientId': str(uuid4())}, content_type='application/json', headers=headers)
+            self.assertEqual(response.status_code, 401)
+        finally:
+            await self.close_all()
+
     async def test_config_distinguishes_unreachable_broker_without_exposing_connection_details(self):
         api = AsyncClient()
         headers = {'Authorization': f'Bearer {self.token(self.users[0])}'}

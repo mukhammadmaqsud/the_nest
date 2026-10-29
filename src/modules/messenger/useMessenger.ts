@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { MessengerClient, ChatFailure } from './client';
-import { compareIds, mergeConversation, mergeMessages, replaceHistory, replaceInbox, type ChatMessage, type ChatPerson, type ConnectionStatus, type Conversation, type FocusStickerData, type HistoryPage, type InboxPage, type InboxStatus, type StickerId } from './protocol';
+import { queueMessage, readOutbox, readSnapshot, removeQueued, saveSnapshot, type QueuedMessage } from './deviceCache';
+import { compareIds, mergeConversation, mergeMessages, replaceHistory, replaceInbox, type ChatMessage, type ChatPerson, type ConnectionStatus, type Conversation, type HistoryPage, type InboxPage, type InboxStatus, type StickerId } from './protocol';
 
-export interface PendingMessage { clientId: string; conversationId: string; body: string; sticker: StickerId | ''; createdAt: string; failed: boolean; day?: string; stickerData?: FocusStickerData }
+export type PendingMessage = QueuedMessage;
 export interface ChatNotification { id: string; conversationId: string; peer: ChatPerson; body: string; sticker: StickerId | ''; contactRequest?: boolean }
 
 export function useMessengerController() {
@@ -29,6 +30,12 @@ export function useMessengerController() {
   const latestRead = useRef<Record<string, string>>({});
   const historyCursors = useRef<Record<string, string>>({});
   const mounted = useRef(false);
+  const hydrated = useRef(false);
+  const pendingRows = useRef<PendingMessage[]>([]);
+  const [httpReady, setHttpReady] = useState(false);
+  const updatePending = useCallback((update: (rows: PendingMessage[]) => PendingMessage[]) => {
+    pendingRows.current = update(pendingRows.current); setPending(pendingRows.current);
+  }, []);
   const inboxRequest = useRef(0);
   const opening = useRef<string | null>(null);
   const openRequest = useRef(0);
@@ -64,9 +71,10 @@ export function useMessengerController() {
       }
       messageRows.current = next; return next;
     });
-    const received = new Set(incoming.map(row => row.clientId));
-    setPending(rows => rows.filter(row => !received.has(row.clientId)));
-  }, []);
+    const received = new Set(incoming.filter(row => row.senderId === userId).map(row => row.clientId));
+    updatePending(rows => rows.filter(row => !received.has(row.clientId)));
+    for (const id of received) void removeQueued(userId, id).catch(() => {});
+  }, [userId, updatePending]);
   const replacePage = useCallback((conversationId: string, page: ChatMessage[], previous: Map<string, number>) => {
     setMessages(rows => {
       const cleared = conversationRows.current.find(row => row.id === conversationId)?.clearedThrough ?? '0';
@@ -77,7 +85,7 @@ export function useMessengerController() {
   const read = useCallback((conversationId: string, messageId: string) => {
     if (!viewing.current || document.visibilityState !== 'visible' || compareIds(latestRead.current[conversationId] ?? '0', messageId) >= 0) return;
     latestRead.current[conversationId] = messageId;
-    void client.current?.request('read', { conversationId, messageId }).catch(() => { delete latestRead.current[conversationId]; });
+    void client.current?.command('read', { conversationId, messageId }).catch(() => { delete latestRead.current[conversationId]; });
   }, []);
   const loadHistory = useCallback(async (conversationId: string, before?: string) => {
     const current = client.current;
@@ -93,6 +101,7 @@ export function useMessengerController() {
     }
     if (!mounted.current || current !== client.current || historyRequests.current[conversationId] !== generation) return;
     if (result.messages[0]) historyCursors.current[conversationId] = result.messages[0].id;
+    setHttpReady(true);
     upsert(result.conversation);
     if (!before) replacePage(conversationId, result.messages, previous);
     accept(result.messages);
@@ -107,16 +116,18 @@ export function useMessengerController() {
   const loadInbox = useCallback(async (socket: MessengerClient) => {
     const request = ++inboxRequest.current;
     const previous = new Map(conversationRows.current.map(row => [row.id, row.version]));
-    setInboxStatus('loading');
+    if (!conversationRows.current.length) setInboxStatus('loading');
     try {
       const page = await socket.read<InboxPage>('inbox');
       if (!mounted.current || client.current !== socket || inboxRequest.current !== request) return;
       const next = replaceInbox(conversationRows.current, page.conversations, previous);
       conversationRows.current = next; setConversations(next);
       setHasUnread(!!page.hasUnread || next.some(row => row.unread));
-      setInboxCursor(page.next); setInboxStatus('ready');
+      setInboxCursor(page.next); setInboxStatus('ready'); setHttpReady(true);
+      return true;
     } catch {
       if (mounted.current && client.current === socket && inboxRequest.current === request) setInboxStatus('error');
+      return false;
     }
   }, []);
 
@@ -125,7 +136,7 @@ export function useMessengerController() {
     const socket = new MessengerClient(userId, setStatus, () => {
       setError(null); latestRead.current = {}; historyCursors.current = {};
       // Reload after reconnect: discarded old pages cannot retain missed deletes.
-      messageRows.current = {}; setMessages({}); setHasMore({});
+      setHasMore({});
       void loadInbox(socket);
       if (active.current && viewing.current) {
         setLoading(true);
@@ -155,9 +166,36 @@ export function useMessengerController() {
       // Merely receiving a message is not a read receipt; the visible thread marks it.
     });
     client.current = socket;
-    queueMicrotask(() => { if (mounted.current && client.current === socket) void loadInbox(socket); });
+    void (async () => {
+      const saved = await readSnapshot(userId);
+      if (!mounted.current || client.current !== socket) return;
+      if (saved && !conversationRows.current.length) {
+        conversationRows.current = saved.conversations; messageRows.current = saved.messages;
+        setConversations(saved.conversations); setMessages(saved.messages);
+      }
+      hydrated.current = true;
+      if (navigator.onLine) void loadInbox(socket);
+    })();
     socket.start();
     let lastRecovery = Date.now();
+    let refreshing = false;
+    let delay = 10_000;
+    let refreshTimer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (mounted.current && client.current === socket && navigator.onLine && viewing.current && document.visibilityState !== 'hidden' && !refreshing) {
+        refreshing = true;
+        try {
+          const loaded = await loadInbox(socket);
+          if (active.current) await loadHistory(active.current);
+          delay = loaded ? 10_000 : Math.min(60_000, delay * 2);
+        } catch { delay = Math.min(60_000, delay * 2); }
+        finally { refreshing = false; }
+      }
+      if (mounted.current && client.current === socket) refreshTimer = setTimeout(() => void poll(), delay + Math.random() * 1000);
+    };
+    // Visible Messenger only. Periodic reconciliation also covers a dropped
+    // live broadcast after a successful database commit; no hidden-tab polling.
+    refreshTimer = setTimeout(() => void poll(), delay);
     const wake = () => {
       socket.wake();
       if (document.visibilityState === 'hidden' || !navigator.onLine || Date.now() - lastRecovery < 15_000) return;
@@ -170,7 +208,7 @@ export function useMessengerController() {
     window.addEventListener('focus', wake);
     document.addEventListener('visibilitychange', wake);
     return () => {
-      mounted.current = false; socket.stop(); client.current = null;
+      mounted.current = false; hydrated.current = false; clearTimeout(refreshTimer); socket.stop(); client.current = null;
       window.removeEventListener('online', wake);
       window.removeEventListener('offline', socket.offline);
       window.removeEventListener('focus', wake);
@@ -178,12 +216,72 @@ export function useMessengerController() {
     };
   }, [userId, accept, fail, loadHistory, loadInbox, upsert]);
 
+  useEffect(() => {
+    if (!hydrated.current) return;
+    const timer = setTimeout(() => { void saveSnapshot(userId, { conversations, messages }); }, 300);
+    return () => clearTimeout(timer);
+  }, [userId, conversations, messages]);
+
+  useEffect(() => {
+    let stopped = false, flushing = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let delay = 1000;
+    const current = () => !stopped && useAuthStore.getState().user?.id === userId;
+    const flush = async () => {
+      if (!current() || flushing || !navigator.onLine || !useAuthStore.getState().accessToken || document.visibilityState === 'hidden') return;
+      flushing = true;
+      try {
+        const stored = await readOutbox(userId).catch(() => pendingRows.current);
+        if (!current()) return;
+        updatePending(rows => [...stored.filter(row => !rows.some(item => item.clientId === row.clientId)), ...rows]);
+        for (const item of pendingRows.current) {
+          if (!current() || !navigator.onLine) break;
+          if (item.failed) continue;
+          try {
+            const socket = client.current;
+            if (!socket) break;
+            const result = await socket.command<{ message: ChatMessage; conversation: Conversation }>('send', item as unknown as Record<string, unknown>);
+            if (!current()) return;
+            setHttpReady(true); upsert(result.conversation); accept([result.message]); setError(null);
+            await removeQueued(userId, item.clientId).catch(() => {});
+            delay = 1000;
+          } catch (error) {
+            if (!current()) return;
+            const code = error instanceof ChatFailure ? error.code : 'unavailable';
+            if (['offline', 'unavailable', 'timeout', 'rate_limited'].includes(code)) {
+              delay = code === 'rate_limited' ? 60_000 : Math.min(60_000, delay * 2);
+              clearTimeout(timer); timer = setTimeout(() => void flush(), delay);
+              break;
+            }
+            // Privacy, block and deleted-thread errors need user attention,
+            // rather than an infinite background retry.
+            const failed = { ...item, failed: true };
+            await queueMessage(userId, failed).catch(() => {});
+            if (!current()) return;
+            updatePending(rows => rows.map(row => row.clientId === item.clientId ? failed : row));
+            setError(code);
+          }
+        }
+      } finally {
+        flushing = false;
+        if (current() && navigator.onLine && pendingRows.current.some(row => !row.failed)) {
+          clearTimeout(timer); timer = setTimeout(() => void flush(), delay);
+        }
+      }
+    };
+    const wake = () => { clearTimeout(timer); void flush(); };
+    const unsubscribe = useAuthStore.subscribe((state, previous) => { if (state.accessToken && state.accessToken !== previous.accessToken) wake(); });
+    void readOutbox(userId).then(rows => { if (current()) { updatePending(previous => [...rows.filter(row => !previous.some(item => item.clientId === row.clientId)), ...previous]); void flush(); } }).catch(() => {});
+    window.addEventListener('online', wake); window.addEventListener('anordesk-chat-outbox', wake);
+    window.addEventListener('focus', wake); document.addEventListener('visibilitychange', wake);
+    return () => { stopped = true; clearTimeout(timer); unsubscribe(); window.removeEventListener('online', wake); window.removeEventListener('anordesk-chat-outbox', wake); window.removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake); };
+  }, [userId, accept, upsert, updatePending]);
+
   const select = async (id: string) => {
-    active.current = id; setActiveId(id); setLoading(true); setError(null);
+    active.current = id; setActiveId(id); setLoading(!(messageRows.current[id]?.length)); setError(null);
     delete historyCursors.current[id];
     setHasMore(rows => ({ ...rows, [id]: false }));
-    setMessages(rows => { const next = { ...rows, [id]: [] }; messageRows.current = next; return next; });
-    try { await loadHistory(id); } catch (failure) { fail(failure); }
+    try { if (navigator.onLine) await loadHistory(id); } catch (failure) { fail(failure); }
     finally { if (mounted.current && active.current === id) setLoading(false); }
   };
   const open = async (peerId: string) => {
@@ -202,9 +300,11 @@ export function useMessengerController() {
     opening.current = peerId; lastOpenedPeer.current = peerId;
     setOpeningPeerId(peerId); setOpenError(null); setError(null);
     if (known) { active.current = known.id; setActiveId(known.id); setLoading(!messages[known.id]); }
+    if (known && !navigator.onLine) { setLoading(false); opening.current = null; setOpeningPeerId(null); return; }
     try {
       const page = await socket.open(peerId, known?.id);
       if (!mounted.current || client.current !== socket || openRequest.current !== request || known && historyRequests.current[known.id] !== generation) return;
+      setHttpReady(true);
       active.current = page.conversation.id; setActiveId(page.conversation.id);
       setLoading(false);
       if (page.messages[0]) historyCursors.current[page.conversation.id] = page.messages[0].id;
@@ -216,24 +316,29 @@ export function useMessengerController() {
     }
   };
   const send = async (item: PendingMessage) => {
+    if (useAuthStore.getState().user?.id !== userId) return false;
     setError(null);
-    setPending(rows => [...rows.filter(row => row.clientId !== item.clientId), { ...item, failed: false }]);
     try {
-      if (!client.current) throw new ChatFailure('offline');
-      const result = await client.current.request<{ message: ChatMessage; conversation: Conversation }>('send', item as unknown as Record<string, unknown>);
-      if (!mounted.current) return;
-      upsert(result.conversation); accept([result.message]);
-    } catch (failure) {
-      if (!mounted.current) return;
-      setPending(rows => rows.map(row => row.clientId === item.clientId ? { ...row, failed: true } : row));
-      fail(failure);
+      if (!await queueMessage(userId, { ...item, failed: false })) { setError('outbox_full'); return false; }
+    } catch {
+      // Keep the draft intact: never pretend an offline message is safely saved.
+      if (!navigator.onLine) { setError('storage_unavailable'); return false; }
+      try {
+        const result = await client.current!.command<{ message: ChatMessage; conversation: Conversation }>('send', item as unknown as Record<string, unknown>);
+        if (useAuthStore.getState().user?.id !== userId) return false;
+        setHttpReady(true); upsert(result.conversation); accept([result.message]); return true;
+      } catch (error) { fail(error); return false; }
     }
+    if (!mounted.current || useAuthStore.getState().user?.id !== userId) return false;
+    updatePending(rows => [...rows.filter(row => row.clientId !== item.clientId), { ...item, failed: false }]);
+    window.dispatchEvent(new Event('anordesk-chat-outbox'));
+    return true;
   };
   const messageAction = async (action: 'delete' | 'pin', conversationId: string, messageId: string | null, forEveryone = false) => {
     setError(null);
     try {
       if (!client.current) throw new ChatFailure('offline');
-      const result = await client.current.request<{ message?: ChatMessage; conversation?: Conversation }>(action === 'delete' ? 'deleteMessage' : action, { conversationId, messageId, ...(action === 'delete' ? { forEveryone } : {}) });
+      const result = await client.current.command<{ message?: ChatMessage; conversation?: Conversation }>(action === 'delete' ? 'deleteMessage' : action, { conversationId, messageId, ...(action === 'delete' ? { forEveryone } : {}) });
       if (!mounted.current) return;
       if (result.conversation) upsert(result.conversation);
       if (action === 'delete' && result.message) accept([result.message]);
@@ -243,10 +348,12 @@ export function useMessengerController() {
   const deleteConversation = async (conversationId: string, forEveryone: boolean, clearOnly = false) => {
     try {
       if (!client.current) throw new ChatFailure('offline');
-      const result = await client.current.request<{ conversation: Conversation }>(clearOnly ? 'clearHistory' : 'deleteConversation', { conversationId, forEveryone });
+      const result = await client.current.command<{ conversation: Conversation }>(clearOnly ? 'clearHistory' : 'deleteConversation', { conversationId, forEveryone });
       if (!mounted.current) return false;
       upsert(result.conversation);
-      setPending(rows => rows.filter(row => row.conversationId !== conversationId));
+      const cancelled = pendingRows.current.filter(row => row.conversationId === conversationId);
+      for (const item of cancelled) await removeQueued(userId, item.clientId).catch(() => {});
+      updatePending(rows => rows.filter(row => row.conversationId !== conversationId));
       if (!clearOnly && active.current === conversationId) {
         openRequest.current++; opening.current = null; setOpeningPeerId(null);
         active.current = null; setActiveId(null); setLoading(false);
@@ -258,7 +365,7 @@ export function useMessengerController() {
     setError(null);
     try {
       if (!client.current) throw new ChatFailure('offline');
-      const result = await client.current.request<{ conversation: Conversation }>(action, { conversationId, ...data });
+      const result = await client.current.command<{ conversation: Conversation }>(action, { conversationId, ...data });
       if (!mounted.current) return false;
       upsert(result.conversation); return true;
     } catch (failure) { fail(failure); return false; }
@@ -266,7 +373,7 @@ export function useMessengerController() {
   const edit = async (message: ChatMessage, body: string) => {
     try {
       if (!client.current) throw new ChatFailure('offline');
-      const result = await client.current.request<{ message: ChatMessage; conversation: Conversation }>('edit', { conversationId: message.conversationId, messageId: message.id, body, revision: message.revision ?? 0 });
+      const result = await client.current.command<{ message: ChatMessage; conversation: Conversation }>('edit', { conversationId: message.conversationId, messageId: message.id, body, revision: message.revision ?? 0 });
       if (!mounted.current) return false;
       upsert(result.conversation); accept([result.message]); setError(null); return true;
     } catch (failure) { fail(failure); return false; }
@@ -277,7 +384,7 @@ export function useMessengerController() {
   }, [loadHistory]);
   const dismissNotification = useCallback(() => setNotification(null), []);
   return {
-    userId, status, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError, drafts, setDrafts,
+    userId, status, httpReady, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError, drafts, setDrafts,
     clearOpenError: () => setOpenError(null), retryOpen: () => { if (lastOpenedPeer.current) void open(lastOpenedPeer.current); },
     hasUnread, notification, dismissNotification, setViewing, edit, deleteConversation, conversationAction,
     select, open, send, messageAction, read, clearError: () => setError(null), retry: () => {
