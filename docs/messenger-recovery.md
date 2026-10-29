@@ -14,7 +14,7 @@ Actions commit before best-effort live publication, bounded to 750ms total. A pu
 
 Initial inbox reads start independently of the socket. Healthy live reads still use WebSocket; transport/server failure or a five-second read timeout can fall back to HTTP, without bypassing permission/rate errors. Mutations use HTTP immediately and do not wait for a 45-second socket handshake.
 
-While Messenger is visible, inbox and active history reconcile approximately every 10–11 seconds, including when the socket appears connected. This covers missed broadcasts. Failed refreshes back off up to one minute and retain previous data. No hidden-tab polling. Healthy WebSocket notifications remain immediate. Other modules do not poll for notifications during broker failure.
+While Messenger is visible, a disconnected client checks the inbox approximately every 10–11 seconds. Healthy live connections need only one reconciliation per minute, to cover missed broadcasts. Active history is fetched only if its conversation version changed, is absent from the inbox page, or has no loaded messages. Failed refreshes back off up to one minute and retain previous data. No hidden-tab polling. Healthy WebSocket notifications remain immediate. Other modules do not poll for notifications during broker failure.
 
 ## Device storage and outbox
 

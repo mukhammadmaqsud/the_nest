@@ -26,6 +26,7 @@ export function useMessengerController() {
   const [notification, setNotification] = useState<ChatNotification | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const client = useRef<MessengerClient | null>(null);
+  const liveStatus = useRef<ConnectionStatus>('connecting');
   const active = useRef<string | null>(null);
   const latestRead = useRef<Record<string, string>>({});
   const historyCursors = useRef<Record<string, string>>({});
@@ -133,7 +134,7 @@ export function useMessengerController() {
 
   useEffect(() => {
     mounted.current = true;
-    const socket = new MessengerClient(userId, setStatus, () => {
+    const socket = new MessengerClient(userId, value => { liveStatus.current = value; setStatus(value); }, () => {
       setError(null); latestRead.current = {}; historyCursors.current = {};
       // Reload after reconnect: discarded old pages cannot retain missed deletes.
       setHasMore({});
@@ -179,14 +180,20 @@ export function useMessengerController() {
     socket.start();
     let lastRecovery = Date.now();
     let refreshing = false;
+    let lastSync = 0;
     let delay = 10_000;
     let refreshTimer: ReturnType<typeof setTimeout>;
     const poll = async () => {
-      if (mounted.current && client.current === socket && navigator.onLine && viewing.current && document.visibilityState !== 'hidden' && !refreshing) {
+      if (mounted.current && client.current === socket && navigator.onLine && viewing.current && document.visibilityState !== 'hidden' && !refreshing &&
+          (liveStatus.current !== 'connected' || Date.now() - lastSync >= 60_000)) {
         refreshing = true;
         try {
+          const id = active.current;
+          const previousVersion = conversationRows.current.find(row => row.id === id)?.version;
           const loaded = await loadInbox(socket);
-          if (active.current) await loadHistory(active.current);
+          const currentVersion = conversationRows.current.find(row => row.id === id)?.version;
+          if (id && (previousVersion !== currentVersion || currentVersion === undefined || !messageRows.current[id]?.length)) await loadHistory(id);
+          if (loaded) lastSync = Date.now();
           delay = loaded ? 10_000 : Math.min(60_000, delay * 2);
         } catch { delay = Math.min(60_000, delay * 2); }
         finally { refreshing = false; }
