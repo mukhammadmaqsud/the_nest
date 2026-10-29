@@ -2,7 +2,6 @@
 import base64
 import hashlib
 import secrets
-from functools import wraps
 from urllib.parse import urlencode
 
 import requests
@@ -83,6 +82,7 @@ def start(request):
 
 def finish_error(reason, in_app=False):
     response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google_error={reason}{"&app=1" if in_app else ""}')
+    response['Cache-Control'] = 'no-store'
     response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
     return response
 
@@ -160,27 +160,10 @@ def check_teacher_access(user):
         raise TeacherModePaused()
 
 
-def limit_google_work(view):
-    @wraps(view)
-    def guarded(request):
-        with work_slot('google-workers', settings.GOOGLE_MAX_CONCURRENT) as acquired:
-            if not acquired:
-                try:
-                    in_app = signing.loads(request.COOKIES.get(COOKIE, ''), salt=COOKIE, max_age=600).get('app') is True
-                except (ValueError, signing.BadSignature):
-                    in_app = False
-                response = finish_error('busy', in_app)
-                response['Cache-Control'] = 'no-store'
-                return response
-            return view(request)
-    return guarded
-
-
 @api_view(['GET'])
 @authentication_classes([])
 @permission_classes([AllowAny])
 @throttle_classes([GoogleOAuthThrottle, GoogleOAuthBurstThrottle])
-@limit_google_work
 def callback(request):
     in_app = False
     if not enabled():
@@ -192,32 +175,11 @@ def callback(request):
         in_app = state.get('app') is True
         if request.query_params.get('error') or not request.query_params.get('code'):
             return finish_error('cancelled', in_app)
-        if settings.REQUEST_LIMITS_ENABLED and consume([(f'google-state:{state["state"]}', 1, 600)]):
-            raise ValueError('state_reused')
-        tokens_response = requests.post('https://oauth2.googleapis.com/token', data={
-            'code': request.query_params['code'], 'client_id': settings.GOOGLE_CLIENT_ID,
-            'client_secret': settings.GOOGLE_CLIENT_SECRET, 'redirect_uri': settings.GOOGLE_REDIRECT_URI,
-            'grant_type': 'authorization_code', 'code_verifier': state['verifier'],
-        }, timeout=8)
-        tokens_response.raise_for_status()
-        tokens = tokens_response.json()
-        claims = id_token.verify_oauth2_token(tokens['id_token'], TimedRequest(), settings.GOOGLE_CLIENT_ID, clock_skew_in_seconds=30)
-        if not secrets.compare_digest(str(claims.get('nonce', '')), str(state['nonce'])):
-            raise ValueError('nonce')
-        identity = resolve_identity(claims, state['role'])
-        try:
-            session = session_response(identity.user, provider='google', request=request)
-        except DeviceError as error:
-            if error.status_code != 409 or error.detail.get('code') != 'device_limit':
-                raise
-            from .device_recovery import begin
-            response = begin(identity, in_app)
-            response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
-            return response
-        response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success{"&app=1" if in_app else ""}')
-        response.cookies.update(session.cookies)
-        response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
-        return response
+        # Reject invalid/cancelled callbacks before reserving provider capacity.
+        with work_slot('google-workers', settings.GOOGLE_MAX_CONCURRENT, local_fallback=2) as acquired:
+            if not acquired:
+                return finish_error('busy', in_app)
+            return complete_signin(request, state, in_app)
     except EmailConflict:
         return finish_error('email_conflict', in_app)
     except TeacherRegistrationClosed:
@@ -228,3 +190,33 @@ def callback(request):
         return finish_error('device_limit' if error.status_code == 409 else 'verification', in_app)
     except (ValueError, KeyError, signing.BadSignature, requests.RequestException, GoogleAuthError, IntegrityError):
         return finish_error('verification', in_app)
+
+
+def complete_signin(request, state, in_app):
+    if settings.REQUEST_LIMITS_ENABLED and consume([(f'google-state:{state["state"]}', 1, 600)]):
+        raise ValueError('state_reused')
+    tokens_response = requests.post('https://oauth2.googleapis.com/token', data={
+        'code': request.query_params['code'], 'client_id': settings.GOOGLE_CLIENT_ID,
+        'client_secret': settings.GOOGLE_CLIENT_SECRET, 'redirect_uri': settings.GOOGLE_REDIRECT_URI,
+        'grant_type': 'authorization_code', 'code_verifier': state['verifier'],
+    }, timeout=8)
+    tokens_response.raise_for_status()
+    tokens = tokens_response.json()
+    claims = id_token.verify_oauth2_token(tokens['id_token'], TimedRequest(), settings.GOOGLE_CLIENT_ID, clock_skew_in_seconds=30)
+    if not secrets.compare_digest(str(claims.get('nonce', '')), str(state['nonce'])):
+        raise ValueError('nonce')
+    identity = resolve_identity(claims, state['role'])
+    try:
+        session = session_response(identity.user, provider='google', request=request)
+    except DeviceError as error:
+        if error.status_code != 409 or error.detail.get('code') != 'device_limit':
+            raise
+        from .device_recovery import begin
+        response = begin(identity, in_app)
+        response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
+        return response
+    response = HttpResponseRedirect(f'{settings.GOOGLE_FRONTEND_URL}/auth?google=success{"&app=1" if in_app else ""}')
+    response['Cache-Control'] = 'no-store'
+    response.cookies.update(session.cookies)
+    response.delete_cookie(COOKIE, path='/api/auth/google/', samesite='Lax')
+    return response

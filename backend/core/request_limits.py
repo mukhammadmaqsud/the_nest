@@ -165,29 +165,46 @@ def directory_budget(user_id, rate=60, period=60):
     return (f'throttle_directory_{user_id}', rate, period)
 
 
+def _local_slot(name, token, maximum):
+    with _lock:
+        now = time.monotonic()
+        for old in list(_leases):
+            if _leases[old] <= now:
+                del _leases[old]
+        if sum(group == name for group, _ in _leases) < maximum:
+            _leases[name, token] = now+45
+            return True
+    return False
+
+
 @contextmanager
-def work_slot(name, maximum):
+def work_slot(name, maximum, *, local_fallback=0):
     if not settings.REQUEST_LIMITS_ENABLED:
         yield True
         return
     cache, token = caches['default'], uuid4().hex
     key, acquired, redis_client = _key(name), False, None
+    unavailable = False
     if isinstance(cache, LocMemCache):
-        with _lock:
-            now = time.monotonic()
-            for old in list(_leases):
-                if _leases[old] <= now:
-                    del _leases[old]
-            if sum(group == name for group, _ in _leases) < maximum:
-                _leases[name, token] = now+45
-                acquired = True
-    elif isinstance(cache, RedisCache) and _offline_until.get(_backend_id(cache), 0) <= time.monotonic():
-        try:
-            redis_client = cache._cache.get_client(write=True)
-            key = cache.make_and_validate_key(key)
-            acquired = bool(redis_client.eval(_ACQUIRE, 1, key, maximum, token))
-        except Exception:
-            _offline_until[_backend_id(cache)] = time.monotonic()+5
+        acquired = _local_slot(name, token, maximum)
+    elif isinstance(cache, RedisCache):
+        unavailable = True
+        if _offline_until.get(_backend_id(cache), 0) <= time.monotonic():
+            try:
+                redis_client = cache._cache.get_client(write=True)
+                key = cache.make_and_validate_key(key)
+                acquired = bool(redis_client.eval(_ACQUIRE, 1, key, maximum, token))
+                unavailable = False  # A full shared pool is not a cache outage.
+            except Exception:
+                _offline_until[_backend_id(cache)] = time.monotonic()+5
+                redis_client = None
+                if local_fallback:
+                    logger.warning('Shared sign-in capacity unavailable; bounded local capacity active.')
+    if unavailable and local_fallback:
+        # Opt-in only: keep Google sign-in available during Redis interruption.
+        # Password hashing still fails closed; shared saturation never bypasses.
+        redis_client = None
+        acquired = _local_slot(name, token, min(maximum, local_fallback))
     try:
         yield acquired
     finally:

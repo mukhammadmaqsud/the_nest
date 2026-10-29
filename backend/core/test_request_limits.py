@@ -6,12 +6,13 @@ from types import SimpleNamespace
 from pathlib import Path
 import subprocess
 import sys
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
+from django.core.cache.backends.redis import RedisCache
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
@@ -79,6 +80,47 @@ class AtomicBudgetTests(SimpleTestCase):
             pass
         with limits.password_slot() as acquired:
             self.assertTrue(acquired)
+
+
+@override_settings(REQUEST_LIMITS_ENABLED=True)
+class SigninCapacityFallbackTests(SimpleTestCase):
+    def setUp(self):
+        self.cache = RedisCache('redis://127.0.0.1:1/0', {'KEY_PREFIX': 'isolated-capacity-test'})
+        limits._leases.clear()
+        limits._offline_until.clear()
+        self.addCleanup(limits._leases.clear)
+        self.addCleanup(limits._offline_until.clear)
+
+    def test_google_outage_fallback_is_bounded_and_released_even_after_errors(self):
+        with patch('core.request_limits.caches', {'default': self.cache}), \
+             patch.object(self.cache._cache, 'get_client', side_effect=ConnectionError('private Redis error')) as connect:
+            with self.assertLogs('core.request_limits', level='WARNING') as logged, ExitStack() as stack:
+                self.assertTrue(stack.enter_context(limits.work_slot('google-workers', 8, local_fallback=2)))
+                self.assertTrue(stack.enter_context(limits.work_slot('google-workers', 8, local_fallback=2)))
+                self.assertFalse(stack.enter_context(limits.work_slot('google-workers', 8, local_fallback=2)))
+                with limits.password_slot() as acquired:
+                    self.assertFalse(acquired, 'password hashing keeps its fail-closed policy')
+            connect.assert_called_once()
+            self.assertNotIn('private Redis error', ''.join(logged.output))
+            with self.assertRaisesRegex(ValueError, 'provider failed'):
+                with limits.work_slot('google-workers', 8, local_fallback=2) as acquired:
+                    self.assertTrue(acquired)
+                    raise ValueError('provider failed')
+            self.assertEqual(limits._leases, {})
+            with limits.work_slot('google-workers', 1, local_fallback=2) as first:
+                self.assertTrue(first)
+                with limits.work_slot('google-workers', 1, local_fallback=2) as second:
+                    self.assertFalse(second, 'fallback also respects a lower configured capacity')
+
+    def test_full_shared_pool_never_uses_the_outage_fallback(self):
+        client = Mock()
+        client.eval.return_value = 0
+        with patch('core.request_limits.caches', {'default': self.cache}), \
+             patch.object(self.cache._cache, 'get_client', return_value=client):
+            with limits.work_slot('google-workers', 8, local_fallback=2) as acquired:
+                self.assertFalse(acquired)
+            self.assertEqual(limits._leases, {})
+            client.zrem.assert_not_called()
 
 
 class RedisBudgetTests(SimpleTestCase):
