@@ -39,7 +39,7 @@ def readable_workspace(data):
     pad = data.get('norpad')
     if not isinstance(pad, dict):
         return data
-    return {**data, 'norpad': {**pad, 'notes': [{**note, 'content': readable_content(note.get('content', ''))} for note in pad.get('notes', [])]}}
+    return {**data, 'norpad': {**pad, 'notes': [{**note, **({'content': readable_content(note['content'])} if 'content' in note else {})} for note in pad.get('notes', [])]}}
 
 
 def protect_rich_content(previous, incoming):
