@@ -50,3 +50,19 @@ self.addEventListener('fetch', event => {
     })());
   }
 });
+
+// A completion notification always opens the real Timer route. Existing app
+// windows navigate through React, preserving unsent notes and offline drafts.
+self.addEventListener('notificationclick', event => {
+  if (event.notification.data?.kind !== 'timer') return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = windows.find(client => {
+      const url = new URL(client.url);
+      return url.origin === self.location.origin && (/^\/app(?:\/|$)/.test(url.pathname) || url.pathname === '/profile');
+    });
+    if (app) { await app.focus(); app.postMessage({ type: 'ANORDESK_TIMER_OPEN' }); }
+    else await self.clients.openWindow('/app/timer');
+  })());
+});

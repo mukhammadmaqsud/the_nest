@@ -1294,5 +1294,20 @@
   "offline.toolsHint": "Work with notes saved on this device or start a Timer session. Changes sync when your connection returns.",
   "offline.networkHint": "Sign-in, RuddyAI, Messenger and trash require an internet connection.",
   "offline.notPrepared": "An offline copy is not ready yet. Open your account once while connected on this device.",
-  "error.serverBusy": "The server is busy. Please wait a moment and retry."
+  "error.serverBusy": "The server is busy. Please wait a moment and retry.",
+  "timerAlert.focusTitle": "Study session complete",
+  "timerAlert.focusBody": "Your session is finished. You can take a break now.",
+  "timerAlert.breakTitle": "Break complete",
+  "timerAlert.breakBody": "Ready to begin your next session?",
+  "timerAlert.dismiss": "Got it",
+  "timerAlert.settings": "Sound and notifications",
+  "timerAlert.sound": "Completion sound",
+  "timerAlert.test": "Test sound",
+  "timerAlert.soundBlocked": "Sound could not start. Check the browser sound settings and your device volume.",
+  "timerAlert.enable": "Enable notifications",
+  "timerAlert.enabled": "Notifications enabled",
+  "timerAlert.blocked": "Notifications are blocked. Enable them in the browser’s site settings.",
+  "timerAlert.unsupported": "This browser does not support system notifications. Sound and the in-app notice remain available.",
+  "timerAlert.keepAwake": "Keep the screen awake while the timer runs",
+  "timerAlert.backgroundHint": "If your phone suspends or closes the app, the alert can be delayed. Keep the app open for timely alerts."
 }

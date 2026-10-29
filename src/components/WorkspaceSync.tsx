@@ -73,7 +73,9 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       const normalized = normalize(data);
       try {
         useNorPadStore.setState(normalized.norpad);
-        useTimerStore.setState({ ...normalized.timer, today: localDay(), announcement: '' });
+        const completion = useTimerStore.getState().completion;
+        const keepCompletion = ready && completion && !normalized.timer.hasStarted && normalized.timer.mode === completion.nextMode;
+        useTimerStore.setState({ ...normalized.timer, today: localDay(), announcement: '', completion: keepCompletion ? completion : null });
       } finally { applying = false; }
     };
     const acceptRemote = (response: Payload) => {

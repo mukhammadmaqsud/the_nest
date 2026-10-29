@@ -6,6 +6,7 @@ export type TimerMode = 'pomodoro' | 'shortBreak' | 'longBreak';
 export interface TimerSettings { pomodoro: number; shortBreak: number; longBreak: number }
 export interface FocusTotals { focusSeconds: number; completedSessions: number }
 export interface FocusSession { id: string; task: string; focusSeconds: number; completedAt: number }
+export interface TimerCompletion { id: string; mode: TimerMode; nextMode: TimerMode; deadline: number }
 export const localDay = (timestamp = Date.now()) => {
   const d = new Date(timestamp);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -32,6 +33,7 @@ interface TimerState {
   dailyTotals: Record<string, FocusTotals>;
   today: string;
   announcement: string;
+  completion: TimerCompletion | null;
   history: FocusSession[];
   dailyGoalMinutes: number;
   setDailyGoal: (minutes: number) => void;
@@ -43,6 +45,7 @@ interface TimerState {
   setTask: (task: string) => void;
   setMode: (mode: TimerMode) => void;
   updateSettings: (patch: Partial<TimerSettings>) => void;
+  dismissCompletion: () => void;
 }
 const idle = (mode: TimerMode, settings: TimerSettings) => ({
   mode, timeLeft: settings[mode], remainingMs: settings[mode] * 1000,
@@ -52,14 +55,14 @@ const idle = (mode: TimerMode, settings: TimerSettings) => ({
 // Persist the absolute deadline so running sessions include time spent away.
 export const useTimerStore = create<TimerState>()(persist((set, get) => ({
   ...idle('pomodoro', defaults), settings: defaults, pomodoroCount: 0,
-  task: '', dailyTotals: {}, today: localDay(), announcement: '',
+  task: '', dailyTotals: {}, today: localDay(), announcement: '', completion: null,
   history: [], dailyGoalMinutes: 120,
   setDailyGoal: minutes => { if (Number.isFinite(minutes)) set({ dailyGoalMinutes: Math.min(960, Math.max(15, Math.round(minutes))) }); },
   setTask: (task) => { if (!get().hasStarted) set({ task: task.slice(0, 160) }); },
   start: () => {
     const s = get();
     if (s.isRunning || (s.mode === 'pomodoro' && !s.task.trim())) return;
-    set({ isRunning: true, hasStarted: true, task: s.task.trim(), deadline: Date.now() + s.remainingMs, announcement: '' });
+    set({ isRunning: true, hasStarted: true, task: s.task.trim(), deadline: Date.now() + s.remainingMs, announcement: '', completion: null });
   },
   pause: () => {
     get().tick();
@@ -68,7 +71,8 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
     const remainingMs = Math.max(0, s.deadline - Date.now());
     set({ remainingMs, timeLeft: Math.ceil(remainingMs / 1000), isRunning: false, deadline: null });
   },
-  reset: () => { const s = get(); set({ ...idle(s.mode, s.settings), announcement: '' }); },
+  reset: () => { const s = get(); set({ ...idle(s.mode, s.settings), announcement: '', completion: null }); },
+  dismissCompletion: () => set({ completion: null, announcement: '' }),
   skip: () => {
     const wasRunning = get().isRunning;
     get().tick();
@@ -76,7 +80,7 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
     if (wasRunning && !s.isRunning) return;
     // A skipped focus session never earns focus time or a cycle dot.
     const mode = s.mode === 'pomodoro' ? 'shortBreak' : 'pomodoro';
-    set({ ...idle(mode, s.settings), pomodoroCount: s.mode === 'longBreak' ? 0 : s.pomodoroCount, announcement: t("Session skipped. No focus time added.") });
+    set({ ...idle(mode, s.settings), pomodoroCount: s.mode === 'longBreak' ? 0 : s.pomodoroCount, announcement: t("Session skipped. No focus time added."), completion: null });
   },
   tick: () => {
     const s = get();
@@ -103,12 +107,13 @@ export const useTimerStore = create<TimerState>()(persist((set, get) => ({
         completedSessions: previous.completedSessions + 1,
       } } : s.dailyTotals,
       announcement: focus ? t("Focus session complete. You earned a break.") : t("Break complete. Ready for your next intention."),
+      completion: { id: `${s.mode}:${s.deadline}`, mode: s.mode, nextMode: mode, deadline: s.deadline },
     });
   },
   setMode: (mode) => {
     const s = get();
     if (s.hasStarted || mode === s.mode) return;
-    set({ ...idle(mode, s.settings), pomodoroCount: s.pomodoroCount >= 4 && mode === 'pomodoro' ? 0 : s.pomodoroCount, announcement: '' });
+    set({ ...idle(mode, s.settings), pomodoroCount: s.pomodoroCount >= 4 && mode === 'pomodoro' ? 0 : s.pomodoroCount, announcement: '', completion: null });
   },
   updateSettings: (patch) => {
     const s = get();

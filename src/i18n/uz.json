@@ -1294,5 +1294,20 @@
   "offline.toolsHint": "Shu qurilmadagi konspektlaringiz bilan ishlang yoki Timer’da mashg‘ulot boshlang. Internet qaytganda o‘zgarishlar sinxronlanadi.",
   "offline.networkHint": "Kirish, RuddyAI, Messenger va savat uchun internet kerak.",
   "offline.notPrepared": "Offline nusxa hali tayyor emas. Bu qurilmada hisobingizni bir marta internet bilan oching.",
-  "error.serverBusy": "Server hozir band. Bir oz kutib, qayta urinib ko‘ring."
+  "error.serverBusy": "Server hozir band. Bir oz kutib, qayta urinib ko‘ring.",
+  "timerAlert.focusTitle": "O‘qish vaqti tugadi",
+  "timerAlert.focusBody": "Mashg‘ulot yakunlandi. Endi dam olishingiz mumkin.",
+  "timerAlert.breakTitle": "Dam olish vaqti tugadi",
+  "timerAlert.breakBody": "Keyingi mashg‘ulotni boshlashga tayyormisiz?",
+  "timerAlert.dismiss": "Tushunarli",
+  "timerAlert.settings": "Signal va bildirishnomalar",
+  "timerAlert.sound": "Ovozli signal",
+  "timerAlert.test": "Ovozni tekshirish",
+  "timerAlert.soundBlocked": "Ovoz yoqilmadi. Brauzer sozlamalari va qurilmaning ovoz balandligini tekshiring.",
+  "timerAlert.enable": "Bildirishnomani yoqish",
+  "timerAlert.enabled": "Bildirishnomalar yoqilgan",
+  "timerAlert.blocked": "Bildirishnomalar bloklangan. Yoqish uchun brauzerning sayt sozlamalarini oching.",
+  "timerAlert.unsupported": "Bu brauzer tizim bildirishnomalarini qo‘llamaydi. Ovoz va ilova ichidagi xabar ishlaydi.",
+  "timerAlert.keepAwake": "Timer ishlayotganda ekranni ochiq saqlash",
+  "timerAlert.backgroundHint": "Telefon ilovani to‘xtatsa yoki butunlay yopsangiz, signal kechikishi mumkin. Vaqtida signal uchun ilovani ochiq qoldiring."
 }

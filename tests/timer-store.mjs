@@ -35,11 +35,18 @@ try {
   s().updateSettings({ pomodoro: 60 }); assert.equal(s().settings.pomodoro, 1500);
   now = s().deadline + 90000; s().tick(); s().tick();
   assert.equal(s().mode, 'shortBreak');
+  const focusAlert = s().completion;
+  assert.equal(focusAlert.mode, 'pomodoro');
+  assert.equal(focusAlert.nextMode, 'shortBreak');
+  s().tick(); assert.equal(s().completion, focusAlert, 'one completion event per deadline');
+  assert.ok(!('completion' in JSON.parse(storage.get('anordesk-timer')).state), 'notification events must not sync or persist as fresh alarms');
   assert.deepEqual(selectTodayFocus(s()), { focusSeconds: 1500, completedSessions: 1 });
   s().skip(); s().start(); s().skip();
+  assert.equal(s().completion, null, 'skip does not raise a completion alarm');
   assert.equal(s().pomodoroCount, 1, 'skip does not earn a dot');
   assert.equal(selectTodayFocus(s()).completedSessions, 1);
   s().start(); now = s().deadline; s().pause();
+  assert.equal(s().completion.mode, 'shortBreak', 'short breaks announce their own completion');
   assert.equal(s().mode, 'pomodoro', 'pause at expiry completes break');
   assert.equal(selectTodayFocus(s()).completedSessions, 1, 'break earns no focus');
   for (let i = 0; i < 3; i++) {
@@ -47,6 +54,10 @@ try {
     if (i < 2) s().skip();
   }
   assert.equal(s().mode, 'longBreak'); assert.equal(s().pomodoroCount, 4);
+  s().start(); now = s().deadline; s().tick();
+  assert.equal(s().completion.mode, 'longBreak', 'long breaks also announce completion');
+  s().dismissCompletion(); assert.equal(s().completion, null);
+  s().setMode('longBreak');
   s().skip(); assert.equal(s().pomodoroCount, 0);
   now = new Date(2026, 8, 27, 23, 30).getTime();
   s().start(); const completionDay = localDay(s().deadline);

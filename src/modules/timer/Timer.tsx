@@ -8,13 +8,15 @@ import DailyGoal from './DailyGoal';
 import { useState } from 'react';
 import { Settings2, Check, ChevronDown } from 'lucide-react';
 import { useBackLayer } from '@/lib/useBackLayer';
+import AlertSettings, { NotificationControl } from './AlertSettings';
+import { prepareTimerSound } from './alerts';
 
 export default function Timer() {
-  const { mode, timeLeft, isRunning, hasStarted, settings, task, setTask, announcement, start, history, updateSettings } = useTimerStore();
+  const { mode, timeLeft, isRunning, hasStarted, settings, task, setTask, announcement, completion, start, history, updateSettings } = useTimerStore();
   const totals = useTimerStore(selectTodayFocus);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const showSettings = settingsOpen && !isRunning;
+  const showSettings = settingsOpen;
   const showHistory = historyOpen && !isRunning;
   useBackLayer(showSettings, () => setSettingsOpen(false), 20);
   useBackLayer(showHistory, () => setHistoryOpen(false), 20);
@@ -24,7 +26,7 @@ export default function Timer() {
     <div className="mx-auto flex min-h-full max-w-5xl flex-col items-center px-4 py-3 sm:px-10 sm:py-6">
       <header className="flex w-full items-center justify-between gap-4">
         <h1 className="app-page-title text-zinc-200">{t('Timer')}</h1>
-        <button onClick={() => setSettingsOpen(value => !value)} disabled={isRunning} title={isRunning ? t('Pause your session to open settings') : t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft disabled:opacity-30"><Settings2 size={16} />{t('Timer settings')}</button>
+        <button onClick={() => setSettingsOpen(value => !value)} title={t('Timer settings')} aria-expanded={showSettings} aria-controls="focus-settings" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-zinc-400 transition-colors hover:bg-accent-muted hover:text-accent-soft"><Settings2 size={16} />{t('Timer settings')}</button>
       </header>
       <div id="focus-settings" inert={!showSettings} className={`grid w-full max-w-2xl transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none ${showSettings ? 'mt-6 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'}`}><div className="min-h-0 overflow-hidden">
       <section className="rounded-3xl border border-[var(--accent-border)] theme-surface p-5 sm:p-6">
@@ -35,11 +37,12 @@ export default function Timer() {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">{[[15, 3], [25, 5], [45, 10], [50, 10]].map(([focus, rest]) => <button key={focus} disabled={hasStarted} onClick={() => updateSettings({ pomodoro: focus * 60, shortBreak: rest * 60 })} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-accent hover:text-accent-soft disabled:opacity-30">{t('timerPreset', { focus, rest })}</button>)}</div>
         {hasStarted && <p className="mt-4 text-xs text-accent-soft">{t("Finish or reset this session to change its rhythm.")}</p>}
+        <AlertSettings />
       </section>
       </div></div>
 
       <div className="flex w-full flex-1 flex-col items-center justify-center py-4 sm:py-10">
-        <form className="w-full max-w-sm text-center" onSubmit={event => { event.preventDefault(); start(); }}>
+        <form className="w-full max-w-sm text-center" onSubmit={event => { event.preventDefault(); prepareTimerSound(); start(); }}>
           {mode === 'pomodoro' ? <>
             <label htmlFor="focus-intention" className="text-base text-zinc-400">{t('What will you work on?')}</label>
             {hasStarted ? <p className="mt-3 break-words text-lg font-medium text-zinc-100">{task}</p> : <input id="focus-intention" value={task} onChange={event => setTask(event.target.value)} maxLength={160} placeholder={t('For example, read a book')} aria-describedby="intent-hint" className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.025] px-5 py-3.5 text-center text-base text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-accent" />}
@@ -53,8 +56,9 @@ export default function Timer() {
           </div>
         </div>
         <Controls />
+        <div className="mt-1 max-w-sm text-center"><NotificationControl /></div>
         <p id="intent-hint" className="sr-only">{mode === 'pomodoro' && !task.trim() ? t('Name your intention to begin.') : ''}</p>
-        <p role="status" aria-live="polite" className={announcement ? 'mt-4 max-w-sm text-center text-sm text-zinc-400' : 'sr-only'}>{announcement}</p>
+        <p role="status" aria-live="polite" className={announcement && !completion ? 'mt-4 max-w-sm text-center text-sm text-zinc-400' : 'sr-only'}>{!completion && announcement}</p>
         <div className="mt-5 w-full max-w-md sm:mt-7"><DailyGoal /></div>
       </div>
       <section className="w-full max-w-md border-t border-white/[0.06] pt-4">
