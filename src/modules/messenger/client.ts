@@ -155,7 +155,7 @@ export class MessengerClient {
       if (error instanceof ApiError) {
         const details = error.details;
         const code = details && typeof details === 'object' && 'code' in details ? String(details.code) : '';
-        throw new ChatFailure(error.status === 401 ? 'unauthorized' : error.status === 429 ? 'rate_limited' : error.status === 0 || error.status >= 500 ? 'unavailable' : code || 'invalid');
+        throw new ChatFailure(error.status === 401 ? 'unauthorized' : error.status === 429 ? 'rate_limited' : error.status === 0 || error.status >= 500 || error.status === 404 && !code ? 'unavailable' : code || 'invalid');
       }
       throw error;
     }

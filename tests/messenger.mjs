@@ -69,7 +69,7 @@ export class ApiError extends Error {
  constructor(message,status,details){super(message);this.status=status;this.details=details;}
 }
 export async function api(path,options){
- if(path==='/messenger/action/'){globalThis.__messengerCommands??=[];globalThis.__messengerCommands.push(JSON.parse(options.body));return globalThis.__messengerSnapshot.history;}
+ if(path==='/messenger/action/'){if(globalThis.__messengerCommandFailure)throw new ApiError('Action failed',globalThis.__messengerCommandFailure.status,globalThis.__messengerCommandFailure.details);globalThis.__messengerCommands??=[];globalThis.__messengerCommands.push(JSON.parse(options.body));return globalThis.__messengerSnapshot.history;}
  if(path.startsWith('/messenger/inbox/')||path.startsWith('/messenger/conversations/')){
   globalThis.__messengerReadRequests.push(path);
   if(globalThis.__messengerReadDelay)await globalThis.__messengerReadDelay;
@@ -112,6 +112,11 @@ try{
  const cursor={at:text.createdAt,id:'1',pinned:true};
  await client.read('inbox',{before:cursor});
  assert.deepEqual(JSON.parse(new URL(globalThis.__messengerReadRequests.at(-1),'https://anordesk.uz').searchParams.get('before')),cursor);
+ globalThis.__messengerCommandFailure={status:404,details:{}};
+ await assert.rejects(client.command('send'),error=>error.code==='unavailable','a rolling deployment must keep the queued send retryable while the new route is not live');
+ globalThis.__messengerCommandFailure={status:404,details:{code:'not_found'}};
+ await assert.rejects(client.command('send'),error=>error.code==='not_found','a real missing conversation is not retried forever');
+ delete globalThis.__messengerCommandFailure;
  client.start();await tick();const socket=FakeSocket.instances.at(-1);
  assert.equal(socket.url,'wss://anordesk.uz/ws/messenger/');
  socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token'});
