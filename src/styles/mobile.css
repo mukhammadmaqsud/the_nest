@@ -114,9 +114,30 @@ html[data-app-runtime='installed'] #landing-static { display:none; }
 @media(max-width:767px) {
  .app-writing-layout[data-visual-viewport=true] { position:fixed; inset-inline:0; top:var(--writing-top,0px); }
 }
-.timer-duration-field { display:flex; align-items:center; gap:10px; flex:0 0 auto !important; color:var(--ui-muted); }
-.timer-duration-field input { width:80px; min-height:44px; padding:10px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); font-size:16px; text-align:center; }
-.timer-duration-field input:focus-visible,.timer-presets select:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.timer-duration-field { display:flex; align-items:center; gap:8px; flex:0 0 auto !important; padding:0 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); color:var(--ui-muted); font-size:12px; }
+.timer-duration-field input { width:48px; min-height:44px; padding:10px 0; border:0; background:transparent; color:var(--ui-text); font-size:16px; font-weight:500; font-variant-numeric:tabular-nums; text-align:center; appearance:textfield; }
+.timer-duration-field input::-webkit-inner-spin-button,.timer-duration-field input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.timer-duration-field:focus-within { outline:2px solid var(--accent-text); outline-offset:2px; }
+.timer-duration-field input:focus-visible { outline:none; }
 .timer-duration-field input:disabled { opacity:.5; }
-.timer-presets { display:grid; gap:10px; margin-top:24px; color:var(--ui-muted); font-size:13px; }
-.timer-presets select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); font-size:14px; }
+.timer-presets { margin-top:24px; }
+
+/* Shared, themed choice controls: no operating-system picker sheet. */
+.settings-select { display:flex; flex-direction:column; gap:8px; min-width:0; color:var(--ui-muted); font-size:13px; line-height:1.6; }
+.settings-select-trigger { display:flex; align-items:center; gap:12px; min-height:46px; width:100%; padding:11px 12px; border:1px solid #ffffff12; border-radius:8px; background:var(--ui-surface); color:#e4e4e7; text-align:left; font-size:13px; line-height:1.6; transition:border-color .16s ease,background .16s ease; }
+.settings-select-trigger > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.settings-select-trigger > svg { flex-shrink:0; color:#85858f; transition:transform .16s ease,color .16s ease; }
+.settings-select-trigger[aria-expanded=true] { border-color:var(--accent-border); background:var(--ui-panel); }
+.settings-select-trigger[aria-expanded=true] > svg { color:var(--accent-text); transform:rotate(180deg); }
+.settings-select-trigger:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.settings-select-trigger:disabled { opacity:.5; cursor:not-allowed; }
+.settings-select-popup { position:fixed; inset:auto; margin:0; padding:6px; max-height:280px; overflow-y:auto; overscroll-behavior:contain; border:1px solid #ffffff1a; border-radius:14px; background:var(--ui-panel); color:#e4e4e7; color-scheme:dark; box-shadow:0 12px 36px #0005; z-index:80; }
+.settings-select-popup:popover-open,.settings-select-popup[data-fallback]:not([hidden]) { animation:settings-select-enter .14s ease-out both; }
+.settings-select-popup[data-fallback] { position:static; width:100%; }
+.settings-select-option { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border-radius:9px; font-size:13px; line-height:1.6; cursor:pointer; }
+.settings-select-option > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.settings-select-option > svg { flex-shrink:0; color:var(--accent-text); }
+.settings-select-option.is-active { background:#ffffff08; }
+.settings-select-option[aria-selected=true] { color:var(--accent-text); background:var(--accent-muted); }
+@keyframes settings-select-enter { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+@media(prefers-reduced-motion:reduce) { .settings-select-trigger { transition:none; } .settings-select-popup:popover-open,.settings-select-popup[data-fallback]:not([hidden]) { animation:none; } }

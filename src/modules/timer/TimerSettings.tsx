@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { t } from '@/i18n';
 import SettingsPanel from '@/components/ui/SettingsPanel';
+import SettingsSelect from '@/components/ui/SettingsSelect';
 import { useTimerStore } from '@/store/useTimerStore';
 import AlertSettings from './AlertSettings';
 
@@ -31,10 +32,13 @@ export default function TimerSettings({ onClose }: { onClose: () => void }) {
       <form onSubmit={save} data-app-unsaved={dirty}>
         <h3 className="settings-section-title">{t('timerSettings.duration')}</h3>
         {modes.map(mode => <label key={mode} className="settings-row"><span>{t(mode === 'pomodoro' ? 'Pomodoro' : mode === 'shortBreak' ? 'Short Break' : 'Long Break')}</span><span className="timer-duration-field"><input type="number" inputMode="numeric" min={1} max={180} step={1} required disabled={hasStarted} value={draft[mode]} onChange={event => setDraft({ ...draft, [mode]: event.target.value })} /><span>{t('timerSettings.minutes')}</span></span></label>)}
-        <label className="timer-presets"><span>{t('timerSettings.preset')}</span><select disabled={hasStarted} value={preset ? preset[0] : ''} onChange={event => {
-          const value = presets.find(([focus]) => focus === Number(event.target.value));
+        <div className="timer-presets"><SettingsSelect label={t('timerSettings.preset')} disabled={hasStarted} value={preset ? String(preset[0]) : ''} options={[
+          { value: '', label: t('timerSettings.custom') },
+          ...presets.map(([focus, rest]) => ({ value: String(focus), label: t('timerPreset', { focus, rest }) })),
+        ]} onChange={selected => {
+          const value = presets.find(([focus]) => focus === Number(selected));
           if (value) setDraft({ ...draft, pomodoro: String(value[0]), shortBreak: String(value[1]) });
-        }}><option value="">{t('timerSettings.custom')}</option>{presets.map(([focus, rest]) => <option key={focus} value={focus}>{t('timerPreset', { focus, rest })}</option>)}</select></label>
+        }} /></div>
         <p className="settings-hint">{t(hasStarted ? 'Finish or reset this session to change its rhythm.' : 'timerSettings.longBreakHint')}</p>
         <div className="settings-footer"><button type="button" className="app-button app-button-secondary" onClick={onClose}>{t('Cancel')}</button><button type="submit" className="app-button app-button-primary">{t(dirty && !hasStarted ? 'Save' : 'Done')}</button></div>
       </form>

@@ -8,7 +8,7 @@ import ProfilePhotoField from '@/modules/profile/ProfilePhotoField';
 import { AppUpdateSettings } from '@/components/AppUpdates';
 import type { MessengerAppearance } from './appearance';
 import { settingsTitles, type MessengerSettingsPage } from './settingsNavigation';
-import SettingsSelect from './SettingsSelect';
+import SettingsSelect from '@/components/ui/SettingsSelect';
 import { useLocation } from 'react-router-dom';
 import { ContactEditor, ContactsPanel } from './Contacts';
 import type { ChatPerson } from './protocol';

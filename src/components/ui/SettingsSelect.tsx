@@ -16,6 +16,7 @@ export default function SettingsSelect<Value extends string>({ label, value, opt
   const selected = Math.max(0, options.findIndex(option => option.value === value));
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(selected);
+  if (disabled && open) setOpen(false);
   const expanded = () => nativePopover ? !!popup.current?.matches(':popover-open') : open;
 
   const position = useCallback(() => {
@@ -34,9 +35,10 @@ export default function SettingsSelect<Value extends string>({ label, value, opt
     const above = bounds.top - topEdge - 6;
     const down = below >= height || below >= above;
     const available = Math.max(0, down ? below : above);
-    element.style.maxHeight = `${Math.min(280, available)}px`;
+    const visibleHeight = Math.min(height, available, bottomEdge - topEdge);
+    element.style.maxHeight = `${Math.max(0, Math.min(280, available, bottomEdge - topEdge))}px`;
     element.style.left = `${Math.max(leftEdge, Math.min(bounds.left, rightEdge - element.offsetWidth))}px`;
-    element.style.top = `${Math.max(topEdge, down ? bounds.bottom + 6 : bounds.top - Math.min(height, available) - 6)}px`;
+    element.style.top = `${Math.max(topEdge, Math.min(down ? bounds.bottom + 6 : bounds.top - visibleHeight - 6, bottomEdge - visibleHeight))}px`;
   }, []);
 
   const close = () => {
@@ -50,10 +52,15 @@ export default function SettingsSelect<Value extends string>({ label, value, opt
     setOpen(true);
   };
   const choose = (index: number) => {
+    if (disabled) return;
     onChange(options[index].value);
     close();
     trigger.current?.focus({ preventScroll: true });
   };
+  useEffect(() => {
+    if (!disabled) return;
+    if (nativePopover) popup.current?.hidePopover();
+  }, [disabled]);
   useBackLayer(open, close, 200);
   useEffect(() => {
     if (!open) return;
@@ -107,18 +114,18 @@ export default function SettingsSelect<Value extends string>({ label, value, opt
       if (match >= 0) { event.preventDefault(); if (visible) setActive(match); else show(match); }
     }
   };
-  return <div ref={root} className="chat-settings-field">
+  return <div ref={root} className="settings-select">
     <label id={`${id}-label`} htmlFor={`${id}-trigger`}>{label}</label>
-    <button ref={trigger} id={`${id}-trigger`} type="button" role="combobox" className="chat-select-trigger" disabled={disabled}
+    <button ref={trigger} id={`${id}-trigger`} type="button" role="combobox" className="settings-select-trigger" disabled={disabled}
       aria-labelledby={`${id}-label ${id}-value`} aria-controls={`${id}-list`} aria-expanded={open} aria-haspopup="listbox"
       aria-activedescendant={open ? `${id}-option-${active}` : undefined} onKeyDown={keydown} onClick={() => expanded() ? close() : show()}>
       <span id={`${id}-value`}>{options[selected].label}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
-    <div ref={popup} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className="chat-select-popup"
+    <div ref={popup} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className="settings-select-popup"
       popover={nativePopover ? 'auto' : undefined} hidden={!nativePopover && !open} data-fallback={!nativePopover || undefined}
       onBeforeToggle={event => setOpen(event.newState === 'open')} onMouseDown={event => event.preventDefault()}>
       {options.map((option, index) => <div key={option.value} id={`${id}-option-${index}`} role="option" aria-selected={value === option.value}
-        className={`chat-select-option ${active === index ? 'is-active' : ''}`} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>
+        className={`settings-select-option ${active === index ? 'is-active' : ''}`} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>
         <span>{option.label}</span>{value === option.value && <Check size={16} aria-hidden="true" />}
       </div>)}
     </div>
