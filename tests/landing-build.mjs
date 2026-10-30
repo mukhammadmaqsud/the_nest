@@ -20,7 +20,11 @@ assert.equal(read('../dist/googleb6d57ee9740f3cb6.html').trim(), 'google-site-ve
 const structured = JSON.parse(home.match(/<script id="anordesk-structured-data" type="application\/ld\+json">(.*?)<\/script>/s)[1]);
 assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.url === 'https://anordesk.uz/'));
 assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.name === 'AnorDesk' && item.alternateName === 'AnorDesk.uz'));
-assert.ok(home.includes('<noscript><link rel="stylesheet"'));
+const manifest = JSON.parse(read('../dist/.vite/manifest.json'));
+const landing = manifest['src/modules/landing/LandingPage.tsx'];
+const inlineStyles = home.match(/<style id="landing-styles">(.*?)<\/style>/s)?.[1];
+assert.ok(inlineStyles && home.indexOf('<style id="landing-styles">') < home.indexOf('</head>'), 'the first public paint has its styles before any body content');
+for (const file of landing.css) assert.ok(inlineStyles.includes(read('../dist/' + file)), 'compiled public styles arrive with HTML without waiting for JavaScript or a CSS request');
 assert.equal(matchesFallback.test('/'), false, 'Vercel must serve the public index at the root');
 assert.equal(read('../dist/landing.html'), home, 'legacy alias retains the same canonical public content');
 for (const source of ['/index.html', '/landing.html']) {
@@ -32,7 +36,7 @@ assert.ok(config.redirects.some(rule => rule.source === '/' && rule.has?.some(co
 assert.equal(fallback.destination, '/app-shell.html');
 assert.ok(shell.includes('<div id="root"></div>'));
 assert.ok(shell.includes('<meta name="robots" content="noindex, follow"'));
-assert.ok(!/landing-static|landing-bootstrap|anordesk-structured-data|rel="canonical"/.test(shell));
+assert.ok(!/landing-static|landing-bootstrap|landing-styles|anordesk-structured-data|rel="canonical"/.test(shell));
 for (const path of ['/auth', '/app', '/app/norpad', '/teacher', '/chat', '/u/study.notes']) {
   assert.equal(matchesFallback.test(path), true, `${path}: use the private SPA shell`);
 }
@@ -58,10 +62,10 @@ for (const mode of ['browser', 'standalone', 'ios', 'remembered']) {
     assert.ok(!appended.some(item => item.rel === 'stylesheet' || item.rel === 'modulepreload'), 'app must not preload public CSS or JS');
   } else {
     assert.equal(redirects.length, 0);
-    assert.ok(appended.some(item => item.rel === 'stylesheet'));
+    assert.ok(!appended.some(item => item.rel === 'stylesheet'), 'public styling is already in the HTML and never depends on bootstrap-created links');
     assert.ok(appended.some(item => item.rel === 'modulepreload'));
     for (const item of appended) assert.ok(existsSync(new URL('../dist' + item.href, import.meta.url)));
     assert.equal(document.documentElement.dataset.appRuntime, undefined);
   }
 }
-console.log('PASS: browser-first public entry, installed private entry before paint, private shell isolation and genuine search metadata');
+console.log('PASS: styled public HTML before JavaScript/CSS requests, installed private entry before paint, private shell isolation and genuine search metadata');

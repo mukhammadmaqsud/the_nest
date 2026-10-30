@@ -50,6 +50,8 @@ Automatic update checking and the update banner mount only inside an authenticat
 
 Run `npm run build && node tests/landing-build.mjs` to check the actual production files and hosting route contract. This checks that `/` is not caught by the SPA fallback, the public index contains readable content and metadata, private entries receive only the empty shell, and browser root visits receive public styles while installed/private entry stays isolated.
 
+The public HTML includes the compiled landing stylesheet directly in its head. Its first paint no longer waits for JavaScript to insert a CSS link, so slow scripts or a delayed landing CSS request cannot expose the unstyled page. The interactive import still loads CSS for ordinary SPA navigation from another route. Private `app-shell.html` contains no landing styles, and the installed-root bootstrap retains its before-paint redirect. A prerender marker on the existing root prevents the already-visible hero and product image from replaying their entrance when React takes over; rotating words, videos and scroll effects are retained.
+
 ## Installed viewport and zoom
 
 Installed windows request a fixed initial scale with native page zoom disabled and `touch-action: pan-x pan-y`. Only installed windows attach multi-touch/gesture, Ctrl-wheel and zoom-key handlers; normal browser visits attach none of these handlers. One-finger scrolling, selection, editing and ordinary text shortcuts remain available. Hardware touch/screen dimensions supply the phone viewport width even when Chrome sends a desktop UA. Keyboard resize and orientation updates are handled without repeatedly changing the same meta value.

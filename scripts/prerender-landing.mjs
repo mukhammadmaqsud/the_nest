@@ -43,8 +43,12 @@ try {
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escape(seo.description)}" />`);
   // Only the public root receives this bootstrap. Browsers and crawlers keep
   // its real HTML; installed windows switch to private entry before first paint.
-  const bootstrap = `<script id="landing-bootstrap">(()=>{if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches){document.documentElement.dataset.appRuntime='installed';const hidden=document.createElement('style');hidden.textContent='#landing-static{display:none}';document.head.append(hidden);location.replace('/app?launch=installed');return}for(const href of ${JSON.stringify(landing.css)}){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+href;document.head.append(link)}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
-  const styles = landing.css.map(file => `<link rel="stylesheet" href="/${file}" />`).join('');
+  const bootstrap = `<script id="landing-bootstrap">(()=>{if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches){document.documentElement.dataset.appRuntime='installed';const hidden=document.createElement('style');hidden.textContent='#landing-static{display:none}';document.head.append(hidden);location.replace('/app?launch=installed');return}const preload=document.createElement('link');preload.rel='modulepreload';preload.href='/${landing.file}';document.head.append(preload)})();</script>`;
+  // The prerendered page can paint before dynamically inserted CSS arrives.
+  // Include its small, compiled stylesheet in the public HTML so that its first
+  // paint is styled even while JavaScript or the later CSS request is delayed.
+  // Private entries were already written above and never receive these styles.
+  const styles = (await Promise.all(landing.css.map(file => readFile(resolve(root, 'dist', file), 'utf8')))).join('\n').replace(/<\/style/gi, '<\\/style');
   const verifications = [...new Set([process.env.GOOGLE_SITE_VERIFICATION, seo.googleSiteVerification].filter(Boolean))];
   const extra = [
     `<link rel="canonical" href="${seo.url}" />`,
@@ -57,7 +61,7 @@ try {
     ...verifications.map(verification => `<meta name="google-site-verification" content="${escape(verification)}" />`),
     `<script id="anordesk-structured-data" type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`,
     bootstrap,
-    `<noscript>${styles}</noscript>`,
+    `<style id="landing-styles">${styles}</style>`,
   ].join('\n    ');
   document = document.replace('</head>', `${extra}\n  </head>`);
   await Promise.all(['index.html', 'landing.html'].map(file => writeFile(resolve(root, 'dist', file), document)));

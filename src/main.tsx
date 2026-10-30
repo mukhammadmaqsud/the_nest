@@ -50,6 +50,7 @@ const mount = () => createRoot(rootEl).render(
 // Installed windows never preload or display the public landing.
 // Private app entries use their separate shell and never import the landing.
 if (window.location.pathname === '/' && !isInstalledApp() && document.getElementById('landing-static')) {
+  rootEl.dataset.landingPrerendered = 'true';
   void import('./modules/landing/LandingPage').then(mount).catch(() => {
     // Keep readable HTML and real navigation links if this chunk is unavailable.
   });

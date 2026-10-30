@@ -28,6 +28,9 @@
 .landing-mobile-menu a { display:flex; align-items:center; min-height:48px; font-size:16px; }
 .landing-hero { padding-top:72px; }
 .landing-hero-copy { margin-inline:auto; text-align:center; }
+/* The server-rendered hero is already visible; do not replay its entrance
+   when the interactive page replaces it. Word/video/scroll motion stays active. */
+#root[data-landing-prerendered] .landing-hero-copy,#root[data-landing-prerendered] .landing-product-image { animation:none; }
 .landing-hero h1 { font-size:clamp(40px,4.45vw,64px); font-weight:600; line-height:1.14; letter-spacing:-.045em; }
 .landing-hero h1>span { display:block; }
 .landing-hero-second { margin-top:2px; }
