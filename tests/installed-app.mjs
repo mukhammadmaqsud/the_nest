@@ -144,8 +144,8 @@ console.log('PASS: early installation offer survives route loading, duplicate cl
       const pending = unavailable.appInstall.install();expire();assert.equal(await pending, 'unavailable');assert.equal(unavailable.appInstall.getSnapshot().installing, false, 'waiting for a browser offer is bounded');
     } finally { globalThis.setTimeout = set;globalThis.clearTimeout = clear; }
 
-    for(const id of ['https://anordesk.uz/chat', 'https://anordesk.uz/']) {
-      globalThis.window = fakeWindow();window.navigator.getInstalledRelatedApps = async () => [{ platform:'webapp', id }];const related = await load();related.listenForAppInstall();await Promise.resolve();assert.equal(related.appInstall.getSnapshot().installed, id === 'https://anordesk.uz/', 'only the matching main app counts as an existing installation');
+    for(const [app,expected] of [[{ id:'https://anordesk.uz/chat' },false],[{ id:'https://anordesk.uz/' },true],[{ url:'https://anordesk.uz/manifest.webmanifest' },true],[{ url:'https://anordesk.uz/messenger.webmanifest' },false]]) {
+      globalThis.window = fakeWindow();window.navigator.getInstalledRelatedApps = async () => [{ platform:'webapp', ...app }];const related = await load();related.listenForAppInstall();await Promise.resolve();assert.equal(related.appInstall.getSnapshot().installed, expected, 'match the main app ID or its manifest when older browser results omit ID');
     }
   } finally { delete globalThis.window; }
 }

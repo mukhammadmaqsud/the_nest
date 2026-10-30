@@ -32,7 +32,8 @@ export function listenForAppInstall(): void {
   const navigator = window.navigator as Navigator & { getInstalledRelatedApps?: () => Promise<{ platform: string; id?: string; url?: string }[]> };
   if (navigator?.getInstalledRelatedApps) void navigator.getInstalledRelatedApps().then(apps => {
     const id = new URL('/', window.location.origin).href;
-    if (apps.some(app => app.platform === 'webapp' && app.id === id)) { prompt = null; update({ installed: true, canInstall: false }); }
+    const manifest = new URL('/manifest.webmanifest', window.location.origin).href;
+    if (apps.some(app => app.platform === 'webapp' && (app.id === id || !app.id && app.url === manifest))) { prompt = null; update({ installed: true, canInstall: false }); }
   }).catch(() => {});
 }
 
