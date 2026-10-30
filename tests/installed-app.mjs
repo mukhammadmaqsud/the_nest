@@ -105,3 +105,48 @@ console.log('PASS: Android/iOS app detection, per-window OAuth continuity, stora
   } finally { delete globalThis.window; }
 }
 console.log('PASS: early installation offer survives route loading, duplicate clicks, dismissal and rejected browser prompts');
+
+// The browser can offer installation before the heavy SPA module has executed.
+// Exercise the actual head bootstrap and its handoff instead of assuming the
+// first event always happens after React/session startup.
+{
+  const source = ts.transpileModule(readFileSync(new URL('../src/lib/appInstall.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const bootstrap = readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/<script id="app-install-bootstrap">(.*?)<\/script>/s)[1];
+  let sequence = 0;
+  const load = () => import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}#bootstrap-${sequence++}`);
+  const fakeWindow = () => Object.assign(new EventTarget(), { navigator: { userActivation: { isActive: true } }, location: { pathname: '/', origin: 'https://anordesk.uz' } });
+  const offer = (target, callback = async () => {}, outcome = 'dismissed') => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });event.prompt = callback;event.userChoice = Promise.resolve({ outcome });target.dispatchEvent(event);return event;
+  };
+  try {
+    globalThis.window = fakeWindow();let registrations = 0, calls = 0;
+    window.navigator.serviceWorker = { register: async () => { registrations++;return { scope:'https://anordesk.uz/' }; } };
+    vm.runInNewContext(bootstrap, { window, navigator: window.navigator, location: window.location });
+    assert.equal(registrations, 1, 'worker startup does not wait for the SPA');
+    const event = offer(window, async () => { calls++; }, 'accepted');assert.ok(event.defaultPrevented);assert.equal(calls, 0, 'capturing an offer never opens a prompt without a click');
+    const early = await load();early.listenForAppInstall();assert.ok(early.appInstall.getSnapshot().canInstall);assert.equal(window.__anordeskInstallBootstrap.prompt, null, 'the head hands off and releases its event');
+    assert.equal(await early.appInstall.install(), 'accepted');assert.equal(calls, 1);assert.equal(early.appInstall.getSnapshot().installed, false, 'acceptance is not fabricated installation completion');
+    window.dispatchEvent(new Event('appinstalled'));assert.equal(early.appInstall.getSnapshot().installed, true);
+
+    globalThis.window = fakeWindow();window.onbeforeinstallprompt = null;const delayed = await load();delayed.listenForAppInstall();calls = 0;
+    const pending = delayed.appInstall.install();assert.equal(delayed.appInstall.getSnapshot().installing, true);
+    offer(window, async () => { calls++; });assert.equal(await pending, 'dismissed');assert.equal(calls, 1, 'one click can consume an offer that arrives just after it');assert.equal(delayed.appInstall.getSnapshot().installing, false);
+
+    globalThis.window = fakeWindow();const activation = await load();activation.listenForAppInstall();calls = 0;offer(window, async () => { calls++; });window.navigator.userActivation.isActive = false;
+    assert.equal(await activation.appInstall.install(), 'retry');assert.equal(calls, 0);assert.equal(activation.appInstall.getSnapshot().canInstall, true, 'expired activation does not consume the browser offer');window.navigator.userActivation.isActive = true;assert.equal(await activation.appInstall.install(), 'dismissed');assert.equal(calls, 1);
+
+    globalThis.window = fakeWindow();const unsupported = await load();unsupported.listenForAppInstall();assert.equal(await unsupported.appInstall.install(), 'unsupported');assert.equal(unsupported.appInstall.getSnapshot().installing, false);
+
+    globalThis.window = fakeWindow();window.onbeforeinstallprompt = null;const unavailable = await load();unavailable.listenForAppInstall();
+    const set = globalThis.setTimeout, clear = globalThis.clearTimeout;let expire;
+    try {
+      globalThis.setTimeout = callback => { expire = callback;return 123; };globalThis.clearTimeout = () => {};
+      const pending = unavailable.appInstall.install();expire();assert.equal(await pending, 'unavailable');assert.equal(unavailable.appInstall.getSnapshot().installing, false, 'waiting for a browser offer is bounded');
+    } finally { globalThis.setTimeout = set;globalThis.clearTimeout = clear; }
+
+    for(const id of ['https://anordesk.uz/chat', 'https://anordesk.uz/']) {
+      globalThis.window = fakeWindow();window.navigator.getInstalledRelatedApps = async () => [{ platform:'webapp', id }];const related = await load();related.listenForAppInstall();await Promise.resolve();assert.equal(related.appInstall.getSnapshot().installed, id === 'https://anordesk.uz/', 'only the matching main app counts as an existing installation');
+    }
+  } finally { delete globalThis.window; }
+}
+console.log('PASS: head-captured prompt/worker handoff, delayed one-click offer, transient activation, bounded waiting, unsupported browsers and exact installed-app identity');

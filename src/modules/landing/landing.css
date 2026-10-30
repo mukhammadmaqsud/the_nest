@@ -115,9 +115,7 @@
 .device-pair { position:relative; padding:20px 26px 42px 0; }
 .device-pair>.landing-laptop { width:100%; }
 .device-mobile { position:absolute; bottom:0; right:0; width:25%; height:auto; border:1px solid #ffffff1f; border-radius:12px; box-shadow:0 6px 24px #0005; }
-.landing-install-help { max-width:500px; padding-top:20px; font-size:14px; color:var(--landing-copy); line-height:1.8; }
-.landing-install-help p+p { margin-top:14px; }
-.landing-install-help strong { display:block; margin-bottom:4px; color:#e8e4ec; font-weight:550; }
+.landing-install-copy>.landing-install-status { max-width:460px; margin-top:14px; font-size:13px; color:var(--landing-copy); line-height:1.65; }
 .landing-collapse { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1),opacity .25s; }
 .landing-collapse[data-open=true] { grid-template-rows:1fr; opacity:1; }
 .landing-collapse>div { min-height:0; overflow:hidden; }

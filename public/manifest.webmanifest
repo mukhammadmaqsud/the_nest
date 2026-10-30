@@ -6,6 +6,10 @@
   "start_url": "/app?launch=installed",
   "scope": "/",
   "display": "standalone",
+  "prefer_related_applications": false,
+  "related_applications": [
+    { "platform": "webapp", "url": "https://anordesk.uz/manifest.webmanifest", "id": "https://anordesk.uz/" }
+  ],
   "background_color": "#0c080b",
   "theme_color": "#be123c",
   "icons": [

@@ -42,5 +42,6 @@ export function watchAppRuntime(listener: () => void) {
 
 export function registerAppWorker(): void {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || /^\/chat(?:\/|$)/.test(window.location.pathname)) return;
+  if (window.__anordeskInstallBootstrap?.worker) return;
   void navigator.serviceWorker.register('/app-sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {});
 }
