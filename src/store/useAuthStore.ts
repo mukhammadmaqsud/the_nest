@@ -42,12 +42,22 @@ async function restorePersistedSession(): Promise<Session> {
       // A 401 means the persistent refresh cookie is absent or expired. Network
       // and server errors may simply be a sleeping Render instance, so retry.
       if (error instanceof ApiError && (error.status === 401 || deviceLimit(error))) throw error;
+      if (isDeviceOffline() || (error instanceof ApiError && error.status === 0 && readOfflineIdentity())) throw error;
     }
   }
   throw lastError;
 }
 
 export const useAuthStore = create<AuthState>((set) => {
+  const openLocalSession = (cached: AuthUser) => {
+    // Local data access never grants API authentication. Re-verify online
+    // before replaying any queued workspace changes.
+    sessionRevision++;
+    setAccessToken(null);
+    setLocalWorkspaceOnly(true);
+    set({ user: cached, offlineSession: true, isAuthenticated: false, accessToken: null,
+      isLoading: false, isInitializing: false, sessionError: null });
+  };
   setAccessTokenHandler(accessToken => set({ accessToken }));
   setSessionExpiredHandler(() => {
     sessionRevision++;
@@ -81,13 +91,7 @@ export const useAuthStore = create<AuthState>((set) => {
       if (isDeviceOffline()) {
         const cached = readOfflineIdentity();
         if (cached) {
-          // No token is fabricated. Protected local tools explicitly allow this
-          // state; all server authentication remains unchanged.
-          sessionRevision++;
-          setAccessToken(null);
-          setLocalWorkspaceOnly(true);
-          set({ user: cached, offlineSession: true, isAuthenticated: false, accessToken: null,
-            isLoading: false, isInitializing: false, sessionError: null });
+          openLocalSession(cached);
           return Promise.resolve();
         }
       }
@@ -117,7 +121,9 @@ export const useAuthStore = create<AuthState>((set) => {
                 sessionError: deviceLimit(error) ? error.message : null });
             } else {
               // A sleeping backend or offline connection does not mean logout.
-              if (!reconnecting) set({ sessionError: deviceLimit(error) && error instanceof Error ? error.message : t('Unable to restore your session. Check your connection and retry.') });
+              const cached = (isDeviceOffline() || (error instanceof ApiError && error.status === 0)) ? readOfflineIdentity() : null;
+              if (cached) openLocalSession(cached);
+              else if (!reconnecting) set({ sessionError: t('Unable to restore your session. Check your connection and retry.') });
             }
           } finally {
             if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });

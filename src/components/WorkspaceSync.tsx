@@ -91,7 +91,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     };
     const sync = async (pull = false): Promise<void> => {
       if (!alive) return;
-      if (offline) { flushPendingEditor(); retain(); if (pull) throw new ApiError(t('offline.networkHint'), 0); return; }
+      if (offline) { flushPendingEditor(); retain(); if (pull) throw new ApiError(t('offline.syncRequired'), 0); return; }
       if (running) { await running; return sync(pull); }
       running = (async () => {
         try {

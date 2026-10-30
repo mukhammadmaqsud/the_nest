@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { isNotebookColor } from '../src/lib/notebookColors.ts';
+import { inPageOrder } from '../src/lib/noteOrder.ts';
 
 for (const invalid of ['#fff', 'red', null, '#12345678', '#123456\n', 'url(https://example.invalid)']) assert.equal(isNotebookColor(invalid), false);
 
@@ -12,6 +13,7 @@ const source = readFileSync(new URL('../src/store/useNorPadStore.ts', import.met
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href))
   .replaceAll("'@/lib/notebookColors'", JSON.stringify(new URL('../src/lib/notebookColors.ts', import.meta.url).href))
+  .replaceAll("'@/lib/noteOrder'", JSON.stringify(new URL('../src/lib/noteOrder.ts', import.meta.url).href))
   .replaceAll("'zustand'", JSON.stringify(import.meta.resolve('zustand')))
   .replaceAll("'zustand/middleware'", JSON.stringify(import.meta.resolve('zustand/middleware')));
 const { useNorPadStore: store } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
@@ -103,4 +105,10 @@ s().updateNote(colored, { color: undefined });
 assert.equal('color' in s().notes.find(note => note.id === colored), false);
 
 assert.equal(duplicate.notebookId, originalNote.notebookId);
+const sequence=[{id:'later',createdAt:3,updatedAt:1},{id:'first',createdAt:1,updatedAt:100},{id:'middle',createdAt:2,updatedAt:200}];
+assert.deepEqual(inPageOrder(sequence).map(note=>note.id),['first','middle','later']);
+sequence[2].updatedAt=Date.now();assert.deepEqual(inPageOrder(sequence).map(note=>note.id),['first','middle','later'],'editing or viewing never changes page order');
+assert.deepEqual(inPageOrder([...sequence].reverse()).map(note=>note.id),['first','middle','later'],'remote array order cannot reorder the library');
+assert.deepEqual(inPageOrder([{id:'b',createdAt:1},{id:'a',createdAt:1}]).map(note=>note.id),['a','b'],'same-time pages have a deterministic tie-break');
+assert.equal(sequence[0].id,'later','ordering does not mutate the persisted array');
 console.log('PASS: note creation, duplication, move, safe notebook deletion, guides and rich-text search');

@@ -235,6 +235,8 @@ class RubyStudyTurn(models.Model):
     mode = models.CharField(max_length=12)
     language = models.CharField(max_length=2)
     prompt = models.TextField()
+    # Only material explicitly attached by the learner, never a workspace lookup.
+    note_context = models.JSONField(null=True, blank=True, default=None)
     reply = models.JSONField(null=True)
     status = models.CharField(max_length=8, default='PENDING')
     error_code = models.CharField(max_length=40, blank=True)

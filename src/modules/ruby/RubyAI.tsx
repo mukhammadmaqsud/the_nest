@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, BookOpen, ChevronRight, MessageCircle, ListChecks, LoaderCircle, PanelLeft, Plus, RotateCw, Shuffle, Target } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowUp, BookOpen, ChevronRight, FileText, MessageCircle, ListChecks, LoaderCircle, NotebookPen, PanelLeft, Plus, RotateCw, Shuffle, Target, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import RuddyIcon from '@/components/ui/RuddyIcon';
 import { api } from '@/lib/api';
 import { t } from '@/i18n';
@@ -12,10 +13,14 @@ import { useBackLayer } from '@/lib/useBackLayer';
 import Answer from './Answer';
 import History from './History';
 import ModeSelector from './ModeSelector';
+import NotePicker from './NotePicker';
+import NoteReference from './NoteReference';
+import { useNorPadStore } from '@/store/useNorPadStore';
+import { noteContext } from './norpadContext';
 import './ruby.css';
 
 const icons = { general: MessageCircle, mentor: BookOpen, plan: ListChecks, practice: Target };
-interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number; used?: number; remaining?: number; resetsAt?: string }
+interface Config { enabled: boolean; dailyLimit: number; maxPrompt: number; maxNoteContext?: number; used?: number; remaining?: number; resetsAt?: string }
 
 function resizeInput(input: HTMLTextAreaElement | null) {
   if (!input) return;
@@ -25,7 +30,11 @@ function resizeInput(input: HTMLTextAreaElement | null) {
 }
 
 export default function RubyAI() {
-  const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
+  const { draft, mode, turns, busy, sending, loading, error, conversationId, title, pending, attachedNoteId, setAttachedNote, setDraft, setMode, send, clear, initialize, open, refresh } = useRubyStore();
+  const attachedNote = useNorPadStore(state => state.notes.find(note => note.id === attachedNoteId));
+  const attachment = useMemo(() => attachedNote ? noteContext(attachedNote) : null, [attachedNote]);
+  const [search, setSearch] = useSearchParams();
+  const linkedNote = search.get('note');
   const account = useAuthStore(state => state.user!.id);
   const [ideas, setIdeas] = useState(() => nextIdeas(account));
   const [configState, setConfig] = useState<(Config & { account: string }) | null>(null);
@@ -36,12 +45,18 @@ export default function RubyAI() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [history, setHistory] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notePicker, setNotePicker] = useState(false);
   const [narrow, setNarrow] = useState(() => innerWidth < 1100);
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  useLayoutEffect(() => {
+    if (!linkedNote) return;
+    setAttachedNote(linkedNote);
+    setSearch(previous => { const next = new URLSearchParams(previous); next.delete('note'); return next; }, { replace: true });
+  }, [linkedNote, setAttachedNote, setSearch]);
   useBackLayer(history && narrow, () => setHistory(false), 30);
   useEffect(() => {
     if (!history) return;
@@ -98,7 +113,8 @@ export default function RubyAI() {
   }, []);
   const exhausted = config?.remaining === 0;
   const serviceReady = !!config?.enabled;
-  const submit = (event?: FormEvent) => { event?.preventDefault(); if (serviceReady && !exhausted) { following.current = true; void send(); } };
+  const noteReady = !attachedNoteId || (!!attachedNote && !!config?.maxNoteContext);
+  const submit = (event?: FormEvent) => { event?.preventDefault(); if (serviceReady && noteReady && !exhausted) { following.current = true; void send(); } };
   const showSettings = () => { setSettingsOpen(true); setHistory(true); };
   const start = (next: RubyMode) => { setMode(next); setDraft(t(`ruby.idea.${ideas[next]}.prompt`)); field.current?.focus({ preventScroll: true }); };
   const newChat = () => { if (draft.trim()) setConfirmClear(true); else { clear(); setIdeas(nextIdeas(account)); if (narrow) setHistory(false); } };
@@ -115,12 +131,14 @@ export default function RubyAI() {
       <div className="ruby-content" ref={content}>
         {loading && <div className="ruby-thinking" role="status"><LoaderCircle size={18} className="motion-safe:animate-spin" />{t('ruby.conversationLoading')}</div>}
         {!loading && !turns.length && !pending && <section className="ruby-welcome">
-          <h2>{t('ruby.welcome')}</h2><p className="ruby-intro">{t('ruby.intro')}</p>
+          <h2>{t(attachedNoteId ? 'ruby.noteWelcome' : 'ruby.welcome')}</h2><p className="ruby-intro">{t(attachedNoteId ? 'ruby.noteIntro' : 'ruby.intro')}</p>
+          {attachedNoteId ? <div className="ruby-note-starters">{(['summary', 'organize', 'quiz'] as const).map(task => { const Icon = task === 'summary' ? FileText : task === 'organize' ? NotebookPen : Target; return <button type="button" key={task} disabled={busy || !noteReady} onClick={() => { setMode(task === 'quiz' ? 'practice' : 'mentor'); setDraft(t(`ruby.noteTask.${task}.prompt`)); field.current?.focus({ preventScroll: true }); }}><Icon size={18} /><span>{t(`ruby.noteTask.${task}.label`)}</span><ChevronRight size={16} /></button>; })}</div> : <>
           <div className="ruby-ideas-heading"><span>{t('ruby.ideas')}</span><button type="button" disabled={busy} onClick={() => setIdeas(nextIdeas(account))}><Shuffle size={15} />{t('ruby.shuffleIdeas')}</button></div>
           <div className="ruby-starters">{rubyModes.map(item => { const Icon = icons[item]; return <button type="button" key={item} onClick={() => start(item)} disabled={busy}><span className="ruby-starter-icon"><Icon size={20} /></span><span><strong>{t(`ruby.idea.${ideas[item]}.title`)}</strong><small>{t(`ruby.mode.${item}`)}</small></span><ChevronRight size={16} /></button>; })}</div>
+          </>}
         </section>}
         {turns.map(turn => <Answer key={turn.id} turn={turn} />)}
-        {pending?.status === 'PENDING' && <div className="ruby-question"><span>{t(`ruby.mode.${pending.mode}`)}</span><p>{pending.prompt}</p></div>}
+        {pending?.status === 'PENDING' && <div className="ruby-question"><span>{t(`ruby.mode.${pending.mode}`)}</span><p>{pending.prompt}</p>{pending.noteContext && <NoteReference context={pending.noteContext} />}</div>}
         {busy && <div className="ruby-thinking" role="status"><LoaderCircle size={17} className="motion-safe:animate-spin" /><span>{t('ruby.thinking')}</span></div>}
       </div>
     </div>
@@ -130,15 +148,19 @@ export default function RubyAI() {
       {error && <p className="ruby-notice is-error" role="alert">{error}</p>}
       <form className="ruby-composer" onSubmit={submit} aria-label={t('ruby.questionForm')}>
         <div className="ruby-input-row">
+          {attachedNoteId && <div className="ruby-note-attachment"><FileText size={16} aria-hidden="true" />{attachedNote ? <Link to={`/app/norpad?note=${encodeURIComponent(attachedNoteId)}`} title={attachedNote.title || t('Untitled')}>{attachedNote.title || t('Untitled')}</Link> : <span>{t('ruby.noteUnavailable')}</span>}<button type="button" className="app-icon-button" disabled={busy || loading} aria-label={t('ruby.detachNote')} title={t('ruby.detachNote')} onClick={() => setAttachedNote(null)}><X size={16} /></button></div>}
+          {attachment?.truncated && <p className="ruby-note-warning" role="status">{t('ruby.noteTruncated')}</p>}
+          {attachedNoteId && !attachedNote && <p className="ruby-note-warning" role="status">{t('ruby.noteMissing')}</p>}
           <textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} />
           <div className="ruddy-composer-tools">
-            <div className="ruby-composer-options"><ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />{config && <button type="button" className="ruby-quota-short" onClick={showSettings} aria-controls="ruby-side-panel" aria-expanded={history && settingsOpen} aria-label={t('ruby.settingsAction') + ' · ' + ((typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)).replace('{limit}', String(config.dailyLimit)) : t('ruby.dailyLimitOnly').replace('{limit}', String(config.dailyLimit))))} title={t('ruby.settingsAction')}>{config.remaining ?? '–'}/{config.dailyLimit}</button>}</div>
-            <button type="submit" className="ruby-send" disabled={!serviceReady || exhausted || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
+            <div className="ruby-composer-options"><button type="button" className="ruby-attach-note" disabled={busy || loading || !config?.maxNoteContext} onClick={() => setNotePicker(true)} aria-label={t('ruby.attachNote')} title={t('ruby.attachNote')}><NotebookPen size={18} /><span>NorPad</span></button><ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />{config && <button type="button" className="ruby-quota-short" onClick={showSettings} aria-controls="ruby-side-panel" aria-expanded={history && settingsOpen} aria-label={t('ruby.settingsAction') + ' · ' + ((typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)).replace('{limit}', String(config.dailyLimit)) : t('ruby.dailyLimitOnly').replace('{limit}', String(config.dailyLimit))))} title={t('ruby.settingsAction')}>{config.remaining ?? '–'}/{config.dailyLimit}</button>}</div>
+            <button type="submit" className="ruby-send" disabled={!serviceReady || !noteReady || exhausted || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
           </div>
         </div>
         {draft.length >= 3200 && <div className="ruby-input-footer"><span className="tabular-nums">{draft.length}/4000</span></div>}
       </form>
     </div></div>
+    {notePicker && <NotePicker selected={attachedNoteId} onClose={() => setNotePicker(false)} onSelect={id => { setAttachedNote(id); setNotePicker(false); field.current?.focus({ preventScroll: true }); }} />}
     {confirmClear && <Modal compact title={t('ruby.newChat')} onClose={() => setConfirmClear(false)}><p className="text-sm leading-6 text-zinc-400">{t('ruby.clearHint')}</p><div className="mt-5 flex justify-end gap-2"><button className="app-button app-button-secondary" onClick={() => setConfirmClear(false)}>{t('Cancel')}</button><button className="app-button app-button-primary" onClick={() => { clear(); setIdeas(nextIdeas(account)); setConfirmClear(false); if (narrow) setHistory(false); }}>{t('ruby.startNew')}</button></div></Modal>}
     </div>
   </div>;

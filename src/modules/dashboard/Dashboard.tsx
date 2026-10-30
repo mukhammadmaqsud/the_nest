@@ -6,6 +6,7 @@ import RuddyIcon from '@/components/ui/RuddyIcon';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTimerStore, selectTodayFocus, localDay } from '@/store/useTimerStore';
 import { useNorPadStore } from '@/store/useNorPadStore';
+import { inPageOrder } from '@/lib/noteOrder';
 import {
   BookOpen,
   Timer,
@@ -102,13 +103,14 @@ const QuickAction: React.FC<QuickActionProps> = ({ icon: Icon, label, descriptio
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore(state => state.user);
+  const offline = useAuthStore(state => state.offlineSession);
   const totals = useTimerStore(selectTodayFocus);
   const { dailyTotals, history, dailyGoalMinutes, settings } = useTimerStore();
   const notes = useNorPadStore(state => state.notes);
   const minutes = Math.floor(totals.focusSeconds / 60);
   const completion = Math.min(100, Math.round(minutes / dailyGoalMinutes * 100));
   const recentTasks = history.slice(0, 3);
-  const recentNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
+  const orderedNotes = inPageOrder(notes).slice(0, 3);
   let streak = 0;
   const day = new Date();
   if (!dailyTotals[localDay(day.getTime())]?.completedSessions) day.setDate(day.getDate() - 1);
@@ -178,7 +180,7 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      <ContinueLearning />
+      {!offline && <ContinueLearning />}
 
       {/* ── Bottom two-col ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-4">
@@ -200,12 +202,12 @@ const Dashboard: React.FC = () => {
               description={t("Continue your last note")}
               onClick={() => navigate('/app/norpad')}
             />
-            <QuickAction
+            {!offline && <QuickAction
               icon={RuddyIcon}
               label="RuddyAI"
               description={t('home.ruddyAction')}
               onClick={() => navigate('/app/ruddy')}
-            />
+            />}
           </div>
         </div>
 
@@ -228,9 +230,9 @@ const Dashboard: React.FC = () => {
       </div>
 
       <section aria-labelledby="home-recent-notes" className="pb-4">
-        <div className="mb-3 flex items-center justify-between gap-3"><h2 id="home-recent-notes" className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{t('Recent notes')}</h2><Link to="/app/norpad" className="rounded-lg px-2 py-2 text-xs text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft">{t('Open NorPad')}</Link></div>
+        <div className="mb-3 flex items-center justify-between gap-3"><h2 id="home-recent-notes" className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{t('home.yourPages')}</h2><Link to="/app/norpad" className="rounded-lg px-2 py-2 text-xs text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft">{t('Open NorPad')}</Link></div>
         <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900/40">
-          {recentNotes.length ? recentNotes.map(note => <Link key={note.id} to={`/app/norpad?note=${encodeURIComponent(note.id)}`} className="flex min-w-0 items-center gap-3 px-4 py-4 transition-colors hover:bg-accent-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent-soft"><NotebookPen aria-hidden="true" size={17} className="shrink-0 text-zinc-500" /><span className="min-w-0 flex-1 truncate text-sm text-zinc-300">{note.title || t('Untitled')}</span><ArrowRight aria-hidden="true" size={15} className="shrink-0 text-zinc-500" /></Link>) : <p className="px-4 py-5 text-sm text-zinc-500">{t('home.notes.empty')}</p>}
+          {orderedNotes.length ? orderedNotes.map(note => <Link key={note.id} to={`/app/norpad?note=${encodeURIComponent(note.id)}`} className="flex min-w-0 items-center gap-3 px-4 py-4 transition-colors hover:bg-accent-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent-soft"><NotebookPen aria-hidden="true" size={17} className="shrink-0 text-zinc-500" /><span className="min-w-0 flex-1 truncate text-sm text-zinc-300">{note.title || t('Untitled')}</span><ArrowRight aria-hidden="true" size={15} className="shrink-0 text-zinc-500" /></Link>) : <p className="px-4 py-5 text-sm text-zinc-500">{t('home.notes.empty')}</p>}
         </div>
       </section>
     </div>

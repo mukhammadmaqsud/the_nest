@@ -9,7 +9,9 @@ export default function OfflineWorkspace({ children }: { children: ReactNode }) 
   const initializing = useAuthStore(state => state.isInitializing);
   const { pathname } = useLocation();
   if (!offline) return children;
-  const localTool = pathname === '/app/norpad' || pathname === '/app/timer' || pathname === '/app/messenger' || pathname === '/chat';
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const localTool = ['/app', '/app/norpad', '/app/timer', '/app/messenger', '/chat'].includes(path);
+  const sectionHint = path === '/app/ruddy' ? t('offline.aiHint') : t('offline.sectionHint');
   return <div className="flex h-full min-h-0 flex-col">
     <div role="status" className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] px-4 py-2 text-xs leading-5 text-zinc-400">
       <WifiOff size={14} className="shrink-0" aria-hidden="true" /><span className="flex-1">{t('offline.localStatus')}</span>
@@ -19,7 +21,7 @@ export default function OfflineWorkspace({ children }: { children: ReactNode }) 
       <h1 className="text-xl font-semibold text-zinc-100">{t('offline.title')}</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">{t('offline.toolsHint')}</p>
       <div className="mt-6 flex flex-wrap gap-3"><Link to="/app/norpad" className="app-button app-button-primary"><NotebookPen size={17} />NorPad</Link><Link to="/app/timer" className="app-button app-button-secondary"><Timer size={17} />Timer</Link></div>
-      <p className="mt-5 text-xs leading-5 text-zinc-500">{t('offline.networkHint')}</p>
+      <p className="mt-5 text-xs leading-5 text-zinc-500">{sectionHint}</p>
     </section>}</div>
   </div>;
 }

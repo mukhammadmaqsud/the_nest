@@ -61,6 +61,19 @@ await auth.getState().initialize();
 assert.equal(auth.getState().offlineSession, false);
 assert.equal(auth.getState().isAuthenticated, true);
 assert.equal(localOnly, false);
+// Some networks report online even when the server is unreachable. A verified
+// cached identity still allows local tools after the first failed request.
+result = new ApiError('network unavailable', 0);
+const beforeNetworkFallback = restoreCalls;
+await auth.getState().initialize();
+assert.equal(auth.getState().offlineSession, true);
+assert.equal(auth.getState().isAuthenticated, false);
+assert.equal(auth.getState().accessToken, null);
+assert.equal(localOnly, true);
+assert.equal(restoreCalls, beforeNetworkFallback + 1, 'verified device data opens without three serial network timeouts');
+result = { user: alice, accessToken: 'synthetic-token' };
+await auth.getState().initialize();
+assert.equal(auth.getState().offlineSession, false);
 navigator.onLine = false; await auth.getState().initialize();
 navigator.onLine = true; result = new ApiError('revoked', 401);
 await auth.getState().initialize();

@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { isNotebookColor } from '@/lib/notebookColors';
 import { create } from 'zustand';
+import { inPageOrder } from '@/lib/noteOrder';
 import { persist } from 'zustand/middleware';
 
 // ─── Data Model ─────────────────────────────────────────────────────────────
@@ -241,7 +242,7 @@ export const useNorPadStore = create<NorPadState>()(
           const remaining = state.notes.filter((n) => n.id !== id);
           const wasActive  = state.activeNoteId === id;
           const nextActiveNote = wasActive
-            ? [...remaining].sort((a, b) => b.updatedAt - a.updatedAt)[0]
+            ? inPageOrder(remaining)[0]
             : remaining.find((note) => note.id === state.activeNoteId);
           return {
             notes: remaining,

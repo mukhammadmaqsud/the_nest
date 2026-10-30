@@ -10,6 +10,7 @@ import EditorPopover from './EditorPopover';
 import NoteActions from './NoteActions';
 import TrashDialog from './TrashDialog';
 import { moveToTrash } from './trash';
+import { inPageOrder } from '@/lib/noteOrder';
 
 const PageRow = memo(function PageRow({ note, onOpenNote }: { note: Note; onOpenNote?: () => void }) {
   const active = useNorPadStore(state => state.activeNoteId === note.id);
@@ -56,7 +57,7 @@ export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => 
   const grouped = useMemo(() => {
     const groups = new Map<string | null, Note[]>();
     const ids = new Set(notebooks.map(book => book.id));
-    for (const note of [...notes].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
+    for (const note of inPageOrder(notes)) {
       const key = note.notebookId && ids.has(note.notebookId) ? note.notebookId : null;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(note);

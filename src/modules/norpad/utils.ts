@@ -94,7 +94,8 @@ function walkNodes(nodes: unknown[]): string {
       if (typeof n.text === 'string') return n.text;
       if (n.type === 'hardBreak') return '\n';
       const text = Array.isArray(n.content) ? walkNodes(n.content) : '';
-      return ['paragraph', 'heading', 'codeBlock', 'detailsSummary'].includes(n.type ?? '') ? `${text}\n` : text;
+      if (['tableCell', 'tableHeader'].includes(n.type ?? '')) return `${text.trimEnd()}\t`;
+      return ['paragraph', 'heading', 'codeBlock', 'detailsSummary', 'tableRow'].includes(n.type ?? '') ? `${text}\n` : text;
     })
     .join('');
 }

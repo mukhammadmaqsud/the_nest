@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, NotebookPen } from 'lucide-react';
+import { Check, Copy, NotebookPen, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
 import RuddyIcon from '@/components/ui/RuddyIcon';
 import Markdown from './Markdown';
 import { useRubyStore } from '@/store/useRubyStore';
 import { replyText, type RubyTurn } from './ruby';
+import NoteReference from './NoteReference';
 
 export default function Answer({ turn }: { turn: RubyTurn }) {
   const navigate = useNavigate();
   const save = useRubyStore(state => state.save);
+  const appendToNote = useRubyStore(state => state.appendToNote);
   const animate = useRubyStore(state => state.animatedId === turn.id);
   const finish = useRubyStore(state => state.finishReveal);
   const done = useCallback(() => finish(turn.id), [finish, turn.id]);
@@ -42,7 +44,7 @@ export default function Answer({ turn }: { turn: RubyTurn }) {
     catch { setCopyError(true); }
   };
   return <article className="ruby-turn">
-    <div className="ruby-question"><span>{t(`ruby.mode.${turn.mode}`)}</span><p>{turn.prompt}</p></div>
+    <div className="ruby-question"><span>{t(`ruby.mode.${turn.mode}`)}</span><p>{turn.prompt}</p>{turn.noteContext && <NoteReference context={turn.noteContext} />}</div>
     <div className="ruby-answer" data-revealing={revealing}>
       <div className="ruby-answer-brand"><RuddyIcon size={17} /><span>RuddyAI</span>{revealing && <button type="button" onClick={done}>{t('ruby.showFullAnswer')}</button>}</div>
       {revealing && <div className="sr-only">{replyText(turn.reply)}</div>}
@@ -53,8 +55,9 @@ export default function Answer({ turn }: { turn: RubyTurn }) {
       </div>
       {!revealing && <div className="ruby-answer-actions">
         <span className="ruby-saved"><Check size={14} />{t('ruby.savedInHistory')}</span>
+        {turn.noteContext && <button type="button" className="app-button app-button-secondary ruby-append-note" title={t('ruby.appendNoteHint')} onClick={() => { const id = appendToNote(turn.id); if (id) navigate(`/app/norpad?note=${encodeURIComponent(id)}`); }}>{turn.appendedNoteId ? <Check size={15} /> : <Plus size={15} />}{t(turn.appendedNoteId ? 'ruby.openSourceNote' : 'ruby.appendToNote')}</button>}
         <button type="button" className="app-icon-button" aria-label={t('ruby.copy')} title={t('ruby.copy')} onClick={() => { void copy(); }}>{copied ? <Check size={17} /> : <Copy size={17} />}</button>
-        <button type="button" className="app-icon-button" aria-label={t(turn.noteId ? 'ruby.openNote' : 'ruby.exportNote')} title={t(turn.noteId ? 'ruby.openNote' : 'ruby.exportNote')} onClick={() => { const id = save(turn.id); if (id) navigate(`/app/norpad?note=${encodeURIComponent(id)}`); }}><NotebookPen size={17} /></button>
+        <button type="button" className="app-icon-button" aria-label={t(turn.noteId ? 'ruby.openNote' : turn.noteContext ? 'ruby.exportNewNote' : 'ruby.exportNote')} title={t(turn.noteId ? 'ruby.openNote' : turn.noteContext ? 'ruby.exportNewNote' : 'ruby.exportNote')} onClick={() => { const id = save(turn.id); if (id) navigate(`/app/norpad?note=${encodeURIComponent(id)}`); }}><NotebookPen size={17} /></button>
         {copyError && <span role="status">{t('ruby.copyError')}</span>}
       </div>}
     </div>

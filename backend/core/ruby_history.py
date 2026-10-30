@@ -1,4 +1,4 @@
-"""Durable, account-scoped RuddyAI conversations; no other platform data is used."""
+"""Account-scoped conversations and learner-submitted NorPad reference snapshots."""
 import json
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
@@ -13,7 +13,7 @@ from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 from core.request_limits import SharedUserThrottle
 from .models import RubyConversation, RubyStudyTurn
-from .ruby_ai import RubyError, enabled, generate, reserve_request, StrictSerializer
+from .ruby_ai import RubyError, enabled, generate, reserve_request, StrictSerializer, prompt_with_note
 from .views import require_csrf
 from .ruddy_prompts import normalize_mode
 
@@ -63,8 +63,10 @@ def detail(conversation):
     if pending and complete and pending.created_at < complete[-1].created_at:
         pending = None
     return {**summary(conversation, len(complete)),
-            'turns': [{'id': str(turn.pk), 'mode': normalize_mode(turn.mode), 'prompt': turn.prompt, 'reply': turn.reply} for turn in complete],
-            'pending': {'id': str(pending.pk), 'mode': normalize_mode(pending.mode), 'prompt': pending.prompt, 'status': pending.status, 'errorCode': pending.error_code} if pending else None}
+            'turns': [{'id': str(turn.pk), 'mode': normalize_mode(turn.mode), 'prompt': turn.prompt, 'reply': turn.reply,
+                       **({'noteContext': turn.note_context} if turn.note_context else {})} for turn in complete],
+            'pending': {'id': str(pending.pk), 'mode': normalize_mode(pending.mode), 'prompt': pending.prompt, 'status': pending.status, 'errorCode': pending.error_code,
+                        **({'noteContext': pending.note_context} if pending.note_context else {})} if pending else None}
 
 
 def conversation_context(conversation, mode='general'):
@@ -77,10 +79,16 @@ def conversation_context(conversation, mode='general'):
     window = 10 if normalize_mode(mode) == 'practice' else 3
     for turn in reversed(turns[-window:]):
         text = json.dumps(turn.reply, ensure_ascii=False)
-        length = len(text) + len(turn.prompt)
+        # A long attachment must not crowd out the newest answer or exceed the
+        # existing history budget. Label clipped reference text as incomplete.
+        prompt = prompt_with_note(turn.prompt, turn.note_context)
+        if turn.note_context and size + len(text) + len(prompt) > 18000:
+            available = max(0, 18000 - size - len(text) - len(turn.prompt) - 1500)
+            prompt = prompt_with_note(turn.prompt, turn.note_context, available)
+        length = len(text) + len(prompt)
         if len(text) > 7000 or size + length > 18000:
             break
-        history[0:0] = [{'role': 'user', 'text': turn.prompt}, {'role': 'model', 'text': text}]
+        history[0:0] = [{'role': 'user', 'text': prompt}, {'role': 'model', 'text': text}]
         size += length
         selected.add(turn.pk)
     if turns and turns[0].pk not in selected:
@@ -88,8 +96,9 @@ def conversation_context(conversation, mode='general'):
         # This is an excerpt of the actual first answer, not another generated summary.
         excerpt = first.reply['title'] + '\n' + '\n'.join(section['heading'] + ': ' + section['body'] for section in first.reply['sections'])
         excerpt = excerpt[:1200]
-        if size + len(first.prompt) + len(excerpt) <= 18000:
-            history[0:0] = [{'role': 'user', 'text': first.prompt}, {'role': 'model', 'text': excerpt}]
+        opening = prompt_with_note(first.prompt, first.note_context, 1000)
+        if size + len(opening) + len(excerpt) <= 18000:
+            history[0:0] = [{'role': 'user', 'text': opening}, {'role': 'model', 'text': excerpt}]
     return history
 
 
@@ -148,7 +157,7 @@ def persistent_study(user, data):
                 raise RubyError('ruby_in_progress', 409) from None
         expire_pending(conversation)
         turn = RubyStudyTurn.objects.filter(pk=data['requestId']).first()
-        if turn and (turn.conversation_id != conversation.pk or (turn.prompt, normalize_mode(turn.mode), turn.language) != (data['prompt'], data['mode'], data['language'])):
+        if turn and (turn.conversation_id != conversation.pk or (turn.prompt, normalize_mode(turn.mode), turn.language, turn.note_context) != (data['prompt'], data['mode'], data['language'], data.get('noteContext'))):
             raise RubyError('ruby_request_changed', 409)
         if turn and turn.status == 'COMPLETE':
             return private({'reply': turn.reply, 'conversation': detail(conversation)})
@@ -165,7 +174,7 @@ def persistent_study(user, data):
         else:
             try:
                 with transaction.atomic():
-                    turn = RubyStudyTurn.objects.create(id=data['requestId'], conversation=conversation, mode=data['mode'], language=data['language'], prompt=data['prompt'])
+                    turn = RubyStudyTurn.objects.create(id=data['requestId'], conversation=conversation, mode=data['mode'], language=data['language'], prompt=data['prompt'], note_context=data.get('noteContext'))
             except IntegrityError:
                 raise RubyError('ruby_request_changed', 409) from None
         conversation.save(update_fields=['updated_at'])

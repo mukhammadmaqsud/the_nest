@@ -198,3 +198,49 @@
 .ruby-settings-usage .ruby-allowance { margin:0; font-size:14px; color:var(--ui-text); }
 .ruby-reset-time { margin-top:5px; font-size:12px; line-height:1.7; color:var(--ui-muted); }
 .ruby-history button:focus-visible,.ruby-history summary:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+
+.ruby-attach-note { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px; border-radius:999px; color:var(--ui-muted); font-size:12px; }
+.ruby-attach-note:hover:not(:disabled) { background:var(--ui-panel); color:var(--accent-text); }
+.ruby-attach-note:disabled { opacity:.45; }
+.ruby-note-attachment { display:flex; align-items:center; gap:8px; min-width:0; margin:2px 6px 4px; padding:0 4px 0 10px; border:1px solid var(--ui-border); border-radius:10px; color:var(--accent-text); }
+.ruby-note-attachment>svg { flex-shrink:0; }
+.ruby-note-attachment>a,.ruby-note-attachment>span { flex:1; min-width:0; padding-block:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.ruby-note-attachment>a:hover { text-decoration:underline; text-underline-offset:3px; }
+.ruby-note-attachment .app-icon-button { flex-shrink:0; }
+.ruby-note-warning { margin:4px 10px 8px; color:var(--ui-muted); font-size:11px; line-height:1.7; }
+.ruby-note-starters { display:flex; flex-direction:column; gap:2px; margin-top:24px; }
+.ruby-note-starters>button { display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 4px; border-bottom:1px solid var(--ui-border); color:var(--ui-text); text-align:left; font-size:14px; }
+.ruby-note-starters>button>span { flex:1; }
+.ruby-note-starters>button>svg { flex-shrink:0; color:var(--ui-muted); }
+.ruby-note-starters>button:hover:not(:disabled) { color:var(--accent-text); }
+.ruby-note-starters>button:disabled { opacity:.5; }
+.ruby-note-reference { margin-top:10px; border-top:1px solid var(--ui-border); font-size:12px; }
+.ruby-note-reference>summary { display:flex; align-items:center; gap:7px; min-height:44px; cursor:pointer; color:var(--accent-text); }
+.ruby-note-reference>summary>svg { flex-shrink:0; }
+.ruby-note-reference>summary>span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.ruby-reference-chevron { margin-left:auto; }
+.ruby-note-reference[open] .ruby-reference-chevron { transform:rotate(180deg); }
+.ruby-note-reference>pre { max-height:220px; overflow-y:auto; padding:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.7; color:var(--ui-muted); scrollbar-width:thin; }
+.ruby-note-reference>a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent-text); }
+.ruby-note-reference-label { margin-top:4px; color:var(--ui-muted); font-size:11px; }
+.ruby-note-reference .ruby-note-warning { margin-inline:0; }
+.ruby-append-note { min-height:40px; }
+.ruby-note-picker-hint { margin:0 0 18px; font-size:13px; line-height:1.7; color:var(--ui-muted); }
+.ruby-note-search { display:flex; align-items:center; gap:9px; padding:0 12px; min-height:44px; border:1px solid var(--ui-border); border-radius:10px; background:var(--ui-panel); color:var(--ui-muted); }
+.ruby-note-search:focus-within { border-color:var(--accent-border); }
+.ruby-note-search>input { width:100%; min-width:0; min-height:44px; background:transparent; outline:none; color:var(--ui-text); font-size:16px; }
+.ruby-note-search>svg { flex-shrink:0; }
+.ruby-note-list { margin-top:14px; }
+.ruby-note-list>button { display:flex; align-items:center; gap:12px; width:100%; min-height:68px; padding:12px 8px; border-bottom:1px solid var(--ui-border); text-align:left; }
+.ruby-note-list>button:hover,.ruby-note-list>button[aria-pressed=true] { background:var(--accent-muted); border-radius:8px; }
+.ruby-note-list>button>svg { flex-shrink:0; color:var(--accent-text); }
+.ruby-note-list>button>span { flex:1; min-width:0; }
+.ruby-note-list strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:500; }
+.ruby-note-list small { display:block; margin-top:5px; color:var(--ui-muted); font-size:11px; }
+.ruby-note-picker-empty { padding:24px 0; color:var(--ui-muted); font-size:13px; line-height:1.7; }
+@container ruby (max-width:380px) {
+ .ruby-attach-note>span { display:none; }
+ .ruby-composer-options { gap:0; }
+ .ruby-note-starters>button { font-size:13px; }
+ .ruby-append-note { order:3; width:100%; }
+}

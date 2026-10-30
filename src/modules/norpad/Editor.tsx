@@ -21,12 +21,15 @@ import { usePaperAppearance } from './appearance';
 import PaperControls from './PaperControls';
 import NoteActions from './NoteActions';
 import { notebookColor } from '@/lib/notebookColors';
+import { useNavigate } from 'react-router-dom';
+import RuddyIcon from '@/components/ui/RuddyIcon';
 
 interface EditorProps { note: Note; sidebarOpen: boolean; onToggleSidebar: () => void }
 
 // The parent keys this component by note.id. Each document owns its editor and
 // pending save, so switching documents flushes the old document before disposal.
 export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorProps) {
+  const navigate = useNavigate();
   const updateNote = useNorPadStore(s => s.updateNote);
   const account = useAuthStore(state => state.user!.id);
   const [paper, setPaper] = usePaperAppearance(account);
@@ -159,6 +162,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
     <header className="norpad-editor-header">
       <button onClick={onToggleSidebar} aria-label={sidebarOpen ? t("Hide notes list") : t("Show notes list")} aria-expanded={sidebarOpen} title={t("Toggle library")} className="norpad-tool"><ArrowLeft size={19} className="norpad-back-arrow" /><PanelLeft size={18} className="norpad-panel-icon" /></button>
       <NotebookPen size={15} className="hidden shrink-0 text-accent-soft sm:block" style={notebook ? { color: notebookColor(notebook.id, notebook.color) } : undefined} aria-hidden="true" /><span className="max-w-[30%] truncate text-xs text-zinc-400">{notebook?.title ?? t("Unfiled")}</span><span className="shrink-0 text-zinc-700">/</span><span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{title || t("Untitled")}</span>
+      <button type="button" className="norpad-tool norpad-ai-action" aria-label={t('ruby.helpWithNote')} title={t('ruby.helpWithNote')} onClick={() => { flush(); navigate(`/app/ruddy?note=${encodeURIComponent(note.id)}`); }}><RuddyIcon size={18} /><span>RuddyAI</span></button>
       <PaperControls value={paper} onChange={setPaper} /><NoteActions note={note} />
     </header>
     <div ref={scrollRef} className="norpad-editor-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin">

@@ -7,6 +7,7 @@ const imports = {
   'zustand': import.meta.resolve('zustand'), 'zustand/middleware': import.meta.resolve('zustand/middleware'),
   '@/i18n': new URL('../src/i18n/index.ts', import.meta.url).href,
   '@/lib/notebookColors': new URL('../src/lib/notebookColors.ts', import.meta.url).href,
+  '@/lib/noteOrder': new URL('../src/lib/noteOrder.ts', import.meta.url).href,
 };
 function compile(path) {
   let code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -29,6 +30,9 @@ imports['./markdown'] = compile('../src/modules/ruby/markdown.ts');
 imports['@/modules/ruby/ruby'] = compile('../src/modules/ruby/ruby.ts');
 const { replyDocument, studyHistory } = await import(imports['@/modules/ruby/ruby']);
 imports['./ruby'] = imports['@/modules/ruby/ruby'];
+imports['@/modules/norpad/utils'] = compile('../src/modules/norpad/utils.ts');
+imports['@/modules/ruby/norpadContext'] = compile('../src/modules/ruby/norpadContext.ts');
+const {noteContext, appendReply, MAX_NOTE_CONTEXT} = await import(imports['@/modules/ruby/norpadContext']);
 const { pickIdeas } = await import(compile('../src/modules/ruby/ideas.ts'));
 let recentIdeas = {}, ideasHistory = [];
 for (let i = 0; i < 12; i++) {
@@ -60,7 +64,7 @@ try {
     if (path === '/ruddy/study/') {
       studyCalls++; payload = JSON.parse(options.body);
       const saved = conversations.get(payload.conversationId) ?? { id: payload.conversationId, title: payload.prompt, updatedAt: '2026-10-23', turnCount: 0, turns: [], pending: null };
-      if (!saved.turns.some(turn => turn.id === payload.requestId)) saved.turns.push({id: payload.requestId, prompt: payload.prompt, mode: payload.mode, reply});
+      if (!saved.turns.some(turn => turn.id === payload.requestId)) saved.turns.push({id: payload.requestId, prompt: payload.prompt, mode: payload.mode, reply, ...(payload.noteContext ? {noteContext:payload.noteContext} : {})});
       saved.turnCount = saved.turns.length; saved.pending = null; conversations.set(saved.id, saved);
       return { conversation: structuredClone(saved) };
     }
@@ -125,11 +129,57 @@ try {
   assert.equal(state().turns[0].mode, 'mentor'); assert.equal(state().mode, 'mentor');
   assert.equal(state().draft, 'Legacy draft', 'old failed requests remain recoverable');
   state().clear();
+  // A selected device-local page is the only added material. Flush active typing
+  // before snapshotting, then preserve newer edits when appending the answer.
+  const book='context-book', sourceId='selected-source';
+  const rich={type:'doc',content:[{type:'codeBlock',attrs:{language:'css'},content:[{type:'text',text:'.box {\n    color: red;\n}'}]},
+    {type:'details',attrs:{open:false},content:[{type:'detailsSummary',content:[{type:'text',text:'Folded title'}]},
+      {type:'detailsContent',content:[{type:'paragraph',content:[{type:'text',text:'Hidden explanation',marks:[{type:'textColor',attrs:{color:'#60a5fa'}}]}]}]}]}]};
+  pad.setState({notebooks:[{id:book,title:'CSS',createdAt:Date.now()}],notes:[{id:sourceId,title:'CSS notes',content:JSON.stringify(rich),notebookId:book,createdAt:1,updatedAt:1},
+    {id:'private-other',title:'Other private page',content:'NEVER-ATTACHED-PRIVATE-TEXT',notebookId:null,createdAt:1,updatedAt:1}]});
+  state().setAttachedNote(sourceId);state().setDraft('Organise this page');
+  globalThis.__rubyFlush=()=>{flushed++;pad.getState().updateNote(sourceId,{title:'Latest title',content:JSON.stringify({...rich,content:[...rich.content,{type:'paragraph',content:[{type:'text',text:'Latest unsynced typing'}]}]})});};
+  await state().send();
+  assert.equal(payload.noteContext.id,sourceId);assert.equal(payload.noteContext.title,'Latest title');
+  assert.ok(payload.noteContext.text.includes('Latest unsynced typing'),'snapshot includes the editor debounce buffer');
+  assert.ok(payload.noteContext.text.includes('.box {\n    color: red;\n}'),'source indentation survives');
+  assert.ok(payload.noteContext.text.includes('Hidden explanation'),'folded content is still part of the selected page');
+  assert.ok(!JSON.stringify(payload).includes('NEVER-ATTACHED-PRIVATE-TEXT'));
+  assert.equal(state().turns.at(-1).noteContext.id,sourceId);
+  globalThis.__rubyFlush=()=>{flushed++;};
+  const sourceTurn=state().turns.at(-1).id;
+  const latestDoc={...rich,content:[...rich.content,{type:'paragraph',content:[{type:'text',text:'Edited after AI request'}]}]};
+  pad.getState().updateNote(sourceId,{content:JSON.stringify(latestDoc)});
+  assert.equal(state().appendToNote(sourceTurn),sourceId);
+  const appendedDoc=JSON.parse(pad.getState().notes.find(note=>note.id===sourceId).content);
+  assert.deepEqual(appendedDoc.content.slice(0,latestDoc.content.length),latestDoc.content,'append preserves all latest code, colors, folds and text');
+  assert.equal(pad.getState().notes.find(note=>note.id===sourceId).title,'Latest title');
+  state().appendToNote(sourceTurn);
+  assert.deepEqual(JSON.parse(pad.getState().notes.find(note=>note.id===sourceId).content),appendedDoc,'repeat clicks never append the same answer twice');
+  const exported=state().save(sourceTurn);assert.equal(pad.getState().notes.find(note=>note.id===exported).notebookId,book,'separate answer goes in the source notebook');
+  const contextConversation=state().conversationId;
+  state().setDraft('Context draft');await state().open(otherId);assert.equal(state().attachedNoteId,null);await state().open(contextConversation);
+  assert.equal(state().attachedNoteId,sourceId,'switching history preserves each draft’s attachment');assert.equal(state().draft,'Context draft');
+  state().setAttachedNote(null);state().setDraft('Without attaching another page');await state().send();assert.equal('noteContext' in payload,false,'detach stops adding fresh page snapshots');
+  state().setAttachedNote('deleted-source');state().setDraft('Keep my question');const beforeMissing=studyCalls;await state().send();assert.equal(studyCalls,beforeMissing);assert.equal(state().draft,'Keep my question','missing source cannot silently send a different page');
+  pad.getState().deleteNote(sourceId);assert.equal(state().appendToNote(sourceTurn),null,'deleted page is never recreated by appending');
+  const long=noteContext({id:'long',title:'x'.repeat(250),content:'a'.repeat(MAX_NOTE_CONTEXT+1)});
+  assert.equal(long.text.length,MAX_NOTE_CONTEXT);assert.equal(long.title.length,200);assert.equal(long.truncated,true,'oversized reference is explicitly marked partial');
+  const emojiBoundary=noteContext({id:'emoji',title:'x'.repeat(199)+'🙂',content:'x'.repeat(MAX_NOTE_CONTEXT-1)+'🙂'});
+  assert.equal(emojiBoundary.text.length,MAX_NOTE_CONTEXT-1);assert.equal(emojiBoundary.title.length,199,'clipping never sends an invalid half-surrogate to PostgreSQL');
+  assert.equal(noteContext({id:'blank',title:'',content:''}).text,'');
+  assert.equal(appendReply('{"type":"unsupported","content":[]}',reply),null,'unrecognised source format is never replaced');
+  const tableText=noteContext({id:'table',title:'',content:JSON.stringify({type:'doc',content:[{type:'table',content:[{type:'tableRow',content:[{type:'tableCell',content:[{type:'paragraph',content:[{type:'text',text:'Term'}]}]},{type:'tableCell',content:[{type:'paragraph',content:[{type:'text',text:'Definition'}]}]}]}]}]})}).text;
+  assert.equal(tableText,'Term\tDefinition','table cells stay separate in the model reference');
+  assert.equal(JSON.parse(appendReply('Legacy first\nLegacy second',reply)).content[1].content[0].text,'Legacy second','legacy source is retained too');
+  state().clear();assert.equal(state().attachedNoteId,null);
   assert.equal('personalKey' in state(), false, 'personal API credentials are no longer part of the client state');
   let resolveHistory;
+  state().setAttachedNote('account-private-attachment');
   globalThis.__rubyApi=async()=>new Promise(resolve=>{resolveHistory=resolve;});
   const loading=state().refresh();account('charlie');resolveHistory({items:[{id:'bob-private',title:'Bob private history'}],next:null});await loading;
   assert.deepEqual(state().conversations,[],'a late history response cannot enter another account');
+  assert.equal(state().attachedNoteId,null,'switching accounts clears the selected page too');
   account(null); assert.equal(state().turns.length, 0); assert.equal(state().draft, ''); assert.equal(state().save(id), null);
   assert.equal(hasUnsavedRubyWork(), false);
 } finally {

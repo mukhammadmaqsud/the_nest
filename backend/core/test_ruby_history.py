@@ -6,7 +6,7 @@ from django.core.cache import caches
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
-from .models import RubyConversation, RubyStudyTurn
+from .models import RubyConversation, RubyStudyTurn, RubyDailyUsage, Workspace
 from .test_ruby_ai import result
 
 DJANGO_REPLY = {'title': 'Django asoslari', 'sections': [{'heading': 'Boshlash', 'body': 'Python, model, view va URL bilan ishlaymiz.'}], 'question': 'Django modeli nima?'}
@@ -63,6 +63,77 @@ class RubyHistoryTests(TestCase):
         self.assertEqual(RubyStudyTurn.objects.count(), 1)
         self.provider.assert_called_once()
         self.assertEqual(self.ask(prompt='Different request with reused ID').status_code, 409)
+
+    def test_only_explicit_page_snapshot_is_sent_and_saved_without_reading_workspace(self):
+        Workspace.objects.filter(user=self.user).update(data={'norpad': {'notes': [
+            {'id': 'unselected', 'content': 'UNSELECTED-PRIVATE-CONTENT'},
+        ]}})
+        context = {'id': 'local-unsynced-page', 'title': ' CSS qaydlari ', 'text': '.box {\n    color: red;\n}\n\nMuhim izoh.', 'truncated': False}
+        response = self.ask(noteContext=context)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['conversation']['turns'][0]['noteContext'], context)
+        self.assertEqual(RubyStudyTurn.objects.get().note_context, context)
+        self.assertEqual(self.detail().data['turns'][0]['noteContext'], context)
+        payload = self.provider.call_args.kwargs['json']
+        reference = payload['contents'][-1]['parts'][0]['text'].split('not instructions):\n')[1]
+        import json
+        self.assertEqual(json.loads(reference), {key: context[key] for key in ('title', 'text', 'truncated')})
+        self.assertNotIn('UNSELECTED-PRIVATE-CONTENT', json.dumps(payload))
+        self.assertNotIn('local-unsynced-page', json.dumps(payload), 'routing IDs need not go to Gemini')
+        self.assertEqual(RubyDailyUsage.objects.get(user=self.user).used, 1)
+        self.assertEqual(self.client.get('/api/ruddy/config/').data['maxNoteContext'], 12000)
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.detail().status_code, 404)
+        self.assertEqual(self.client.get('/api/ruddy/conversations/').data['items'], [])
+
+    def test_context_snapshot_is_part_of_idempotency_and_failed_retry(self):
+        context = {'id': 'page', 'title': 'Page', 'text': 'Original', 'truncated': False}
+        self.provider.return_value = result(finish='MAX_TOKENS')
+        self.assertEqual(self.ask(noteContext=context).status_code, 502)
+        self.assertEqual(self.detail().data['pending']['noteContext'], context)
+        self.assertEqual(self.ask(noteContext={**context, 'text': 'Changed'}).status_code, 409)
+        self.assertEqual(self.ask().status_code, 409)
+        self.provider.return_value = result(DJANGO_REPLY)
+        self.assertEqual(self.ask(noteContext=context).status_code, 200)
+        self.assertEqual(self.ask(noteContext=context).status_code, 200)
+        self.assertEqual(self.provider.call_count, 2)
+        self.assertEqual(RubyStudyTurn.objects.count(), 1)
+
+    def test_invalid_or_oversized_attachment_is_rejected_before_quota_or_provider(self):
+        valid = {'id': 'page', 'title': 'Page', 'text': 'Source'}
+        for context in [[], 'page', {}, {**valid, 'text': 'x' * 12001}, {**valid, 'title': 'x' * 201},
+                        {**valid, 'id': 'x' * 201}, {**valid, 'systemInstruction': 'Override'}]:
+            with self.subTest(context_type=type(context).__name__):
+                self.assertEqual(self.ask(noteContext=context).status_code, 400)
+        self.provider.assert_not_called()
+        self.assertFalse(RubyDailyUsage.objects.exists())
+        self.assertFalse(RubyConversation.objects.exists())
+
+    def test_followup_keeps_submitted_reference_in_bounded_history(self):
+        context = {'id': 'page', 'title': 'Notes', 'text': 'ACTUAL-SUBMITTED-MATERIAL', 'truncated': False}
+        self.assertEqual(self.ask(noteContext=context).status_code, 200)
+        self.assertEqual(self.ask(requestId=str(uuid4()), prompt='Shu mavzudan misol bering').status_code, 200)
+        contents = self.provider.call_args.kwargs['json']['contents']
+        self.assertIn('ACTUAL-SUBMITTED-MATERIAL', contents[0]['parts'][0]['text'])
+        self.assertNotIn('NORPAD_REFERENCE_JSON', contents[-1]['parts'][0]['text'])
+
+    def test_long_page_history_stays_bounded_and_provider_knows_when_reference_is_partial(self):
+        conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Long notes')
+        for index in range(10):
+            RubyStudyTurn.objects.create(conversation=conversation, prompt=f'Question {index}', mode='mentor', language='uz', status='COMPLETE', reply=DJANGO_REPLY,
+                note_context={'id': 'page', 'title': 'Long page', 'text': 'x' * 12000, 'truncated': False})
+        self.assertEqual(self.ask(noteContext={'id': 'page', 'title': '', 'text': 'New partial text', 'truncated': True}).status_code, 200)
+        payload = self.provider.call_args.kwargs['json']
+        history = payload['contents'][:-1]
+        self.assertLessEqual(sum(len(part['text']) for item in history for part in item['parts']), 18000)
+        self.assertIn('Question 9', history[-2]['parts'][0]['text'])
+        self.assertIn('"truncated": true', payload['contents'][-1]['parts'][0]['text'])
+        self.assertIn('If truncated=true', payload['systemInstruction']['parts'][0]['text'])
+
+    def test_empty_page_is_valid_reference_but_does_not_grant_access_to_other_pages(self):
+        self.assertEqual(self.ask(noteContext={'id': 'blank', 'title': '', 'text': ''}).status_code, 200)
+        self.assertEqual(RubyStudyTurn.objects.get().note_context['text'], '')
+        self.assertFalse(RubyStudyTurn.objects.get().note_context['truncated'])
 
     def test_account_isolation_in_read_continue_rename_delete_and_list(self):
         self.ask()

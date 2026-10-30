@@ -224,3 +224,9 @@
  .norpad-editor-header .norpad-tool { width:44px; height:44px; }
 }
 @media(prefers-reduced-motion:reduce) { .norpad-toggle-button svg { transition:none; } }
+.norpad-editor-header .norpad-ai-action { display:inline-flex; align-items:center; gap:6px; width:auto; padding-inline:10px; color:var(--accent-text); }
+.norpad-ai-action>span { font-size:11px; }
+@container norpad (max-width:760px) {
+ .norpad-editor-header .norpad-ai-action { width:44px; padding:0; justify-content:center; }
+ .norpad-ai-action>span { display:none; }
+}

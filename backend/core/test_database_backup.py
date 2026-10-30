@@ -80,7 +80,7 @@ class DatabaseBackupTests(TransactionTestCase):
         workspace.save()
         WorkspaceArchive.objects.create(workspace=workspace, kind='NOTE', object_id='archived-note', source_revision=1, payload={'content': 'Saved trash'}, is_deleted=True)
         chat = RubyConversation.objects.create(user=peer, title='AI lesson', is_deleted=True)
-        RubyStudyTurn.objects.create(conversation=chat, mode='general', language='uz', prompt='Saved question', reply={'title': 'Answer'}, status='COMPLETE')
+        RubyStudyTurn.objects.create(conversation=chat, mode='general', language='uz', prompt='Saved question', reply={'title': 'Answer'}, status='COMPLETE', note_context={'id': 'note-1', 'title': 'Notes', 'text': 'Explicitly attached text', 'truncated': False})
         first, second = sorted((self.owner.pk, peer.pk))
         conversation = DirectConversation.objects.create(member_one_id=first, member_two_id=second)
         message = Message.objects.create(conversation=conversation, sender=peer, body='Saved message')
@@ -107,6 +107,7 @@ assert Profile._base_manager.get(user=peer).is_deleted
 assert Workspace._base_manager.get(user=peer).data['timer']['history'][0]['focusSeconds']==75
 assert WorkspaceArchive._base_manager.get().payload['content']=='Saved trash'
 assert RubyStudyTurn.objects.get().prompt=='Saved question'
+assert RubyStudyTurn.objects.get().note_context['text']=='Explicitly attached text'
 assert DirectConversation.objects.get().pinned_message.body=='Saved message'
 assert not peer.account_devices.exists()
 '''
