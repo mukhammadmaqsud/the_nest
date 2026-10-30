@@ -137,6 +137,8 @@ console.log('PASS: early installation offer survives route loading, duplicate cl
 
     globalThis.window = fakeWindow();const unsupported = await load();unsupported.listenForAppInstall();assert.equal(await unsupported.appInstall.install(), 'unsupported');assert.equal(unsupported.appInstall.getSnapshot().installing, false);
 
+    globalThis.window = fakeWindow();let resolveRelated;window.navigator.getInstalledRelatedApps = () => new Promise(resolve => { resolveRelated = resolve; });const freshOffer = await load();freshOffer.listenForAppInstall();calls = 0;offer(window,async () => { calls++; });resolveRelated([{ platform:'webapp',id:'https://anordesk.uz/' }]);await Promise.resolve();assert.equal(freshOffer.appInstall.getSnapshot().installed,false,'cached installed-app metadata cannot override a real browser installation offer');assert.equal(await freshOffer.appInstall.install(),'dismissed');assert.equal(calls,1);
+
     globalThis.window = fakeWindow();window.onbeforeinstallprompt = null;const unavailable = await load();unavailable.listenForAppInstall();
     const set = globalThis.setTimeout, clear = globalThis.clearTimeout;let expire;
     try {
@@ -146,6 +148,7 @@ console.log('PASS: early installation offer survives route loading, duplicate cl
 
     for(const [app,expected] of [[{ id:'https://anordesk.uz/chat' },false],[{ id:'https://anordesk.uz/' },true],[{ url:'https://anordesk.uz/manifest.webmanifest' },true],[{ url:'https://anordesk.uz/messenger.webmanifest' },false]]) {
       globalThis.window = fakeWindow();window.navigator.getInstalledRelatedApps = async () => [{ platform:'webapp', ...app }];const related = await load();related.listenForAppInstall();await Promise.resolve();assert.equal(related.appInstall.getSnapshot().installed, expected, 'match the main app ID or its manifest when older browser results omit ID');
+      if(expected) { calls = 0;offer(window,async () => { calls++; });assert.equal(related.appInstall.getSnapshot().installed,false,'a later native offer enables installation even after installed detection');assert.equal(await related.appInstall.install(),'dismissed');assert.equal(calls,1); }
     }
   } finally { delete globalThis.window; }
 }
