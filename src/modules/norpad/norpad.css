@@ -194,8 +194,9 @@
 .norpad-editor .norpad-prose p { color:inherit; }
 .norpad-editor .norpad-prose blockquote { margin:20px 0; padding:4px 0 4px 16px; }
 .norpad-editor .norpad-prose blockquote p { font:inherit; color:var(--ui-muted); }
-.norpad-editor .norpad-prose pre { margin:16px 0; padding:16px 18px; border:1px solid var(--ui-border); border-radius:8px; background:#0004; color:#e4e4e7; overflow-x:auto; white-space:pre; overflow-wrap:normal; tab-size:2; font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; scrollbar-width:thin; }
-.norpad-editor .norpad-prose pre code { display:block; padding:0; background:none; color:inherit; font:inherit; }
+.norpad-editor .norpad-prose pre { margin:16px 0; padding:16px 18px; border:1px solid var(--ui-border); border-radius:8px; background:#272822; color:#f8f8f2; overflow-x:auto; white-space:pre; overflow-wrap:normal; tab-size:4; font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; scrollbar-width:thin; caret-color:#f8f8f2; }
+/* Keep code inline: a block-level code child makes Android Chrome discard Enter. */
+.norpad-editor .norpad-prose pre code { display:inline; padding:0; background:none; color:inherit; font:inherit; }
 .norpad-editor .norpad-prose :not(pre)>code { padding:2px 5px; border-radius:4px; background:var(--ui-raised); color:var(--accent-text); font-size:.88em; }
 .norpad-text-colors { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; padding:0 4px 8px; }
 .norpad-text-colors button { display:grid; place-items:center; height:44px; border:1px solid var(--ui-border); border-radius:8px; background:#ffffff03; }

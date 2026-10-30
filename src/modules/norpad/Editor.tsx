@@ -13,6 +13,7 @@ import { useNorPadStore, type Note } from '@/store/useNorPadStore';
 import { wordCount, parseLegacyContent } from './utils';
 import Toolbar from './Toolbar';
 import { TextColor, Details, DetailsSummary, DetailsContent } from './extensions';
+import { NorPadCodeBlock } from './codeBlock';
 import { registerEditorFlush } from '@/lib/workspaceFlush';
 import { observeTitleSize, resizeTitle } from './titleSize';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -80,7 +81,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   }, [flush]);
 
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, underline: false }), Highlight.configure({ multicolor: true }), Underline, TextColor, Details, DetailsSummary, DetailsContent,
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, underline: false, codeBlock: false }), NorPadCodeBlock, Highlight.configure({ multicolor: true }), Underline, TextColor, Details, DetailsSummary, DetailsContent,
       Placeholder.configure({ placeholder: t("Let the first thought find its way here…") }),
       Table.configure({ resizable: true, cellMinWidth: 40 }), TableRow, TableHeader, TableCell, Typography],
     content: parseLegacyContent(note.content),

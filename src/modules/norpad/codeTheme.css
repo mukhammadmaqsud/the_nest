@@ -1,0 +1,11 @@
+/* Julia (Monokai Classic), adapted to highlight.js token scopes.
+   Copyright (c) 2020 Cameron Bieganek. See docs/licenses/julia-color-themes.md. */
+.norpad-prose pre .hljs-comment,.norpad-prose pre .hljs-quote { color:#88846f; }
+.norpad-prose pre .hljs-keyword,.norpad-prose pre .hljs-selector-tag,.norpad-prose pre .hljs-tag,.norpad-prose pre .hljs-deletion { color:#f92672; }
+.norpad-prose pre .hljs-string,.norpad-prose pre .hljs-regexp,.norpad-prose pre .hljs-template-tag { color:#e6db74; }
+.norpad-prose pre .hljs-number,.norpad-prose pre .hljs-literal,.norpad-prose pre .hljs-symbol,.norpad-prose pre .hljs-bullet { color:#ae81ff; }
+.norpad-prose pre .hljs-title,.norpad-prose pre .hljs-section,.norpad-prose pre .hljs-selector-class,.norpad-prose pre .hljs-selector-id,.norpad-prose pre .hljs-attr,.norpad-prose pre .hljs-insertion { color:#a6e22e; }
+.norpad-prose pre .hljs-built_in,.norpad-prose pre .hljs-type,.norpad-prose pre .hljs-attribute,.norpad-prose pre .hljs-meta { color:#66d9ef; }
+.norpad-prose pre .hljs-variable,.norpad-prose pre .hljs-params,.norpad-prose pre .hljs-subst { color:#f8f8f2; }
+.norpad-prose pre .hljs-emphasis { font-style:italic; }
+.norpad-prose pre .hljs-strong { font-weight:600; }

@@ -8,6 +8,7 @@ import Editor     from './Editor';
 import EmptyState from './EmptyState';
 import { useBackLayer } from '@/lib/useBackLayer';
 import './norpad.css';
+import './codeTheme.css';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
