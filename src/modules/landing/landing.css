@@ -12,8 +12,6 @@
 .landing-page .app-button:active { transform:translateY(0); }
 .landing-page .app-button-primary { background:#be123c; color:white; border-color:#be123c; }
 .landing-page .app-button-primary:hover { background:#d21a47; }
-.landing-skip { position:fixed; top:12px; left:16px; z-index:100; padding:12px 18px; border-radius:8px; background:#be123c; color:#fff; transform:translateY(-200%); }
-.landing-skip:focus { transform:none; }
 .landing-header { position:sticky; top:0; z-index:30; padding-top:env(safe-area-inset-top); background:#111113; border-bottom:1px solid #ffffff09; }
 .landing-nav { display:flex; min-height:76px; align-items:center; justify-content:space-between; gap:24px; }
 .landing-nav>a { display:inline-flex; align-items:center; min-height:44px; }

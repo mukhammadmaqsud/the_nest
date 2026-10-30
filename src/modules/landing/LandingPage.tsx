@@ -22,7 +22,6 @@ export default function LandingPage({ accountHome }: { accountHome?: string }) {
   }, []);
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
   return <div className="landing-page brand-pomegranate" data-motion={motion}>
-    <a href="#landing-main" className="landing-skip">{t('landing.skip')}</a>
     <LandingHeader accountHome={accountHome} />
     <main id="landing-main">
       <LandingHero accountHome={accountHome} motion={motion} onToggleMotion={() => setMotion(value => !value)} />
