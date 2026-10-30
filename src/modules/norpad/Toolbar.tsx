@@ -12,12 +12,14 @@ import {
   Heading2,
   Minus,
   Quote,
+  Code,
+  Code2,
+  ListCollapse,
 } from 'lucide-react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import TableToolbar from './TableToolbar';
 import HighlightPalette from './HighlightPalette';
 import TextColorPalette from './TextColorPalette';
-import BlockTools from './BlockTools';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -78,7 +80,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
     editor,
     selector: ({ editor: ed }) => ({
       isInTable: ed?.isActive('table') ?? false,
-      marks: ['bold', 'italic', 'underline', 'strike', 'highlight', 'bulletList', 'orderedList', 'blockquote'].map(mark => ed?.isActive(mark) ?? false),
+      marks: ['bold', 'italic', 'underline', 'strike', 'highlight', 'bulletList', 'orderedList', 'blockquote', 'code'].map(mark => ed?.isActive(mark) ?? false),
       heading: ed?.getAttributes('heading').level ?? 0,
       highlightColor: ed?.getAttributes('highlight').color ?? null,
       textColor: ed?.getAttributes('textColor').color ?? null,
@@ -97,8 +99,6 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         className="norpad-format-row flex min-w-0 items-center justify-start gap-0.5 flex-nowrap overflow-x-auto px-1 py-1 scrollbar-thin md:px-2 md:py-1 md:justify-center md:flex-wrap md:overflow-x-visible"
         aria-label={t("Formatting toolbar")}
       >
-        <BlockTools editor={editor} />
-        <Divider />
         {/* ── Text style ── */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -173,6 +173,15 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
           <ListOrdered size={14} strokeWidth={2} />
         </ToolbarButton>
 
+        <ToolbarButton title={t('norpad.toggleBlock')} onClick={() => {
+          const from = editor.state.selection.from;
+          editor.chain().focus().insertContent({ type: 'details', attrs: { open: true }, content: [
+            { type: 'detailsSummary' }, { type: 'detailsContent', content: [{ type: 'paragraph' }] },
+          ] }).run();
+          let selected = false;
+          editor.state.doc.descendants((node, pos) => { if (!selected && node.type.name === 'details' && pos >= from - 1) { selected = true; editor.commands.setTextSelection(pos + 2); return false; } });
+        }}><ListCollapse size={14} strokeWidth={2} /></ToolbarButton>
+
         <Divider />
 
         {/* ── Blocks ── */}
@@ -204,6 +213,8 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
             <Table2 size={14} strokeWidth={1.8} />
           </ToolbarButton>
         )}
+        <ToolbarButton title={t('norpad.codeBlock')} isActive={editor.isActive('codeBlock')} onClick={() => editor.chain().focus().toggleCodeBlock().run()}><Code2 size={14} strokeWidth={2} /></ToolbarButton>
+        <ToolbarButton title={t('norpad.inlineCode')} isActive={editor.isActive('code')} onClick={() => editor.chain().focus().toggleCode().run()}><Code size={14} strokeWidth={2} /></ToolbarButton>
       </div>
 
       <div

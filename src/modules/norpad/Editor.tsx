@@ -2,6 +2,7 @@ import { t, formatNumber } from '@/i18n';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, PanelLeft, Check, NotebookPen } from 'lucide-react';
 import { useEditor, EditorContent } from '@tiptap/react';
+import type { EditorView } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
 import Underline from '@tiptap/extension-underline';
@@ -34,10 +35,33 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
   const [typing, setTyping] = useState(false);
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const initiallyUntitled = useRef(!note.title);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const quietTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ title: note.title, content: note.content });
+
+  const revealRect = useCallback((rect: { top: number; bottom: number }) => {
+    const scroller = scrollRef.current;
+    if (!scroller) return false;
+    const bounds = scroller.getBoundingClientRect();
+    const dock = scroller.querySelector('.norpad-toolbar-dock')?.getBoundingClientRect().height ?? 0;
+    const top = bounds.top + dock + 12, bottom = bounds.bottom - 16;
+    if (rect.bottom > bottom) scroller.scrollTop += rect.bottom - bottom;
+    else if (rect.top < top) scroller.scrollTop -= top - rect.top;
+    return true;
+  }, []);
+  const revealSelection = useCallback((view: EditorView) => {
+    const rect = view.coordsAtPos(view.state.selection.head);
+    const node = view.domAtPos(view.state.selection.head).node;
+    const horizontal = (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('pre, .tableWrapper');
+    if (horizontal && horizontal.scrollWidth > horizontal.clientWidth) {
+      const bounds = horizontal.getBoundingClientRect();
+      if (rect.right > bounds.right - 12) horizontal.scrollLeft += rect.right - bounds.right + 12;
+      else if (rect.left < bounds.left + 12) horizontal.scrollLeft -= bounds.left + 12 - rect.left;
+    }
+    return revealRect(rect);
+  }, [revealRect]);
 
   const flush = useCallback(() => {
     if (saveTimer.current === null) return;
@@ -61,7 +85,11 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
       Table.configure({ resizable: true, cellMinWidth: 40 }), TableRow, TableHeader, TableCell, Typography],
     content: parseLegacyContent(note.content),
     shouldRerenderOnTransaction: false,
-    editorProps: { attributes: { class: 'tiptap norpad-prose', spellcheck: 'true', 'aria-label': t("Note content") } },
+    editorProps: {
+      attributes: { class: 'tiptap norpad-prose', spellcheck: 'true', 'aria-label': t("Note content") },
+      // Scroll the document inside NorPad, not the app shell behind the keyboard.
+      handleScrollToSelection: revealSelection,
+    },
     onCreate: ({ editor: ed }) => setWords(wordCount(ed.getText())),
     onUpdate: ({ editor: ed }) => {
       latest.current.content = JSON.stringify(ed.getJSON());
@@ -109,6 +137,21 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
     const field = titleRef.current;
     if (field) return observeTitleSize(field);
   }, []);
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!editor || !scroller) return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (editor.isDestroyed) return;
+        if (editor.isFocused) revealSelection(editor.view);
+        else if (document.activeElement === titleRef.current) revealRect(titleRef.current!.getBoundingClientRect());
+      });
+    });
+    observer.observe(scroller);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [editor, revealRect, revealSelection]);
 
   return <section className="norpad-editor relative isolate flex h-full min-w-0 flex-col" data-tone={paper.tone}>
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 theme-ambient transition-opacity duration-[1800ms] motion-reduce:transition-none ${typing ? 'opacity-35' : 'opacity-15'}`} />
@@ -117,7 +160,7 @@ export default function Editor({ note, sidebarOpen, onToggleSidebar }: EditorPro
       <NotebookPen size={15} className="hidden shrink-0 text-accent-soft sm:block" style={notebook ? { color: notebookColor(notebook.id, notebook.color) } : undefined} aria-hidden="true" /><span className="max-w-[30%] truncate text-xs text-zinc-400">{notebook?.title ?? t("Unfiled")}</span><span className="shrink-0 text-zinc-700">/</span><span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{title || t("Untitled")}</span>
       <PaperControls value={paper} onChange={setPaper} /><NoteActions note={note} />
     </header>
-    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+    <div ref={scrollRef} className="norpad-editor-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin">
       <div className="norpad-toolbar-dock sticky top-0 z-30">
         <Toolbar editor={editor} />
       </div>

@@ -62,6 +62,7 @@ jobs:
       - run: node tests/installed-app.mjs
       - run: node tests/offline-app.mjs
       - run: node tests/app-viewport.mjs
+      - run: node tests/writing-viewport.mjs
       - run: node tests/learning.mjs
       - run: node tests/messenger.mjs
       - run: node tests/chat-app.mjs

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useLocation } from 'react-router-dom';
 import { useOptionalMessenger } from '@/modules/messenger/MessengerContext';
 import ProfileCompletionNotice from '@/components/ProfileCompletionNotice';
+import { watchWritingViewport, type WritingViewport } from '@/lib/writingViewport';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -29,19 +30,15 @@ const MainLayout: React.FC<MainLayoutProps> = ({
   const timerEnabled = role === 'STUDENT';
   const messenger = activeModule === 'messenger' || activeModule === 'teacher-messenger';
   const writing = messenger || activeModule === 'norpad' || activeModule === 'ruddy';
-  const [viewport, setViewport] = useState<{ height: number; keyboard: boolean } | null>(null);
+  const [viewport, setViewport] = useState<WritingViewport | null>(null);
 
   useEffect(() => {
-    if (!writing || !window.visualViewport) return;
-    const visual = window.visualViewport;
-    const resize = () => setViewport({ height: visual.height, keyboard: window.innerHeight - visual.height > 150 });
-    resize(); visual.addEventListener('resize', resize);
-    return () => visual.removeEventListener('resize', resize);
+    if (writing) return watchWritingViewport(setViewport);
   }, [writing]);
   const keyboard = writing && viewport?.keyboard;
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-[var(--theme-canvas)] theme-workspace" style={writing && viewport ? { height: viewport.height } : undefined}>
+    <div className={`flex h-[100dvh] w-full overflow-hidden bg-[var(--theme-canvas)] theme-workspace ${writing ? 'app-writing-layout' : ''}`} data-visual-viewport={writing && !!viewport || undefined} data-keyboard={keyboard || undefined} style={writing && viewport ? { height: viewport.height, '--writing-top': `${viewport.top}px` } as React.CSSProperties : undefined}>
       {timerEnabled && <TimerRuntime />}
       {timerEnabled && isRunning && activeModule !== 'timer' && <MiniTimer onOpen={() => onNavigate('timer')} />}
       {/* ── Sidebar ── */}

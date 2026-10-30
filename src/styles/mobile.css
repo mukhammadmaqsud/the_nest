@@ -108,6 +108,12 @@ html[data-app-runtime='installed'] #landing-static { display:none; }
 }
 @media(prefers-reduced-motion:no-preference) { .app-dialog.is-panel[open] { animation:settings-panel-enter .18s ease-out; } }
 @keyframes settings-panel-enter { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
+
+/* Keep writing surfaces attached to the keyboard's visible viewport, even
+   when Android/iOS pans the layout viewport to reveal the focused caret. */
+@media(max-width:767px) {
+ .app-writing-layout[data-visual-viewport=true] { position:fixed; inset-inline:0; top:var(--writing-top,0px); }
+}
 .timer-duration-field { display:flex; align-items:center; gap:10px; flex:0 0 auto !important; color:var(--ui-muted); }
 .timer-duration-field input { width:80px; min-height:44px; padding:10px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); font-size:16px; text-align:center; }
 .timer-duration-field input:focus-visible,.timer-presets select:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
