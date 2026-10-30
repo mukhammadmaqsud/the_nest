@@ -1101,6 +1101,7 @@
   "install.unsupported": "This browser does not support opening installation from a website button. You can use AnorDesk in your browser.",
   "install.retry": "Installation is ready. Press the button once more to open the confirmation.",
   "install.failed": "The browser could not open installation. Press the button again.",
+  "install.preparing": "Preparing…",
   "welcome.openApp": "Open AnorDesk",
   "welcome.computer": "computer",
   "welcome.installIos": "In Safari, tap Share, then choose “Add to Home Screen”.",

@@ -1101,6 +1101,7 @@
   "install.unsupported": "Bu brauzer sayt tugmasidan o‘rnatish oynasini ochishni qo‘llamaydi. AnorDesk’dan brauzerda foydalanishingiz mumkin.",
   "install.retry": "O‘rnatish tayyor. Ruxsat oynasini ochish uchun tugmani yana bir marta bosing.",
   "install.failed": "Brauzer o‘rnatish oynasini ocholmadi. Tugmani yana bir marta bosing.",
+  "install.preparing": "Tayyorlanmoqda…",
   "welcome.openApp": "Ilovani ochish",
   "welcome.computer": "kompyuter",
   "welcome.installIos": "Safari’da ulashish tugmasini bosing va “Bosh ekranga qo‘shish”ni tanlang.",

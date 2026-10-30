@@ -5,8 +5,8 @@ declare global {
     __anordeskInstallBootstrap?: { prompt: InstallPrompt | null; installed: boolean; worker: Promise<unknown> | null; release?: () => void };
   }
 }
-type InstallState = { canInstall: boolean; installed: boolean; installing: boolean };
-const initial: InstallState = { canInstall: false, installed: false, installing: false };
+type InstallState = { ready: boolean; canInstall: boolean; installed: boolean; installing: boolean };
+const initial: InstallState = { ready: false, canInstall: false, installed: false, installing: false };
 let state = initial;
 let prompt: InstallPrompt | null = null;
 let listening = false;
@@ -28,6 +28,7 @@ export function listenForAppInstall(): void {
   if (early?.installed) update({ installed: true });
   else if (early?.prompt) { prompt = early.prompt; update({ canInstall: true }); }
   if (early) { early.prompt = null; delete early.release; }
+  update({ ready: true });
   const navigator = window.navigator as Navigator & { getInstalledRelatedApps?: () => Promise<{ platform: string; id?: string; url?: string }[]> };
   if (navigator?.getInstalledRelatedApps) void navigator.getInstalledRelatedApps().then(apps => {
     const id = new URL('/', window.location.origin).href;

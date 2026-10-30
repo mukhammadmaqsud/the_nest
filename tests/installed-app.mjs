@@ -124,7 +124,7 @@ console.log('PASS: early installation offer survives route loading, duplicate cl
     vm.runInNewContext(bootstrap, { window, navigator: window.navigator, location: window.location });
     assert.equal(registrations, 1, 'worker startup does not wait for the SPA');
     const event = offer(window, async () => { calls++; }, 'accepted');assert.ok(event.defaultPrevented);assert.equal(calls, 0, 'capturing an offer never opens a prompt without a click');
-    const early = await load();early.listenForAppInstall();assert.ok(early.appInstall.getSnapshot().canInstall);assert.equal(window.__anordeskInstallBootstrap.prompt, null, 'the head hands off and releases its event');
+    const early = await load();assert.equal(early.appInstall.getServerSnapshot().ready, false);early.listenForAppInstall();assert.equal(early.appInstall.getSnapshot().ready, true);assert.ok(early.appInstall.getSnapshot().canInstall);assert.equal(window.__anordeskInstallBootstrap.prompt, null, 'the head hands off and releases its event');
     assert.equal(await early.appInstall.install(), 'accepted');assert.equal(calls, 1);assert.equal(early.appInstall.getSnapshot().installed, false, 'acceptance is not fabricated installation completion');
     window.dispatchEvent(new Event('appinstalled'));assert.equal(early.appInstall.getSnapshot().installed, true);
 

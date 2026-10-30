@@ -7,10 +7,10 @@ import type { InstallResult } from '@/lib/appInstall';
 
 export default function InstallSection({ accountHome }: { accountHome?: string }) {
   const [result, setResult] = useState<InstallResult | null>(null);
-  const { canInstall, installed, installing, install } = useAppInstall();
+  const { ready, canInstall, installed, installing, install } = useAppInstall();
   return <section id="install" className="landing-container study-install" aria-labelledby="install-title">
     <div className="landing-install-copy"><p className="landing-eyebrow">{t('landing.new.download')}</p><h2 id="install-title">{t('landing.new.installTitle')}</h2><p>{t('landing.study.installCopy')}</p>
-      <div className="study-install-actions">{installed ? <Link to={accountHome ?? '/app'} className="app-button app-button-primary">{t('welcome.openApp')}<ArrowRight size={18} aria-hidden="true" /></Link> : <button type="button" disabled={installing} aria-busy={installing} className="app-button app-button-primary" onClick={() => { setResult(null); void install().then(setResult); }}><Download size={18} aria-hidden="true" />{t(installing ? 'welcome.installing' : 'landing.new.installAction')}</button>}
+      <div className="study-install-actions">{installed ? <Link to={accountHome ?? '/app'} className="app-button app-button-primary">{t('welcome.openApp')}<ArrowRight size={18} aria-hidden="true" /></Link> : <button type="button" disabled={!ready || installing} aria-busy={!ready || installing} className="app-button app-button-primary" onClick={() => { setResult(null); void install().then(setResult); }}><Download size={18} aria-hidden="true" />{t(!ready ? 'install.preparing' : installing ? 'welcome.installing' : 'landing.new.installAction')}</button>}
         <Link to={accountHome ?? '/auth?mode=register'} className="landing-text-link">{t('landing.new.browserAction')}<ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <p className="landing-install-note"><Monitor size={15} aria-hidden="true" /><Smartphone size={14} aria-hidden="true" />{t('landing.study.webApp')}</p>
