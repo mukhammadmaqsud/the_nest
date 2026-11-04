@@ -19,6 +19,8 @@ export class MessengerClient {
   private retry: ReturnType<typeof setTimeout> | undefined;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private authTimeout: ReturnType<typeof setTimeout> | undefined;
+  private stickerSupport: Set<string> | null = null;
+  supportsSticker(id: string) { return this.stickerSupport?.has(id) ?? true; }
   private lastPong = 0;
   private pending = new Map<string, Pending>();
   private account: string;
@@ -40,14 +42,15 @@ export class MessengerClient {
     // Background retries keep the last failure visible until recovery succeeds.
     if (this.attempts === 0) this.status('connecting');
     try {
-      const config = await api<{ websocketUrl: string }>('/messenger/config/');
+      const config = await api<{ websocketUrl: string; stickers?: string[] }>('/messenger/config/');
       if (!this.current() || generation !== this.generation) return;
+      this.stickerSupport = Array.isArray(config.stickers) ? new Set(config.stickers) : null;
       const socket = new WebSocket(websocketUrl(config.websocketUrl, window.location.origin));
       this.socket = socket;
       this.authTimeout = setTimeout(() => socket.close(), 15_000);
       socket.onopen = () => {
         if (!this.current() || socket !== this.socket) { socket.close(); return; }
-        socket.send(JSON.stringify({ action: 'authenticate', token: useAuthStore.getState().accessToken }));
+        socket.send(JSON.stringify({ action: 'authenticate', token: useAuthStore.getState().accessToken, stickerSet: 'everyday-v1' }));
       };
       socket.onmessage = event => {
         if (!this.current() || socket !== this.socket) return;

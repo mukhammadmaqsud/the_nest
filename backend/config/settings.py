@@ -118,7 +118,7 @@ RUBY_AI_ENABLED = os.getenv('RUBY_AI_ENABLED', '0') == '1'
 RUBY_AI_DAILY_LIMIT = min(10, max(0, int(os.getenv('RUBY_AI_DAILY_LIMIT', '10'))))
 RUBY_AI_GLOBAL_DAILY_LIMIT = int(os.getenv('RUBY_AI_GLOBAL_DAILY_LIMIT', '200'))
 
-CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema', 'x-account-id', 'x-ruddy-api-key')
+CORS_ALLOW_HEADERS = (*default_headers, 'x-workspace-schema', 'x-account-id', 'x-ruddy-api-key', 'x-messenger-sticker-set')
 
 # A shared broker is required in production. In-memory layers are test overrides only.
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0' if DEBUG else '')

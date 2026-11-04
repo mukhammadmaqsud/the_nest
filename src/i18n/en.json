@@ -1379,5 +1379,15 @@
   "offline.syncRequired": "This action needs a server connection. Device changes are preserved; try again when you’re online.",
   "offline.aiHint": "RuddyAI needs an internet connection to generate an answer.",
   "offline.sectionHint": "This section needs an internet connection. Home, NorPad and Timer are available offline.",
-  "norpad.trashOffline": "Trash is stored on the server. Connect to view, restore or empty it. Your pages on this device are preserved."
+  "norpad.trashOffline": "Trash is stored on the server. Connect to view, restore or empty it. Your pages on this device are preserved.",
+  "chat.sticker.hello": "Hello",
+  "chat.sticker.goodbye": "Goodbye",
+  "chat.sticker.thanks": "Thank you",
+  "chat.sticker.okay": "Okay",
+  "chat.sticker.laugh": "Laughing",
+  "chat.sticker.surprised": "Surprised",
+  "chat.sticker.sad": "Sad",
+  "chat.sticker.sorry": "Sorry",
+  "chat.sticker.love": "Love",
+  "chat.stickersUpdating": "The server’s stickers are updating. Try again once the connection refreshes."
 }

@@ -1,10 +1,11 @@
 import { t } from '@/i18n';
 import mascotAtlas from '@/assets/messenger/anordesk-mascot.webp';
-import type { FocusStickerData, StickerId } from './protocol';
+import everydayAtlas from '@/assets/messenger/anordesk-everyday.webp';
+import { everydaySticker, everydayStickerCells, type EverydayStickerId, type FocusStickerData, type StickerId } from './protocol';
 
 // Pixel bounds in the 1024 × 1536 atlas keep neighbouring poses out of a sticker.
 // Existing message IDs retain their meaning, including the retired choices.
-const poses: Record<StickerId, [number, number, number, number]> = {
+const poses: Record<Exclude<StickerId, EverydayStickerId>, [number, number, number, number]> = {
   'anor-wave': [20, 15, 320, 364],
   busy: [354, 49, 326, 328],
   'coffee-break': [699, 41, 323, 342],
@@ -21,7 +22,13 @@ const poses: Record<StickerId, [number, number, number, number]> = {
 };
 
 function Character({ id }: { id: StickerId }) {
-  const [x, y, width, height] = poses[id];
+  if (everydaySticker(id)) {
+    const index = everydayStickerCells[id];
+    return <span className="chat-sticker-character"><span className="chat-sticker-everyday" style={{ backgroundImage: `url(${everydayAtlas})`, backgroundPosition: `${index % 3 * 50}% ${Math.floor(index / 3) * 50}%` }} /></span>;
+  }
+  const pose = poses[id];
+  if (!pose) return <span className="chat-sticker-character chat-sticker-unknown">🙂</span>;
+  const [x, y, width, height] = pose;
   const scale = Math.min(176 / width, 198 / height);
   return <span className="chat-sticker-character"><span className="chat-sticker-pose" style={{
     width: `${width * scale / 176 * 100}%`,
@@ -43,9 +50,6 @@ export default function Sticker({ id, small = false, data }: { id: StickerId; sm
         <Character id={id} />
       </span>
       <span className="chat-focus-footer"><span>{t('chat.focusSessions', { count: data?.sessions ?? 0 })}</span><span>ANORDESK</span></span>
-    </> : <>
-      <Character id={id} />
-      {!small && <span className="chat-sticker-caption">{t(`chat.sticker.${id}`)}</span>}
-    </>}
+    </> : <Character id={id} />}
   </span>;
 }

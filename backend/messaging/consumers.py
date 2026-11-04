@@ -16,6 +16,7 @@ from core.devices import session_active
 from core.request_limits import client_ip, consume
 from .services import ChatError, execute
 from .limits import action_allowed
+from .sticker_compat import STICKER_SET, sticker_payload
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,9 @@ def connection_allowed(scope):
 
 
 class MessengerConsumer(AsyncJsonWebsocketConsumer):
+    async def send_json(self, content, close=False):
+        await super().send_json(sticker_payload(content, getattr(self, 'everyday_stickers', False)), close=close)
+
     @classmethod
     async def encode_json(cls, content):
         return json.dumps(content, ensure_ascii=False, separators=(',', ':'))
@@ -123,6 +127,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             if action != 'authenticate' or not isinstance(token, str) or len(token) > 4096:
                 await self.close(code=4401)
                 return
+            self.everyday_stickers = content.get('stickerSet') == STICKER_SET
             try:
                 self.user, self.expires, self.session_id = await authenticate(token)
                 self.epoch = await broker_epoch()

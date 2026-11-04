@@ -1379,5 +1379,15 @@
   "offline.syncRequired": "Bu amal server bilan ulanishni talab qiladi. Qurilmadagi o‘zgarishlar saqlangan; internet qaytganda yana urinib ko‘ring.",
   "offline.aiHint": "RuddyAI javob tayyorlashi uchun internet kerak.",
   "offline.sectionHint": "Bu bo‘limni ochish uchun internet kerak. Bosh sahifa, NorPad va Timer’dan internetsiz foydalanishingiz mumkin.",
-  "norpad.trashOffline": "Savat serverda saqlanadi. Uni ko‘rish, tiklash yoki tozalash uchun internetga ulaning. Qurilmadagi varaqlaringiz saqlangan."
+  "norpad.trashOffline": "Savat serverda saqlanadi. Uni ko‘rish, tiklash yoki tozalash uchun internetga ulaning. Qurilmadagi varaqlaringiz saqlangan.",
+  "chat.sticker.hello": "Salom",
+  "chat.sticker.goodbye": "Xayr",
+  "chat.sticker.thanks": "Rahmat",
+  "chat.sticker.okay": "Xo‘p",
+  "chat.sticker.laugh": "Kulgi",
+  "chat.sticker.surprised": "Hayron qolish",
+  "chat.sticker.sad": "Xafa",
+  "chat.sticker.sorry": "Uzr",
+  "chat.sticker.love": "Mehr",
+  "chat.stickersUpdating": "Stikerlar serverda yangilanmoqda. Ulanish tiklangach yana urinib ko‘ring."
 }

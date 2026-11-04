@@ -14,6 +14,7 @@ from .models import STICKERS
 from .services import ChatError, execute, profile_relationship, search_people
 from .limits import action_allowed
 from core.views import require_csrf
+from .sticker_compat import sticker_payload, supports_everyday
 
 logger = logging.getLogger(__name__)
 
@@ -68,15 +69,15 @@ def action(request):
     # execute() owns its transaction; publication happens after its commit.
     if events and settings.REDIS_URL:
         async_to_sync(bounded_publish)(events)
-    return Response(result, headers={'Cache-Control': 'private, no-store'})
+    return Response(sticker_payload(result, supports_everyday(request)), headers={'Cache-Control': 'private, no-store'})
 
 
-def read_snapshot(user, action, data):
+def read_snapshot(user, action, data, everyday=False):
     # Reuse the socket's membership, visibility, cursor and profile checks.
     # Only inbox/history are exposed here; there are no writes or broadcasts.
     try:
         result, _ = execute(user, action, data)
-        response = Response(result)
+        response = Response(sticker_payload(result, everyday))
     except ChatError as error:
         response = Response({'code': error.code}, status=404 if error.code == 'not_found' else 403 if error.code == 'unauthorized' else 400)
     response['Cache-Control'] = 'private, no-store'
@@ -94,13 +95,13 @@ def inbox(request):
                 raise ValueError()
         except (ValueError, TypeError, RecursionError):
             return Response({'code': 'invalid'}, status=400, headers={'Cache-Control': 'private, no-store'})
-    return read_snapshot(request.user, 'inbox', data)
+    return read_snapshot(request.user, 'inbox', data, supports_everyday(request))
 
 
 @api_view(['GET'])
 @throttle_classes([MessengerReadThrottle])
 def conversation_history(request, conversation_id):
-    return read_snapshot(request.user, 'history', {'conversationId': conversation_id, 'before': request.query_params.get('before')})
+    return read_snapshot(request.user, 'history', {'conversationId': conversation_id, 'before': request.query_params.get('before')}, supports_everyday(request))
 
 
 @api_view(['GET'])
@@ -126,7 +127,7 @@ def relationship(request, user_id):
         response = Response({'code': 'unauthorized'}, status=403)
     else:
         try:
-            response = Response(profile_relationship(request.user, user_id))
+            response = Response(sticker_payload(profile_relationship(request.user, user_id), supports_everyday(request)))
         except ChatError as error:
             response = Response({'code': error.code}, status=404 if error.code == 'not_found' else 400)
     response['Cache-Control'] = 'private, no-store'

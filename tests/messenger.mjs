@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { mergeConversation, mergeMessages, replaceHistory, replaceInbox, websocketUrl, compareIds, inboxView } from '../src/modules/messenger/protocol.ts';
+import { mergeConversation, mergeMessages, replaceHistory, replaceInbox, websocketUrl, compareIds, inboxView, stickerIds, allStickerIds, everydaySticker, everydayStickerCells } from '../src/modules/messenger/protocol.ts';
 import { profileConversation } from '../src/modules/messenger/profileConversation.ts';
 import { parseAppearance } from '../src/modules/messenger/appearance.ts';
+
+assert.deepEqual([...stickerIds], ['hello', 'okay', 'laugh', 'surprised'], 'only the four approved everyday poses are selectable');
+for (const retired of ['goodbye', 'thanks', 'sad', 'sorry', 'love', 'deadline', 'stone']) {
+ assert.ok(!stickerIds.includes(retired));
+ assert.ok(allStickerIds.includes(retired), 'retired messages and pending device outbox IDs remain readable');
+}
+assert.deepEqual(stickerIds.map(id=>everydayStickerCells[id]),[0,3,4,5],'retiring an atlas cell cannot change another pose');
+assert.equal(new Set(allStickerIds).size,22);assert.equal(everydaySticker('__proto__'),false);
 
 const approvedPrivate = { version: 2, canSend: true, requestStatus: 'accepted' };
 assert.equal(profileConversation(true, approvedPrivate).label, 'chat.startConversation');
@@ -119,7 +127,7 @@ try{
  delete globalThis.__messengerCommandFailure;
  client.start();await tick();const socket=FakeSocket.instances.at(-1);
  assert.equal(socket.url,'wss://anordesk.uz/ws/messenger/');
- socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token'});
+ socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token',stickerSet:'everyday-v1'});
  await assert.rejects(client.request('inbox'),error=>error.code==='offline');
  const opening=client.open('42');
  const handshakeCount=FakeSocket.instances.length;

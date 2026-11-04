@@ -403,6 +403,7 @@ export function useMessengerController() {
   }, [loadHistory]);
   const dismissNotification = useCallback(() => setNotification(null), []);
   return {
+    supportsSticker: (id: string) => client.current?.supportsSticker(id) ?? true,
     userId, status, httpReady, conversations, messages, activeId, hasMore, loading, loadingMore, error, pending, inboxCursor, inboxStatus, openingPeerId, openError, drafts, setDrafts,
     clearOpenError: () => setOpenError(null), retryOpen: () => { if (lastOpenedPeer.current) void open(lastOpenedPeer.current); },
     hasUnread, notification, dismissNotification, setViewing, edit, deleteConversation, conversationAction,

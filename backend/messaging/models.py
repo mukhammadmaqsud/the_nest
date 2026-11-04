@@ -6,8 +6,9 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 from core.models import TimestampedModel
+from .sticker_compat import EVERYDAY_STICKERS
 
-STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later')
+STICKERS = ('anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later', *EVERYDAY_STICKERS)
 
 
 class SavedContact(TimestampedModel):

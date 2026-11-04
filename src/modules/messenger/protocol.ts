@@ -1,8 +1,13 @@
 export interface ChatPerson { id: string; name: string; username: string; role: 'STUDENT' | 'TEACHER' | null; isPublic?: boolean; avatar?: string | null }
 export const personName = (person: ChatPerson) => person.name || `@${person.username}`;
 export const conversationName = (conversation: Conversation) => conversation.alias || personName(conversation.peer);
-export type StickerId = 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';
-export const stickerIds: StickerId[] = ['anor-wave', 'busy', 'coffee-break', 'gone', 'stone', 'later', 'lock-in', 'brain-loading', 'deadline', 'focus-score'];
+// Atlas positions and message IDs stay stable when a pose is retired from the picker.
+export const everydayStickerCells = { hello: 0, goodbye: 1, thanks: 2, okay: 3, laugh: 4, surprised: 5, sad: 6, sorry: 7, love: 8 } as const;
+export type EverydayStickerId = keyof typeof everydayStickerCells;
+export const stickerIds = ['hello', 'okay', 'laugh', 'surprised'] as const;
+export type StickerId = EverydayStickerId | 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';
+export const allStickerIds: readonly StickerId[] = [...Object.keys(everydayStickerCells) as EverydayStickerId[], 'anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later'];
+export function everydaySticker(id: string): id is EverydayStickerId { return Object.hasOwn(everydayStickerCells, id); }
 export interface FocusStickerData { day: string; focusSeconds: number; sessions: number }
 export interface ChatMessage {
   id: string; conversationId: string; senderId: string; clientId: string;

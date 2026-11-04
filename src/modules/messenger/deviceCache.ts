@@ -1,5 +1,5 @@
 import { useAuthStore } from '@/store/useAuthStore';
-import { stickerIds, type ChatMessage, type Conversation, type FocusStickerData, type StickerId } from './protocol';
+import { allStickerIds, type ChatMessage, type Conversation, type FocusStickerData, type StickerId } from './protocol';
 
 export interface QueuedMessage {
   clientId: string; conversationId: string; body: string; sticker: StickerId | '';
@@ -56,7 +56,7 @@ export async function readOutbox(account: string): Promise<QueuedMessage[]> {
   if (!current(account)) return [];
   return rows.filter(row => fresh(row.savedAt) && typeof row.item?.body === 'string' && row.item.body.length <= 4000 &&
     typeof row.item.clientId === 'string' && /^[0-9a-f-]{36}$/i.test(row.item.clientId) && /^\d+$/.test(row.item.conversationId) &&
-    (!row.item.sticker || stickerIds.includes(row.item.sticker))).map(row => row.item).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    (!row.item.sticker || allStickerIds.includes(row.item.sticker))).map(row => row.item).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 export async function queueMessage(account: string, item: QueuedMessage) {
   const db = await database();
