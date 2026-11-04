@@ -19,7 +19,7 @@ function compile(path) {
 imports['./markdown'] = compile('../src/modules/ruby/markdown.ts');
 const { markdownUrl } = await import(imports['./markdown']);
 const { replyDocument, normalizeMode, rubyModes } = await import(compile('../src/modules/ruby/ruby.ts'));
-const { default: Markdown } = await import(compile('../src/modules/ruby/Markdown.tsx'));
+const { default: Markdown } = await import(compile('../src/modules/ruby/MarkdownView.tsx'));
 const { default: RuddyIcon } = await import(compile('../src/components/ui/RuddyIcon.tsx'));
 const lesson = '**Models** store data.\n\n| Concept | Role |\n| --- | --- |\n| Model | Data |\n| View | Response |\n\n- Define the model.\n- Apply a migration.\n\n> **💡 MUHIM:** A migration changes the schema.\n\n```python\nprint("hello")\n```\n\n[Docs](https://docs.djangoproject.com/)';
 const html = renderToStaticMarkup(createElement(Markdown, null, lesson));

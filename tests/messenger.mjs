@@ -5,12 +5,12 @@ import { mergeConversation, mergeMessages, replaceHistory, replaceInbox, websock
 import { profileConversation } from '../src/modules/messenger/profileConversation.ts';
 import { parseAppearance } from '../src/modules/messenger/appearance.ts';
 
-assert.deepEqual([...stickerIds], ['hello', 'okay', 'laugh', 'surprised'], 'only the four approved everyday poses are selectable');
-for (const retired of ['goodbye', 'thanks', 'sad', 'sorry', 'love', 'deadline', 'stone']) {
+assert.deepEqual([...stickerIds], ['hello', 'goodbye', 'thanks', 'okay', 'laugh', 'surprised', 'sad', 'sorry', 'love'], 'all nine everyday poses are selectable');
+for (const retired of ['deadline', 'stone']) {
  assert.ok(!stickerIds.includes(retired));
  assert.ok(allStickerIds.includes(retired), 'retired messages and pending device outbox IDs remain readable');
 }
-assert.deepEqual(stickerIds.map(id=>everydayStickerCells[id]),[0,3,4,5],'retiring an atlas cell cannot change another pose');
+assert.deepEqual(stickerIds.map(id=>everydayStickerCells[id]),[0,1,2,3,4,5,6,7,8],'picker order follows the stable atlas cells');
 assert.equal(new Set(allStickerIds).size,22);assert.equal(everydaySticker('__proto__'),false);
 
 const approvedPrivate = { version: 2, canSend: true, requestStatus: 'accepted' };

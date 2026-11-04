@@ -129,11 +129,11 @@
 .chat-emoji-grid { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); padding:14px 10px 20px; gap:4px; }
 .chat-emoji-grid button { display:grid; place-items:center; aspect-ratio:1; border-radius:10px; font-size:23px; }
 .chat-emoji-grid button:hover,.chat-sticker-grid button:hover { background:#ffffff06; }
-.chat-sticker-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.chat-sticker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .chat-dialog-surface { max-height:75dvh; display:flex; flex-direction:column; }
 .chat-dialog-surface > header { flex-shrink:0; }
 .chat-sticker-panel { padding:10px; overflow-y:auto; overscroll-behavior:contain; max-height:52dvh; scrollbar-width:thin; }
-.chat-sticker-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.chat-sticker-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .chat-sticker-grid button { min-width:0; padding:9px 3px; transition:background .15s,transform .15s; }
 .chat-sticker-grid button:active { transform:scale(.94); }
 .chat-sticker-art { display:inline-flex; flex-direction:column; align-items:center; flex-shrink:0; width:176px; vertical-align:middle; }

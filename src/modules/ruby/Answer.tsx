@@ -3,7 +3,7 @@ import { Check, Copy, NotebookPen, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
 import RuddyIcon from '@/components/ui/RuddyIcon';
-import Markdown from './Markdown';
+import Markdown from './MarkdownView';
 import { useRubyStore } from '@/store/useRubyStore';
 import { replyText, type RubyTurn } from './ruby';
 import NoteReference from './NoteReference';
