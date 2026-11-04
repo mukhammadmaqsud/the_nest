@@ -143,7 +143,7 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   }
   if (requestAccount && accountId !== requestAccount) throw new ApiError(t('error.expired'), 401);
   const headers = new Headers(options.headers);
-  if (path.startsWith('/messenger/')) headers.set('X-Messenger-Sticker-Set', 'everyday-v1');
+  if (path.startsWith('/messenger/')) headers.set('X-Messenger-Sticker-Set', 'everyday-v2');
   if (path === '/workspace/') { headers.set('X-Workspace-Schema', 'norpad-v1'); headers.set('X-NorPad-Features', 'rich-v1'); }
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (accessToken && !path.startsWith('/auth/')) headers.set('Authorization', `Bearer ${accessToken}`);

@@ -1,11 +1,12 @@
 import { t } from '@/i18n';
 import mascotAtlas from '@/assets/messenger/anordesk-mascot.webp';
 import everydayAtlas from '@/assets/messenger/anordesk-everyday.webp';
-import { everydaySticker, everydayStickerCells, type EverydayStickerId, type FocusStickerData, type StickerId } from './protocol';
+import conversationAtlas from '@/assets/messenger/anordesk-replies.webp';
+import { conversationSticker, conversationStickerCells, everydaySticker, everydayStickerCells, type ConversationStickerId, type EverydayStickerId, type FocusStickerData, type StickerId } from './protocol';
 
 // Pixel bounds in the 1024 × 1536 atlas keep neighbouring poses out of a sticker.
 // Existing message IDs retain their meaning, including the retired choices.
-const poses: Record<Exclude<StickerId, EverydayStickerId>, [number, number, number, number]> = {
+const poses: Record<Exclude<StickerId, EverydayStickerId | ConversationStickerId>, [number, number, number, number]> = {
   'anor-wave': [20, 15, 320, 364],
   busy: [354, 49, 326, 328],
   'coffee-break': [699, 41, 323, 342],
@@ -22,6 +23,10 @@ const poses: Record<Exclude<StickerId, EverydayStickerId>, [number, number, numb
 };
 
 function Character({ id }: { id: StickerId }) {
+  if (conversationSticker(id)) {
+    const index = conversationStickerCells[id];
+    return <span className="chat-sticker-character"><span className="chat-sticker-reply" style={{ backgroundImage: `url(${conversationAtlas})`, backgroundPosition: `${index % 3 * 50}% ${Math.floor(index / 3) * 100}%` }} /></span>;
+  }
   if (everydaySticker(id)) {
     const index = everydayStickerCells[id];
     return <span className="chat-sticker-character"><span className="chat-sticker-everyday" style={{ backgroundImage: `url(${everydayAtlas})`, backgroundPosition: `${index % 3 * 50}% ${Math.floor(index / 3) * 50}%` }} /></span>;

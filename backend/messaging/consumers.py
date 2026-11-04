@@ -16,7 +16,7 @@ from core.devices import session_active
 from core.request_limits import client_ip, consume
 from .services import ChatError, execute
 from .limits import action_allowed
-from .sticker_compat import STICKER_SET, sticker_payload
+from .sticker_compat import sticker_payload, supported_set
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +127,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             if action != 'authenticate' or not isinstance(token, str) or len(token) > 4096:
                 await self.close(code=4401)
                 return
-            self.everyday_stickers = content.get('stickerSet') == STICKER_SET
+            self.everyday_stickers = supported_set(content.get('stickerSet'))
             try:
                 self.user, self.expires, self.session_id = await authenticate(token)
                 self.epoch = await broker_epoch()

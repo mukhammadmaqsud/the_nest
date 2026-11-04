@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { mergeConversation, mergeMessages, replaceHistory, replaceInbox, websocketUrl, compareIds, inboxView, stickerIds, allStickerIds, everydaySticker, everydayStickerCells } from '../src/modules/messenger/protocol.ts';
+import { mergeConversation, mergeMessages, replaceHistory, replaceInbox, websocketUrl, compareIds, inboxView, stickerIds, allStickerIds, everydaySticker, everydayStickerCells, conversationStickerCells } from '../src/modules/messenger/protocol.ts';
 import { profileConversation } from '../src/modules/messenger/profileConversation.ts';
 import { parseAppearance } from '../src/modules/messenger/appearance.ts';
 
-assert.deepEqual([...stickerIds], ['hello', 'goodbye', 'thanks', 'okay', 'laugh', 'surprised', 'sad', 'sorry', 'love'], 'all nine everyday poses are selectable');
-for (const retired of ['deadline', 'stone']) {
+assert.deepEqual([...stickerIds], ['hello', 'okay', 'laugh', 'surprised', 'studying', 'eating', 'calling', 'sleeping', 'celebrate'], 'nine distinct wordless poses replace the retired choices');
+for (const retired of ['goodbye', 'thanks', 'sad', 'sorry', 'love', 'deadline', 'stone']) {
  assert.ok(!stickerIds.includes(retired));
  assert.ok(allStickerIds.includes(retired), 'retired messages and pending device outbox IDs remain readable');
 }
-assert.deepEqual(stickerIds.map(id=>everydayStickerCells[id]),[0,1,2,3,4,5,6,7,8],'picker order follows the stable atlas cells');
-assert.equal(new Set(allStickerIds).size,22);assert.equal(everydaySticker('__proto__'),false);
+assert.deepEqual(stickerIds.slice(0,4).map(id=>everydayStickerCells[id]),[0,3,4,5],'existing approved poses retain their atlas coordinates');
+assert.deepEqual(stickerIds.slice(4).map(id=>conversationStickerCells[id]),[0,1,2,3,4]);
+assert.equal(new Set(allStickerIds).size,27);assert.equal(everydaySticker('__proto__'),false);
 
 const approvedPrivate = { version: 2, canSend: true, requestStatus: 'accepted' };
 assert.equal(profileConversation(true, approvedPrivate).label, 'chat.startConversation');
@@ -127,7 +128,7 @@ try{
  delete globalThis.__messengerCommandFailure;
  client.start();await tick();const socket=FakeSocket.instances.at(-1);
  assert.equal(socket.url,'wss://anordesk.uz/ws/messenger/');
- socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token',stickerSet:'everyday-v1'});
+ socket.open();assert.deepEqual(socket.frames[0],{action:'authenticate',token:'memory-token',stickerSet:'everyday-v2'});
  await assert.rejects(client.request('inbox'),error=>error.code==='offline');
  const opening=client.open('42');
  const handshakeCount=FakeSocket.instances.length;

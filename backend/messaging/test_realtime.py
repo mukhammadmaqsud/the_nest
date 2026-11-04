@@ -60,7 +60,7 @@ class RealtimeMessengerTests(TransactionTestCase):
         connected, _ = await socket.connect()
         self.assertTrue(connected)
         self.sockets.append(socket)
-        await socket.send_json_to({'action': 'authenticate', 'token': token or self.token(user), **({'stickerSet': 'everyday-v1'} if everyday else {})})
+        await socket.send_json_to({'action': 'authenticate', 'token': token or self.token(user), **({'stickerSet': 'everyday-v1' if everyday is True else everyday} if everyday else {})})
         self.assertEqual((await socket.receive_json_from())['type'], 'ready')
         return socket
 
@@ -92,7 +92,7 @@ class RealtimeMessengerTests(TransactionTestCase):
             response = await api.get('/api/messenger/config/', headers=headers)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(set(response.json()), {'websocketUrl', 'stickers'})
-        self.assertEqual(len(response.json()['stickers']), 22, 'nine everyday stickers plus all thirteen legacy IDs')
+        self.assertEqual(len(response.json()['stickers']), 27, 'all supported variants and legacy message IDs remain valid')
         self.assertEqual(response['Cache-Control'], 'no-store')
         with override_settings(REDIS_URL=''):
             response = await api.get('/api/messenger/config/', headers=headers)
@@ -126,14 +126,14 @@ class RealtimeMessengerTests(TransactionTestCase):
     async def test_everyday_stickers_roundtrip_without_breaking_older_http_and_socket_clients(self):
         from .sticker_compat import EVERYDAY_STICKERS
         alice, bob = self.users[:2]
-        sender = await self.connect(alice, everyday=True)
-        modern = await self.connect(bob, everyday=True)
+        sender = await self.connect(alice, everyday='everyday-v2')
+        modern = await self.connect(bob, everyday='everyday-v2')
         legacy = await self.connect(bob)
         try:
             cid = (await self.request(sender, 'open', userId=str(bob.pk)))['conversation']['id']
             api = AsyncClient()
             auth = {'Authorization': f'Bearer {self.token(alice)}'}
-            modern_auth = {**auth, 'X-Messenger-Sticker-Set': 'everyday-v1'}
+            modern_auth = {**auth, 'X-Messenger-Sticker-Set': 'everyday-v2'}
             for sticker, emoji in EVERYDAY_STICKERS.items():
                 payload = {'action': 'send', 'conversationId': cid, 'clientId': str(uuid4()), 'sticker': sticker}
                 response = await api.post('/api/messenger/action/', payload, content_type='application/json', headers=modern_auth)
@@ -147,18 +147,39 @@ class RealtimeMessengerTests(TransactionTestCase):
                 retry = await api.post('/api/messenger/action/', payload, content_type='application/json', headers=auth)
                 self.assertEqual(retry.json()['message']['id'], message['id'])
                 self.assertEqual(retry.json()['message']['body'], emoji)
-            self.assertEqual(await database_sync_to_async(Message.objects.filter(conversation_id=cid).count)(), 9)
+            self.assertEqual(await database_sync_to_async(Message.objects.filter(conversation_id=cid).count)(), 14)
             history_url = f'/api/messenger/conversations/{cid}/history/'
             modern_history = (await api.get(history_url, headers=modern_auth)).json()
             legacy_history = (await api.get(history_url, headers=auth)).json()
             self.assertEqual({row['sticker'] for row in modern_history['messages']}, set(EVERYDAY_STICKERS))
             self.assertTrue(all(not row['sticker'] and row['body'] in EVERYDAY_STICKERS.values() for row in legacy_history['messages']))
             inbox = (await api.get('/api/messenger/inbox/', headers=auth)).json()
-            self.assertEqual(inbox['conversations'][0]['lastMessage']['body'], '❤️')
+            self.assertEqual(inbox['conversations'][0]['lastMessage']['body'], '🎉')
             self.assertEqual(inbox['conversations'][0]['lastMessage']['sticker'], '')
             # A failed or unknown pack cannot become arbitrary content or erase old IDs.
             rejected = await api.post('/api/messenger/action/', {**payload, 'clientId': str(uuid4()), 'sticker': 'unknown-sticker'}, content_type='application/json', headers=modern_auth)
             self.assertEqual(rejected.status_code, 400)
+        finally:
+            await self.close_all()
+
+    async def test_v1_clients_keep_known_art_and_receive_new_conversation_poses_as_emoji(self):
+        alice, bob = self.users[:2]
+        sender = await self.connect(alice, everyday='everyday-v2')
+        receiver = await self.connect(bob, everyday=True)
+        api = AsyncClient()
+        headers = {'Authorization': f'Bearer {self.token(alice)}', 'X-Messenger-Sticker-Set': 'everyday-v1'}
+        try:
+            cid = (await self.request(sender, 'open', userId=str(bob.pk)))['conversation']['id']
+            for sticker, expected in [('hello', None), ('studying', '📚'), ('eating', '🥪'), ('calling', '📞'), ('sleeping', '😴'), ('celebrate', '🎉')]:
+                sent = await self.request(sender, 'send', conversationId=cid, clientId=str(uuid4()), sticker=sticker)
+                message = sent['message']
+                self.assertEqual(message['sticker'], sticker)
+                event = await self.event(receiver, message['id'])
+                self.assertEqual(event['message']['sticker'], '' if expected else sticker)
+                self.assertEqual(event['message']['body'], expected or '')
+            history = (await api.get(f'/api/messenger/conversations/{cid}/history/', headers=headers)).json()['messages']
+            self.assertEqual(history[0]['sticker'], 'hello')
+            self.assertEqual([row['body'] for row in history[1:]], ['📚', '🥪', '📞', '😴', '🎉'])
         finally:
             await self.close_all()
 

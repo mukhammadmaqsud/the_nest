@@ -196,13 +196,16 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
       if (saved) setEditing(null);
       return;
     }
+    let sharedFocus = focusData;
     if (sticker === 'focus-score') {
       setWorking(true);
       try { await flushWorkspace(); } catch { setLocalNotice(t('chat.focusSyncError')); setWorking(false); return; }
+      const day = localDay(), total = useTimerStore.getState().dailyTotals[day];
+      sharedFocus = { day, focusSeconds: total?.focusSeconds ?? 0, sessions: total?.completedSessions ?? 0 };
       setWorking(false);
     }
     setWorking(true);
-    const queued = await chat.send({ clientId: crypto.randomUUID(), conversationId: chat.activeId, body: sticker ? '' : draft.trim(), sticker, createdAt: new Date().toISOString(), failed: false, ...(sticker === 'focus-score' ? { day: focusData.day, stickerData: focusData } : {}) });
+    const queued = await chat.send({ clientId: crypto.randomUUID(), conversationId: chat.activeId, body: sticker ? '' : draft.trim(), sticker, createdAt: new Date().toISOString(), failed: false, ...(sticker === 'focus-score' ? { day: sharedFocus.day, stickerData: sharedFocus } : {}) });
     setWorking(false);
     if (!queued) return;
     if (!sticker) setDrafts(previous => ({ ...previous, [chat.activeId!]: '' }));
@@ -310,7 +313,7 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
           const next = composerText.slice(0, at) + emoji + composerText.slice(end);
           if (next.length > 4000) return;
           if (editing) setEditDraft(next); else setDrafts(previous => ({ ...previous, [chat.activeId!]: next })); caret.current = at + emoji.length; selectionEnd.current = caret.current;
-        }}>{emoji}</button>)}</div> : <div key="stickers" className="chat-sticker-panel"><div className="chat-sticker-grid">{stickerIds.map(id => <button key={id} disabled={working || !chat.supportsSticker(id)} aria-label={t(`chat.sticker.${id}`)} title={t(`chat.sticker.${id}`)} onClick={() => void send(id)}><Sticker id={id} small /></button>)}</div>{stickerIds.some(id => !chat.supportsSticker(id)) && <p className="chat-sticker-updating" role="status">{t('chat.stickersUpdating')}</p>}</div>}
+        }}>{emoji}</button>)}</div> : <div key="stickers" className="chat-sticker-panel"><button className="chat-focus-share" disabled={!connected || working} onClick={() => void send('focus-score')} aria-label={t('chat.sticker.focus-score')}><Sticker id="focus-score" small data={focusData} /><span className="chat-focus-share-copy"><strong>{t('chat.shareFocus')}</strong><span>{t('chat.focusPreview', { minutes: Math.floor(focusData.focusSeconds / 60) })}</span></span>{working ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}</button><div className="chat-sticker-grid">{stickerIds.map(id => <button key={id} disabled={working || !chat.supportsSticker(id)} aria-label={t(`chat.sticker.${id}`)} title={t(`chat.sticker.${id}`)} onClick={() => void send(id)}><Sticker id={id} small /></button>)}</div>{stickerIds.some(id => !chat.supportsSticker(id)) && <p className="chat-sticker-updating" role="status">{t('chat.stickersUpdating')}</p>}</div>}
       </div>
     </dialog>
     {selectedCurrent && !selectedCurrent.deleted && menuAnchor && <MessageActions key={selectedCurrent.id} message={selectedCurrent} anchor={menuAnchor} mine={selectedCurrent.senderId === chat.userId} connected={connected && !working} pinned={conversation?.pinnedMessage?.id === selectedCurrent.id} onClose={() => setSelected(null)} onAct={act} onDelete={() => { setDeleteTarget({ conversationId: selectedCurrent.conversationId, messageId: selectedCurrent.id, peerName: conversation ? conversationName(conversation) : '' }); setSelected(null); }} onEdit={() => { setEditing(selectedCurrent); setEditDraft(selectedCurrent.body); setPickerTab('emoji'); setSelected(null); requestAnimationFrame(() => composer.current?.focus()); }} />}

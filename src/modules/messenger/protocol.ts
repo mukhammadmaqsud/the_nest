@@ -4,10 +4,13 @@ export const conversationName = (conversation: Conversation) => conversation.ali
 // Atlas positions and message IDs stay stable when a pose is retired from the picker.
 export const everydayStickerCells = { hello: 0, goodbye: 1, thanks: 2, okay: 3, laugh: 4, surprised: 5, sad: 6, sorry: 7, love: 8 } as const;
 export type EverydayStickerId = keyof typeof everydayStickerCells;
-export const stickerIds = ['hello', 'goodbye', 'thanks', 'okay', 'laugh', 'surprised', 'sad', 'sorry', 'love'] as const;
-export type StickerId = EverydayStickerId | 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';
-export const allStickerIds: readonly StickerId[] = [...Object.keys(everydayStickerCells) as EverydayStickerId[], 'anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later'];
+export const conversationStickerCells = { studying: 0, eating: 1, calling: 2, sleeping: 3, celebrate: 4 } as const;
+export type ConversationStickerId = keyof typeof conversationStickerCells;
+export const stickerIds = ['hello', 'okay', 'laugh', 'surprised', 'studying', 'eating', 'calling', 'sleeping', 'celebrate'] as const;
+export type StickerId = EverydayStickerId | ConversationStickerId | 'anor-wave' | 'study-star' | 'coffee-break' | 'well-done' | 'lock-in' | 'brain-loading' | 'deadline' | 'big-win' | 'focus-score' | 'busy' | 'gone' | 'stone' | 'later';
+export const allStickerIds: readonly StickerId[] = [...Object.keys(everydayStickerCells) as EverydayStickerId[], ...Object.keys(conversationStickerCells) as ConversationStickerId[], 'anor-wave', 'study-star', 'coffee-break', 'well-done', 'lock-in', 'brain-loading', 'deadline', 'big-win', 'focus-score', 'busy', 'gone', 'stone', 'later'];
 export function everydaySticker(id: string): id is EverydayStickerId { return Object.hasOwn(everydayStickerCells, id); }
+export function conversationSticker(id: string): id is ConversationStickerId { return Object.hasOwn(conversationStickerCells, id); }
 export interface FocusStickerData { day: string; focusSeconds: number; sessions: number }
 export interface ChatMessage {
   id: string; conversationId: string; senderId: string; clientId: string;

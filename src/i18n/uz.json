@@ -609,13 +609,13 @@
   "chat.sticker.brain-loading": "Miya yuklanmoqda",
   "chat.sticker.deadline": "Deadline yaqin",
   "chat.sticker.big-win": "Katta yutuq",
-  "chat.sticker.focus-score": "Bugungi Timer natijasi",
+  "chat.sticker.focus-score": "Bugun dars qilgan vaqtimni ulashish",
   "chat.sticker.hello": "Salom!",
-  "chat.focusToday": "BUGUNGI DIQQAT",
+  "chat.focusToday": "Bugun dars qilgan vaqtim",
   "chat.focusHoursMinutes": "soat : daqiqa o‘qish",
   "chat.focusMinutes": "daqiqa o‘qish",
   "chat.focusSessions": "{count} ta mashg‘ulot",
-  "chat.shareFocus": "Natijamni ulashish",
+  "chat.shareFocus": "Bugun dars qilgan vaqtim",
   "chat.focusPreview": "Bugun {minutes} daqiqa · Timer",
   "chat.focusSyncError": "Timer natijasini saqlab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.",
   "chat.sticker.busy": "Bandman",
@@ -1389,5 +1389,10 @@
   "chat.sticker.sad": "Xafa",
   "chat.sticker.sorry": "Uzr",
   "chat.sticker.love": "Mehr",
-  "chat.stickersUpdating": "Stikerlar serverda yangilanmoqda. Ulanish tiklangach yana urinib ko‘ring."
+  "chat.stickersUpdating": "Stikerlar serverda yangilanmoqda. Ulanish tiklangach yana urinib ko‘ring.",
+  "chat.sticker.studying": "Dars qilyapman",
+  "chat.sticker.eating": "Ovqatlanyapman",
+  "chat.sticker.calling": "Telefonda gaplashyapman",
+  "chat.sticker.sleeping": "Uxlayapman",
+  "chat.sticker.celebrate": "Tabriklayman"
 }

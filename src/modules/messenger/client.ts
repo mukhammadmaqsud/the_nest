@@ -50,7 +50,7 @@ export class MessengerClient {
       this.authTimeout = setTimeout(() => socket.close(), 15_000);
       socket.onopen = () => {
         if (!this.current() || socket !== this.socket) { socket.close(); return; }
-        socket.send(JSON.stringify({ action: 'authenticate', token: useAuthStore.getState().accessToken, stickerSet: 'everyday-v1' }));
+        socket.send(JSON.stringify({ action: 'authenticate', token: useAuthStore.getState().accessToken, stickerSet: 'everyday-v2' }));
       };
       socket.onmessage = event => {
         if (!this.current() || socket !== this.socket) return;

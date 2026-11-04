@@ -609,13 +609,13 @@
   "chat.sticker.brain-loading": "Brain loading",
   "chat.sticker.deadline": "Deadline mode",
   "chat.sticker.big-win": "Big win",
-  "chat.sticker.focus-score": "Today’s Timer result",
+  "chat.sticker.focus-score": "Share today’s study time",
   "chat.sticker.hello": "Hello!",
-  "chat.focusToday": "TODAY’S FOCUS",
+  "chat.focusToday": "Today’s study time",
   "chat.focusHoursMinutes": "hours : minutes of study",
   "chat.focusMinutes": "minutes of study",
   "chat.focusSessions": "{count} sessions",
-  "chat.shareFocus": "Share my progress",
+  "chat.shareFocus": "Today’s study time",
   "chat.focusPreview": "{minutes} minutes today · Timer",
   "chat.focusSyncError": "Could not save your Timer progress. Check your connection and retry.",
   "chat.sticker.busy": "Busy",
@@ -1389,5 +1389,10 @@
   "chat.sticker.sad": "Sad",
   "chat.sticker.sorry": "Sorry",
   "chat.sticker.love": "Love",
-  "chat.stickersUpdating": "The server’s stickers are updating. Try again once the connection refreshes."
+  "chat.stickersUpdating": "The server’s stickers are updating. Try again once the connection refreshes.",
+  "chat.sticker.studying": "Studying",
+  "chat.sticker.eating": "Eating",
+  "chat.sticker.calling": "On the phone",
+  "chat.sticker.sleeping": "Sleeping",
+  "chat.sticker.celebrate": "Congratulations"
 }
