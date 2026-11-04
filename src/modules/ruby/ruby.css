@@ -129,6 +129,8 @@
 .ruby-page button:disabled { cursor:default; }
 @media(prefers-reduced-motion:no-preference) { .ruby-reveal-part { animation:ruby-enter .22s ease-out; } }
 @keyframes ruby-enter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.ruby-reveal-cursor { display:inline-block; width:5px; height:15px; margin:8px 0 0 2px; border-radius:3px; background:var(--accent-text); animation:ruby-cursor .9s ease-in-out infinite; }
+@keyframes ruby-cursor { 0%,100% { opacity:.3; } 50% { opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .ruby-shell * { animation:none !important; transition:none !important; } }
 @container ruby-shell (max-width:900px) {
   .ruby-history { --ruby-history-width:min(280px,calc(100cqw - 44px)); position:absolute; inset:0 auto 0 0; z-index:45; width:var(--ruby-history-width); transform:translateX(-100%); }

@@ -5,6 +5,7 @@ No workspace, profile or Messenger content is fetched by this workflow.
 import json
 import logging
 import re
+from time import monotonic
 from datetime import datetime, timezone, timedelta
 
 import requests
@@ -165,7 +166,7 @@ def generate(data):
             headers={'x-goog-api-key': settings.GEMINI_API_KEY, 'Content-Type': 'application/json'},
             json={'systemInstruction': {'parts': [{'text': instruction}]}, 'contents': contents,
                   'generationConfig': {'maxOutputTokens': 2048, 'responseMimeType': 'application/json', 'responseSchema': SCHEMA}},
-            timeout=(3, 12), allow_redirects=False,
+            timeout=(3, 25), allow_redirects=False,
         )
         if response.status_code == 429:
             raise RubyError('ruby_busy', 429)
@@ -182,6 +183,8 @@ def generate(data):
         candidate = candidates[0]
         if candidate.get('finishReason') in ('SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST'):
             raise RubyError('ruby_blocked', 422)
+        if candidate.get('finishReason') == 'MAX_TOKENS':
+            raise RubyError('ruby_incomplete_response', 502)
         if candidate.get('finishReason') != 'STOP':
             raise RubyError('ruby_invalid_response', 502)
         text = ''.join(part.get('text', '') for part in candidate.get('content', {}).get('parts', []) if not part.get('thought'))
@@ -204,6 +207,8 @@ def generate(data):
         return answer
     except RubyError:
         raise
+    except requests.Timeout:
+        raise RubyError('ruby_timeout', 504) from None
     except requests.RequestException:
         raise RubyError('ruby_unavailable') from None
     except (ValueError, TypeError, KeyError, AttributeError):
@@ -227,6 +232,7 @@ def study(request):
     serializer = StudyRequest(data=request.data)
     if not serializer.is_valid():
         return Response({'code': 'ruby_invalid_request', 'detail': 'Invalid study request.'}, status=400)
+    started = monotonic()
     try:
         if request.headers.get('X-Ruddy-API-Key') is not None:
             raise RubyError('ruby_personal_key_disabled', 400)
@@ -239,6 +245,8 @@ def study(request):
         reply = generate(serializer.validated_data)
         response = Response({'reply': reply})
     except RubyError as error:
+        logger.warning('RuddyAI request failed: code=%s status=%s elapsed_ms=%s',
+                       error.code, error.status, int((monotonic() - started) * 1000))
         response = Response({'code': error.code, 'detail': 'RuddyAI could not complete this request.'}, status=error.status)
     response['Cache-Control'] = 'no-store'
     return response

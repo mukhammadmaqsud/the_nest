@@ -31,6 +31,7 @@ const errors: Record<string, TranslationKey> = {
   ruby_not_configured: 'ruby.notConfigured', ruby_limit: 'ruby.limit', ruby_busy: 'ruby.providerBusy',
   ruby_rate_limit: 'ruby.rateLimit', ruby_global_limit: 'ruby.globalLimit',
   ruby_blocked: 'ruby.blocked', ruby_invalid_response: 'ruby.invalidResponse', ruby_unavailable: 'ruby.unavailable',
+  ruby_timeout: 'ruby.timeout', ruby_incomplete_response: 'ruby.incompleteResponse',
   ruby_conversation_full: 'ruby.conversationFull', ruby_in_progress: 'ruby.inProgress', ruby_history_missing: 'ruby.historyMissing', ruby_request_changed: 'error.conflict',
 };
 function message(error: unknown) {

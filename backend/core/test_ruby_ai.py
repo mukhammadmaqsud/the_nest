@@ -208,13 +208,19 @@ class RubyStudyTests(TestCase):
 
     def test_timeout_keeps_provider_diagnostics_private(self):
         self.provider.side_effect = requests.Timeout('provider secret URL')
-        response = self.ask()
-        self.assertEqual(response.status_code, 503)
+        with self.assertLogs('core.ruby_ai', level='WARNING') as logs:
+            response = self.ask(prompt='PRIVATE-QUESTION-MUST-NOT-BE-LOGGED')
+        self.assertEqual(response.status_code, 504)
+        self.assertEqual(response.data['code'], 'ruby_timeout')
         self.assertNotIn('secret', json.dumps(response.data))
+        self.assertIn('code=ruby_timeout status=504 elapsed_ms=', logs.output[0])
+        for private in ('secret', 'PRIVATE-QUESTION', 'test-server-only-key'):
+            self.assertNotIn(private, '\n'.join(logs.output))
+        self.provider.assert_called_once()
 
     def test_invalid_or_truncated_replies_and_safety_blocks_are_not_presented_as_answers(self):
         for provider_result, expected in [
-            (result(finish='MAX_TOKENS'), 'ruby_invalid_response'), (result(finish='SAFETY'), 'ruby_blocked'),
+            (result(finish='MAX_TOKENS'), 'ruby_incomplete_response'), (result(finish='SAFETY'), 'ruby_blocked'),
             (result({'title': 'Incomplete'}), 'ruby_invalid_response'), (result({**REPLY, 'sections': REPLY['sections'] * 4}), 'ruby_invalid_response'),
             (Mock(status_code=200, content=b'json', json=Mock(return_value={'promptFeedback': {'blockReason': 'SAFETY'}})), 'ruby_blocked'),
             (Mock(status_code=200, content=b'json', json=Mock(return_value={'candidates': []})), 'ruby_invalid_response'),

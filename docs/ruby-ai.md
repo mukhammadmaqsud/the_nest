@@ -4,7 +4,9 @@ RuddyAI is a Gemini-backed learning workflow, not a separately trained model. It
 
 Students open `/app/ruddy` through the desktop navigation or mobile Menu. The former `/ai-mentor` URL redirects there. Questions and answers are automatically saved in RuddyAI conversations, independently of NorPad. The scoped history panel supports reopening, continuing, renaming and removing conversations. Mobile Back/Escape closes the panel or confirmation one step at a time. Copy and an optional NorPad export remain secondary answer actions; exporting is not required to retain a conversation.
 
-New answers reveal their already validated text over at most 2.4 seconds, with a Show full answer control. Reduced-motion preferences display the complete answer immediately. Reopened answers appear in full. This is a presentation effect after generation, not provider token streaming. Growing answers follow the scroll only while the learner stays near the bottom.
+New answers reveal their already validated text in word-sized chunks with brief punctuation pauses. Timing scales with length (about 130 characters/second before pauses, capped at 45 seconds), so substantial notes no longer appear in 2.4 seconds. A Show full answer control skips the animation. Reduced-motion preferences display the complete answer immediately. Reopened answers appear in full. This is a presentation effect after generation, not provider token streaming. Growing answers follow the scroll only while the learner stays near the bottom.
+
+Shared server instructions give greeting-only turns and self-introductions priority over every mode's full lesson/plan/quiz template. A greeting gets at most two sentences; identity gets one or two accurate sentences; a capabilities question gets at most four short bullets. A greeting followed by a substantive task still answers the task. NorPad note requests produce the ready-to-save note with meaningful sections, key terms and examples as appropriate; source facts and code semantics are preserved, comparison tables are used only when helpful, and no unsolicited quiz is added. This updates instructions and examples, not model weights. Real Gemini evaluations are still needed to assess adherence and teaching quality.
 
 Starter suggestions have six different topics per mode, covering several subjects. Each mode exhausts its six suggestions before repeating one. Opening RuddyAI, starting a new conversation or choosing Shuffle rotates them; there is no timer and shuffling never overwrites a draft. Only recent public suggestion IDs are stored in browser session storage, separately per account and language. Suggestions make no provider requests. Server instructions ask for context-appropriate examples and varied presentation while retaining correct facts. An identical comprehension question already present in the submitted conversation history is omitted without another model call, except in Mashq where a hint can repeat the pending question. This reduces repetition; it does not guarantee that a generative model never repeats wording.
 
@@ -30,6 +32,29 @@ Saved history can be read even when Gemini is disabled or its quota is exhausted
 PostgreSQL row-locked counters enforce 3 requests/minute, at most 10 platform requests per user/day and the default 200/day service budget. AI configuration and quota reservation no longer depend on the Messenger Redis cache. Existing durable daily counts are retained; the previous one-day legacy Redis import has been retired. The interface shows the remaining allowance and Beta status. [Student beta release](student-beta-release.md) documents the quota and reset time. Provider failures consume an attempt. Quota storage failures stop the request. Caps limit request count, not a currency bill; a billed Google project follows Google's pricing. Each call is bounded to 2048 output tokens, has a timeout and is not automatically retried on provider failure. Google quota exhaustion is shown as an error while retaining the question. A conversation is capped at 100 complete answers before starting a fresh one. History reads/renames/deletions make no provider call and use a separate 120/minute metadata throttle.
 
 No file processing, web search, tool execution, model fine-tuning or new paid infrastructure is introduced. Future retrieval from private lessons must apply course access checks on the server and get explicit user input about the material to send.
+
+## Response failures and timing
+
+The provider request has a 3-second connect timeout and a 25-second read timeout
+(previously 12 seconds). Only `POST /api/ruddy/study/` and its legacy Ruby alias
+use a 40-second browser fetch deadline; ordinary API calls retain 20 seconds and
+avatar uploads 45 seconds. This leaves room to save the generated answer without
+changing authentication, daily quotas, output-token caps or automatic retry policy.
+The requests read timeout is an inactivity timeout, not a hard end-to-end deadline.
+Render's configured HTTP timeout remains 60 seconds.
+
+Provider timeouts return `ruby_timeout` (504); a `MAX_TOKENS` finish returns
+`ruby_incomplete_response` (502). Provider 429s, learner/service limits, safety
+blocks and other invalid responses retain separate codes. The UI distinguishes
+these failures and retains the draft; saved failed turns retain their error code
+for reopening and explicit retry. Completed request IDs stay idempotent.
+
+Failures log only a stable error code, HTTP status and elapsed milliseconds at the
+study endpoint, alongside the existing sanitized upstream status log. Prompts,
+page contents, API keys and raw provider diagnostics are not logged. For a reported
+failure, correlate its time with `RuddyAI request failed: code=...` in Render logs.
+A healthy `/healthz/` alone does not verify a live Gemini request. No production
+provider failure was confirmed without authenticated runtime evidence.
 
 ## Verification
 

@@ -7,6 +7,7 @@ import Markdown from './MarkdownView';
 import { useRubyStore } from '@/store/useRubyStore';
 import { replyText, type RubyTurn } from './ruby';
 import NoteReference from './NoteReference';
+import { revealCount, revealTimeline } from './reveal';
 
 export default function Answer({ turn }: { turn: RubyTurn }) {
   const navigate = useNavigate();
@@ -15,26 +16,28 @@ export default function Answer({ turn }: { turn: RubyTurn }) {
   const animate = useRubyStore(state => state.animatedId === turn.id);
   const finish = useRubyStore(state => state.finishReveal);
   const done = useCallback(() => finish(turn.id), [finish, turn.id]);
-  const fields = useMemo(() => [turn.reply.title, ...turn.reply.sections.flatMap(section => [section.heading, section.body]), turn.reply.question].map(text => Array.from(text)), [turn.reply]);
+  const fieldText = JSON.stringify([turn.reply.title, ...turn.reply.sections.flatMap(section => [section.heading, section.body]), turn.reply.question]);
+  const fields = useMemo(() => (JSON.parse(fieldText) as string[]).map(text => Array.from(text)), [fieldText]);
   const total = fields.reduce((sum, field) => sum + field.length, 0);
+  const timeline = useMemo(() => revealTimeline(fields.map(field => field.join(''))), [fields]);
   const [count, setCount] = useState(() => animate && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Infinity);
   useEffect(() => {
     if (!animate) return;
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     if (preference.matches) { done(); return; }
     let frame = 0, start: number | undefined;
-    const duration = Math.min(2400, Math.max(650, total * .8));
+    const duration = timeline.at(-1)?.at ?? 0;
     const tick = (time: number) => {
       start ??= time;
-      const progress = Math.min(1, (time - start) / duration);
-      setCount(Math.ceil(total * progress));
-      if (progress < 1) frame = requestAnimationFrame(tick); else done();
+      const elapsed = time - start;
+      setCount(revealCount(timeline, elapsed));
+      if (elapsed < duration) frame = requestAnimationFrame(tick); else done();
     };
     const reduce = () => { if (preference.matches) done(); };
     preference.addEventListener('change', reduce);
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); preference.removeEventListener('change', reduce); };
-  }, [animate, total, done]);
+  }, [animate, timeline, done]);
   let remaining = animate ? count : Infinity;
   const text = fields.map(field => { const value = field.slice(0, remaining).join(''); remaining = Math.max(0, remaining - field.length); return value; });
   const revealing = animate && count < total;
@@ -52,6 +55,7 @@ export default function Answer({ turn }: { turn: RubyTurn }) {
         {text[0] && <h2>{text[0]}</h2>}
         {turn.reply.sections.map((_, index) => (text[1 + index * 2] || text[2 + index * 2]) && <section key={index} className={`ruby-answer-section ${revealing ? 'ruby-reveal-part' : ''}`}>{text[1 + index * 2] && <h3>{text[1 + index * 2]}</h3>}<Markdown>{text[2 + index * 2]}</Markdown></section>)}
         {text.at(-1) && <div className={`ruby-check ${revealing ? 'ruby-reveal-part' : ''}`}><Markdown>{text.at(-1)!}</Markdown></div>}
+        {revealing && <span className="ruby-reveal-cursor" aria-hidden="true" />}
       </div>
       {!revealing && <div className="ruby-answer-actions">
         <span className="ruby-saved"><Check size={14} />{t('ruby.savedInHistory')}</span>

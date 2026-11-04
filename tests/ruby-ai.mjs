@@ -111,6 +111,14 @@ try {
   state().setDraft('Keep this question'); await state().send();
   assert.equal(state().draft, 'Keep this question'); assert.equal(state().turns.length, 1); assert.equal(state().busy, false); assert.ok(state().error.includes('Gemini'));
   assert.equal(hasUnsavedRubyWork(), true, 'failed questions remain protected drafts');
+  for (const [code, status, wording] of [['ruby_timeout', 504, 'kechikdi'], ['ruby_incomplete_response', 502, 'tugallanmay']]) {
+    let generations = 0;
+    globalThis.__rubyApi = async (path, options) => { if (path === '/ruddy/study/') { generations++; throw new ApiError('generic', status, { code }); } return fake(path, options); };
+    state().setDraft('Recover this question'); await state().send();
+    assert.equal(state().draft, 'Recover this question');
+    assert.ok(state().error.includes(wording), code + ' has a specific explanation');
+    assert.equal(state().busy, false); assert.equal(generations, 1, 'a failed attempt is not automatically repeated');
+  }
   state().setDraft('Read a committed answer after a lost HTTP response');
   const beforeRecovery=studyCalls;
   globalThis.__rubyApi=async(path,options)=>{if(path==='/ruddy/study/'){await fake(path,options);throw new ApiError('network',0);}return fake(path,options);};

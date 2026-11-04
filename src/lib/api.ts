@@ -104,11 +104,11 @@ function responseMessage(error: unknown, status: number): string {
   return t(status === 401 ? 'error.expired' : status === 400 ? 'error.validation' : 'error.generic');
 }
 
-async function request(url: string, options: RequestInit): Promise<Response> {
+async function request(url: string, options: RequestInit, timeoutMs = 20_000): Promise<Response> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ApiError(t('error.network'), 0);
   try {
     const uploadingAvatar = options.body instanceof FormData && options.body.has('avatar');
-    const timeout = AbortSignal.timeout(uploadingAvatar ? 45_000 : 20_000);
+    const timeout = AbortSignal.timeout(uploadingAvatar ? 45_000 : timeoutMs);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     return await fetch(url, { ...options, signal });
   }
@@ -149,7 +149,10 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   if (accessToken && !path.startsWith('/auth/')) headers.set('Authorization', `Bearer ${accessToken}`);
   if (csrfToken) headers.set('X-CSRFToken', csrfToken);
   if (path === '/auth/logout/' && requestAccount) headers.set('X-Account-Id', requestAccount);
-  const response = await request(apiUrl(path), { ...options, headers, credentials: 'include' });
+  // Generation can legitimately take longer than ordinary API reads. Leave
+  // room for the server's 3s connect + 25s provider wait and saving the answer.
+  const timeoutMs = method === 'POST' && /^\/(ruddy|ruby)\/study\/$/.test(path) ? 40_000 : 20_000;
+  const response = await request(apiUrl(path), { ...options, headers, credentials: 'include' }, timeoutMs);
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
     if (!accountId) throw new ApiError(t('error.expired'), 401);
     try { await restoreSession(); }

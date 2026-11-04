@@ -7,6 +7,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
   .replaceAll("'@/i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href));
 const { api, ApiError, setAccessToken, restoreSession, setSessionExpiredHandler, setAccessTokenHandler, setLocalWorkspaceOnly } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const originalFetch = globalThis.fetch;
+const originalTimeout = AbortSignal.timeout;
 const originalWindow = globalThis.window;
 // Exercise actual API calls with a stale production build variable on all hosts.
 for (const [hostname, dev, expected] of [
@@ -30,6 +31,15 @@ if (originalWindow === undefined) delete globalThis.window;
 else globalThis.window = originalWindow;
 
 try {
+  const budgets = [];
+  AbortSignal.timeout = milliseconds => { budgets.push(milliseconds); return originalTimeout(milliseconds); };
+  globalThis.fetch = async url => new Response(JSON.stringify(url.endsWith('/csrf/') ? { csrfToken: 'synthetic-csrf' } : { ok: true }));
+  for (const path of ['/ruddy/study/', '/ruby/study/', '/workspace/', '/ruddy/config/', '/messenger/action/']) {
+    budgets.length = 0;
+    await api(path, { method: 'POST', body: '{}' });
+    assert.equal(budgets.at(-1), path.endsWith('/study/') ? 40_000 : 20_000, 'only AI generation gets the longer deadline');
+  }
+  AbortSignal.timeout = originalTimeout;
   let offlineCalls = 0;
   globalThis.fetch = async () => { offlineCalls++; throw new Error('must not reach server'); };
   setLocalWorkspaceOnly(true);
@@ -112,5 +122,5 @@ try {
   await assert.rejects(restoreSession(), error => error.status === 401);
   assert.equal(expired, beforeRevocation + 1, 'a WebSocket-initiated rejected refresh immediately ends the UI session');
   assert.equal(currentStoreToken, null);
-} finally { globalThis.fetch = originalFetch; }
+} finally { globalThis.fetch = originalFetch; AbortSignal.timeout = originalTimeout; }
 console.log('PASS: localized errors, same-account token refresh, cross-account replay rejection and logout race');

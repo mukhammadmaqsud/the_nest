@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
+import requests
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
 from django.test import TestCase, override_settings
@@ -181,6 +182,24 @@ class RubyHistoryTests(TestCase):
         self.provider.return_value = result(DJANGO_REPLY)
         self.assertEqual(self.ask().status_code, 200)
         self.assertEqual(RubyStudyTurn.objects.count(), 1)
+
+    def test_provider_timeout_preserves_question_and_explicit_retry_identity(self):
+        self.provider.side_effect = requests.ReadTimeout('private upstream diagnostics')
+        with self.assertLogs('core.ruby_ai', level='WARNING'):
+            failed = self.ask()
+        self.assertEqual(failed.status_code, 504)
+        self.assertEqual(failed.data['code'], 'ruby_timeout')
+        saved = self.detail().data
+        self.assertEqual(saved['pending']['errorCode'], 'ruby_timeout')
+        self.assertEqual(saved['pending']['prompt'], 'Django o‘rganishga yordam bering')
+        self.assertEqual(saved['pending']['status'], 'FAILED')
+        self.assertEqual(saved['turns'], [])
+        self.provider.assert_called_once()
+        self.assertEqual(RubyDailyUsage.objects.get(user=self.user).used, 1)
+        self.provider.side_effect = None
+        self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(RubyStudyTurn.objects.count(), 1)
+        self.assertEqual(self.provider.call_count, 2)
 
     def test_stale_pending_work_can_be_recovered_without_automatic_provider_calls(self):
         conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Django')
