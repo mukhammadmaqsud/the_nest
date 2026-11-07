@@ -355,3 +355,18 @@
 .chat-settings-panel .chat-settings-info { background:none; border-color:var(--ui-border); border-radius:8px; font-size:13px; }
 .chat-settings-panel .chat-settings-select { font-size:14px; }
 .chat-settings-panel .chat-settings-form small,.chat-settings-panel .chat-settings-hint { font-size:13px; }
+.chat-settings-panel .chat-settings-group { padding:20px 24px 8px; }
+.chat-settings-group>h3 { margin-bottom:8px; color:var(--ui-muted); font-size:12px; font-weight:500; }
+.chat-settings-panel .chat-settings-links button { width:100%; min-height:72px; padding:12px 0; border-radius:0; }
+.chat-settings-link-label { display:block; color:var(--ui-text); font-size:14px; line-height:1.5; }
+.chat-settings-links button small { display:block; margin-top:4px; color:var(--ui-muted); font-size:12px; line-height:1.6; }
+.chat-settings-panel .chat-navigation-account .chat-settings-edit-account { margin-top:8px; color:var(--accent-text); font-size:12px; }
+.chat-settings-section { display:grid; gap:16px; min-width:0; }
+.chat-settings-section+.chat-settings-section { padding-top:20px; border-top:1px solid var(--ui-border); }
+.chat-settings-section .chat-settings-toggle { flex-direction:row; align-items:center; justify-content:space-between; gap:16px; }
+.chat-settings-form>.settings-form-actions { margin-top:2px; }
+.chat-settings-devices { padding:24px; }
+.chat-settings-devices>.app-settings-section { padding:0; border:0; background:transparent; }
+@media(max-width:639px) {
+ .chat-settings-panel .chat-settings-form,.chat-settings-panel .chat-settings-group,.chat-settings-panel .chat-navigation-account,.chat-settings-devices { padding-inline:20px; }
+}

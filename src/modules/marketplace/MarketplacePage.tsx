@@ -187,9 +187,10 @@ export default function MarketplacePage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
-                      {t('course.noCatalog')}
-                    </p>
+                    <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
+                      <p>{t(search.trim() ? 'course.noCatalog' : 'course.emptyCatalog')}</p>
+                      {search.trim() && <button type="button" className={`${secondaryClass} mt-5`} onClick={() => { setQuery(''); setSearch(''); setPage(1); }}>{t('chat.clearSearch')}</button>}
+                    </div>
                   )}
                   <Pagination page={page} nextPage={catalog.data.nextPage} onPage={setPage} />
                 </>

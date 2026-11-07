@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useTimerStore, selectTodayFocus, localDay } from '@/store/useTimerStore';
 import { useNorPadStore } from '@/store/useNorPadStore';
 import { inPageOrder } from '@/lib/noteOrder';
+import { studyDuration } from '@/lib/studyDuration';
 import {
   BookOpen,
   Timer,
@@ -33,13 +34,6 @@ interface QuickActionProps {
   label: string;
   description: string;
   onClick?: () => void;
-}
-
-function studyDuration(seconds: number) {
-  const total = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(total / 60);
-  if (minutes < 1) return `${formatNumber(total)} ${t('secondsShort')}`;
-  return [minutes >= 60 ? `${formatNumber(Math.floor(minutes / 60))} ${t('hoursShort')}` : '', minutes % 60 ? `${formatNumber(minutes % 60)} ${t('minutesShort')}` : ''].filter(Boolean).join(' ');
 }
 
 // ─── Stat Card ───────────────────────────────────────────────────────────────
@@ -161,7 +155,7 @@ const Dashboard: React.FC = () => {
             </p>
           </div>
           <div className="col-span-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-3 md:block md:border-0 md:pt-0 md:text-right flex-shrink-0">
-            <p className="text-2xl md:text-3xl font-black text-accent">{formatNumber(totals.focusSeconds / 3600, { maximumFractionDigits: 1 })} {t('hoursShort')}</p>
+            <p className="text-2xl md:text-3xl font-black text-accent">{studyDuration(totals.focusSeconds)}</p>
             <p className="text-xs text-zinc-500">{t("focused today")}</p>
           </div>
         </div>
@@ -173,7 +167,7 @@ const Dashboard: React.FC = () => {
           {t("Today's Stats")}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard accent icon={Timer}      label={t("Focus Time")}     value={`${Math.floor(minutes / 60)} ${t('hoursShort')} ${minutes % 60} ${t('minutesShort')}`} sub={t("focused today")} />
+          <StatCard accent icon={Timer}      label={t("Focus Time")}     value={studyDuration(totals.focusSeconds)} sub={t("focused today")} />
           <StatCard       icon={BookOpen}    label={t('Your notes')} value={formatNumber(notes.length)} sub="NorPad" />
           <StatCard       icon={TrendingUp}  label={t('Daily goal')} value={`${completion}%`} sub={t('minutes', { count: dailyGoalMinutes })} />
           <StatCard       icon={Clock}       label={t("Sessions")}       value={formatNumber(totals.completedSessions)} sub={t('today')} />

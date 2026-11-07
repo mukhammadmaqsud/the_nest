@@ -12,7 +12,7 @@ Run `node tests/back-navigation.mjs` for nested ordering, priority, bulk closes,
 
 ## Profile settings
 
-Profile settings now contain six named sections: personal information, links, privacy, appearance, devices and app. At 1024px and above a persistent settings navigation sits beside one content panel. Smaller screens show a list with short descriptions first; selecting a section opens its details, and All settings / Escape / browser Back returns to the list with focus restored. The public profile presentation stays separate.
+Profile settings now contain seven named sections: personal information, links, privacy, Messenger, appearance, devices and app. At 1024px and above a persistent settings navigation sits beside one content panel. Smaller screens show a list with short descriptions first; selecting a section opens its details, and All settings / Escape / browser Back returns to the list with focus restored. The public profile presentation stays separate.
 
 Personal information, links and public-profile visibility have independent save and cancel actions. Switching sections retains drafts; saving or cancelling one section does not submit or discard another. Only the personal form can complete onboarding. The existing return-to-learning/chat/profile flow runs after completion when there are no other settings drafts. Profile navigation, Messenger privacy navigation and the settings sign-out action ask before discarding unsaved changes. The shared update/reload guard sees drafts even when Appearance, Devices or App is open. Browser refresh warns while a draft or save is pending. Drafts stay in component memory, not persisted browser storage.
 
@@ -29,3 +29,5 @@ Umumiy profilni ulashish komponenti faqat `isPublic === true` bo‘lganda havola
 Sidebar, Messenger va sozlamalardagi umumiy AccountActions chiqishdan avval bitta tasdiq oynasini ochadi; boshlang‘ich fokus Bekor qilishda. Sozlamalarning saqlanmagan drafti shu oynada eslatiladi. Bekor qilish/Escape/Back logout yubormaydi. Tasdiqdan keyin pending workspace saqlanadi, keyin logout qilinadi. Xatoda dialog va sessiya qoladi; sozlamalar drafti ham saqlanadi.
 
 Profil sozlamalarining desktop menyusi ham qisqa bo‘lim izohlarini ko‘rsatadi. Shaxsiy ma’lumotlarda o‘qish/dars berish maqsadlari ajratilgan. Maxfiylik kaliti joriy ochiq/maxfiy holat va uning natijasini tushuntiradi; saqlanmagan o‘zgarishlar formaning amallari yonida ko‘rsatiladi.
+
+The 7 November consistency review and current settings conventions are documented in [the settings review](reviews/2026-11-07-settings-consistency.md).

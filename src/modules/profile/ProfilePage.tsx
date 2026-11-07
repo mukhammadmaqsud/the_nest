@@ -1,7 +1,7 @@
 import { t, type TranslationKey } from '@/i18n';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowUpRight, Globe, Settings2, Target } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowUpRight, Globe, Target } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore, type Profile } from '@/store/useAuthStore';
 import PublicProfile from './PublicProfile';
@@ -9,17 +9,23 @@ import ProfileHero from './ProfileHero';
 import ProfileShareActions from './ProfileShareActions';
 import ProfileSettings from './ProfileSettings';
 import ProfileStudyActivity from './ProfileStudyActivity';
+import ProfilePageHeader from './ProfilePageHeader';
 
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-6';
 
 function ProfileContent() {
-  const { search } = useLocation();
+  const [params, setParams] = useSearchParams();
   const { nickname } = useParams();
   const user = useAuthStore(s => s.user)!;
   const [remoteProfile, setRemoteProfile] = useState<Partial<Profile>>({});
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
-  const [editing, setEditing] = useState(() => new URLSearchParams(search).get('view') === 'settings');
+  const editing = params.get('view') === 'settings';
+  const setEditing = (value: boolean) => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set('view', 'settings'); else next.delete('view');
+    return next;
+  }, { replace: true });
   const [loadedNickname, setLoadedNickname] = useState<string | undefined>();
   const own = !nickname || nickname === user.profile.nickname;
   const profile = own ? user.profile : remoteProfile;
@@ -43,16 +49,10 @@ function ProfileContent() {
 
   return <div className="relative isolate h-full overflow-y-auto bg-[var(--theme-canvas)]">
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] theme-ambient profile-ambient" />
-    <div className="mx-auto max-w-4xl px-4 py-5 sm:px-8 sm:py-8">
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="text-base font-medium text-zinc-100 sm:text-lg">{editing ? t('Settings') : t('Profile')}</h1>
-        {own && <div className="flex shrink-0 rounded-full border border-white/10 bg-white/[0.025] p-1" role="group" aria-label={t('Profile navigation')}>
-          <button type="button" onClick={() => setEditing(false)} aria-pressed={!editing} className={`motion-press rounded-full px-3 py-2 text-xs transition-colors ${!editing ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400'}`}>{t('Profile')}</button>
-          <button type="button" onClick={() => { setEditing(true); setMessage(''); }} aria-pressed={editing} className={`motion-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs transition-colors ${editing ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400'}`}><Settings2 size={14} />{t('Settings')}</button>
-        </div>}
-      </div>
+    <div className="profile-page-container">
+      <ProfilePageHeader settings={false} onProfile={() => setEditing(false)} onSettings={() => { setEditing(true); setMessage(''); }} />
 
-      {!editing && <ProfileHero profile={{ ...profile, role: user.role, avatar: avatarUrl }} actionsClassName="grid grid-cols-[auto_minmax(0,1fr)] items-stretch gap-2 sm:flex sm:gap-2.5" actions={<>
+      {!editing && <ProfileHero headingLevel={2} profile={{ ...profile, role: user.role, avatar: avatarUrl }} actionsClassName="grid grid-cols-[auto_minmax(0,1fr)] items-stretch gap-2 sm:flex sm:gap-2.5" actions={<>
         <ProfileShareActions profile={profile} className="self-stretch" />
         <Link to={isTeacher ? '/teacher' : '/app/timer'} className="app-button app-button-primary min-w-0"><span className="[text-wrap:balance]">{isTeacher ? t('Teacher workspace') : t('Start Focus Session')}</span><ArrowUpRight size={15} className="shrink-0" /></Link>
       </>} />}

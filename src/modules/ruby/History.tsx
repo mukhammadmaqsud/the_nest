@@ -1,14 +1,14 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, LoaderCircle, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Plus, Settings2, Trash2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { LoaderCircle, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Plus, Settings2, Trash2, X } from 'lucide-react';
 import { formatDate, t } from '@/i18n';
 import { useRubyStore } from '@/store/useRubyStore';
 import Modal from '@/components/ui/Modal';
 import EditorPopover from '../norpad/EditorPopover';
 import type { RubyConversation } from './ruby';
 
-export default function History({ visible, onClose, onNew, onSelect, settings, settingsOpen, onSettingsChange }: {
+export default function History({ visible, onClose, onNew, onSelect, onSettings }: {
   visible: boolean; onClose: () => void; onNew: () => void; onSelect: (id: string) => void;
-  settings: ReactNode; settingsOpen: boolean; onSettingsChange: (open: boolean) => void;
+  onSettings: () => void;
 }) {
   const { conversations, conversationId, next, historyBusy, historyError, sending, refresh, rename, remove, setPinned } = useRubyStore();
   const [action, setAction] = useState<{ item: RubyConversation; kind: 'rename' | 'delete' } | null>(null);
@@ -34,9 +34,8 @@ export default function History({ visible, onClose, onNew, onSelect, settings, s
     catch (failure) { setError(failure instanceof Error ? failure.message : t('ruby.historyError')); }
     finally { setBusy(false); }
   };
-  return <aside id="ruby-side-panel" ref={root} className="ruby-history" aria-label={t(settingsOpen ? 'ruby.settingsAction' : 'ruby.history')} aria-hidden={!visible} inert={!visible}>
-    <div className="ruby-history-inner"><header>{settingsOpen && <button type="button" className="app-icon-button" aria-label={t('ruby.history')} onClick={() => onSettingsChange(false)}><ArrowLeft size={18} /></button>}<h2>{t(settingsOpen ? 'ruby.settings' : 'ruby.history')}</h2><button type="button" className="app-icon-button" onClick={onClose} aria-label={t('chat.close')}><X size={18} /></button></header>
-      {settingsOpen ? <div className="ruby-history-settings">{settings}</div> : <>
+  return <aside id="ruby-side-panel" ref={root} className="ruby-history" aria-label={t('ruby.history')} aria-hidden={!visible} inert={!visible}>
+    <div className="ruby-history-inner"><header><h2>{t('ruby.history')}</h2><button type="button" className="app-icon-button" onClick={onClose} aria-label={t('chat.close')}><X size={18} /></button></header>
       <button type="button" className="app-button app-button-secondary ruby-history-new" disabled={sending} onClick={onNew}><Plus size={17} />{t('ruby.newChat')}</button>
       <div className="ruby-history-list">
         {pinError && <p className="ruby-history-error" role="alert">{pinError}</p>}
@@ -54,8 +53,7 @@ export default function History({ visible, onClose, onNew, onSelect, settings, s
         </div>)}
         </section>)}
         {next && <button type="button" disabled={historyBusy} className="app-button app-button-secondary ruby-history-more" onClick={() => { void refresh(next); }}>{t('norpad.loadMore')}</button>}
-      </div><footer><button type="button" className="ruby-settings-link" onClick={() => onSettingsChange(true)}><Settings2 size={17} />{t('ruby.settingsAction')}</button></footer>
-      </>}
+      </div><footer><button type="button" className="ruby-settings-link" onClick={onSettings}><Settings2 size={17} />{t('ruby.settingsAction')}</button></footer>
     </div>
     {action && <Modal compact title={t(action.kind === 'rename' ? 'ruby.rename' : 'ruby.deleteChat')} onClose={() => { if (!busy) setAction(null); }}>
       <form onSubmit={event => { event.preventDefault(); void act(); }}>{action.kind === 'rename' ? <label className="block text-xs text-zinc-400">{t('ruby.conversationName')}<input data-autofocus required maxLength={120} className="norpad-name-input" value={title} onChange={event => setTitle(event.target.value)} /></label> : <><p className="break-words text-sm font-medium">{action.item.title}</p><p className="mt-3 text-sm leading-6 text-zinc-400">{t('ruby.deleteHint')}</p></>}

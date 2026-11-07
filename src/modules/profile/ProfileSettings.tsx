@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ArrowLeft, ArrowUpRight, ChevronRight, Link2, LockKeyhole, Monitor, Palette, Settings2, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronRight, Link2, LockKeyhole, MessageCircle, Monitor, Palette, Settings2, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -13,6 +13,7 @@ import AccountActions from './AccountActions';
 import ConnectedDevices from './ConnectedDevices';
 import ThemeSettings from './ThemeSettings';
 import ProfileSettingsForm, { type EditableSection } from './ProfileSettingsForm';
+import ProfilePageHeader from './ProfilePageHeader';
 import './profile-settings.css';
 
 const settingsFields = {
@@ -25,6 +26,7 @@ const sections = [
   { id: 'profile', icon: UserRound },
   { id: 'links', icon: Link2 },
   { id: 'privacy', icon: LockKeyhole },
+  { id: 'messenger', icon: MessageCircle },
   { id: 'appearance', icon: Palette },
   { id: 'devices', icon: Monitor },
   { id: 'app', icon: Settings2 },
@@ -51,7 +53,8 @@ export default function ProfileSettings({ onClose }: { onClose: () => void }) {
   const active = selected ?? 'profile';
   const dirty = (section: EditableSection) => section === 'profile' && !!avatar || settingsFields[section].some(key => JSON.stringify(draft[key]) !== JSON.stringify(user.profile[key]));
   const unsaved = Object.keys(settingsFields).some(section => dirty(section as EditableSection));
-  const messenger = `${pathname.startsWith('/chat') ? '/chat' : user.role === 'TEACHER' ? '/teacher/messenger' : '/app/messenger'}?settings=privacy`;
+  const messengerBase = pathname.startsWith('/chat') ? '/chat' : user.role === 'TEACHER' ? '/teacher/messenger' : '/app/messenger';
+  const messenger = `${messengerBase}?settings=privacy`;
 
   useEffect(() => {
     const query = matchMedia('(max-width: 1023px)');
@@ -136,16 +139,10 @@ export default function ProfileSettings({ onClose }: { onClose: () => void }) {
 
   return <div ref={root} className="profile-settings" data-app-unsaved={unsaved || busy}>
     <div className="profile-settings-container">
-      <header className="profile-settings-header">
-        <h1>{t('Settings')}</h1>
-        <div className="flex shrink-0 rounded-full border border-white/10 bg-white/[0.025] p-1" role="group" aria-label={t('Profile navigation')}>
-          <button type="button" disabled={busy} onClick={() => leave(onClose)} aria-pressed={false} className="rounded-full px-3 py-2 text-xs text-zinc-400">{t('Profile')}</button>
-          <button type="button" disabled={busy} onClick={() => choose(null)} aria-pressed className="flex items-center gap-1.5 rounded-full bg-accent-muted px-3 py-2 text-xs text-accent-soft"><Settings2 size={14} />{t('Settings')}</button>
-        </div>
-      </header>
+      <ProfilePageHeader settings busy={busy} onProfile={() => leave(onClose)} onSettings={() => choose(null)} />
       <div className="profile-settings-layout" data-detail={selected !== null}>
         <nav className="profile-settings-nav" aria-label={t('profileSettings.navigation')}>
-          {sections.map(({ id, icon: Icon }) => <button key={id} type="button" data-section={id} disabled={busy} aria-current={!compact && active === id ? 'page' : undefined} onClick={() => choose(id)}>
+          {sections.map(({ id, icon: Icon }) => <button key={id} type="button" data-section={id} disabled={busy} aria-current={!compact && active === id ? 'page' : undefined} onClick={() => id === 'messenger' ? leave(() => navigate(`${messengerBase}?settings=settings`)) : choose(id)}>
             <Icon size={19} aria-hidden="true" /><span><span className="profile-settings-nav-label">{t(`profileSettings.${id}`)}{editable(id) && dirty(id) && <span className="profile-settings-dirty"><span className="sr-only">{t('profileSettings.unsaved')}</span></span>}</span><small>{t(`profileSettings.${id}Summary`)}</small></span><ChevronRight size={17} className="profile-settings-chevron" aria-hidden="true" />
           </button>)}
         </nav>

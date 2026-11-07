@@ -10,12 +10,13 @@ import { smsInviteUrl } from '@/lib/smsInvite';
 
 type Contact = { user: ChatPerson; label: string; favorite: boolean; blocked: boolean };
 const changed = () => window.dispatchEvent(new Event('anordesk-contacts-changed'));
-const field = 'mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-zinc-200 outline-none focus:border-accent';
+const field = 'app-field mt-2';
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-xs font-medium disabled:opacity-40';
 
 export function ContactEditor({ person, profilePath, onClose, initiallyBlocked = false }: { person: ChatPerson; profilePath: string; onClose: () => void; initiallyBlocked?: boolean }) {
   const [label, setLabel] = useState('');
   const [favorite, setFavorite] = useState(false);
+  const [initial, setInitial] = useState({ label: '', favorite: false });
   const [blocked, setBlocked] = useState(initiallyBlocked);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -26,7 +27,7 @@ export function ContactEditor({ person, profilePath, onClose, initiallyBlocked =
     let alive = true;
     const controller = new AbortController();
     const contact = api<Contact>(`/messenger/contacts/${person.id}/`, { signal: controller.signal }).catch(failure => { if (failure instanceof ApiError && failure.status === 404) return null; throw failure; });
-    void Promise.all([contact, api<{ blocked: boolean }>(`/messenger/blocks/${person.id}/`, { signal: controller.signal })]).then(([value, state]) => { if (alive) { setBlocked(state.blocked); if (value) { setSaved(true); setLabel(value.label); setFavorite(value.favorite); } } }).catch(failure => { if (alive) setError(failure.message); }).finally(() => { if (alive) setLoading(false); });
+    void Promise.all([contact, api<{ blocked: boolean }>(`/messenger/blocks/${person.id}/`, { signal: controller.signal })]).then(([value, state]) => { if (alive) { setBlocked(state.blocked); if (value) { setSaved(true); setLabel(value.label); setFavorite(value.favorite); setInitial({ label: value.label, favorite: value.favorite }); } } }).catch(failure => { if (alive) setError(failure.message); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; controller.abort(); };
   }, [person.id]);
   const act = async (action: 'save' | 'delete' | 'block') => {
@@ -43,9 +44,9 @@ export function ContactEditor({ person, profilePath, onClose, initiallyBlocked =
     <div className="flex items-center gap-3"><ProfileAvatar url={person.isPublic === false ? null : person.avatar} name={personName(person)} className="h-14 w-14 rounded-2xl text-xl" /><div className="min-w-0"><strong className="block truncate text-base">{personName(person)}</strong><Link to={profilePath} onClick={onClose} className="mt-1 block text-xs text-accent-soft">@{person.username} · {t('chat.viewProfile')}</Link></div></div>
     {error && <p role="alert" className="mt-4 text-xs leading-6 text-rose-300">{error}</p>}
     {loading ? <p role="status" className="mt-6 flex gap-2 text-sm text-zinc-400"><LoaderCircle size={18} className="animate-spin" />{t('contacts.loading')}</p> : <>
-      <form onSubmit={(event: FormEvent) => { event.preventDefault(); void act('save'); }} className="mt-6 space-y-5">
-        <label className="block text-xs text-zinc-400">{t('contacts.label')}<input value={label} maxLength={100} onChange={event => setLabel(event.target.value)} placeholder={personName(person)} className={field} /><span className="mt-2 block text-[11px] leading-5 text-zinc-500">{t('contacts.labelHint')}</span></label>
-        <label className="flex min-h-11 items-center gap-3 text-sm text-zinc-300"><input type="checkbox" checked={favorite} onChange={event => setFavorite(event.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /><Star size={16} />{t('contacts.favorite')}</label>
+      <form data-app-unsaved={label !== initial.label || favorite !== initial.favorite} data-app-saving={busy} onSubmit={(event: FormEvent) => { event.preventDefault(); void act('save'); }} className="mt-6 space-y-5">
+        <label className="block text-xs text-zinc-400">{t('contacts.label')}<input disabled={busy} value={label} maxLength={100} onChange={event => setLabel(event.target.value)} placeholder={personName(person)} className={field} /><span className="mt-2 block text-[11px] leading-5 text-zinc-500">{t('contacts.labelHint')}</span></label>
+        <label className="flex min-h-11 items-center gap-3 text-sm text-zinc-300"><input disabled={busy} type="checkbox" checked={favorite} onChange={event => setFavorite(event.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /><Star size={16} />{t('contacts.favorite')}</label>
         <p className="text-xs leading-6 text-zinc-500">{t('contacts.privacyHint')}</p>
         <div className="flex flex-wrap gap-2"><button disabled={busy} type="submit" className={`${button} bg-accent text-accent-foreground`}><Check size={16} />{t(busy ? 'Saving…' : 'contacts.save')}</button>{saved && <button disabled={busy} type="button" className={`${button} border border-white/10 text-zinc-400`} onClick={() => void act('delete')}><Trash2 size={15} />{t('contacts.remove')}</button>}</div>
       </form>

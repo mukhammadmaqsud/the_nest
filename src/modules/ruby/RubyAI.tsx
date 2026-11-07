@@ -3,12 +3,13 @@ import { ArrowUp, BookOpen, ChevronRight, FileText, MessageCircle, ListChecks, L
 import { Link, useSearchParams } from 'react-router-dom';
 import RuddyIcon from '@/components/ui/RuddyIcon';
 import { api } from '@/lib/api';
-import { t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { hasUnsavedRubyWork, useRubyStore } from '@/store/useRubyStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { nextIdeas } from './ideas';
 import { rubyModes, type RubyMode } from './ruby';
 import Modal from '@/components/ui/Modal';
+import SettingsPanel from '@/components/ui/SettingsPanel';
 import { useBackLayer } from '@/lib/useBackLayer';
 import Answer from './Answer';
 import History from './History';
@@ -63,7 +64,7 @@ export default function RubyAI() {
     const previous = document.activeElement as HTMLElement | null;
     root.current?.querySelector<HTMLElement>('.ruby-history button')?.focus();
     return () => { if (previous?.isConnected) previous.focus({ preventScroll: true }); };
-  }, [history, settingsOpen]);
+  }, [history]);
   useEffect(() => {
     void initialize();
     let inputWidth = -1;
@@ -115,16 +116,17 @@ export default function RubyAI() {
   const serviceReady = !!config?.enabled;
   const noteReady = !attachedNoteId || (!!attachedNote && !!config?.maxNoteContext);
   const submit = (event?: FormEvent) => { event?.preventDefault(); if (serviceReady && noteReady && !exhausted) { following.current = true; void send(); } };
-  const showSettings = () => { setSettingsOpen(true); setHistory(true); };
+  const showSettings = () => { setHistory(false); setSettingsOpen(true); };
   const start = (next: RubyMode) => { setMode(next); setDraft(t(`ruby.idea.${ideas[next]}.prompt`)); field.current?.focus({ preventScroll: true }); };
   const newChat = () => { if (draft.trim()) setConfirmClear(true); else { clear(); setIdeas(nextIdeas(account)); if (narrow) setHistory(false); } };
   return <div className="ruby-shell" ref={root} data-history={history ? 'open' : 'closed'}>
     {history && narrow && <button className="ruby-history-backdrop" aria-label={t('chat.close')} onClick={() => setHistory(false)} />}
-    <History visible={history} settingsOpen={settingsOpen} onSettingsChange={setSettingsOpen} onClose={() => setHistory(false)} onNew={newChat} onSelect={id => { void open(id); if (narrow) setHistory(false); }} settings={<>
-      {config && <section className="ruby-settings-usage"><h3>{t('ruby.allowanceTitle')}</h3><p className="ruby-allowance" role="status">{(typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)) : t('ruby.dailyLimitOnly')).replace('{limit}', String(config.dailyLimit))}</p>{config.resetsAt && <p className="ruby-reset-time">{t('ruby.resetsAt').replace('{time}', new Date(config.resetsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }))}</p>}</section>}
+    <History visible={history} onSettings={showSettings} onClose={() => setHistory(false)} onNew={newChat} onSelect={id => { void open(id); if (narrow) setHistory(false); }} />
+    {settingsOpen && <SettingsPanel title={t('ruby.settingsAction')} onClose={() => setSettingsOpen(false)} className="ruby-settings-panel"><div className="ruby-info-settings">
+      {config && <section className="ruby-settings-usage"><h3>{t('ruby.allowanceTitle')}</h3><p className="ruby-allowance" role="status">{(typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)) : t('ruby.dailyLimitOnly')).replace('{limit}', String(config.dailyLimit))}</p>{config.resetsAt && <p className="ruby-reset-time">{t('ruby.resetsAt').replace('{time}', formatDate(config.resetsAt, { hour: '2-digit', minute: '2-digit', hour12: false }))}</p>}</section>}
       <details><summary>{t('ruby.about')}</summary><p>{t('ruby.betaExplanation')}</p></details>
       <details><summary>{t('ruby.privacyTitle')}</summary><p>{t('ruby.privacy')} <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{t('ruby.providerTerms')}</a></p></details>
-    </>} />
+    </div></SettingsPanel>}
     <div className="ruby-page" inert={history && narrow} aria-hidden={history && narrow || undefined} data-app-unsaved={hasUnsavedRubyWork()}>
     <header className="ruby-header"><button type="button" className="app-icon-button" aria-label={t('ruby.history')} aria-expanded={history} aria-controls="ruby-side-panel" onClick={() => { setSettingsOpen(false); setHistory(value => !value); }}><PanelLeft size={20} /></button><div className="ruby-wordmark"><span><RuddyIcon size={22} /></span><div><h1>RuddyAI <span className="ruby-beta">Beta</span></h1><p title={title}>{title || t('ruby.tagline')}</p></div></div><button type="button" className="app-icon-button" aria-label={t('ruby.newChat')} title={t('ruby.newChat')} disabled={sending} onClick={newChat}><Plus size={21} /></button></header>
     <div className="ruby-scroll" ref={scroll} onScroll={event => { const element = event.currentTarget; following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100; }}>
@@ -153,7 +155,7 @@ export default function RubyAI() {
           {attachedNoteId && !attachedNote && <p className="ruby-note-warning" role="status">{t('ruby.noteMissing')}</p>}
           <textarea ref={field} className="ruby-input" rows={1} maxLength={4000} readOnly={busy || loading} value={draft} onChange={event => setDraft(event.target.value)} placeholder={turns.length ? t('ruby.followUp') : t('ruby.promptPlaceholder')} aria-label={t('ruby.prompt')} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); } }} />
           <div className="ruddy-composer-tools">
-            <div className="ruby-composer-options"><button type="button" className="ruby-attach-note" disabled={busy || loading || !config?.maxNoteContext} onClick={() => setNotePicker(true)} aria-label={t('ruby.attachNote')} title={t('ruby.attachNote')}><NotebookPen size={18} /><span>NorPad</span></button><ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />{config && <button type="button" className="ruby-quota-short" onClick={showSettings} aria-controls="ruby-side-panel" aria-expanded={history && settingsOpen} aria-label={t('ruby.settingsAction') + ' · ' + ((typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)).replace('{limit}', String(config.dailyLimit)) : t('ruby.dailyLimitOnly').replace('{limit}', String(config.dailyLimit))))} title={t('ruby.settingsAction')}>{config.remaining ?? '–'}/{config.dailyLimit}</button>}</div>
+            <div className="ruby-composer-options"><button type="button" className="ruby-attach-note" disabled={busy || loading || !config?.maxNoteContext} onClick={() => setNotePicker(true)} aria-label={t('ruby.attachNote')} title={t('ruby.attachNote')}><NotebookPen size={18} /><span>NorPad</span></button><ModeSelector value={mode} onChange={setMode} disabled={busy || loading} />{config && <button type="button" className="ruby-quota-short" onClick={showSettings} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-label={t('ruby.settingsAction') + ' · ' + ((typeof config.remaining === 'number' ? t('ruby.dailyAllowance').replace('{remaining}', String(config.remaining)).replace('{limit}', String(config.dailyLimit)) : t('ruby.dailyLimitOnly').replace('{limit}', String(config.dailyLimit))))} title={t('ruby.settingsAction')}>{config.remaining ?? '–'}/{config.dailyLimit}</button>}</div>
             <button type="submit" className="ruby-send" disabled={!serviceReady || !noteReady || exhausted || busy || loading || !draft.trim()} aria-label={t('ruby.send')} title={t('ruby.send')}>{busy ? <LoaderCircle size={19} className="motion-safe:animate-spin" /> : <ArrowUp size={21} />}</button>
           </div>
         </div>

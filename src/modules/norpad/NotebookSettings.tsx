@@ -12,6 +12,7 @@ export default function NotebookSettings({ book, onClose, onSaved }: { book?: No
   const create = useNorPadStore(state => state.createNotebook);
   const update = useNorPadStore(state => state.updateNotebook);
   const preview = color ?? (book ? notebookColor(book.id) : 'var(--accent-text)');
+  const dirty = title !== (book?.title ?? '') || color !== book?.color?.toLowerCase();
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (!title.trim()) return;
@@ -27,7 +28,7 @@ export default function NotebookSettings({ book, onClose, onSaved }: { book?: No
     }
   };
   return <SettingsPanel title={t(book ? 'norpad.notebookSettings' : 'norpad.newNotebook')} onClose={onClose}>
-    <form onSubmit={save}>
+    <form onSubmit={save} data-app-unsaved={dirty}>
       <div className="norpad-notebook-preview" style={{ '--book-color': preview } as CSSProperties}><span className="norpad-cover"><NotebookPen size={22} /></span><strong>{title.trim() || t('norpad.newNotebook')}</strong></div>
       <label className="block text-xs text-zinc-400">{t('norpad.notebookName')}<input data-autofocus required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} className="norpad-name-input" /></label>
       <ColorPicker label={t('norpad.notebookColor')} value={color} onChange={setColor} />

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, ChevronDown, History, Search } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
-import { formatDate, formatNumber, locale, t } from '@/i18n';
+import { formatDate, locale, t } from '@/i18n';
+import { studyDuration } from '@/lib/studyDuration';
 import { useBackLayer } from '@/lib/useBackLayer';
 import { localDay, selectTodayFocus, useTimerStore, type FocusSession } from '@/store/useTimerStore';
 import './history.css';
@@ -39,7 +40,7 @@ function HistoryPanel({ sessions, today, onClose }: { sessions: FocusSession[]; 
   const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
   const minutes = Math.round(filtered.reduce((sum, session) => sum + session.focusSeconds, 0) / 60);
-  const duration = [minutes >= 60 ? `${formatNumber(Math.floor(minutes / 60))} ${t('hoursShort')}` : '', minutes % 60 || minutes < 60 ? `${formatNumber(minutes % 60)} ${t('minutesShort')}` : ''].filter(Boolean).join(' ');
+  const duration = studyDuration(minutes * 60);
   return <Modal panel title={t('Study history')} onClose={onClose} className="timer-history-dialog">
     <div className="timer-history-tools">
       <fieldset className="timer-history-ranges"><legend className="sr-only">{t('timerHistory.period')}</legend>{(['all', 'today', 'week'] as const).map(value => <button key={value} type="button" aria-pressed={range === value} onClick={() => { setRange(value); setVisible(PAGE_SIZE); }}>{t(`timerHistory.${value}`)}</button>)}</fieldset>

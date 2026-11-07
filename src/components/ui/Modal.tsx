@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { t } from '@/i18n';
 import { useBackLayer } from '@/lib/useBackLayer';
 
-export default function Modal({ title, children, onClose, compact = false, panel = false, onBack, className = '', bodyClassName = '' }: { title: string; children: ReactNode; onClose: () => void | boolean; compact?: boolean; panel?: boolean; onBack?: () => void; className?: string; bodyClassName?: string }) {
+export default function Modal({ title, children, onClose, compact = false, panel = false, onBack, className = '', bodyClassName = '', bodyRef }: { title: string; children: ReactNode; onClose: () => void | boolean; compact?: boolean; panel?: boolean; onBack?: () => void; className?: string; bodyClassName?: string; bodyRef?: Ref<HTMLDivElement> }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const previousTitle = useRef(title);
@@ -48,6 +48,6 @@ export default function Modal({ title, children, onClose, compact = false, panel
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
   }} className={`app-dialog ${panel ? 'is-panel' : compact ? 'is-compact' : ''} ${className}`}>
     <header className="app-dialog-header">{onBack && <button type="button" onClick={onBack} aria-label={t('messengerSettings.back')} className="app-icon-button"><ArrowLeft size={19} /></button>}<h2 id={titleId}>{title}</h2><button type="button" onClick={onClose} aria-label={t('chat.close')} className="app-icon-button"><X size={19} /></button></header>
-    <div className={`app-dialog-body ${bodyClassName}`}>{children}</div>
+    <div ref={bodyRef} className={`app-dialog-body ${bodyClassName}`}>{children}</div>
   </dialog>;
 }

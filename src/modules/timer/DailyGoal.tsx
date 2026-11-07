@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Check, Pencil, Target } from 'lucide-react';
 import { t, formatNumber } from '@/i18n';
 import { useTimerStore, selectTodayFocus } from '@/store/useTimerStore';
+import { studyDuration } from '@/lib/studyDuration';
 
 export default function DailyGoal() {
   const goal = useTimerStore(s => s.dailyGoalMinutes);
   const setGoal = useTimerStore(s => s.setDailyGoal);
   const { focusSeconds } = useTimerStore(selectTodayFocus);
   const done = Math.floor(focusSeconds / 60);
+  const goalProgress = `${studyDuration(focusSeconds)} / ${studyDuration(goal * 60)}`;
   const isRunning = useTimerStore(s => s.isRunning);
   const [editing, setEditing] = useState(false);
   const [hours, setHours] = useState(String(goal / 60));
@@ -22,7 +24,7 @@ export default function DailyGoal() {
 
   return <section aria-label={t('Daily goal')} className="w-full">
     <div className="flex items-center justify-between gap-3">
-      <div><p className="flex items-center gap-2 text-sm font-medium text-zinc-400"><Target size={14} />{t('Daily goal')}</p><p className="mt-2 text-sm tabular-nums text-zinc-300">{t('dailyHoursProgress', { done: formatNumber(done / 60, { maximumFractionDigits: 2 }), goal: formatNumber(goal / 60) })}</p></div>
+      <div><p className="flex items-center gap-2 text-sm font-medium text-zinc-400"><Target size={14} />{t('Daily goal')}</p><p className="mt-2 text-sm tabular-nums text-zinc-300">{goalProgress}</p></div>
       <button type="button" disabled={isRunning} aria-expanded={showEditor} aria-controls="daily-goal-editor" onClick={() => { setHours(String(goal / 60)); setEditing(value => !value); }} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-accent-soft transition-colors hover:bg-accent-muted disabled:opacity-30"><Pencil size={12} />{t('Change goal')}</button>
     </div>
     <div role="progressbar" aria-label={t('Daily goal')} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(done, goal)} className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-accent shadow-[0_0_12px_var(--accent-glow)] transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, done / goal * 100)}%` }} /></div>

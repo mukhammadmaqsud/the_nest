@@ -1,5 +1,5 @@
 import type { ChangeEventHandler, Dispatch, FormEventHandler, SetStateAction } from 'react';
-import { Check, LoaderCircle } from 'lucide-react';
+import SettingsFormActions from '@/components/ui/SettingsFormActions';
 import { t, type TranslationKey } from '@/i18n';
 import type { Profile } from '@/store/useAuthStore';
 import ProfilePhotoField from './ProfilePhotoField';
@@ -21,7 +21,7 @@ interface Props {
 export default function ProfileSettingsForm({ section, draft, setDraft, preview, busy, dirty, onPhoto, onSave, onCancel }: Props) {
   const input = 'app-field mt-2';
   const teacher = draft.role === 'TEACHER';
-  return <form onSubmit={onSave} className="app-settings-section profile-settings-form">
+  return <form onSubmit={onSave} className="app-settings-section profile-settings-form" data-app-unsaved={dirty || busy} data-app-saving={busy}>
     <h2 className="app-settings-title">{t(`profileSettings.${section}`)}</h2>
     <p className="app-settings-description">{t(`profileSettings.${section}Hint`)}</p>
     <fieldset disabled={busy} className="profile-settings-fields">
@@ -45,10 +45,6 @@ export default function ProfileSettingsForm({ section, draft, setDraft, preview,
       </div>}
       {section === 'privacy' && <label className="app-settings-toggle"><span><span className="block text-sm text-zinc-200">{t(draft.isPublic ? 'profileSettings.visible' : 'profileSettings.hidden')}</span><small>{t(draft.isPublic ? 'profileSettings.visibleHint' : 'profileSettings.hiddenHint')}</small></span><input type="checkbox" role="switch" checked={draft.isPublic} onChange={e => setDraft(value => ({ ...value, isPublic: e.target.checked }))} className="app-switch" /></label>}
     </fieldset>
-    <div className="profile-settings-save">
-      <button type="submit" disabled={busy || !dirty && (section !== 'profile' || draft.onboardingComplete)} aria-busy={busy} className="app-button app-button-primary">{busy ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : <Check size={16} />}{t(busy ? 'Saving…' : 'Save')}</button>
-      {dirty && <button type="button" disabled={busy} onClick={onCancel} className="app-button app-button-secondary">{t('Cancel')}</button>}
-      {dirty && <span className="profile-settings-save-hint">{t('profileSettings.unsaved')}</span>}
-    </div>
+    <SettingsFormActions busy={busy} dirty={dirty} canSave={dirty || section === 'profile' && !draft.onboardingComplete} onCancel={onCancel} />
   </form>;
 }

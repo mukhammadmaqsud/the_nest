@@ -51,7 +51,7 @@
 .app-page { width:100%; max-width:1120px; margin-inline:auto; padding:24px 32px 40px; }
 .app-page-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:28px; }
 .app-panel { border:1px solid var(--ui-border); border-radius:var(--ui-radius); background:var(--ui-panel); }
-.app-field { width:100%; min-height:44px; border:1px solid var(--ui-border); border-radius:var(--ui-control-radius); background:#ffffff03; padding:10px 12px; color:var(--ui-text); outline:none; }
+.app-field { width:100%; min-height:44px; border:1px solid var(--ui-border); border-radius:var(--ui-control-radius); background:#ffffff03; padding:10px 12px; color:var(--ui-text); font-size:16px; line-height:1.5; outline:none; }
 .app-field:focus { border-color:var(--accent-border); }
 .app-field:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
 .app-field:disabled { opacity:.6; cursor:not-allowed; }
@@ -100,6 +100,12 @@ html[data-app-runtime='installed'] #landing-static { display:none; }
 .settings-row>span { flex:1; }
 .settings-row small { display:block; margin-top:4px; max-width:380px; color:var(--ui-muted); font-size:12px; line-height:1.6; }
 .settings-footer { display:flex; justify-content:flex-end; gap:8px; margin-top:24px; padding-top:20px; border-top:1px solid var(--ui-border); }
+.settings-form-actions { display:flex; flex-direction:column; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--ui-border); }
+.settings-form-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.settings-form-hint,.settings-form-error,.settings-form-success { font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.settings-form-hint { color:var(--ui-muted); }
+.settings-form-error { color:#fda4af; }
+.settings-form-success { color:var(--accent-text); }
 .settings-hint { margin-top:12px; color:var(--ui-muted); font-size:13px; line-height:1.7; }
 @media(max-width:639px) {
  .app-dialog.is-panel { width:100vw; border:0; }

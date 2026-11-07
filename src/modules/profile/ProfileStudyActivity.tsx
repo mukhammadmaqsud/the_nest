@@ -1,11 +1,6 @@
 import { formatNumber, t } from '@/i18n';
 import { selectTodayFocus, useTimerStore } from '@/store/useTimerStore';
-
-function duration(seconds: number) {
-  const minutes = Math.max(0, Math.floor(seconds / 60));
-  const hours = Math.floor(minutes / 60);
-  return [hours ? `${formatNumber(hours)} ${t('hoursShort')}` : '', minutes % 60 || !hours ? `${formatNumber(minutes % 60)} ${t('minutesShort')}` : ''].filter(Boolean).join(' ');
-}
+import { studyDuration as duration } from '@/lib/studyDuration';
 
 export default function ProfileStudyActivity() {
   const history = useTimerStore(state => state.history);

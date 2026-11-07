@@ -1,4 +1,4 @@
-import { Ban, Download, ExternalLink, MessageCircle, Settings2, UserPlus, UserRound, Users } from 'lucide-react';
+import { Ban, Download, ExternalLink, MessageCircle, Settings2, UserPlus, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/i18n';
 import MessengerDrawer from './MessengerDrawer';
@@ -33,8 +33,7 @@ export default function MessengerMenu({ section, standalone, onClose, onSection,
       {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => onSection(id)}><Icon size={20} /><span>{label}</span></button>)}
       <button type="button" onClick={onAddContact}><UserPlus size={20} /><span>{t('contacts.add')}</span></button>
       <div className="chat-navigation-divider" />
-      <button type="button" onClick={onProfile}><UserRound size={20} /><span>{t('chat.myProfile')}</span></button>
-      <button type="button" onClick={() => onPage('settings')}><Settings2 size={20} /><span>{t('Settings')}</span></button>
+      <button type="button" onClick={() => onPage('settings')}><Settings2 size={20} /><span>{t('messengerSettings.title')}</span></button>
       <button type="button" onClick={() => onPage('blocked')}><Ban size={20} /><span>{t('contacts.blocked')}</span></button>
       <div className="chat-navigation-divider" />
       <button type="button" onClick={onInvite}><UserPlus size={20} /><span>{t('chat.invitePeople')}</span></button>
