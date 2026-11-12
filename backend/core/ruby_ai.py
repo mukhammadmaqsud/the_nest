@@ -5,7 +5,7 @@ No workspace, profile or Messenger content is fetched by this workflow.
 import json
 import logging
 import re
-from time import monotonic
+from time import monotonic, sleep
 from datetime import datetime, timezone, timedelta
 
 import requests
@@ -161,18 +161,41 @@ def generate(data):
     contents = [{'role': item['role'], 'parts': [{'text': item['text']}]} for item in data['history']]
     contents.append({'role': 'user', 'parts': [{'text': prompt_with_note(data['prompt'], data.get('noteContext'))}]})
     try:
-        response = requests.post(
-            f'https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent',
-            headers={'x-goog-api-key': settings.GEMINI_API_KEY, 'Content-Type': 'application/json'},
-            json={'systemInstruction': {'parts': [{'text': instruction}]}, 'contents': contents,
-                  'generationConfig': {'maxOutputTokens': 2048, 'responseMimeType': 'application/json', 'responseSchema': SCHEMA}},
-            timeout=(3, 25), allow_redirects=False,
-        )
+        # Retry only an explicit transient rejection, never a lost/slow response:
+        # the provider may still be generating after a network timeout.
+        deadline = monotonic() + 30
+        payload = {'systemInstruction': {'parts': [{'text': instruction}]}, 'contents': contents,
+                   'generationConfig': {'maxOutputTokens': 2048, 'responseMimeType': 'application/json', 'responseSchema': SCHEMA}}
+        for attempt in range(2):
+            remaining = max(1, deadline - monotonic())
+            connect_timeout = min(3, remaining / 4)
+            response = requests.post(
+                f'https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent',
+                headers={'x-goog-api-key': settings.GEMINI_API_KEY, 'Content-Type': 'application/json'},
+                json=payload, timeout=(connect_timeout, min(25, remaining - connect_timeout)), allow_redirects=False,
+            )
+            delay = .3
+            retry_after = response.headers.get('Retry-After')
+            if isinstance(retry_after, str) and retry_after:
+                try:
+                    seconds = float(retry_after)
+                    delay = max(.3, seconds) if 0 <= seconds <= 1 else None
+                except ValueError:
+                    # Do not retry early for an HTTP-date or unknown cooldown.
+                    delay = None
+            if attempt == 0 and response.status_code in (500, 502, 503) and delay is not None and deadline - monotonic() >= delay + 5:
+                logger.warning('RuddyAI transient provider rejection: status=%s retry=1', response.status_code)
+                response.close()
+                sleep(delay)
+                continue
+            break
         if response.status_code == 429:
             raise RubyError('ruby_busy', 429)
         if response.status_code != 200:
             logger.warning('RuddyAI provider request failed: status=%s', response.status_code)
-            raise RubyError('ruby_unavailable')
+            code = 'ruby_service_configuration' if response.status_code in (401, 403, 404) else 'ruby_provider_unavailable'
+            response.close()
+            raise RubyError(code)
         # Never reflect provider diagnostics, credentials or unvalidated content.
         if len(response.content) > 100000:
             raise RubyError('ruby_invalid_response', 502)
@@ -210,7 +233,7 @@ def generate(data):
     except requests.Timeout:
         raise RubyError('ruby_timeout', 504) from None
     except requests.RequestException:
-        raise RubyError('ruby_unavailable') from None
+        raise RubyError('ruby_connection') from None
     except (ValueError, TypeError, KeyError, AttributeError):
         raise RubyError('ruby_invalid_response', 502) from None
 

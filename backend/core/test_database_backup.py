@@ -52,6 +52,20 @@ class DatabaseBackupTests(TransactionTestCase):
         self.assertTrue(all(row['fields']['token'] == '' for row in records if row['model'] == 'token_blacklist.outstandingtoken'))
         response.close()
 
+    def test_ruddy_diagnostic_is_owner_only_csrf_protected_and_not_a_backup(self):
+        payload = {'action': 'ruddy_check', 'private_storage': 'on'}
+        with patch('core.ruddy_runtime.runtime_check', return_value={'code': 'ai_model', 'message': 'Model topilmadi'}) as checked, patch('core.database_backup.create_backup') as backup:
+            self.assertEqual(APIClient().post(self.url, payload).status_code, 404)
+            self.client.credentials()
+            self.assertEqual(self.client.post(self.url, payload).status_code, 403)
+            checked.assert_not_called()
+            self.client.credentials(HTTP_X_CSRFTOKEN=self.client.cookies['csrftoken'].value)
+            response = self.client.post(self.url, payload)
+            self.assertContains(response, 'ai_model')
+            self.assertEqual(response['Cache-Control'], 'private, no-store')
+            backup.assert_not_called()
+            checked.assert_called_once_with()
+
     def test_messenger_diagnostic_is_owner_only_csrf_protected_and_cannot_start_a_backup(self):
         payload = {'action': 'messenger_check', 'private_storage': 'on'}
         self.assertEqual(APIClient().post(self.url, payload).status_code, 404)

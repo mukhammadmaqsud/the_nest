@@ -48,7 +48,7 @@ def private(data, status=200):
 
 
 def expire_pending(conversation):
-    conversation.turns.filter(status='PENDING', updated_at__lt=timezone.now() - PENDING_TTL).update(status='FAILED', error_code='ruby_unavailable')
+    conversation.turns.filter(status='PENDING', updated_at__lt=timezone.now() - PENDING_TTL).update(status='FAILED', error_code='ruby_request_expired')
 
 
 def summary(conversation, count=None):

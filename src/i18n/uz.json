@@ -877,6 +877,7 @@
   "ruby.providerBusy": "Gemini limiti tugagan yoki xizmat band. Keyinroq urinib ko‘ring.",
   "ruby.blocked": "RuddyAI bu so‘rovga javob bera olmadi. Xavfsiz o‘quv savolini yuboring.",
   "ruby.invalidResponse": "RuddyAI javobni yakunlay olmadi. Savolingiz saqlanib turibdi; qayta urinib ko‘ring.",
+  "ruby.serviceConfiguration": "RuddyAI xizmatining ulanish sozlamasida muammo bor. Savolingiz saqlangan; administrator ulanishni tekshirishi kerak.",
   "ruby.unavailable": "RuddyAI vaqtincha ishlamayapti. Savolingiz saqlanib turibdi.",
   "ruby.timeout": "AI xizmatidan javob kelishi kechikdi. Savolingiz saqlanib turibdi; birozdan so‘ng qayta urinib ko‘ring.",
   "ruby.incompleteResponse": "AI javobi tugallanmay qoldi. Savolingizni qisqaroq yoki qismlarga bo‘lib yuboring.",

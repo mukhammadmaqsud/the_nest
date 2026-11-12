@@ -164,6 +164,24 @@ class RubyHistoryTests(TestCase):
         self.assertEqual(self.ask(requestId=str(uuid4())).status_code, 404)
         self.provider.assert_called_once()
 
+    def test_one_users_pending_request_does_not_block_another_account(self):
+        conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Pending')
+        RubyStudyTurn.objects.create(id=self.request_id, conversation=conversation, prompt='Pending', mode='general', language='uz')
+        self.client.force_authenticate(self.other)
+        response = self.ask(conversationId=str(uuid4()), requestId=str(uuid4()))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(RubyStudyTurn.objects.get(pk=self.request_id).status, 'PENDING')
+        self.provider.assert_called_once()
+
+    def test_stale_request_has_a_distinct_timeout_code_and_keeps_the_question(self):
+        conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Stale')
+        turn = RubyStudyTurn.objects.create(id=self.request_id, conversation=conversation, prompt='Keep this question', mode='general', language='uz')
+        RubyStudyTurn.objects.filter(pk=turn.pk).update(updated_at=timezone.now() - timedelta(seconds=100))
+        response = self.detail()
+        self.assertEqual(response.data['pending']['errorCode'], 'ruby_request_expired')
+        self.assertEqual(response.data['pending']['prompt'], 'Keep this question')
+        self.provider.assert_not_called()
+
     def test_live_pending_request_prevents_duplicate_generation(self):
         conversation = RubyConversation.objects.create(id=self.id, user=self.user, title='Pending')
         RubyStudyTurn.objects.create(id=self.request_id, conversation=conversation, prompt='Django o‘rganishga yordam bering', mode='explain', language='uz')

@@ -877,6 +877,7 @@
   "ruby.providerBusy": "Gemini’s allowance is used up or it is busy. Please try later.",
   "ruby.blocked": "RuddyAI could not answer this request. Try a safe learning question.",
   "ruby.invalidResponse": "RuddyAI could not finish a complete answer. Your question is still here; please retry.",
+  "ruby.serviceConfiguration": "There is a problem with the AI service configuration. Your question is saved; an administrator needs to check the connection.",
   "ruby.unavailable": "RuddyAI is temporarily unavailable. Your question is still here.",
   "ruby.timeout": "The AI service took too long to respond. Your question is still here; try again shortly.",
   "ruby.incompleteResponse": "The AI response was cut short. Try a shorter question or split it into parts.",

@@ -195,8 +195,8 @@ class RubyStudyTests(TestCase):
         self.assertNotIn('diagnostics', json.dumps(response.data))
         self.provider.assert_not_called()
 
-    def test_provider_quota_and_server_errors_are_not_retried_or_reflected(self):
-        for status, expected in [(429, 'ruby_busy'), (401, 'ruby_unavailable'), (500, 'ruby_unavailable'), (302, 'ruby_unavailable')]:
+    def test_provider_quota_and_configuration_errors_are_not_retried_or_reflected(self):
+        for status, expected in [(429, 'ruby_busy'), (400, 'ruby_provider_unavailable'), (401, 'ruby_service_configuration'), (403, 'ruby_service_configuration'), (404, 'ruby_service_configuration'), (302, 'ruby_provider_unavailable')]:
             caches['messenger'].clear()
             RubyDailyUsage.objects.update(minute_used=0)
             self.provider.reset_mock()
@@ -205,6 +205,44 @@ class RubyStudyTests(TestCase):
             self.assertEqual(response.data['code'], expected)
             self.assertNotIn('private-key', json.dumps(response.data))
             self.provider.assert_called_once()
+
+    @patch('core.ruby_ai.sleep')
+    def test_transient_rejection_recovers_once_without_charging_two_user_requests(self, wait):
+        self.provider.side_effect = [Mock(status_code=503), result()]
+        self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(self.provider.call_count, 2)
+        self.assertEqual(RubyDailyUsage.objects.get(user=self.user).used, 1)
+        self.assertEqual(RubyServiceUsage.objects.get().used, 1)
+        wait.assert_called_once_with(.3)
+        self.assertEqual(self.provider.call_args_list[0].kwargs['json'], self.provider.call_args_list[1].kwargs['json'])
+
+    @patch('core.ruby_ai.sleep')
+    def test_persistent_provider_failure_stops_after_two_attempts(self, wait):
+        self.provider.return_value = Mock(status_code=503)
+        self.assertEqual(self.ask().data['code'], 'ruby_provider_unavailable')
+        self.assertEqual(self.provider.call_count, 2)
+
+    @patch('core.ruby_ai.sleep')
+    def test_provider_retry_after_is_respected_without_long_waits(self, wait):
+        self.provider.return_value = Mock(status_code=503, headers={'Retry-After': '60'})
+        self.assertEqual(self.ask().data['code'], 'ruby_provider_unavailable')
+        self.provider.assert_called_once()
+        wait.assert_not_called()
+
+    def test_slow_rejection_does_not_start_another_attempt(self):
+        from .ruby_ai import generate
+        self.provider.return_value = Mock(status_code=503)
+        with patch('core.ruby_ai.monotonic', side_effect=[0, 0, 28]):
+            with self.assertRaises(RubyError):
+                generate({'mode': 'general', 'language': 'en', 'prompt': 'Hello', 'history': []})
+        self.provider.assert_called_once()
+
+    def test_network_failure_is_not_replayed_and_is_distinct_from_database_failure(self):
+        self.provider.side_effect = requests.ConnectionError('private URL')
+        response = self.ask()
+        self.assertEqual(response.data['code'], 'ruby_connection')
+        self.assertNotIn('private', json.dumps(response.data))
+        self.provider.assert_called_once()
 
     def test_timeout_keeps_provider_diagnostics_private(self):
         self.provider.side_effect = requests.Timeout('provider secret URL')

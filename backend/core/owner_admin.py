@@ -1,5 +1,6 @@
 """A server-rendered owner console; it is not part of the public SPA bundle."""
 import re
+from datetime import timedelta
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
@@ -19,7 +20,7 @@ from .password_reset import issue_reset
 from .owner_access import owner_email, verified_owner
 from .username_policy import normalize_username
 from .account_deletion import AccountDeletionError, LABELS, cleanup_file, confirmation_for, delete_account, ensure_deletable, preview
-from .models import AccountDeletion
+from .models import AccountDeletion, RubyStudyTurn
 
 
 class OwnerSite(admin.AdminSite):
@@ -36,8 +37,13 @@ class OwnerSite(admin.AdminSite):
         from .database_backup import create_backup, runtime_status
         from .automatic_backup import backup_status, request_backup
         diagnostic = None
-        diagnosing = request.method == 'POST' and request.POST.get('action') == 'messenger_check'
-        if diagnosing:
+        ai_diagnostic = None
+        action = request.POST.get('action') if request.method == 'POST' else None
+        diagnosing = action in ('messenger_check', 'ruddy_check')
+        if action == 'ruddy_check':
+            from .ruddy_runtime import runtime_check
+            ai_diagnostic = runtime_check()
+        if action == 'messenger_check':
             from django.core.handlers.asgi import ASGIRequest
             from messaging.runtime_checks import runtime_checks
             diagnostic = runtime_checks('ASGI' if isinstance(request, ASGIRequest) else 'WSGI')
@@ -65,7 +71,8 @@ class OwnerSite(admin.AdminSite):
         request.current_app = self.name
         return TemplateResponse(request, 'owner_console/system_status.html', {
             **self.each_context(request), 'title': 'Server va zaxira nusxa', 'runtime': runtime_status(), 'form': form,
-            'backup': backup_status(), 'diagnostic': diagnostic,
+            'backup': backup_status(), 'diagnostic': diagnostic, 'ai_diagnostic': ai_diagnostic,
+            'ai_failures': RubyStudyTurn.objects.filter(status='FAILED', updated_at__gte=timezone.now() - timedelta(days=1)).values('error_code').annotate(count=Count('pk')).order_by('-count'),
         })
 
     def has_permission(self, request):

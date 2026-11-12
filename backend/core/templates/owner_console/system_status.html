@@ -12,6 +12,12 @@
   </tbody></table>
   {% if not runtime.external_database %}<p class="owner-delete-note">SQLite ishlatilmoqda. Server qayta yaratilganda ma’lumot yo‘qolmasligi uchun doimiy disk va nusxalarni tekshiring. PostgreSQL’ga o‘tishdan oldin mavjud ma’lumotlarni ko‘chirish kerak.</p>{% endif %}
   <p>Bu ro‘yxat xizmat sozlanganini ko‘rsatadi. Zaxiralashning haqiqiy natijasi quyida alohida ko‘rsatiladi.</p>
+  <h2>RuddyAI ulanishi</h2>
+  <p>Oxirgi 24 soatdagi saqlangan suhbat xatolari (savollar va hisob ma’lumotlarisiz):</p>
+  <table class="owner-summary"><tbody>{% for failure in ai_failures %}<tr><th><code>{{ failure.error_code|default:"unknown" }}</code></th><td>{{ failure.count }} ta</td></tr>{% empty %}<tr><td>Saqlangan xato yo‘q.</td></tr>{% endfor %}</tbody></table>
+  <p>Kalit va modelga kirish ruxsatini tekshiradi. Javob yaratilmaydi, foydalanuvchi savollari yuborilmaydi va kunlik AI imkoniyati sarflanmaydi. Natija model ma’lumotiga kirishni ko‘rsatadi; javob yaratish kvotasi alohida bo‘lishi mumkin.</p>
+  <form method="post">{% csrf_token %}<button type="submit" name="action" value="ruddy_check">RuddyAI ulanishini tekshirish</button></form>
+  {% if ai_diagnostic %}<p role="status"><code>{{ ai_diagnostic.code }}</code> — {{ ai_diagnostic.message }}</p>{% endif %}
   <h2>Messenger ulanishi</h2>
   <p>Serverdagi haqiqiy Redis aloqasi, limit komandasi va alohida sinov xabarining yetib borishini tekshiring. Foydalanuvchilarning suhbatlari o‘qilmaydi yoki o‘zgartirilmaydi. Kalit va parollar ko‘rsatilmaydi.</p>
   <form method="post">{% csrf_token %}<button type="submit" name="action" value="messenger_check">Messenger ulanishini tekshirish</button></form>
