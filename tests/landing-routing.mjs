@@ -86,7 +86,7 @@ try {
   assert.ok(!/roadmap/i.test(html), 'public landing does not expose a product roadmap');
   assert.equal((html.match(/<section /g) ?? []).length, 5, 'founder layout contains introduction, tools, how-to, installation and FAQ');
   assert.ok(html.includes('Yangi ustozlar qabuli hozircha yopiq.'), 'teacher availability is factual');
-  assert.ok(html.includes('Dars qilishdagi xaosni unuting.'));
+  assert.match(html, /<h1 id="landing-title"><span>AnorDesk<\/span>/);
   assert.ok(!/<textarea|contenteditable/.test(html), 'the public page never asks visitors to operate an application demo');
   assert.ok(html.includes('href="/auth?mode=register"'), 'starting immediately opens the real registration route');
   assert.ok(html.includes('/landing/norpad.webp') && html.includes('/landing/norpad-mobile.webp'), 'real product images include a readable phone source');

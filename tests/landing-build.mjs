@@ -12,6 +12,7 @@ const matchesFallback = new RegExp('^' + fallback.source.replace(':path', '') + 
 
 // A crawler must receive the actual page without executing JavaScript.
 assert.ok(home.includes('id="landing-static"') && home.includes('id="faq"'));
+assert.match(home, /<h1 id="landing-title"><span>AnorDesk<\/span>/);
 assert.ok(home.includes('<title>AnorDesk — mustaqil o‘rganish platformasi</title>'));
 assert.ok(home.includes('<link rel="canonical" href="https://anordesk.uz/"'));
 assert.ok(home.includes('<meta name="robots" content="index, follow"'));
@@ -19,7 +20,9 @@ assert.ok(home.includes(`<meta name="google-site-verification" content="${PUBLIC
 assert.equal(read('../dist/googleb6d57ee9740f3cb6.html').trim(), 'google-site-verification: googleb6d57ee9740f3cb6.html', 'Google file verification must serve the exact supplied proof');
 const structured = JSON.parse(home.match(/<script id="anordesk-structured-data" type="application\/ld\+json">(.*?)<\/script>/s)[1]);
 assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.url === 'https://anordesk.uz/'));
-assert.ok(structured['@graph'].some(item => item['@type'] === 'WebSite' && item.name === 'AnorDesk' && item.alternateName === 'AnorDesk.uz'));
+const website = structured['@graph'].find(item => item['@type'] === 'WebSite');
+assert.equal(website.name, 'AnorDesk');
+assert.deepEqual(website.alternateName, ['AnorDesk.uz', 'Anor Desk']);
 const manifest = JSON.parse(read('../dist/.vite/manifest.json'));
 const landing = manifest['src/modules/landing/LandingPage.tsx'];
 const inlineStyles = home.match(/<style id="landing-styles">(.*?)<\/style>/s)?.[1];

@@ -9,7 +9,7 @@ const escape = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', 
 try {
   const { renderPublicLanding, PUBLIC_SEO: seo, PUBLIC_STRUCTURED_DATA: structured } = await server.ssrLoadModule('/src/modules/landing/prerender.ts');
   const content = renderPublicLanding();
-  assert.ok(content.includes('id="landing-main"') && content.includes('Dars qilishdagi xaosni unuting.'));
+  assert.ok(content.includes('id="landing-main"') && /<h1 id="landing-title"><span>AnorDesk<\/span>/.test(content));
   let document = await readFile(resolve(root, 'dist/index.html'), 'utf8');
   assert.ok(document.includes('<div id="root"></div>'), 'Keep the private SPA shell separate from the public HTML');
   // Vercel serves index.html for / before fallback rewrites. Keep the private

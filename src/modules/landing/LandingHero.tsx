@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/i18n';
+import { BRAND_NAME } from '@/lib/branding';
 
 const words = ['landing.new.easy', 'landing.new.interesting', 'landing.new.modern', 'landing.new.organized'] as const;
 
@@ -42,7 +43,10 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
   }, [motion]);
   return <section id="home" className="landing-container landing-hero" aria-labelledby="landing-title">
     <div className="landing-hero-copy">
-      <h1 id="landing-title"><span>{t('landing.new.heroTitle')}</span><span className="landing-hero-second">{t('landing.new.heroLead')} <span className="landing-word" aria-hidden="true"><span key={word}>{t(words[word])}.</span></span><span className="sr-only">{t(words[0])}.</span></span></h1>
+      <h1 id="landing-title">
+        <span>{BRAND_NAME}</span>{' '}
+        <span className="landing-hero-second">{t('landing.new.heroLead')} <span className="landing-word" aria-hidden="true"><span key={word}>{t(words[word])}.</span></span><span className="sr-only">{t(words[0])}.</span></span>
+      </h1>
       <p className="landing-hero-description">{t('landing.new.heroCopy')}</p>
       <div className="landing-hero-actions">
         <Link to={accountHome ?? '/auth?mode=register'} className="app-button app-button-primary">{t(accountHome ? 'landing.study.continueAction' : 'landing.new.freeStart')}<ArrowRight size={17} aria-hidden="true" /></Link>

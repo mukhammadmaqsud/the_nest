@@ -1,3 +1,5 @@
+import { BRAND_NAME } from './branding.ts';
+
 export const PUBLIC_SEO = {
   url: 'https://anordesk.uz/',
   title: 'AnorDesk — mustaqil o‘rganish platformasi',
@@ -12,7 +14,7 @@ export const PUBLIC_STRUCTURED_DATA = {
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'Organization', '@id': `${PUBLIC_SEO.url}#organization`, name: 'AnorDesk', url: PUBLIC_SEO.url, logo: PUBLIC_SEO.image },
-    { '@type': 'WebSite', '@id': `${PUBLIC_SEO.url}#website`, name: 'AnorDesk', alternateName: 'AnorDesk.uz', url: PUBLIC_SEO.url, inLanguage: 'uz', publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
+    { '@type': 'WebSite', '@id': `${PUBLIC_SEO.url}#website`, name: BRAND_NAME, alternateName: ['AnorDesk.uz', 'Anor Desk'], url: PUBLIC_SEO.url, inLanguage: 'uz', publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
     { '@type': 'WebPage', '@id': PUBLIC_SEO.url, url: PUBLIC_SEO.url, name: PUBLIC_SEO.title, description: PUBLIC_SEO.description, inLanguage: 'uz', isPartOf: { '@id': `${PUBLIC_SEO.url}#website` }, mainEntity: { '@id': `${PUBLIC_SEO.url}#application` } },
     { '@type': 'SoftwareApplication', '@id': `${PUBLIC_SEO.url}#application`, name: 'AnorDesk', url: PUBLIC_SEO.url, applicationCategory: 'EducationalApplication', operatingSystem: 'Web browser', description: PUBLIC_SEO.description, publisher: { '@id': `${PUBLIC_SEO.url}#organization` } },
   ],
