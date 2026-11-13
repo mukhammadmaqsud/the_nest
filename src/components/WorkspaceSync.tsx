@@ -19,12 +19,12 @@ function snapshot() {
   };
 }
 type Data = ReturnType<typeof snapshot>;
-type Payload = { data: Partial<Data>; revision: number; timerSessionDay?: boolean };
+type Payload = { data: Partial<Data>; revision: number; timerSessionDay?: boolean; timerDayMissing?: boolean };
 type Outbox = Payload & { base?: Partial<Data> };
-const signature = (data: Partial<Data>) => stableSerialize({
+const signature = (data: Partial<Data>, dated = false) => stableSerialize({
   ...data,
   norpad: data.norpad ? { ...data.norpad, activeNoteId: null, activeNotebookId: null } : undefined,
-  timer: data.timer ? { ...data.timer, sessionDay: null, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined,
+  timer: data.timer ? { ...data.timer, sessionDay: dated ? data.timer.sessionDay : null, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined,
 });
 function normalize(raw: Partial<Data>): Data {
   const data = migrateWorkspaceData(raw) as Partial<Data>;
@@ -50,6 +50,11 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     let revision = 0;
     let legacyServer = false;
     let supportsTimerDay = false;
+    let needsTimerDay = false;
+    const capabilities = (response: Payload) => {
+      supportsTimerDay = response.timerSessionDay === true;
+      needsTimerDay = supportsTimerDay && (response.timerDayMissing === true || !/^\d{4}-\d{2}-\d{2}$/.test(response.data.timer?.sessionDay ?? ''));
+    };
     let base = normalize({});
     let running: Promise<void> | null = null;
     let revisionEndpoint = true;
@@ -61,14 +66,14 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     const cacheKey = `anordesk-outbox-${userId}`;
     const baseKey = `anordesk-workspace-base-${userId}`;
     const rememberBase = () => {
-      try { localStorage.setItem(baseKey, JSON.stringify({ data: base, revision, timerSessionDay: supportsTimerDay })); }
+      try { localStorage.setItem(baseKey, JSON.stringify({ data: base, revision, timerSessionDay: supportsTimerDay, timerDayMissing: needsTimerDay })); }
       catch { setStatus(t('Offline backup storage is full. Keep this page open until changes sync.')); }
     };
     const retain = () => {
       if (!alive || applying || !ready) return;
       const data = snapshot();
       try {
-        if (signature(data) !== signature(base)) localStorage.setItem(cacheKey, JSON.stringify({ data, revision, base }));
+        if (needsTimerDay || signature(data, supportsTimerDay) !== signature(base, supportsTimerDay)) localStorage.setItem(cacheKey, JSON.stringify({ data, revision, base }));
         else localStorage.removeItem(cacheKey);
       } catch { setStatus(t('Offline backup storage is full. Keep this page open until changes sync.')); }
     };
@@ -102,7 +107,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
       if (!alive) return;
       flushPendingEditor();
       const merged = mergeWorkspace<Data>(base, snapshot(), normalize(response.data), t('Recovered copy'));
-      supportsTimerDay = response.timerSessionDay === true;
+      capabilities(response);
       legacyServer = isLegacyWorkspace(response.data);
       base = normalize(response.data);
       revision = response.revision;
@@ -139,14 +144,14 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
           for (let attempt = 0; alive && attempt < 3; attempt++) {
             flushPendingEditor();
             const data = snapshot();
-            if (signature(data) === signature(base)) { retain(); setStatus(''); return; }
+            if (!needsTimerDay && signature(data, supportsTimerDay) === signature(base, supportsTimerDay)) { retain(); setStatus(''); return; }
             retain();
             try {
               const wire = { ...data, timer: { ...data.timer } };
               if (!supportsTimerDay) delete (wire.timer as Partial<Data['timer']>).sessionDay;
               const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data: legacyServer ? toLegacyWorkspace(wire) : wire, revision }) });
               if (!alive) return;
-              supportsTimerDay = response.timerSessionDay === true;
+              capabilities(response);
               legacyServer = isLegacyWorkspace(response.data);
               base = normalize(response.data);
               revision = response.revision;
@@ -178,7 +183,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
           response = cached;
         } else response = await api<Payload>('/workspace/');
         if (!alive) return;
-        supportsTimerDay = response.timerSessionDay === true;
+        capabilities(response);
         legacyServer = isLegacyWorkspace(response.data);
         base = normalize(response.data);
         revision = response.revision;

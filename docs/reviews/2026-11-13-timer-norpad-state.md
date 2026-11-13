@@ -34,7 +34,8 @@ The backend accepts an optional ISO calendar date `timer.sessionDay` and adverti
 `timerSessionDay: true` on workspace responses. The frontend sends the date only
 when that capability is present, so an older backend's strict workspace validator
 continues accepting saves during deployment. Cached bases retain the capability
-for offline use. Older clients may omit the optional date. There is no database
+for offline use. The first supported read queues a missing cycle date even without
+a document edit; subsequent date-only changes also sync. Older clients may omit the optional date. There is no database
 migration or history truncation.
 
 Legacy snapshots without a cycle date infer it from an actual deadline or prior

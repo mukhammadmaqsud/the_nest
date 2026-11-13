@@ -140,9 +140,10 @@ try {
   assert.equal('sessionDay' in remote.data.timer,false);
   remote.timerSessionDay=true;remote.revision++;
   await flushWorkspace(true);
-  timer.setState({task:'New dated task',sessionDay:'2026-11-13'});
+  assert.equal(typeof remote.data.timer.sessionDay,'string','first supported read persists the missing cycle date without requiring a document edit');
+  timer.setState({sessionDay:'2026-11-13'});
   await flushWorkspace();
-  assert.equal(remote.data.timer.sessionDay,'2026-11-13','new backend advertises and receives the cycle date');
+  assert.equal(remote.data.timer.sessionDay,'2026-11-13','a date-only transition is uploaded on a supported backend');
   assert.ok(!('expandedNotebookIds' in remote.data.norpad),'local folder preferences never enter workspace uploads');
   cleanup();
   // Cold offline reopening uses a verified per-account base, not the generic
