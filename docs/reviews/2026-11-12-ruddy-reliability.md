@@ -1,16 +1,24 @@
 # Intermittent Ruddy failures — 12 November 2026
 
-The screenshot says `ruby.unavailable` and retains the submitted question with
-8/10 requests left. That does not identify a provider outage: this message was
-shared by explicit Gemini HTTP errors, network failures, database quota storage
-failures and expired pending turns. Reports that some users succeed concurrently
-make a permanently missing global key less likely, but do not establish the cause.
+## Confirmed incident cause
 
-Observed remotely: `/healthz/` returned HTTP 200. This is a liveness probe, not a
-Gemini/database/generation test. No Render connector, authenticated shared desktop,
-production secret or owner session is attached to this environment. Permission to
-inspect Render was granted; authenticated runtime evidence remains unavailable.
-Do not treat these changes as proof of the production root cause.
+The owner supplied Render runtime lines for all four saved failures. Gemini
+returned HTTP 503 at 13:13:57, 13:23:54, 17:25:15 and 17:26:53 UTC on 12 November
+2026. Corresponding request durations were 2489, 8200, 1798 and 2049 ms. This
+confirms upstream service rejections for these incidents, rather than a learner
+quota rejection or a client timeout. It does not establish Google's internal
+reason for the 503s or guarantee that subsequent generations will succeed.
+
+The old server stopped after the first provider rejection. It stored these four
+failures as `ruby_unavailable`, which obscured the upstream status in the UI.
+The deployed fix retries an explicit transient provider rejection once within a
+bounded budget, without taking another learner quota reservation.
+
+`/healthz/` returned HTTP 200, and the owner's deployed metadata check returned
+`ok`, confirming key/model metadata access at that time. Metadata access does not
+validate generation quota. No authenticated Render/owner session or production
+key is attached to the agent environment; the incident attribution comes from
+the owner's runtime evidence, not direct private account access.
 
 Changes:
 
@@ -63,10 +71,8 @@ The owner's Render output confirms commit `8beb53c` built, migrated without pend
 migrations and started successfully on Daphne. Its `Not Found: /` warning is an
 unmapped root request, not an AI error. The owner then confirmed live metadata
 probe `ok` and four FAILED turns with the old generic `ruby_unavailable` code in
-the last 24 hours. These establish real incidents and current key/model access,
-not the incidents' exact cause. Old provider/transport/stale-pending failures share
-that generic code. Event-time Render runtime lines or a newly classified failure
-are still needed to establish a production root cause.
+the last 24 hours. The subsequently supplied event-time runtime lines establish Gemini HTTP 503 as
+the cause of all four recorded incidents; see the confirmed incident summary.
 
 The first full CI run found one old release-test expectation that counted provider
 calls as user requests. It now verifies two provider attempts for one transiently
