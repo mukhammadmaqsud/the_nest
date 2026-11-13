@@ -92,12 +92,13 @@ class StudentAIReleaseTests(TestCase):
         self.provider.return_value = Mock(status_code=500)
         self.assertEqual(self.ask().status_code, 503)
         self.assertEqual(RubyDailyUsage.objects.get().used, 1)
+        self.assertEqual(self.provider.call_count, 2, 'one submitted request has at most one transient provider retry')
         self.provider.return_value = result()
         payload = {'conversationId': str(uuid4()), 'requestId': str(uuid4())}
         self.assertEqual(self.ask(payload=payload).status_code, 200)
         self.assertEqual(self.ask(payload=payload).status_code, 200)
         self.assertEqual(RubyDailyUsage.objects.get().used, 2)
-        self.assertEqual(self.provider.call_count, 2)
+        self.assertEqual(self.provider.call_count, 3, 'replaying a saved answer does not call the provider again')
 
     @override_settings(GEMINI_API_KEY='')
     def test_personal_keys_are_disabled_even_when_site_key_is_missing(self):

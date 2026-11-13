@@ -56,3 +56,19 @@ are mocked in tests; actual production generation has not been verified.
 
 Local validation passed: 54 targeted Django tests, frontend Ruddy/i18n scripts,
 production build and lint (one pre-existing Answer.tsx lint warning).
+
+## Production evidence received
+
+The owner's Render output confirms commit `8beb53c` built, migrated without pending
+migrations and started successfully on Daphne. Its `Not Found: /` warning is an
+unmapped root request, not an AI error. The owner then confirmed live metadata
+probe `ok` and four FAILED turns with the old generic `ruby_unavailable` code in
+the last 24 hours. These establish real incidents and current key/model access,
+not the incidents' exact cause. Old provider/transport/stale-pending failures share
+that generic code. Event-time Render runtime lines or a newly classified failure
+are still needed to establish a production root cause.
+
+The first full CI run found one old release-test expectation that counted provider
+calls as user requests. It now verifies two provider attempts for one transiently
+failing submission, one attempt for a later successful submission, two user quota
+charges total, and no additional call when replaying the completed request.
