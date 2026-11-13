@@ -101,12 +101,16 @@ try {
     assert.ok(render(path).includes('data-test="loading"'), `${path}: wait for cookie restoration before rendering`);
     assert.ok(!render(path).includes('data-test="app-updates"'), 'no update prompt during session restoration');
     globalThis.__landingAuth = { isLoading: false, sessionError: 'offline', isAuthenticated: false, user: null };
-    assert.ok(render(path).includes('data-test="loading"'), `${path}: transient failures must not show the landing or login`);
+    assert.ok(!render(path).includes('data-test="loading"'), `${path}: anonymous startup failures go to sign-in recovery`);
+    assert.ok(!render(path).includes('data-test="layout"'), 'recovery never mounts an unverified account workspace');
   }
   for (const state of [{ isLoading: true, isInitializing: true }, { isLoading: false, sessionError: 'offline' }]) {
     globalThis.__landingAuth = { ...state, isAuthenticated: false, user: null };
-    assert.ok(render('/auth').includes('data-test="auth"'), 'session restoration or its failure never hides the sign-in route');
-    assert.ok(!render('/auth').includes('data-test="loading"'));
+    for (const path of ['/auth', '/auth/', '/auth/?google=success&app=1']) {
+      assert.ok(render(path).includes('data-test="auth"'), `${path}: sign-in recovery stays available`);
+      assert.ok(!render(path).includes('data-test="loading"'));
+    }
+    assert.ok(render('/chat').includes('data-test="standalone-messenger"'), 'standalone Messenger can render its sign-in recovery');
   }
   for (const state of [{ isLoading: true, isInitializing: true }, { isLoading: false, sessionError: 'offline' }]) {
     globalThis.__landingAuth = { ...state, isAuthenticated: false, user: null };
@@ -161,5 +165,12 @@ try {
   globalThis.__landingAuth = { isLoading: false, isAuthenticated: false, user: null };
   assert.ok(!render('/').includes('id="landing-main"'), 'anonymous installed-window root never displays the public landing');
   assert.ok(!render('/app').includes('id="landing-main"'), 'app shortcut still uses its private entry');
+  for (const state of [{ isLoading: true, isInitializing: true }, { isLoading: false, sessionError: 'offline' }]) {
+    globalThis.__landingAuth = { ...state, isAuthenticated: false, user: null };
+    for (const path of ['/', '/app', '/app/']) {
+      assert.ok(!render(path).includes('id="landing-main"'), 'installed startup never exposes the landing');
+      assert.ok(!render(path).includes('data-test="loading"'), 'installed entry reaches sign-in while a saved session is checked');
+    }
+  }
 } finally { delete globalThis.__landingAuth; delete globalThis.__landingInstalled; }
 console.log('PASS: anonymous landing, session loading/error gates, public-first browser entry, explicit continue actions and role protection');

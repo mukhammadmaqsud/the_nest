@@ -56,7 +56,11 @@ export function useMessengerController() {
     void saveSnapshot(userId, { conversations: conversationRows.current, messages: messageRows.current });
   }, [userId]);
   const fail = useCallback((failure: unknown) => {
-    if (mounted.current) setError(failure instanceof ChatFailure ? failure.code : 'unavailable');
+    if (mounted.current) {
+      const code = failure instanceof ChatFailure ? failure.code : 'unavailable';
+      if (['offline', 'unavailable', 'timeout', 'unauthorized'].includes(code)) setHttpReady(false);
+      setError(code);
+    }
   }, []);
   const upsert = useCallback((conversation: Conversation, unread?: boolean) => {
     const previous = conversationRows.current.find(row => row.id === conversation.id);
@@ -137,7 +141,7 @@ export function useMessengerController() {
       setInboxCursor(page.next); setInboxStatus('ready'); setHttpReady(true);
       return true;
     } catch {
-      if (mounted.current && client.current === socket && inboxRequest.current === request) setInboxStatus('error');
+      if (mounted.current && client.current === socket && inboxRequest.current === request) { setInboxStatus('error'); setHttpReady(false); }
       return false;
     }
   }, []);
@@ -185,7 +189,7 @@ export function useMessengerController() {
         setConversations(saved.conversations); setMessages(saved.messages);
       }
       hydrated.current = true;
-      if (navigator.onLine) void loadInbox(socket);
+      void loadInbox(socket);
     })();
     socket.start();
     let lastRecovery = Date.now();
@@ -194,7 +198,7 @@ export function useMessengerController() {
     let delay = 10_000;
     let refreshTimer: ReturnType<typeof setTimeout>;
     const poll = async () => {
-      if (mounted.current && client.current === socket && navigator.onLine && viewing.current && document.visibilityState !== 'hidden' && !refreshing &&
+      if (mounted.current && client.current === socket && viewing.current && document.visibilityState !== 'hidden' && !refreshing &&
           (liveStatus.current !== 'connected' || Date.now() - lastSync >= 60_000)) {
         refreshing = true;
         try {
@@ -215,7 +219,7 @@ export function useMessengerController() {
     refreshTimer = setTimeout(() => void poll(), delay);
     const wake = () => {
       socket.wake();
-      if (document.visibilityState === 'hidden' || !navigator.onLine || Date.now() - lastRecovery < 15_000) return;
+      if (document.visibilityState === 'hidden' || Date.now() - lastRecovery < 15_000) return;
       lastRecovery = Date.now();
       void loadInbox(socket);
       if (active.current && viewing.current) void loadHistory(active.current).catch(fail);
@@ -245,14 +249,14 @@ export function useMessengerController() {
     let delay = 1000;
     const current = () => !stopped && useAuthStore.getState().user?.id === userId;
     const flush = async () => {
-      if (!current() || flushing || !navigator.onLine || !useAuthStore.getState().accessToken || document.visibilityState === 'hidden') return;
+      if (!current() || flushing || !useAuthStore.getState().accessToken || document.visibilityState === 'hidden') return;
       flushing = true;
       try {
         const stored = await readOutbox(userId).catch(() => pendingRows.current);
         if (!current()) return;
         updatePending(rows => [...stored.filter(row => !rows.some(item => item.clientId === row.clientId)), ...rows]);
         for (const item of pendingRows.current) {
-          if (!current() || !navigator.onLine) break;
+          if (!current()) break;
           if (item.failed) continue;
           try {
             const socket = client.current;
@@ -266,6 +270,7 @@ export function useMessengerController() {
             if (!current()) return;
             const code = error instanceof ChatFailure ? error.code : 'unavailable';
             if (['offline', 'unavailable', 'timeout', 'rate_limited'].includes(code)) {
+              if (code !== 'rate_limited') setHttpReady(false);
               delay = code === 'rate_limited' ? 60_000 : Math.min(60_000, delay * 2);
               clearTimeout(timer); timer = setTimeout(() => void flush(), delay);
               break;
@@ -281,7 +286,7 @@ export function useMessengerController() {
         }
       } finally {
         flushing = false;
-        if (current() && navigator.onLine && pendingRows.current.some(row => !row.failed)) {
+        if (current() && pendingRows.current.some(row => !row.failed)) {
           clearTimeout(timer); timer = setTimeout(() => void flush(), delay);
         }
       }
@@ -298,7 +303,7 @@ export function useMessengerController() {
     active.current = id; setActiveId(id); setLoading(!(messageRows.current[id]?.length)); setError(null);
     delete historyCursors.current[id];
     setHasMore(rows => ({ ...rows, [id]: false }));
-    try { if (navigator.onLine) await loadHistory(id); } catch (failure) { fail(failure); }
+    try { await loadHistory(id); } catch (failure) { fail(failure); }
     finally { if (mounted.current && active.current === id) setLoading(false); }
   };
   const open = async (peerId: string) => {
@@ -317,7 +322,6 @@ export function useMessengerController() {
     opening.current = peerId; lastOpenedPeer.current = peerId;
     setOpeningPeerId(peerId); setOpenError(null); setError(null);
     if (known) { active.current = known.id; setActiveId(known.id); setLoading(!messages[known.id]); }
-    if (known && !navigator.onLine) { setLoading(false); opening.current = null; setOpeningPeerId(null); return; }
     try {
       const page = await socket.open(peerId, known?.id);
       if (!mounted.current || client.current !== socket || openRequest.current !== request || known && historyRequests.current[known.id] !== generation) return;
@@ -341,7 +345,6 @@ export function useMessengerController() {
       if (!await queueMessage(userId, { ...item, failed: false })) { setError('outbox_full'); return false; }
     } catch {
       // Keep the draft intact: never pretend an offline message is safely saved.
-      if (!navigator.onLine) { setError('storage_unavailable'); return false; }
       try {
         const result = await client.current!.command<{ message: ChatMessage; conversation: Conversation }>('send', item as unknown as Record<string, unknown>);
         if (useAuthStore.getState().user?.id !== userId) return false;

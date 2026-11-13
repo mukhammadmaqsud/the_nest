@@ -113,6 +113,7 @@ try {
   setAccessToken('old-token', 'alice');
   globalThis.fetch = () => new Promise(resolve => { finishRefresh = resolve; });
   const lateRefresh = restoreSession();
+  while (!finishRefresh) await new Promise(resolve => setImmediate(resolve));
   setAccessToken(null);
   finishRefresh(json({ accessToken: 'late-token', user: { id: 'alice' } }));
   await assert.rejects(lateRefresh, error => error.status === 401, 'late refresh cannot resurrect logout');

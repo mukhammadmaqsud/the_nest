@@ -21,6 +21,10 @@ export function migrateWorkspaceData(value: unknown): unknown {
   return value;
 }
 export function migrateBrowserStorage() {
+  try { migrateAvailableBrowserStorage(); }
+  catch { /* Storage can be entirely unavailable in restricted browser windows. */ }
+}
+function migrateAvailableBrowserStorage() {
   if (typeof localStorage === 'undefined' || typeof localStorage.key !== 'function') return;
   const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key): key is string => key !== null);
   for (const key of keys) {

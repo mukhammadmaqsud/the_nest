@@ -42,6 +42,7 @@ jobs:
       - run: node tests/api-errors.mjs
       - run: node tests/request-backoff.mjs
       - run: node tests/auth-recovery.mjs
+      - run: node tests/browser-connectivity.mjs
       - run: node tests/password-reset-entry.mjs
       - run: node tests/auth-session.mjs
       - run: node tests/workspace-flush.mjs

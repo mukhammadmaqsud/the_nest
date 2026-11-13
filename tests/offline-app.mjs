@@ -49,18 +49,32 @@ const { useAuthStore: auth } = await import(url(source));
 await auth.getState().initialize();
 assert.equal(auth.getState().isAuthenticated, true);
 navigator.onLine = false;
+result = new ApiError('network unavailable', 0);
 await auth.getState().initialize();
-assert.equal(restoreCalls, 1, 'opening offline does not attempt any session request');
+assert.equal(restoreCalls, 2, 'offline hints still permit one real session probe');
 assert.equal(auth.getState().offlineSession, true);
 assert.equal(auth.getState().isAuthenticated, false, 'local identity is never server authentication');
 assert.equal(auth.getState().accessToken, null);
 assert.equal(token, null);
 assert.equal(localOnly, true);
-navigator.onLine = true;
+result = { user: alice, accessToken: 'synthetic-token' };
 await auth.getState().initialize();
 assert.equal(auth.getState().offlineSession, false);
 assert.equal(auth.getState().isAuthenticated, true);
 assert.equal(localOnly, false);
+assert.equal(navigator.onLine, false, 'successful server verification overrides a false offline hint');
+// A cached workspace opens synchronously; verifying it must not hold the UI.
+auth.setState({ user: null, isAuthenticated: false, accessToken: null, offlineSession: false });
+let finishProbe;
+result = new Promise(resolve => { finishProbe = resolve; });
+const pendingProbe = auth.getState().initialize();
+assert.equal(auth.getState().offlineSession, true);
+assert.equal(auth.getState().isInitializing, false);
+assert.equal(auth.getState().accessToken, null, 'cached identity never grants a server credential');
+finishProbe({ user: alice, accessToken: 'synthetic-token' });
+await pendingProbe;
+assert.equal(auth.getState().isAuthenticated, true);
+navigator.onLine = true;
 // Some networks report online even when the server is unreachable. A verified
 // cached identity still allows local tools after the first failed request.
 result = new ApiError('network unavailable', 0);

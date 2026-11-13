@@ -91,11 +91,12 @@ export const useAuthStore = create<AuthState>((set) => {
     register: input => authenticate('/auth/register/', input),
     recoverDevices: () => authenticate('/auth/devices/recovery/confirm/', { confirm: true }),
     initialize: (): Promise<void> => {
-      if (isDeviceOffline()) {
+      if (isDeviceOffline() && !initializing && !useAuthStore.getState().isAuthenticated && !useAuthStore.getState().offlineSession) {
         const cached = readOfflineIdentity();
         if (cached) {
           openLocalSession(cached);
-          return Promise.resolve();
+          // Local tools open immediately. Still verify the cookie in the
+          // background: the browser's offline flag can be a false signal.
         }
       }
       if (initializing && initializingRevision !== sessionRevision) {

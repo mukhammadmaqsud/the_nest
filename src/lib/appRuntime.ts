@@ -24,8 +24,9 @@ export function captureAppRuntime(): void {
     return;
   }
   const params = new URLSearchParams(window.location.search);
-  const launched = window.location.pathname === '/app' && params.get('launch') === 'installed';
-  const returned = window.location.pathname === '/auth' && params.get('app') === '1';
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const launched = path === '/app' && params.get('launch') === 'installed';
+  const returned = path === '/auth' && params.get('app') === '1';
   if (!isInstalledApp() && !launched && !returned) return;
   remembered = true;
   try { window.sessionStorage.setItem(key, '1'); } catch { /* Restricted storage: retain in memory. */ }

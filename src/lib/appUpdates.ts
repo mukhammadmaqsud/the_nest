@@ -8,11 +8,15 @@ export interface AppUpdateState {
 }
 
 export async function fetchAppVersion(): Promise<string> {
-  const response = await fetch('/app-version.json', { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(10_000) });
-  if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) throw new Error('check');
-  const data: unknown = await response.json();
-  if (!data || typeof data !== 'object' || !('version' in data) || typeof data.version !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(data.version)) throw new Error('check');
-  return data.version;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch('/app-version.json', { cache: 'no-store', credentials: 'omit', signal: controller.signal });
+    if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) throw new Error('check');
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object' || !('version' in data) || typeof data.version !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(data.version)) throw new Error('check');
+    return data.version;
+  } finally { clearTimeout(timer); }
 }
 
 export function createAppUpdates(options: { currentVersion: string; fetchVersion: () => Promise<string>; beforeReload: () => Promise<void>; reload: () => void }) {
@@ -57,7 +61,7 @@ export function createAppUpdates(options: { currentVersion: string; fetchVersion
 export function watchAppUpdates(check: () => Promise<boolean>, currentWindow: Window = window, currentDocument: Document = document) {
   let lastCheck = -Infinity;
   const wake = () => {
-    if (currentDocument.visibilityState === 'hidden' || currentWindow.navigator.onLine === false || Date.now() - lastCheck < 30_000) return;
+    if (currentDocument.visibilityState === 'hidden' || Date.now() - lastCheck < 30_000) return;
     lastCheck = Date.now();
     void check();
   };

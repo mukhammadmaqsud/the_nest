@@ -9,7 +9,7 @@ export default function CourseProgressSync() {
     let alive = true;
     let pending = false;
     const wake = () => {
-      if (!alive || pending || !navigator.onLine || document.visibilityState === 'hidden') return;
+      if (!alive || pending || document.visibilityState === 'hidden') return;
       pending = true;
       void flushProgressQueue(userId, () => alive).finally(() => {
         pending = false;

@@ -162,10 +162,10 @@ try{
  socket.receive({type:'conversation.updated',conversation,message:removed});assert.equal(events.length,1);
  const waiting=client.request('history',{conversationId:'1'});const rejected=assert.rejects(waiting,error=>error.code==='offline');
  navigator.onLine=false;client.offline();await rejected;assert.equal(statuses.at(-1),'offline');
- await assert.rejects(client.read('inbox'),error=>error.code==='offline');
- assert.equal(globalThis.__messengerReadRequests.length,readCount,'offline reads never queue requests');
- await assert.rejects(client.search('saidaxadxon'),error=>error.code==='offline');
- assert.equal(globalThis.__messengerDirectoryRequests.length,0,'offline typing must not queue network requests');
+ assert.equal((await client.read('inbox')).conversations.length,1);
+ assert.equal(globalThis.__messengerReadRequests.length,readCount+1,'an offline hint cannot prevent a working HTTP read');
+ assert.equal((await client.search('saidaxadxon')).users.length,1);
+ assert.equal(globalThis.__messengerDirectoryRequests.length,1,'directory search uses the actual network result');
  navigator.onLine=true;client.wake();await tick();const restored=FakeSocket.instances.at(-1);assert.notEqual(restored,socket);
  restored.open();restored.receive({type:'ready',userId:'alice'});assert.equal(boots,2,'reconnect triggers authoritative history reload');
  const beforeSettings=boots;restored.receive({type:'permissions.changed'});assert.equal(boots,beforeSettings+1,'privacy changes reload authoritative inbox and active history');

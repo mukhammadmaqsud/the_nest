@@ -36,7 +36,6 @@ export class MessengerClient {
   private status(value: ConnectionStatus) { this.onStatus(value); }
   private async connect() {
     if (!this.current() || this.connecting || this.ready) return;
-    if (!navigator.onLine) { this.status('offline'); return; }
     this.connecting = true;
     const generation = ++this.generation;
     // Background retries keep the last failure visible until recovery succeeds.
@@ -116,7 +115,7 @@ export class MessengerClient {
     this.pending.clear();
   }
   private schedule() {
-    if (!this.current() || !navigator.onLine) return;
+    if (!this.current()) return;
     clearTimeout(this.retry);
     this.retry = setTimeout(() => void this.connect(), Math.min(15_000, 800 * 2 ** Math.min(this.attempts++, 5)) + Math.random() * 300);
   }
@@ -128,6 +127,7 @@ export class MessengerClient {
     if (!this.current()) return;
     this.reset(); clearTimeout(this.retry); this.status('offline');
     if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null; }
+    this.schedule(); // Recheck with bounded backoff even if an online event never arrives.
   };
   wake = () => {
     if (!this.current() || document.visibilityState === 'hidden') return;
@@ -141,12 +141,12 @@ export class MessengerClient {
     }
   };
   async open(peerId: string, conversationId?: string): Promise<HistoryPage> {
-    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (!this.current()) throw new ChatFailure('offline');
     if (conversationId) return this.read<HistoryPage>('history', { conversationId });
     return this.command<HistoryPage>('open', { userId: peerId });
   }
   async command<T = Record<string, never>>(action: string, data: Record<string, unknown> = {}): Promise<T> {
-    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (!this.current()) throw new ChatFailure('offline');
     try {
       // A message is committed independently of the notification broker. Its
       // clientId makes a lost HTTP response safe to retry on either transport.
@@ -164,14 +164,14 @@ export class MessengerClient {
     }
   }
   async read<T>(action: 'inbox' | 'history', data: Record<string, unknown> = {}): Promise<T> {
-    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (!this.current()) throw new ChatFailure('offline');
     if (this.ready) {
       try { return await this.request<T>(action, data, 5_000); }
       catch (error) {
         if (!(error instanceof ChatFailure) || !['offline', 'timeout', 'unavailable'].includes(error.code)) throw error;
       }
     }
-    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (!this.current()) throw new ChatFailure('offline');
     const params = new URLSearchParams();
     if (data.before !== undefined) params.set('before', action === 'inbox' ? JSON.stringify(data.before) : String(data.before));
     const path = action === 'inbox' ? '/messenger/inbox/' : `/messenger/conversations/${encodeURIComponent(String(data.conversationId))}/history/`;
@@ -190,7 +190,7 @@ export class MessengerClient {
     }
   }
   async search(query: string, signal?: AbortSignal): Promise<{ users: ChatPerson[] }> {
-    if (!this.current() || !navigator.onLine) throw new ChatFailure('offline');
+    if (!this.current()) throw new ChatFailure('offline');
     if (this.ready) return this.request('search', { query });
     // People are a public-profile directory, independent of the chat transport.
     const result = await api<{ users: ChatPerson[] }>(`/messenger/people/?q=${encodeURIComponent(query)}`, { signal });

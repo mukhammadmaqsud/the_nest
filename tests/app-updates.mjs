@@ -99,7 +99,7 @@ try {
   fakeDocument.visibilityState = 'visible';
   fakeWindow.navigator.onLine = false;
   fakeWindow.dispatchEvent(new Event('focus'));
-  assert.equal(checks, 1);
+  assert.equal(checks, 2, 'a false offline hint does not block a bounded update probe');
   fakeWindow.navigator.onLine = true;
   fakeWindow.dispatchEvent(new Event('online'));
   assert.equal(checks, 2);

@@ -15,7 +15,7 @@ function browser({ path = '/', search = '', standalone = false, ios = false, sto
   return { media, storage, listeners };
 }
 try {
-  for (const options of [{ standalone: true }, { ios: true }, { path: '/app', search: '?launch=installed' }, { path: '/auth', search: '?google=success&app=1' }, { path: '/auth', search: '?google_error=cancelled&app=1' }]) {
+  for (const options of [{ standalone: true }, { ios: true }, { path: '/app', search: '?launch=installed' }, { path: '/app/', search: '?launch=installed' }, { path: '/auth/', search: '?google=success&app=1' }, { path: '/auth', search: '?google=success&app=1' }, { path: '/auth', search: '?google_error=cancelled&app=1' }]) {
     const { media, storage } = browser(options);
     const runtime = await fresh();
     runtime.captureAppRuntime();

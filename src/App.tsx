@@ -59,10 +59,14 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const installed = useInstalledApp();
+  const path = pathname.replace(/\/+$/, '') || '/';
   // Restoring an old cookie must never hide the way to sign in again.
   // AuthPage keeps its own recovery status alongside the sign-in options.
-  if ((pathname === '/' && !installed) || pathname === '/auth/reset') return children;
-  if (pathname === '/auth' && (user?.role !== 'TEACHER' || isInitializing || sessionError)) return children;
+  if (path === '/' || path === '/auth/reset') return children;
+  const signInEntry = path === '/auth' || (!user && (path === '/chat' || path.startsWith('/chat/')));
+  if (signInEntry && (user?.role !== 'TEACHER' || isInitializing || sessionError)) return children;
+  if (!user && installed && path === '/app') return <Navigate to="/auth" replace />;
+  if (!user && sessionError) return <Navigate to="/auth" replace />;
   if (isInitializing) return <LoadingScreen />;
   if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} onSignIn={() => navigate('/auth')} onSignOut={sessionError === t('devices.limitError') ? async () => { await logout(); navigate('/auth', { replace: true }); } : undefined} />;
   if (user?.role === 'TEACHER') return <TeacherPaused />;

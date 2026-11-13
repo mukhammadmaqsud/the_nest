@@ -120,8 +120,8 @@ function MessengerWorkspace({ standalone, onInstall }: { standalone: boolean; on
   const todayFocus = useTimerStore(selectTodayFocus);
   const focusData = { day: localDay(), focusSeconds: todayFocus.focusSeconds, sessions: todayFocus.completedSessions };
   const lastId = rows.at(-1)?.id;
-  const connected = (chat.status === 'connected' || chat.httpReady) && navigator.onLine && !useAuthStore.getState().offlineSession;
-  const offline = chat.status === 'offline';
+  const connected = (chat.status === 'connected' || chat.httpReady) && !useAuthStore.getState().offlineSession;
+  const offline = !connected && chat.status === 'offline';
   const inboxState = inboxView(connected ? 'connected' : chat.status, chat.inboxStatus, inboxRows.length + requestRows.length);
   const connectionLabel = t(chat.status === 'error' ? 'chat.unavailable' : `chat.${chat.status}`);
   const selectedCurrent = selected ? chat.messages[selected.conversationId]?.find(message => message.id === selected.id) ?? selected : null;

@@ -7,7 +7,11 @@ migrateBrowserStorage();
 export type Language = 'uz' | 'en';
 export type TranslationKey = keyof typeof uz;
 // English is ready for a future language selector. Uzbek is the default.
-export const language: Language = typeof localStorage !== 'undefined' && localStorage.getItem('anordesk-language') === 'en' ? 'en' : 'uz';
+function preferredLanguage(): Language {
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem('anordesk-language') === 'en' ? 'en' : 'uz'; }
+  catch { return 'uz'; } // Browser privacy settings must not prevent app startup.
+}
+export const language: Language = preferredLanguage();
 export const locale = language === 'uz' ? 'uz-UZ' : 'en-US';
 const messages = language === 'uz' ? uz : en;
 

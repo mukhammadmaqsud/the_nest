@@ -105,14 +105,40 @@ function responseMessage(error: unknown, status: number): string {
 }
 
 async function request(url: string, options: RequestInit, timeoutMs = 20_000): Promise<Response> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ApiError(t('error.network'), 0);
+  // onLine is a hint, not proof that this origin is unreachable. Embedded
+  // browsers can report false even while their HTTP connection works.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let detachAbort: (() => void) | undefined;
+  let timedOut = false;
   try {
     const uploadingAvatar = options.body instanceof FormData && options.body.has('avatar');
-    const timeout = AbortSignal.timeout(uploadingAvatar ? 45_000 : timeoutMs);
-    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-    return await fetch(url, { ...options, signal });
+    const duration = uploadingAvatar ? 45_000 : timeoutMs;
+    let signal: AbortSignal;
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' && (!options.signal || typeof AbortSignal.any === 'function')) {
+      const timeout = AbortSignal.timeout(duration);
+      signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    } else {
+      // Keep cancellation/deadlines on browsers without the newer static APIs.
+      const controller = new AbortController();
+      const abort = () => controller.abort(options.signal?.reason);
+      if (options.signal?.aborted) abort();
+      else {
+        options.signal?.addEventListener('abort', abort, { once: true });
+        detachAbort = () => options.signal?.removeEventListener('abort', abort);
+      }
+      timer = setTimeout(() => { timedOut = true; controller.abort(); }, duration);
+      signal = controller.signal;
+    }
+    const response = await fetch(url, { ...options, signal });
+    if (timer !== undefined && response.body) {
+      // The fallback deadline covers the body too. Do not clear its timer
+      // after headers and leave a stalled JSON download waiting forever.
+      return new Response(await response.arrayBuffer(), { status: response.status, statusText: response.statusText, headers: response.headers });
+    }
+    return response;
   }
-  catch (error) { throw new ApiError(t(error instanceof Error && error.name === 'TimeoutError' ? 'error.timeout' : 'error.network'), 0); }
+  catch (error) { throw new ApiError(t(timedOut || error instanceof Error && error.name === 'TimeoutError' ? 'error.timeout' : 'error.network'), 0); }
+  finally { clearTimeout(timer); detachAbort?.(); }
 }
 
 async function loadCsrf() {
@@ -208,9 +234,18 @@ export async function restoreSession() {
     };
     // Tabs share the refresh cookie. Serializing rotation prevents one tab from
     // submitting the cookie just invalidated by another tab's refresh.
-    const pending = typeof navigator !== 'undefined' && navigator.locks
-      ? navigator.locks.request('anordesk-session-refresh', refresh)
-      : Promise.resolve().then(refresh);
+    const pending = Promise.resolve().then(async () => {
+      let started = false;
+      try {
+        if (typeof navigator === 'undefined' || !navigator.locks?.request) return refresh();
+        return await navigator.locks.request('anordesk-session-refresh', () => { started = true; return refresh(); });
+      } catch (error) {
+        // A browser policy can disable Web Locks. Fall back only before the
+        // operation starts; never replay a refresh that has already rotated.
+        if (!started && error instanceof Error && ['SecurityError', 'NotSupportedError'].includes(error.name)) return refresh();
+        throw error;
+      }
+    });
     refreshing = pending
       .then(session => {
         // Another tab may have replaced the shared refresh cookie with another
