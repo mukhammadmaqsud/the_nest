@@ -118,7 +118,12 @@ async function request(url: string, options: RequestInit, timeoutMs = 20_000): P
 async function loadCsrf() {
   if (!csrfRequest) csrfRequest = (async () => {
     const response = await request(apiUrl('/auth/csrf/'), { credentials: 'include' });
-    if (!response.ok) throw new ApiError(t('error.csrf'), response.status);
+    if (!response.ok) {
+      const limited = response.status === 429 || response.status === 503;
+      const seconds = Number(response.headers.get('Retry-After'));
+      const retryAfter = limited ? (Number.isFinite(seconds) && seconds > 0 ? Math.min(3600, Math.ceil(seconds)) : 2) : null;
+      throw new ApiError(t(response.status === 429 ? 'error.throttled' : response.status >= 500 ? 'error.serverBusy' : 'error.csrf'), response.status, null, retryAfter);
+    }
     const token = (await response.json()).csrfToken;
     if (typeof token !== 'string' || !token) throw new ApiError(t('error.csrf'), 403);
     csrfToken = token;

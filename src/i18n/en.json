@@ -1430,5 +1430,9 @@
   "chat.sticker.sleeping": "Sleeping",
   "chat.sticker.celebrate": "Congratulations",
   "course.emptyCatalog": "No courses have been published yet. Check back later.",
-  "contacts.search": "Search contacts"
+  "contacts.search": "Search contacts",
+  "auth.restoringSession": "Checking your saved session… You can also continue with Google.",
+  "auth.restoreHint": "You can sign in with Google below or retry your saved session. Your notes are preserved.",
+  "auth.retryingSession": "Checking session…",
+  "auth.retryIn": "Retry in {seconds}s"
 }

@@ -96,12 +96,17 @@ try {
   assert.ok(html.includes('Namunaviy suhbat'), 'the recorded AI demonstration is clearly labelled as a sample');
   assert.ok(!html.includes('Muhammadmaqsud'), 'landing describes the community rather than a solo founder');
 
-  for (const path of ['/auth', '/app', '/teacher']) {
+  for (const path of ['/app', '/teacher']) {
     globalThis.__landingAuth = { isLoading: true, isInitializing: true, isAuthenticated: false, user: null };
     assert.ok(render(path).includes('data-test="loading"'), `${path}: wait for cookie restoration before rendering`);
     assert.ok(!render(path).includes('data-test="app-updates"'), 'no update prompt during session restoration');
     globalThis.__landingAuth = { isLoading: false, sessionError: 'offline', isAuthenticated: false, user: null };
     assert.ok(render(path).includes('data-test="loading"'), `${path}: transient failures must not show the landing or login`);
+  }
+  for (const state of [{ isLoading: true, isInitializing: true }, { isLoading: false, sessionError: 'offline' }]) {
+    globalThis.__landingAuth = { ...state, isAuthenticated: false, user: null };
+    assert.ok(render('/auth').includes('data-test="auth"'), 'session restoration or its failure never hides the sign-in route');
+    assert.ok(!render('/auth').includes('data-test="loading"'));
   }
   for (const state of [{ isLoading: true, isInitializing: true }, { isLoading: false, sessionError: 'offline' }]) {
     globalThis.__landingAuth = { ...state, isAuthenticated: false, user: null };

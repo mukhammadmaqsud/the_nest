@@ -8,6 +8,12 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), { stat
 const fetchBefore = globalThis.fetch;
 const navigatorBefore = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 try {
+  for (const status of [429, 503]) {
+    const api = await client('csrf-unavailable-' + status);
+    globalThis.fetch = async () => new Response('{}', { status, headers: { 'Retry-After': '15' } });
+    await assert.rejects(api.restoreSession(), error => error.status === status && error.retryAfter === 15,
+      'bootstrap failure preserves Retry-After before refresh can start');
+  }
   for (const html of [false, true]) {
     const api = await client('stale-csrf-' + html);
     let tokens = 0, operations = 0;

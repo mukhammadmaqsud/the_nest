@@ -1,8 +1,8 @@
 import { t } from '@/i18n';
 import { useEffect, useState } from 'react';
 
-interface LoadingScreenProps { message?: string; onRetry?: () => void; onSignOut?: () => Promise<void> }
-export default function LoadingScreen({ message = t('Loading…'), onRetry, onSignOut }: LoadingScreenProps) {
+interface LoadingScreenProps { message?: string; onRetry?: () => void; onSignIn?: () => void; onSignOut?: () => Promise<void> }
+export default function LoadingScreen({ message = t('Loading…'), onRetry, onSignIn, onSignOut }: LoadingScreenProps) {
   const [slow, setSlow] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState('');
@@ -17,6 +17,7 @@ export default function LoadingScreen({ message = t('Loading…'), onRetry, onSi
         {onRetry ? <>
           <p className="text-sm leading-6 text-zinc-400">{message}</p>
           <button type="button" onClick={onRetry} className="mt-4 min-h-11 rounded-xl border border-white/10 px-5 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400">{t('Retry')}</button>
+          {onSignIn && <button type="button" onClick={onSignIn} className="mt-2 min-h-11 rounded-xl px-4 text-sm text-accent-soft">{t('Sign in')}</button>}
           {onSignOut && <button type="button" disabled={leaving} className="mt-2 min-h-11 rounded-xl px-4 text-xs text-accent-soft disabled:opacity-50" onClick={() => {
             setLeaving(true); setError('');
             void onSignOut().catch(failure => setError(failure instanceof Error ? failure.message : t('error.generic'))).finally(() => setLeaving(false));

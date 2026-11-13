@@ -6,7 +6,7 @@ const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).t
 const mock = { restore: null, api: async () => undefined, token: null };
 globalThis.__sessionTest = mock;
 const apiStub = moduleUrl(`
-export class ApiError extends Error { constructor(message, status, details) { super(message); this.status = status; this.details = details; } }
+export class ApiError extends Error { constructor(message, status, details, retryAfter = null) { super(message); this.status = status; this.details = details; this.retryAfter = retryAfter; } }
 export const restoreSession = () => globalThis.__sessionTest.restore();
 export const api = (...args) => globalThis.__sessionTest.api(...args);
 export const setAccessToken = token => { globalThis.__sessionTest.token = token; globalThis.__sessionTest.tokenHandler?.(token); };
@@ -48,10 +48,11 @@ try {
   mock.restore = () => new Promise(resolve => { complete = resolve; });
   const retry = store.getState().initialize();
   assert.equal(store.getState().isLoading, true);
-  assert.equal(store.getState().sessionError, null);
+  assert.ok(store.getState().sessionError, 'manual retry keeps its recovery explanation visible while checking');
   complete(session);
   await retry;
   assert.equal(store.getState().isAuthenticated, true);
+  assert.equal(store.getState().sessionError, null);
 
   calls = 0;
   mock.restore = async () => { calls++; throw new ApiError('expired', 401); };
@@ -68,6 +69,24 @@ try {
   await store.getState().initialize();
   assert.equal(calls, 3);
   assert.ok(store.getState().sessionError);
+
+  calls = 0;
+  mock.restore = async () => { calls++; throw new ApiError('CSRF failed', 403); };
+  await store.getState().initialize();
+  assert.equal(calls, 1, 'permanent client errors do not repeat network retries');
+  assert.equal(store.getState().sessionError, 'CSRF failed', 'the actual client rejection stays distinguishable from a network error');
+
+  mock.restore = async () => { calls++; throw new ApiError('Limited', 429, null, 30); };
+  await store.getState().initialize();
+  assert.equal(calls, 2, 'a server Retry-After is offered to the user rather than immediately retried');
+  assert.ok(store.getState().sessionRetryAt > Date.now());
+  await store.getState().initialize();
+  assert.equal(calls, 2, 'manual or background retries cannot bypass Retry-After');
+  store.setState({ sessionRetryAt: Date.now()-1 });
+  mock.restore = async () => session;
+  await store.getState().initialize();
+  assert.equal(store.getState().sessionError, null);
+  assert.equal(store.getState().sessionRetryAt, null);
 
   mock.restore = () => new Promise(resolve => { complete = resolve; });
   const late = store.getState().initialize();

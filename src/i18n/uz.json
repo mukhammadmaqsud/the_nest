@@ -1430,5 +1430,9 @@
   "chat.sticker.sleeping": "Uxlayapman",
   "chat.sticker.celebrate": "Tabriklayman",
   "course.emptyCatalog": "Kurslar hali joylanmagan. Keyinroq yana tekshirib ko‘ring.",
-  "contacts.search": "Kontaktni qidirish"
+  "contacts.search": "Kontaktni qidirish",
+  "auth.restoringSession": "Saqlangan sessiya tekshirilyapti… Google orqali ham davom etishingiz mumkin.",
+  "auth.restoreHint": "Quyida Google orqali kiring yoki saqlangan sessiyani qayta tekshiring. Yozuvlaringiz saqlanadi.",
+  "auth.retryingSession": "Sessiya tekshirilyapti…",
+  "auth.retryIn": "{seconds} soniyadan so‘ng qayta urinish"
 }

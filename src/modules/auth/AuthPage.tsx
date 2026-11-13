@@ -22,7 +22,7 @@ const AuthPage = () => {
   const installed = useInstalledApp();
   const recovering = new URLSearchParams(window.location.search).get('google') === 'recovery';
   const resetCompleted = new URLSearchParams(window.location.search).get('reset') === 'success';
-  const { login, register, isLoading, isAuthenticated, offlineSession, user } = useAuthStore();
+  const { login, register, isLoading, isInitializing, isAuthenticated, offlineSession, user, sessionError, sessionRetryAt, initialize } = useAuthStore();
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [role, setRole] = useState<UserRole>('STUDENT');
   const [name, setName] = useState('');
@@ -34,6 +34,13 @@ const AuthPage = () => {
   const registrationRole = google?.teacherRegistrationOpen ? role : 'STUDENT';
   const [configError, setConfigError] = useState(false);
   const [configRetry, setConfigRetry] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const retrySeconds = Math.max(0, Math.ceil(((sessionRetryAt ?? 0) - now) / 1000));
+  useEffect(() => {
+    if (!sessionRetryAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [sessionRetryAt]);
   useEffect(() => { rememberLearningReturn(new URLSearchParams(window.location.search).get('next')); }, []);
   useEffect(() => {
     let alive = true;
@@ -45,12 +52,12 @@ const AuthPage = () => {
 
   const destination = (account: { role: UserRole }) => pendingChatReturn() || pendingProfileReturn() || (account.role === 'STUDENT' ? learningReturn() : null) || homeForRole(account.role);
   if (offlineSession && user) return <Navigate to="/app" replace />;
-  if (!recovering && !resetCompleted && !isLoading && isAuthenticated && user) return <Navigate to={destination(user)} replace />;
-  if (!recovering && isLoading) return <LoadingScreen />;
+  if (!recovering && !resetCompleted && !sessionError && !isLoading && isAuthenticated && user) return <Navigate to={destination(user)} replace />;
+  if (!recovering && isLoading && !isInitializing) return <LoadingScreen />;
   if (recovering) return <DeviceRecoveryPage onRecovered={account => navigate(destination(account), { replace: true })} onCancel={() => navigate('/auth', { replace: true })} />;
 
   const callbackSucceeded = new URLSearchParams(window.location.search).get('google') === 'success';
-  const visibleError = error || (callbackSucceeded ? t('Your Google session could not be restored. Please sign in again.') : '');
+  const visibleError = error || (callbackSucceeded && !isInitializing && !sessionError ? t('Your Google session could not be restored. Please sign in again.') : '');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -73,6 +80,15 @@ const AuthPage = () => {
             <p className="mt-2 text-sm text-zinc-400">{t("design.authHint")}</p>
             {resetCompleted && <p role="status" className="mt-4 text-sm leading-6 text-zinc-300">{t('auth.passwordResetDone')}</p>}
             <div className="mt-7 space-y-4">
+              {(sessionError || isInitializing) && <div role={sessionError ? 'alert' : 'status'} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm leading-6 text-zinc-400">
+                <p>{sessionError || t('auth.restoringSession')}</p>
+                {sessionError && <>
+                  <p className="mt-1 text-xs leading-5">{t('auth.restoreHint')}</p>
+                  <button type="button" disabled={isInitializing || retrySeconds > 0} onClick={() => { void initialize(); }} className="mt-2 min-h-11 rounded-lg px-2 text-xs font-medium text-accent-soft underline underline-offset-4 disabled:cursor-wait disabled:opacity-60">
+                    {isInitializing ? t('auth.retryingSession') : retrySeconds > 0 ? t('auth.retryIn', { seconds: retrySeconds }) : t('Retry')}
+                  </button>
+                </>}
+              </div>}
               {!google && !configError && <p role="status" className="text-sm text-zinc-400">{t('Preparing sign-in…')}</p>}
               {google?.enabled && <>
                 {google.teacherRegistrationOpen && <fieldset><legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend><div className="grid grid-cols-2 gap-2">{(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-accent ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400'}`}><input type="radio" name="google-role" checked={role === value} onChange={() => setRole(value)} className="sr-only" />{value === 'STUDENT' ? t('Student') : t('Teacher')}</label>)}</div></fieldset>}
