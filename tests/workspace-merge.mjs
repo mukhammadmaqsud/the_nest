@@ -36,10 +36,21 @@ assert.equal(paused.timer.isRunning, false, 'ordinary countdown ticks must not o
 assert.equal(paused.timer.deadline, null);
 assert.equal(paused.timer.remainingMs, 500000);
 assert.equal(paused.norpad.notes[0].content, 'new note');
-console.log('PASS: two-device edits, deletion, recovery copies, independent fields, timer consistency and duplicate completion protection');
 const bookBase = { norpad: { notebooks: [{ id: 'book', title: 'Notes', color: '#fb7185', createdAt: 1 }], notes: [] } };
 const rename = { norpad: { ...bookBase.norpad, notebooks: [{ ...bookBase.norpad.notebooks[0], title: 'Renamed on phone' }] } };
 const recolor = { norpad: { ...bookBase.norpad, notebooks: [{ ...bookBase.norpad.notebooks[0], color: '#22d3ee' }] } };
 const settings = mergeWorkspace(bookBase, rename, recolor).norpad.notebooks[0];
 assert.equal(settings.title, 'Renamed on phone');
 assert.equal(settings.color, '#22d3ee', 'independent notebook name and color changes survive a device conflict');
+
+// Changing daily hours now resets the cycle: these fields must travel together.
+const goalBase={...data([]),timer:{...runtime,dailyGoalMinutes:120}};
+const goalRemote={...data([]),timer:{...runtime,dailyGoalMinutes:180,isRunning:false,hasStarted:false,deadline:null,timeLeft:1500,remainingMs:1500000,pomodoroCount:0}};
+const goalPulled=mergeWorkspace(goalBase,{...goalBase,norpad:data([note('edit','local note')]).norpad},goalRemote);
+assert.equal(goalPulled.timer.dailyGoalMinutes,180);assert.equal(goalPulled.timer.isRunning,false);
+const newLocalTopic={...goalBase,timer:{...goalBase.timer,task:'Different local topic'}};
+const goalConflict=mergeWorkspace(goalBase,newLocalTopic,goalRemote);
+assert.equal(goalConflict.timer.task,'Different local topic');
+assert.equal(goalConflict.timer.dailyGoalMinutes,120,'a conflicting cycle cannot mix the remote goal with the selected local running timer');
+
+console.log('PASS: two-device edits, deletion, recovery copies, independent fields, timer consistency and duplicate completion protection');

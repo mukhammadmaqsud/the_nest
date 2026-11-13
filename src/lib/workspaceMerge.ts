@@ -50,7 +50,7 @@ export function mergeWorkspace<T>(base: Partial<T>, local: Partial<T>, remote: P
   const notebookIds = new Set(notebooks.map(item => item.id));
   const notes = mergeItems(bp.notes, lp.notes, rp.notes, true, recoveryLabel).map(note => ({ ...note, notebookId: notebookIds.has(note.notebookId as string) ? note.notebookId : null }));
   const bt = object(b.timer), lt = object(l.timer), rt = object(r.timer);
-  const runtimeKeys = ['sessionDay', 'mode', 'isRunning', 'hasStarted', 'deadline', 'remainingMs', 'timeLeft', 'pomodoroCount', 'task', 'settings'];
+  const runtimeKeys = ['sessionDay', 'mode', 'isRunning', 'hasStarted', 'deadline', 'remainingMs', 'timeLeft', 'pomodoroCount', 'task', 'settings', 'dailyGoalMinutes'];
   const runtime = (value: Record<string, unknown>) => Object.fromEntries(runtimeKeys.map(key => [key, key === 'timeLeft' && value.isRunning ? 0 : value[key]]));
   const timer = { ...object(mergeValue(bt, lt, rt)) };
   const selectedRuntime = equal(runtime(lt), runtime(bt)) ? rt : lt;

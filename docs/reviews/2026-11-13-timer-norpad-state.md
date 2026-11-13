@@ -17,8 +17,9 @@ also restored from an older server snapshot, rather than the account's local vie
   also allows starting a different topic from a break; interrupting a started
   session is confirmed. Completed history/totals remain intact; unfinished time
   does not earn credit.
-- The shared runtime merge includes the cycle date with the rest of the timer's
-  state. Partial legacy settings receive duration defaults. A synced stale runtime
+- The shared runtime merge includes the cycle date and daily hours with the rest
+  of the timer's state, so conflicts cannot combine a goal from one cycle with a
+  running clock from another. Partial legacy settings receive duration defaults. A synced stale runtime
   cannot credit a history record that has already been saved.
 - Notebook expansion persists locally under the current account's existing pad
   key. Selecting a page reveals its parent, including deep links and moved pages.
