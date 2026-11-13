@@ -4,8 +4,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNorPadStore } from '@/store/useNorPadStore';
-import { useTimerStore, localDay } from '@/store/useTimerStore';
+import { useTimerStore } from '@/store/useTimerStore';
 import { setWorkspaceFlush, flushPendingEditor } from '@/lib/workspaceFlush';
+import { localDay, sessionDayFor } from '@/lib/timerDay';
 import { mergeWorkspace, stableSerialize } from '@/lib/workspaceMerge';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 
@@ -14,22 +15,24 @@ function snapshot() {
   const t = useTimerStore.getState();
   return {
     norpad: { onboardingVersion: pad.onboardingVersion, notes: pad.notes, notebooks: pad.notebooks, activeNoteId: pad.activeNoteId, activeNotebookId: pad.activeNotebookId },
-    timer: { mode: t.mode, isRunning: t.isRunning, hasStarted: t.hasStarted, task: t.task, settings: t.settings, remainingMs: t.remainingMs, deadline: t.deadline, timeLeft: t.timeLeft, pomodoroCount: t.pomodoroCount, dailyTotals: t.dailyTotals, history: t.history, dailyGoalMinutes: t.dailyGoalMinutes },
+    timer: { sessionDay: t.sessionDay, mode: t.mode, isRunning: t.isRunning, hasStarted: t.hasStarted, task: t.task, settings: t.settings, remainingMs: t.remainingMs, deadline: t.deadline, timeLeft: t.timeLeft, pomodoroCount: t.pomodoroCount, dailyTotals: t.dailyTotals, history: t.history, dailyGoalMinutes: t.dailyGoalMinutes },
   };
 }
 type Data = ReturnType<typeof snapshot>;
-type Payload = { data: Partial<Data>; revision: number };
+type Payload = { data: Partial<Data>; revision: number; timerSessionDay?: boolean };
 type Outbox = Payload & { base?: Partial<Data> };
 const signature = (data: Partial<Data>) => stableSerialize({
   ...data,
   norpad: data.norpad ? { ...data.norpad, activeNoteId: null, activeNotebookId: null } : undefined,
-  timer: data.timer ? { ...data.timer, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined,
+  timer: data.timer ? { ...data.timer, sessionDay: null, timeLeft: data.timer.isRunning ? 0 : data.timer.timeLeft } : undefined,
 });
 function normalize(raw: Partial<Data>): Data {
   const data = migrateWorkspaceData(raw) as Partial<Data>;
+  const settings = { pomodoro: 1500, shortBreak: 300, longBreak: 900, ...data.timer?.settings };
+  const mode = data.timer?.mode ?? 'pomodoro';
   return {
     norpad: { onboardingVersion: 0, notes: [], notebooks: [], activeNoteId: null, activeNotebookId: null, ...data.norpad },
-    timer: { mode: 'pomodoro', settings: { pomodoro: 1500, shortBreak: 300, longBreak: 900 }, task: '', isRunning: false, hasStarted: false, deadline: null, remainingMs: 1500000, timeLeft: 1500, pomodoroCount: 0, dailyTotals: {}, history: [], dailyGoalMinutes: 120, ...data.timer },
+    timer: { mode: 'pomodoro', task: '', isRunning: false, hasStarted: false, deadline: null, remainingMs: 1500000, timeLeft: 1500, pomodoroCount: 0, dailyTotals: {}, history: [], dailyGoalMinutes: 120, ...data.timer, settings, ...(!data.timer?.hasStarted && !data.timer?.isRunning ? { timeLeft: settings[mode], remainingMs: settings[mode] * 1000 } : {}), sessionDay: sessionDayFor({ ...data.timer, settings }) },
   };
 }
 export default function WorkspaceSync({ children }: { children: ReactNode }) {
@@ -46,6 +49,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     let ready = false;
     let revision = 0;
     let legacyServer = false;
+    let supportsTimerDay = false;
     let base = normalize({});
     let running: Promise<void> | null = null;
     let revisionEndpoint = true;
@@ -57,7 +61,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     const cacheKey = `anordesk-outbox-${userId}`;
     const baseKey = `anordesk-workspace-base-${userId}`;
     const rememberBase = () => {
-      try { localStorage.setItem(baseKey, JSON.stringify({ data: base, revision })); }
+      try { localStorage.setItem(baseKey, JSON.stringify({ data: base, revision, timerSessionDay: supportsTimerDay })); }
       catch { setStatus(t('Offline backup storage is full. Keep this page open until changes sync.')); }
     };
     const retain = () => {
@@ -68,20 +72,37 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         else localStorage.removeItem(cacheKey);
       } catch { setStatus(t('Offline backup storage is full. Keep this page open until changes sync.')); }
     };
-    const apply = (data: Partial<Data>) => {
+    const apply = (data: Partial<Data>, restoreSelection = false) => {
       applying = true;
       const normalized = normalize(data);
       try {
-        useNorPadStore.setState(normalized.norpad);
+        const previous = useNorPadStore.getState();
+        let expanded: unknown = previous.expandedNotebookIds;
+        let savedPad: { expandedNotebookIds?: unknown; activeNoteId?: string | null; activeNotebookId?: string | null } | null = null;
+        if (!ready) {
+          try { savedPad = JSON.parse(readBrandStorage(`anordesk-pad-${userId}`) ?? 'null')?.state ?? null; expanded = savedPad?.expandedNotebookIds; }
+          catch { expanded = []; }
+        }
+        const ids = new Set(normalized.norpad.notebooks.map(book => book.id));
+        if (restoreSelection && savedPad) {
+          if (savedPad.activeNoteId === null || normalized.norpad.notes.some(note => note.id === savedPad.activeNoteId)) normalized.norpad.activeNoteId = savedPad.activeNoteId ?? null;
+          if (savedPad.activeNotebookId === null || ids.has(savedPad.activeNotebookId ?? '')) normalized.norpad.activeNotebookId = savedPad.activeNotebookId ?? null;
+        }
+        const expandedNotebookIds = (Array.isArray(expanded) ? expanded : []).filter((id): id is string => typeof id === 'string' && ids.has(id));
+        const selectedBook = normalized.norpad.notes.find(note => note.id === normalized.norpad.activeNoteId)?.notebookId;
+        if (selectedBook && (!ready || previous.activeNoteId !== normalized.norpad.activeNoteId) && !expandedNotebookIds.includes(selectedBook)) expandedNotebookIds.push(selectedBook);
+        useNorPadStore.setState({ ...normalized.norpad, expandedNotebookIds });
         const completion = useTimerStore.getState().completion;
         const keepCompletion = ready && completion && !normalized.timer.hasStarted && normalized.timer.mode === completion.nextMode;
         useTimerStore.setState({ ...normalized.timer, today: localDay(), announcement: '', completion: keepCompletion ? completion : null });
+        useTimerStore.getState().tick();
       } finally { applying = false; }
     };
     const acceptRemote = (response: Payload) => {
       if (!alive) return;
       flushPendingEditor();
       const merged = mergeWorkspace<Data>(base, snapshot(), normalize(response.data), t('Recovered copy'));
+      supportsTimerDay = response.timerSessionDay === true;
       legacyServer = isLegacyWorkspace(response.data);
       base = normalize(response.data);
       revision = response.revision;
@@ -121,8 +142,11 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
             if (signature(data) === signature(base)) { retain(); setStatus(''); return; }
             retain();
             try {
-              const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data: legacyServer ? toLegacyWorkspace(data) : data, revision }) });
+              const wire = { ...data, timer: { ...data.timer } };
+              if (!supportsTimerDay) delete (wire.timer as Partial<Data['timer']>).sessionDay;
+              const response = await api<Payload>('/workspace/', { method: 'PUT', body: JSON.stringify({ data: legacyServer ? toLegacyWorkspace(wire) : wire, revision }) });
               if (!alive) return;
+              supportsTimerDay = response.timerSessionDay === true;
               legacyServer = isLegacyWorkspace(response.data);
               base = normalize(response.data);
               revision = response.revision;
@@ -154,6 +178,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
           response = cached;
         } else response = await api<Payload>('/workspace/');
         if (!alive) return;
+        supportsTimerDay = response.timerSessionDay === true;
         legacyServer = isLegacyWorkspace(response.data);
         base = normalize(response.data);
         revision = response.revision;
@@ -164,7 +189,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         const data = pending ? mergeWorkspace<Data>(pending.base ?? (pending.revision === revision ? base : {}), pending.data, base, t('Recovered copy')) : base;
         useNorPadStore.persist.setOptions({ name: `anordesk-pad-${userId}` });
         useTimerStore.persist.setOptions({ name: `anordesk-timer-${userId}` });
-        apply(data);
+        apply(data, !pending);
         ready = true;
         unsubscribePad = useNorPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);

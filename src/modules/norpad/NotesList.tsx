@@ -1,4 +1,4 @@
-import { memo, useId, useMemo, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { BookOpen, ChevronDown, Files, FilePlus2, FileText, HelpCircle, LoaderCircle, MoreHorizontal, NotebookPen, Settings2, Plus, Search, Trash2, X } from 'lucide-react';
 import { t } from '@/i18n';
 import Modal from '@/components/ui/Modal';
@@ -45,8 +45,10 @@ function NotebookRow({ book, pages, expanded, onToggle, onNewPage, onSettings, o
 }
 
 export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => void; onClose?: () => void }) {
-  const { notebooks, notes, activeNotebookId, createNote, setActiveNotebook, addGuide } = useNorPadStore();
-  const [openBooks, setOpenBooks] = useState<Set<string>>(() => new Set());
+  const { notebooks, notes, activeNotebookId, activeNoteId, expandedNotebookIds, setNotebookExpanded, createNote, setActiveNotebook, addGuide } = useNorPadStore();
+  const openBooks = new Set(expandedNotebookIds);
+  const activeBook = notes.find(note => note.id === activeNoteId)?.notebookId;
+  useEffect(() => { if (activeBook) setNotebookExpanded(activeBook, true); }, [activeBook, activeNoteId, setNotebookExpanded]);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Notebook | 'new' | null>(null);
   const [removing, setRemoving] = useState<Notebook | null>(null);
@@ -67,7 +69,7 @@ export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => 
   const matches = (note: Note) => !search || `${note.title} ${extractPlainText(note.content)}`.toLocaleLowerCase().includes(search);
   const books = notebooks.map(book => ({ book, pages: (grouped.get(book.id) ?? []).filter(note => book.title.toLocaleLowerCase().includes(search) || matches(note)) })).filter(({ book, pages }) => !search || book.title.toLocaleLowerCase().includes(search) || pages.length);
   const unfiled = (grouped.get(null) ?? []).filter(matches);
-  const expand = (id: string) => setOpenBooks(previous => new Set([...previous, id]));
+  const expand = (id: string) => setNotebookExpanded(id, true);
   const newPage = (id?: string | null) => { if (id) expand(id); else if (id === undefined && activeNotebookId) expand(activeNotebookId); setQuery(''); createNote(id); onOpenNote?.(); };
   const removeNotebook = async () => {
     if (!removing || busy) return;
@@ -83,7 +85,7 @@ export default function NotesList({ onOpenNote, onClose }: { onOpenNote?: () => 
     </div>
     <div className="norpad-library-scroll"><h2 className="norpad-library-label"><BookOpen size={13} />{t('Notebooks')}<span>{notebooks.length}</span></h2>
       {books.map(({ book, pages }) => <NotebookRow key={book.id} book={book} pages={pages} expanded={!!search || openBooks.has(book.id)} onToggle={() => {
-        setOpenBooks(previous => { const next = new Set(previous); if (next.has(book.id)) next.delete(book.id); else next.add(book.id); return next; });
+        setNotebookExpanded(book.id, !openBooks.has(book.id));
         setActiveNotebook(openBooks.has(book.id) ? null : book.id);
       }} onNewPage={() => newPage(book.id)} onSettings={() => setEditing(book)} onDelete={() => { setError(''); setRemoving(book); }} onOpenNote={onOpenNote} />)}
       {unfiled.length > 0 && <section className="norpad-unfiled"><h2 className="norpad-library-label"><Files size={15} aria-hidden="true" />{t('norpad.unfiled')}<span>{unfiled.length}</span><button type="button" className="norpad-tool" aria-label={t('Create new notes in Unfiled')} onClick={() => newPage(null)}><Plus size={15} /></button></h2><div className="norpad-unfiled-pages">{unfiled.map(note => <PageRow key={note.id} note={note} onOpenNote={onOpenNote} />)}</div></section>}

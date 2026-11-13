@@ -175,6 +175,21 @@ class StudentOnlyAccessTests(TestCase):
 
 
 class WorkspaceRevisionTests(TestCase):
+    def test_timer_session_day_capability_and_roundtrip_are_backwards_compatible(self):
+        user = get_user_model().objects.create_user(username='timer-cycle-day')
+        client = client_for(user)
+        current = client.get('/api/workspace/')
+        self.assertTrue(current.data['timerSessionDay'])
+        data = {'norpad': {'notebooks': [], 'notes': []}, 'timer': {'sessionDay': '2026-11-13', 'mode': 'shortBreak'}}
+        saved = client.put('/api/workspace/', {'revision': current.data['revision'], 'data': data}, format='json')
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.data['data']['timer']['sessionDay'], '2026-11-13')
+        for value in ['2026-02-31', '13/11/2026', '', None, 123]:
+            data['timer']['sessionDay'] = value
+            self.assertEqual(client.put('/api/workspace/', {'revision': saved.data['revision'], 'data': data}, format='json').status_code, 400)
+        del data['timer']['sessionDay']
+        self.assertEqual(client.put('/api/workspace/', {'revision': saved.data['revision'], 'data': data}, format='json').status_code, 200, 'older clients can continue saving without the optional date')
+
     def test_revision_is_account_scoped_small_private_and_read_only(self):
         user = get_user_model().objects.create_user(username='revision-owner')
         other = get_user_model().objects.create_user(username='revision-other')

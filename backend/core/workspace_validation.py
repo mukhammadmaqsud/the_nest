@@ -1,4 +1,5 @@
 """Validate saved snapshots before they can hydrate the frontend stores."""
+from datetime import date
 import math
 import re
 from rest_framework import serializers
@@ -30,7 +31,15 @@ def validate_workspace(data):
     obj(pad, ['notes', 'notebooks', 'activeNoteId', 'activeNotebookId', 'onboardingVersion'])
     if 'onboardingVersion' in pad:
         number(pad['onboardingVersion'], 0, 1000, integer=True)
-    obj(timer, ['mode', 'isRunning', 'hasStarted', 'task', 'settings', 'remainingMs', 'deadline', 'timeLeft', 'pomodoroCount', 'dailyTotals', 'history', 'dailyGoalMinutes'])
+    obj(timer, ['sessionDay', 'mode', 'isRunning', 'hasStarted', 'task', 'settings', 'remainingMs', 'deadline', 'timeLeft', 'pomodoroCount', 'dailyTotals', 'history', 'dailyGoalMinutes'])
+    if 'sessionDay' in timer:
+        value = timer['sessionDay']
+        if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
+            fail()
+        try:
+            date.fromisoformat(value)
+        except ValueError:
+            fail()
     for key in ['activeNoteId', 'activeNotebookId']:
         if pad.get(key) is not None:
             text(pad[key], 200)

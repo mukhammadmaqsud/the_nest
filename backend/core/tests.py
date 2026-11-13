@@ -114,7 +114,7 @@ class AccountTests(TestCase):
         ]:
             with self.subTest(invalid=invalid):
                 self.assertEqual(client.put('/api/workspace/', {'revision': 1, 'data': invalid}, format='json').status_code, 400)
-                self.assertEqual(client.get('/api/workspace/').data, {'revision': 1, 'data': valid})
+                self.assertEqual(client.get('/api/workspace/').data, {'revision': 1, 'data': valid, 'timerSessionDay': True})
 
     def test_register_rejects_non_text_password(self):
         client = APIClient(enforce_csrf_checks=True, HTTP_X_WORKSPACE_SCHEMA='norpad-v1')

@@ -54,6 +54,8 @@ interface NorPadState {
   notes:             Note[];
   activeNotebookId:  string | null;   // context for "new note" default target
   activeNoteId:      string | null;
+  expandedNotebookIds: string[];
+  setNotebookExpanded: (id: string, expanded: boolean) => void;
 
   // ── Notebook actions ──
   createNotebook:  (title?: string, color?: string) => void;
@@ -124,6 +126,11 @@ export const useNorPadStore = create<NorPadState>()(
       notes:            [],
       activeNotebookId: null,
       activeNoteId:     null,
+      expandedNotebookIds: [],
+      setNotebookExpanded: (id, expanded) => set(state => {
+        if (!state.notebooks.some(book => book.id === id) || state.expandedNotebookIds.includes(id) === expanded) return state;
+        return { expandedNotebookIds: expanded ? [...state.expandedNotebookIds, id] : state.expandedNotebookIds.filter(value => value !== id) };
+      }),
 
       addGuide: () => {
         set(state => {
@@ -180,7 +187,7 @@ export const useNorPadStore = create<NorPadState>()(
             state.activeNotebookId === id
               ? null
               : state.activeNotebookId;
-          return { notebooks, notes, activeNotebookId: nextActiveNotebook,
+          return { notebooks, notes, expandedNotebookIds: state.expandedNotebookIds.filter(value => value !== id), activeNotebookId: nextActiveNotebook,
             activeNoteId: notes.some(note => note.id === state.activeNoteId) ? state.activeNoteId : null };
         });
       },

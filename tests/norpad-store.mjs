@@ -111,4 +111,10 @@ sequence[2].updatedAt=Date.now();assert.deepEqual(inPageOrder(sequence).map(note
 assert.deepEqual(inPageOrder([...sequence].reverse()).map(note=>note.id),['first','middle','later'],'remote array order cannot reorder the library');
 assert.deepEqual(inPageOrder([{id:'b',createdAt:1},{id:'a',createdAt:1}]).map(note=>note.id),['a','b'],'same-time pages have a deterministic tie-break');
 assert.equal(sequence[0].id,'later','ordering does not mutate the persisted array');
+s().setNotebookExpanded(destination, true);
+assert.ok(s().expandedNotebookIds.includes(destination));
+assert.ok(JSON.parse(storage.get('anordesk-pad')).state.expandedNotebookIds.includes(destination),'expanded notebooks persist locally');
+s().setNotebookExpanded(destination, false);assert.ok(!s().expandedNotebookIds.includes(destination),'explicit collapse is respected');
+s().setNotebookExpanded('not-a-notebook',true);assert.ok(!s().expandedNotebookIds.includes('not-a-notebook'));
+s().setNotebookExpanded(destination,true);s().deleteNotebook(destination);assert.ok(!s().expandedNotebookIds.includes(destination),'deleted notebook is removed from expansion state');
 console.log('PASS: note creation, duplication, move, safe notebook deletion, guides and rich-text search');

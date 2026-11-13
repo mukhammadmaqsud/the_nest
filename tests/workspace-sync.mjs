@@ -36,6 +36,7 @@ const stores = moduleUrl('export const useNorPadStore = globalThis.__syncTest.pa
 const apiModule = moduleUrl('export const api = (...args) => globalThis.__syncTest.api(...args); export class ApiError extends Error {}');
 let compiled = ts.transpileModule(readFileSync(new URL('../src/components/WorkspaceSync.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const replacements = {
+  '@/lib/timerDay': new URL('../src/lib/timerDay.ts', import.meta.url).href,
   '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/lib/workspaceMerge': new URL('../src/lib/workspaceMerge.ts', import.meta.url).href,
   '@/components/ui/LoadingScreen': moduleUrl('export default function LoadingScreen() { return null; }'),

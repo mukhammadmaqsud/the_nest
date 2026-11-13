@@ -49,6 +49,7 @@ const stores = url('export const useNorPadStore = globalThis.__devices.pad; expo
 const replacements = {
   'react': hooks, 'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   '@/lib/api': url('export const api = globalThis.__devices.api; export const ApiError = globalThis.__devices.ApiError;'),
+  '@/lib/timerDay': new URL('../src/lib/timerDay.ts', import.meta.url).href,
   '@/lib/brandMigration': new URL('../src/lib/brandMigration.ts', import.meta.url).href,
   '@/lib/workspaceMerge': new URL('../src/lib/workspaceMerge.ts', import.meta.url).href,
   '@/lib/workspaceFlush': new URL('../src/lib/workspaceFlush.ts', import.meta.url).href,
@@ -68,7 +69,11 @@ try {
   const { default: WorkspaceSync } = await import(url(compiled));
   WorkspaceSync({ children: null }); cleanup(); await settle();
   assert.equal(storage.has('anordesk-outbox-alice'), false, 'cleanup before account data loads must never cache the previous account under the next account');
+  remote.data.norpad.notebooks = [{id:'local-book',title:'Local book',createdAt:1}];
+  storage.set('anordesk-pad-alice',JSON.stringify({state:{expandedNotebookIds:['local-book','deleted-book'],activeNoteId:'b',activeNotebookId:'local-book'},version:1}));
   WorkspaceSync({ children: null }); await settle();
+  assert.deepEqual(pad.getState().expandedNotebookIds,['local-book'],'expanded notebooks restore only valid IDs for the current account');
+  assert.equal(pad.getState().activeNoteId,'b','view-only local selection survives reopening even if it was not uploaded');
   assert.equal(pad.getState().notes[0].content, 'original');
   remote.data.norpad.notes[0].content = 'phone edit'; remote.revision++;
   for (let i = 0; i < 8; i++) { periodic(); await settle(); }
@@ -104,7 +109,7 @@ try {
   pad.setState({notebooks:[...pad.getState().notebooks,{id:'desktop-folder',title:'Desktop folder',createdAt:1}]});
   remote.data.norpad.notebooks.push({id:'phone-folder',title:'Phone folder',createdAt:1}); remote.revision++;
   events.get('focus')(); await settle();
-  assert.deepEqual(new Set(remote.data.norpad.notebooks.map(book=>book.id)),new Set(['desktop-folder','phone-folder']),'concurrent folders are both preserved');
+  assert.deepEqual(new Set(remote.data.norpad.notebooks.map(book=>book.id)),new Set(['local-book','desktop-folder','phone-folder']),'concurrent folders are both preserved');
   timer.setState({task:'Desktop focus task',dailyGoalMinutes:240});
   periodic(); await settle();
   assert.equal(remote.data.timer.task,'Desktop focus task');
@@ -131,6 +136,14 @@ try {
   await flushWorkspace(true);
   assert.ok(remote.data.norpad.notes.some(note=>note.id==='pending-trash'));
   assert.equal(storage.has('anordesk-outbox-alice'), false);
+  // An older backend must never receive a field its strict schema rejects.
+  assert.equal('sessionDay' in remote.data.timer,false);
+  remote.timerSessionDay=true;remote.revision++;
+  await flushWorkspace(true);
+  timer.setState({task:'New dated task',sessionDay:'2026-11-13'});
+  await flushWorkspace();
+  assert.equal(remote.data.timer.sessionDay,'2026-11-13','new backend advertises and receives the cycle date');
+  assert.ok(!('expandedNotebookIds' in remote.data.norpad),'local folder preferences never enter workspace uploads');
   cleanup();
   // Cold offline reopening uses a verified per-account base, not the generic
   // in-memory store or another user's persisted workspace.

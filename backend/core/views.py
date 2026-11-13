@@ -425,4 +425,4 @@ def workspace(request):
             data = readable_workspace(data)
         if request.headers.get('X-Workspace-Schema') != 'norpad-v1':
             data = legacy_workspace(data)
-        return Response({'data': data, 'revision': item.revision}, headers={'X-NorPad-Features': CAPABILITY})
+        return Response({'data': data, 'revision': item.revision, 'timerSessionDay': True}, headers={'X-NorPad-Features': CAPABILITY})
