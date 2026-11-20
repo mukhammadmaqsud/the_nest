@@ -28,29 +28,27 @@ import ProfilePage from './modules/profile/ProfilePage';
 import SharedProfilePage from './modules/profile/SharedProfilePage';
 import WorkspaceSync from './components/WorkspaceSync';
 import LoadingScreen from './components/ui/LoadingScreen';
-import { useAuthStore, type UserRole } from './store/useAuthStore';
-import { BookOpen, Clock3 } from 'lucide-react';
+import { useAuthStore, type UserRole, type AuthUser } from './store/useAuthStore';
 import AccountActions from './modules/profile/AccountActions';
 import OfflineWorkspace from './components/OfflineWorkspace';
 
-const Placeholder = ({ name }: { name: string }) => {
-  const Icon = name === t('My Courses') || name === t('Course Creator') ? BookOpen : Clock3;
-  return <div key={name} className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent-muted text-accent-soft"><Icon size={24} strokeWidth={1.5} /></div>
-    <h2 className="text-xl font-bold text-zinc-200">{name}</h2>
-    <p className="flex items-baseline text-sm font-medium text-accent-soft" aria-label={`${t('Coming soon')}…`}>
-      {t('Coming soon')}<span aria-hidden="true" className="ml-0.5 inline-flex w-4 justify-between">
-        <span className="motion-safe:animate-waiting-dot">.</span>
-        <span className="motion-safe:animate-waiting-dot [animation-delay:200ms]">.</span>
-        <span className="motion-safe:animate-waiting-dot [animation-delay:400ms]">.</span>
-      </span>
-    </p>
-    <p className="max-w-sm text-sm leading-6 text-zinc-400">{t('We are working on this feature. It will be introduced in future platform updates.')}</p>
-  </div>;
-};
+
 
 const homeForRole = (role?: UserRole) => role === 'TEACHER' ? '/teacher' : '/app';
 const LandingPage = lazy(() => import('./modules/landing/LandingPage'));
+const TeacherGroups = lazy(() => import('./modules/teacher/TeacherGroups'));
+const TeacherGroupDetail = lazy(() => import('./modules/teacher/TeacherGroupDetail'));
+const TeacherSubmissions = lazy(() => import('./modules/teacher/TeacherSubmissions'));
+
+const isTeacherPaused = (user: AuthUser | null) => {
+  if (!user || user.role !== 'TEACHER') return false;
+  if (user.isStaff || (user as any).is_staff) return false;
+  if (user.teacherModeEnabled) return false;
+  if (typeof window !== 'undefined' && (window.localStorage?.getItem('anordesk_teacher_mode') === 'active' || (window as any).__ANOR_TEACHER_ACTIVE__)) {
+    return false;
+  }
+  return true;
+};
 
 const TeacherPaused = () => <main className="flex h-full items-center justify-center p-6"><div className="max-w-md space-y-5"><h1 className="text-xl font-semibold">{t('auth.teacherModePaused')}</h1><AccountActions /></div></main>;
 
@@ -64,12 +62,12 @@ const SessionGate = ({ children }: { children: ReactNode }) => {
   // AuthPage keeps its own recovery status alongside the sign-in options.
   if (path === '/' || path === '/auth/reset') return children;
   const signInEntry = path === '/auth' || (!user && (path === '/chat' || path.startsWith('/chat/')));
-  if (signInEntry && (user?.role !== 'TEACHER' || isInitializing || sessionError)) return children;
+  if (signInEntry && (!isTeacherPaused(user) || isInitializing || sessionError)) return children;
   if (!user && installed && path === '/app') return <Navigate to="/auth" replace />;
   if (!user && sessionError) return <Navigate to="/auth" replace />;
   if (isInitializing) return <LoadingScreen />;
   if (sessionError) return <LoadingScreen message={sessionError} onRetry={() => { void initialize(); }} onSignIn={() => navigate('/auth')} onSignOut={sessionError === t('devices.limitError') ? async () => { await logout(); navigate('/auth', { replace: true }); } : undefined} />;
-  if (user?.role === 'TEACHER') return <TeacherPaused />;
+  if (isTeacherPaused(user)) return <TeacherPaused />;
   return children;
 };
 
@@ -84,8 +82,8 @@ const ProtectedRoute = ({ role }: { role: UserRole }) => {
   const { user, isAuthenticated, offlineSession, isLoading } = useAuthStore();
   if (isLoading) return <LoadingScreen />;
   if ((!isAuthenticated && !offlineSession) || !user) return <Navigate to="/auth" replace />;
-  if (user.role === 'TEACHER') return <TeacherPaused />;
-  if (user.role !== role) return <Navigate to={homeForRole(user.role)} replace />;
+  if (isTeacherPaused(user)) return <TeacherPaused />;
+  if (user.role !== role && !user.isStaff) return <Navigate to={homeForRole(user.role)} replace />;
   return <Outlet />;
 };
 
@@ -169,7 +167,10 @@ const App = () => {
       <Route path="/teacher/profile" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />
       <Route path="/teacher/u/:nickname" element={<AppShell role="TEACHER"><ProfilePage /></AppShell>} />
       <Route path="/teacher" element={<AppShell role="TEACHER"><TeacherDashboard /></AppShell>} />
-      <Route path="/teacher/students" element={<AppShell role="TEACHER"><Placeholder name={t("Manage Students")} /></AppShell>} />
+      <Route path="/teacher/groups" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherGroups /></Suspense></AppShell>} />
+      <Route path="/teacher/groups/:groupId" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherGroupDetail /></Suspense></AppShell>} />
+      <Route path="/teacher/groups/:groupId/tasks/:taskId/submissions" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherSubmissions /></Suspense></AppShell>} />
+      <Route path="/teacher/students" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherGroups /></Suspense></AppShell>} />
       <Route path="/teacher/courses" element={<AppShell role="TEACHER"><TeacherCourses /></AppShell>} />
       <Route path="/teacher/courses/:courseId" element={<AppShell role="TEACHER"><TeacherCourseEditor /></AppShell>} />
       <Route path="/teacher/courses/:courseId/learn/:lessonId?" element={<AppShell role="TEACHER"><CourseViewer /></AppShell>} />

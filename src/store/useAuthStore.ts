@@ -13,7 +13,7 @@ export interface Profile {
   phoneNumber?: string; phoneVisibility?: 'nobody' | 'contacts' | 'everyone'; phoneVerified?: boolean;
   messagePolicy?: 'everyone' | 'requests' | 'contacts';
 }
-export interface AuthUser { id: string; name: string; email: string; role: UserRole; profile: Profile }
+export interface AuthUser { id: string; name: string; email: string; role: UserRole; isStaff?: boolean; teacherModeEnabled?: boolean; profile: Profile }
 export interface LoginInput { email: string; password: string }
 export interface RegisterInput extends LoginInput { name: string; nickname: string; role: UserRole }
 interface AuthState {

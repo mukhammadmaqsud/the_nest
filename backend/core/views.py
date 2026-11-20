@@ -184,7 +184,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 def user_data(user):
     profile = Profile.objects.get(user=user)
-    return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'profile': ProfileSerializer(profile, context={'viewer': user}).data}
+    return {'id': str(user.pk), 'name': profile.name, 'email': user.email, 'role': profile.role, 'isStaff': user.is_staff, 'profile': ProfileSerializer(profile, context={'viewer': user}).data}
 
 def session_response(user, provider='password', request=None, device=None):
     from .devices import COOKIE, enroll_device

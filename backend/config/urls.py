@@ -14,6 +14,7 @@ from courses import api_views as learning
 from messaging import views as messenger
 from messaging import contacts as address_book
 from core.health import health
+from classroom.urls import teacher_urlpatterns as classroom_teacher_urls, student_urlpatterns as classroom_student_urls
 
 urlpatterns = [
     path('healthz/', health, name='health'),
@@ -78,4 +79,4 @@ urlpatterns = [
     path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/progress/', learning.progress),
     path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/questions/', learning.questions),
     path('api/learning/courses/<int:course_id>/lessons/<int:lesson_id>/questions/<int:question_id>/replies/', learning.replies),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+] + classroom_teacher_urls + classroom_student_urls + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

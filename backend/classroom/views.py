@@ -1,0 +1,498 @@
+from django.db.models import Count, Q, Avg, Sum
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import StudyGroup, GroupMembership, Assignment, Submission
+from .permissions import IsTeacher, IsGroupOwner
+from .serializers import (
+    StudyGroupSerializer,
+    GroupMembershipSerializer,
+    AssignmentSerializer,
+    SubmissionSerializer,
+    GradeSubmissionSerializer,
+    JoinGroupSerializer,
+)
+
+
+class TeacherDashboardView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request):
+        user = request.user
+        groups = StudyGroup.objects.filter(teacher=user)
+        active_groups_count = groups.filter(status=StudyGroup.Status.ACTIVE).count()
+
+        # Unique active students across all teacher's active groups
+        active_students_count = (
+            GroupMembership.objects.filter(
+                group__teacher=user,
+                group__status=StudyGroup.Status.ACTIVE,
+                group__is_deleted=False,
+                status=GroupMembership.Status.ACTIVE,
+                is_deleted=False,
+            )
+            .values('student_id')
+            .distinct()
+            .count()
+        )
+
+        # Pending submissions count
+        pending_submissions_count = Submission.objects.filter(
+            assignment__group__teacher=user,
+            assignment__is_deleted=False,
+            status=Submission.Status.PENDING,
+            is_deleted=False,
+        ).count()
+
+        # Average completion rate
+        total_assignments = Assignment.objects.filter(
+            group__teacher=user,
+            group__status=StudyGroup.Status.ACTIVE,
+            status=Assignment.Status.PUBLISHED,
+            is_deleted=False,
+        ).count()
+
+        total_memberships = GroupMembership.objects.filter(
+            group__teacher=user,
+            group__status=StudyGroup.Status.ACTIVE,
+            status=GroupMembership.Status.ACTIVE,
+            is_deleted=False,
+        ).count()
+
+        expected_submissions = total_assignments * total_memberships
+        actual_submissions = Submission.objects.filter(
+            assignment__group__teacher=user,
+            assignment__is_deleted=False,
+            is_deleted=False,
+        ).count()
+
+        avg_completion_rate = (
+            round((actual_submissions / expected_submissions) * 100, 1)
+            if expected_submissions > 0
+            else 0.0
+        )
+        if avg_completion_rate > 100.0:
+            avg_completion_rate = 100.0
+
+        # Recent activities (recent submissions & student joins)
+        recent_submissions = (
+            Submission.objects.filter(
+                assignment__group__teacher=user,
+                assignment__is_deleted=False,
+                is_deleted=False,
+            )
+            .select_related('student__profile', 'assignment')
+            .order_by('-submitted_at')[:6]
+        )
+
+        recent_joins = (
+            GroupMembership.objects.filter(
+                group__teacher=user,
+                group__is_deleted=False,
+                is_deleted=False,
+            )
+            .select_related('student__profile', 'group')
+            .order_by('-joined_at')[:6]
+        )
+
+        activities = []
+        for s in recent_submissions:
+            student_name = getattr(s.student.profile, 'name', s.student.email) if hasattr(s.student, 'profile') else s.student.email
+            activities.append({
+                'id': f'sub-{s.id}',
+                'type': 'submission',
+                'title': f"{student_name} vazifa topshirdi",
+                'subtitle': s.assignment.title,
+                'status': s.status,
+                'timestamp': s.submitted_at,
+            })
+
+        for j in recent_joins:
+            student_name = getattr(j.student.profile, 'name', j.student.email) if hasattr(j.student, 'profile') else j.student.email
+            activities.append({
+                'id': f'join-{j.id}',
+                'type': 'join',
+                'title': f"{student_name} guruhga a’zo bo‘ldi",
+                'subtitle': j.group.name,
+                'status': 'ACTIVE',
+                'timestamp': j.joined_at,
+            })
+
+        activities.sort(key=lambda x: x['timestamp'], reverse=True)
+
+        return Response({
+            'kpis': {
+                'total_students': active_students_count,
+                'active_groups': active_groups_count,
+                'pending_submissions': pending_submissions_count,
+                'avg_completion_rate': avg_completion_rate,
+            },
+            'recent_activity': activities[:8],
+        })
+
+
+class TeacherGroupListCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get_queryset(self):
+        user = self.request.user
+        return (
+            StudyGroup.objects.filter(teacher=user)
+            .annotate(
+                students_count=Count(
+                    'memberships',
+                    filter=Q(memberships__status=GroupMembership.Status.ACTIVE, memberships__is_deleted=False),
+                    distinct=True,
+                ),
+                tasks_count=Count(
+                    'assignments',
+                    filter=Q(assignments__is_deleted=False),
+                    distinct=True,
+                ),
+            )
+            .select_related('teacher__profile')
+            .order_by('-created_at')
+        )
+
+    def get(self, request):
+        groups = self.get_queryset()
+        serializer = StudyGroupSerializer(groups, many=True)
+        return Response(serializer.data)
+
+    def post(self, request):
+        serializer = StudyGroupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        group = serializer.save(teacher=request.user)
+        # Re-fetch with annotations for consistent serializer output
+        annotated_group = self.get_queryset().get(pk=group.pk)
+        return Response(StudyGroupSerializer(annotated_group).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherGroupDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher, IsGroupOwner]
+
+    def get_object(self, pk):
+        group = get_object_or_404(
+            StudyGroup.objects.annotate(
+                students_count=Count(
+                    'memberships',
+                    filter=Q(memberships__status=GroupMembership.Status.ACTIVE, memberships__is_deleted=False),
+                    distinct=True,
+                ),
+                tasks_count=Count(
+                    'assignments',
+                    filter=Q(assignments__is_deleted=False),
+                    distinct=True,
+                ),
+            ).select_related('teacher__profile'),
+            pk=pk,
+        )
+        self.check_object_permissions(self.request, group)
+        return group
+
+    def get(self, request, pk):
+        group = self.get_object(pk)
+        return Response(StudyGroupSerializer(group).data)
+
+    def patch(self, request, pk):
+        group = self.get_object(pk)
+        serializer = StudyGroupSerializer(group, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        # Soft delete: never hard delete
+        group = self.get_object(pk)
+        group.status = StudyGroup.Status.ARCHIVED
+        group.delete()  # SoftDeleteModel sets is_deleted=True, deleted_at=now
+        return Response({'detail': "Guruh muvaffaqiyatli arxivlandi (o'chirildi)."}, status=status.HTTP_200_OK)
+
+
+class TeacherGroupStudentsView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request, group_id):
+        group = get_object_or_404(StudyGroup, pk=group_id)
+        if group.teacher_id != request.user.pk and not request.user.is_staff:
+            raise PermissionDenied("Sizda ushbu guruh o'quvchilarini ko'rish huquqi yo'q.")
+
+        memberships = (
+            GroupMembership.objects.filter(
+                group=group,
+                status=GroupMembership.Status.ACTIVE,
+                is_deleted=False,
+            )
+            .select_related('student__profile')
+            .annotate(
+                completed_tasks=Count(
+                    'student__classroom_submissions',
+                    filter=Q(
+                        student__classroom_submissions__assignment__group=group,
+                        student__classroom_submissions__status=Submission.Status.GRADED,
+                        student__classroom_submissions__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
+                average_score=Avg(
+                    'student__classroom_submissions__score',
+                    filter=Q(
+                        student__classroom_submissions__assignment__group=group,
+                        student__classroom_submissions__status=Submission.Status.GRADED,
+                        student__classroom_submissions__is_deleted=False,
+                    ),
+                ),
+            )
+            .order_by('-joined_at')
+        )
+        serializer = GroupMembershipSerializer(memberships, many=True)
+        return Response(serializer.data)
+
+
+class TeacherGroupStudentRemoveView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def delete(self, request, group_id, student_id):
+        group = get_object_or_404(StudyGroup, pk=group_id)
+        if group.teacher_id != request.user.pk and not request.user.is_staff:
+            raise PermissionDenied("Sizda ushbu guruhdan o'quvchini chiqarish huquqi yo'q.")
+
+        membership = get_object_or_404(GroupMembership, group=group, student_id=student_id)
+        # Soft remove
+        membership.status = GroupMembership.Status.REMOVED
+        membership.delete()
+        return Response({'detail': "O'quvchi guruhdan chiqarildi."}, status=status.HTTP_200_OK)
+
+
+class TeacherTaskListCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get_group(self, group_id):
+        group = get_object_or_404(StudyGroup, pk=group_id)
+        if group.teacher_id != self.request.user.pk and not self.request.user.is_staff:
+            raise PermissionDenied("Sizda ushbu guruh vazifalariga kirish huquqi yo'q.")
+        return group
+
+    def get(self, request, group_id):
+        group = self.get_group(group_id)
+        assignments = (
+            Assignment.objects.filter(group=group)
+            .annotate(
+                submissions_count=Count(
+                    'submissions',
+                    filter=Q(submissions__is_deleted=False),
+                    distinct=True,
+                ),
+                pending_submissions_count=Count(
+                    'submissions',
+                    filter=Q(submissions__status=Submission.Status.PENDING, submissions__is_deleted=False),
+                    distinct=True,
+                ),
+            )
+            .select_related('group')
+            .order_by('-created_at')
+        )
+        serializer = AssignmentSerializer(assignments, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, group_id):
+        group = self.get_group(group_id)
+        serializer = AssignmentSerializer(data={**request.data, 'group': group.id})
+        serializer.is_valid(raise_exception=True)
+        assignment = serializer.save(teacher=request.user, group=group)
+        return Response(AssignmentSerializer(assignment).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherTaskDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher, IsGroupOwner]
+
+    def get_object(self, group_id, pk):
+        assignment = get_object_or_404(
+            Assignment.objects.annotate(
+                submissions_count=Count('submissions', filter=Q(submissions__is_deleted=False), distinct=True),
+                pending_submissions_count=Count(
+                    'submissions',
+                    filter=Q(submissions__status=Submission.Status.PENDING, submissions__is_deleted=False),
+                    distinct=True,
+                ),
+            ).select_related('group'),
+            pk=pk,
+            group_id=group_id,
+        )
+        self.check_object_permissions(self.request, assignment)
+        return assignment
+
+    def get(self, request, group_id, pk):
+        assignment = self.get_object(group_id, pk)
+        return Response(AssignmentSerializer(assignment).data)
+
+    def patch(self, request, group_id, pk):
+        assignment = self.get_object(group_id, pk)
+        serializer = AssignmentSerializer(assignment, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, group_id, pk):
+        # Soft delete: never hard delete
+        assignment = self.get_object(group_id, pk)
+        assignment.status = Assignment.Status.ARCHIVED
+        assignment.delete()
+        return Response({'detail': "Vazifa muvaffaqiyatli arxivlandi (o'chirildi)."}, status=status.HTTP_200_OK)
+
+
+class TeacherTaskSubmissionsView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request, group_id, task_id):
+        assignment = get_object_or_404(Assignment.objects.select_related('group'), pk=task_id, group_id=group_id)
+        if assignment.group.teacher_id != request.user.pk and not request.user.is_staff:
+            raise PermissionDenied("Sizda ushbu topshiriqlarni ko'rish huquqi yo'q.")
+
+        submissions = (
+            Submission.objects.filter(assignment=assignment)
+            .select_related('student__profile', 'assignment')
+            .order_by('-submitted_at')
+        )
+        serializer = SubmissionSerializer(submissions, many=True)
+        return Response(serializer.data)
+
+
+class TeacherSubmissionGradeView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def patch(self, request, group_id, task_id, submission_id):
+        submission = get_object_or_404(
+            Submission.objects.select_related('assignment__group'),
+            pk=submission_id,
+            assignment_id=task_id,
+            assignment__group_id=group_id,
+        )
+        if submission.assignment.group.teacher_id != request.user.pk and not request.user.is_staff:
+            raise PermissionDenied("Sizda ushbu topshiriqni baholash huquqi yo'q.")
+
+        serializer = GradeSubmissionSerializer(data=request.data, context={'submission': submission})
+        serializer.is_valid(raise_exception=True)
+
+        submission.score = serializer.validated_data['score']
+        submission.feedback = serializer.validated_data.get('feedback', '')
+        submission.status = Submission.Status.GRADED
+        submission.graded_at = timezone.now()
+        submission.save(update_fields=['score', 'feedback', 'status', 'graded_at'])
+
+        return Response(SubmissionSerializer(submission).data)
+
+
+class TeacherGroupAnalyticsView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request, group_id):
+        group = get_object_or_404(StudyGroup, pk=group_id)
+        if group.teacher_id != request.user.pk and not request.user.is_staff:
+            raise PermissionDenied("Sizda ushbu guruh hisobotiga kirish huquqi yo'q.")
+
+        # Total published tasks in group
+        published_tasks = Assignment.objects.filter(
+            group=group,
+            status=Assignment.Status.PUBLISHED,
+            is_deleted=False,
+        )
+        total_tasks_count = published_tasks.count()
+        max_possible_score = published_tasks.aggregate(total=Sum('max_score'))['total'] or 0
+
+        # All active students in group
+        memberships = (
+            GroupMembership.objects.filter(
+                group=group,
+                status=GroupMembership.Status.ACTIVE,
+                is_deleted=False,
+            )
+            .select_related('student__profile')
+            .order_by('student__profile__name')
+        )
+
+        leaderboard = []
+        for mem in memberships:
+            student = mem.student
+            profile = getattr(student, 'profile', None)
+
+            submissions = Submission.objects.filter(
+                assignment__group=group,
+                student=student,
+                is_deleted=False,
+            )
+            completed_count = submissions.filter(status=Submission.Status.GRADED).count()
+            earned_score = submissions.filter(status=Submission.Status.GRADED).aggregate(s=Sum('score'))['s'] or 0
+
+            completion_percentage = (
+                round((completed_count / total_tasks_count) * 100, 1) if total_tasks_count > 0 else 0.0
+            )
+
+            avatar_url = None
+            if profile and profile.avatar and getattr(profile.avatar, 'name', None):
+                try:
+                    avatar_url = profile.avatar.url
+                except ValueError:
+                    avatar_url = None
+
+            leaderboard.append({
+                'student_id': student.id,
+                'name': profile.name if profile else student.email,
+                'nickname': profile.nickname if profile else '',
+                'avatar': avatar_url,
+                'tasks_completed': completed_count,
+                'total_tasks': total_tasks_count,
+                'total_score': earned_score,
+                'max_possible_score': max_possible_score,
+                'completion_percentage': completion_percentage,
+                'joined_at': mem.joined_at,
+            })
+
+        # Sort leaderboard by total_score desc, then completion_percentage desc
+        leaderboard.sort(key=lambda x: (x['total_score'], x['completion_percentage']), reverse=True)
+
+        return Response({
+            'group_id': group.id,
+            'group_name': group.name,
+            'total_students': len(leaderboard),
+            'total_tasks': total_tasks_count,
+            'max_possible_score': max_possible_score,
+            'leaderboard': leaderboard,
+        })
+
+
+class StudentGroupJoinView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = JoinGroupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        code = serializer.validated_data['invite_code']
+
+        group = get_object_or_404(StudyGroup, invite_code=code, status=StudyGroup.Status.ACTIVE)
+
+        # Disallow teacher joining their own group as student
+        if group.teacher_id == request.user.pk:
+            raise ValidationError("O'qituvchi o'z guruhiga o'quvchi sifatida a'zo bo'la olmaydi.")
+
+        membership, created = GroupMembership.objects.all_with_deleted().get_or_create(
+            group=group,
+            student=request.user,
+            defaults={'status': GroupMembership.Status.ACTIVE},
+        )
+        if not created and (membership.is_deleted or membership.status != GroupMembership.Status.ACTIVE):
+            membership.is_deleted = False
+            membership.status = GroupMembership.Status.ACTIVE
+            membership.save(update_fields=['is_deleted', 'status'])
+
+        return Response({
+            'detail': f"{group.name} guruhiga muvaffaqiyatli qo'shildingiz!",
+            'group_id': group.id,
+            'group_name': group.name,
+            'teacher_name': getattr(group.teacher.profile, 'name', group.teacher.email),
+        }, status=status.HTTP_200_OK if not created else status.HTTP_201_CREATED)
