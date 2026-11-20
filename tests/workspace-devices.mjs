@@ -40,7 +40,7 @@ globalThis.__devices = { pad, timer, ApiError,
     if (legacyWire) assert.ok(isLegacyWorkspace(submitted.data), 'new frontend uses the supported wire format during a backend rollout');
     submitted.data = migrateWorkspaceData(submitted.data);
     if (submitted.revision !== remote.revision) throw new ApiError(409);
-    remote = { data: submitted.data, revision: remote.revision + 1 };
+    remote = { ...remote, data: submitted.data, revision: remote.revision + 1 };
     return respond(remote);
   },
 };
