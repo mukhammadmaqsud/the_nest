@@ -172,7 +172,9 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   if (method !== 'GET' && !csrfToken) {
     await loadCsrf();
   }
-  if (requestAccount && accountId !== requestAccount) throw new ApiError(t('error.expired'), 401);
+  if (!path.startsWith('/auth/') && ((requestAccount && accountId !== requestAccount) || (requestGeneration !== authGeneration && requestAccount !== null))) {
+    throw new ApiError(t('error.expired'), 401);
+  }
   const headers = new Headers(options.headers);
   if (path.startsWith('/messenger/')) headers.set('X-Messenger-Sticker-Set', 'everyday-v2');
   if (path === '/workspace/') { headers.set('X-Workspace-Schema', 'norpad-v1'); headers.set('X-NorPad-Features', 'rich-v1'); }
@@ -184,13 +186,17 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   // room for the server's 3s connect + 25s provider wait and saving the answer.
   const timeoutMs = method === 'POST' && /^\/(ruddy|ruby)\/study\/$/.test(path) ? 40_000 : 20_000;
   const response = await request(apiUrl(path), { ...options, headers, credentials: 'include' }, timeoutMs);
+  if (!path.startsWith('/auth/') && (requestAccount !== accountId || (requestGeneration !== authGeneration && requestAccount !== null))) {
+    throw new ApiError(t('error.expired'), 401);
+  }
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
-    if (!accountId) throw new ApiError(t('error.expired'), 401);
+    if (!accountId || requestAccount !== accountId) throw new ApiError(t('error.expired'), 401);
     try { await restoreSession(); }
     catch (error) {
       if (error instanceof ApiError && error.status === 401) expireSession(requestGeneration);
       throw error;
     }
+    if (requestAccount && accountId !== requestAccount) throw new ApiError(t('error.expired'), 401);
     return api<T>(path, options, false, csrfRetry);
   }
   if (response.status === 401 && !path.startsWith('/auth/')) expireSession(requestGeneration);
@@ -220,6 +226,9 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
       }
     }
     throw new ApiError(error?.code === 'server_busy' ? t('error.serverBusy') : responseMessage(error, response.status), response.status, error, retryAfter);
+  }
+  if (!path.startsWith('/auth/') && requestAccount !== accountId) {
+    throw new ApiError(t('error.expired'), 401);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

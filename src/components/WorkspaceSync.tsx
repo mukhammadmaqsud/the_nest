@@ -176,6 +176,7 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     };
     const load = async () => {
       try {
+        flushPendingEditor();
         let response: Payload;
         if (offline) {
           const cached = JSON.parse(localStorage.getItem(baseKey) ?? 'null');
@@ -185,25 +186,38 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         if (!alive) return;
         capabilities(response);
         legacyServer = isLegacyWorkspace(response.data);
-        base = normalize(response.data);
+        const remoteData = normalize(response.data);
         revision = response.revision;
+        const cachedBaseRaw = localStorage.getItem(baseKey);
+        const previousBase = cachedBaseRaw ? normalize(JSON.parse(cachedBaseRaw)?.data ?? {}) : base;
+        base = remoteData;
         if (!offline) rememberBase();
         let pending: Outbox | null = null;
         try { const raw = readBrandStorage(cacheKey); pending = raw ? JSON.parse(raw) : null; }
         catch { setStatus(t('Unable to restore local backup. Server data is available.')); }
-        const data = pending ? mergeWorkspace<Data>(pending.base ?? (pending.revision === revision ? base : {}), pending.data, base, t('Recovered copy')) : base;
+
+        flushPendingEditor();
+        const currentLocal = snapshot();
+        const hasLocalEdits = signature(currentLocal) !== signature(base);
+        const localSource = pending?.data ?? (hasLocalEdits ? currentLocal : null);
+        const mergeBase = pending?.base ?? (pending ? (pending.revision === revision ? base : {}) : previousBase);
+
+        const data = localSource ? mergeWorkspace<Data>(mergeBase, localSource, remoteData, t('Recovered copy')) : remoteData;
         useNorPadStore.persist.setOptions({ name: `anordesk-pad-${userId}` });
         useTimerStore.persist.setOptions({ name: `anordesk-timer-${userId}` });
         apply(data, !pending);
         ready = true;
         unsubscribePad = useNorPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
-        if (!offline && !pending && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
+        if (!offline && !pending && !hasLocalEdits && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
         useTimerStore.getState().tick();
         retain();
         setLoadedUserId(userId);
         setLoadError(null);
         setWorkspaceFlush((pull = false) => sync(pull));
+        if (!offline && (pending || hasLocalEdits)) {
+          void sync(false).catch(() => {});
+        }
         if (!offline) interval = setInterval(() => {
           if (!alive || running) return;
           const now = Date.now();
@@ -232,7 +246,8 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', visibilityChanged);
     void load();
     return () => {
-      if (ready) { flushPendingEditor(); retain(); }
+      flushPendingEditor();
+      if (ready) { retain(); }
       alive = false;
       setWorkspaceFlush(null);
       clearInterval(interval);

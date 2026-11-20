@@ -144,13 +144,13 @@ export const useAuthStore = create<AuthState>((set) => {
     logout: async () => {
       const revision = ++sessionRevision;
       try { await api('/auth/logout/', { method: 'POST' }); }
-      catch (error) {
-        if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });
-        throw error;
+      catch {
+        // Network or offline failure must not block local logout.
       }
       if (revision !== sessionRevision) return;
       setAccessToken(null);
       forgetOfflineIdentity();
+      setLocalWorkspaceOnly(false);
       set({ user: null, accessToken: null, isAuthenticated: false, offlineSession: false, isLoading: false, isInitializing: false, sessionError: null, sessionRetryAt: null });
     },
     updateProfile: async data => {
