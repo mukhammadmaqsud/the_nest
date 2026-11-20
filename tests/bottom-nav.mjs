@@ -63,7 +63,7 @@ for (const [role, path] of [
     assert.deepEqual(desktopLabels, ['Bosh sahifa', 'NorPad', 'Timer', 'Workspace', 'Messenger', 'Marketplace', 'RuddyAI'], 'tools include Ruby without displacing mobile quick access');
     assert.ok(html.includes('aria-haspopup="dialog"'), 'remaining pages are reachable through the mobile menu');
     const overflow = html.slice(bar.length);
-    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/app/ruddy', '/profile', '/profile?view=settings'], 'the mobile menu opens both the profile and its settings directly');
+    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/app/ruddy', '/profile'], 'the mobile menu opens the remaining student tools and profile');
     assert.ok(overflow.includes('popover="auto"'), 'overflow is a light-dismiss popover');
     assert.ok(!desktopNav.includes('Kutilmoqda'), 'student tools have no stale upcoming badges');
     assert.ok(desktopNav.includes('RuddyAI') && !desktopNav.includes('Kurslar'), 'Ruby has its own destination; personal course content stays in Workspace');
@@ -80,8 +80,8 @@ delete globalThis.__navAuth;
 for (const path of ['/profile', '/profile?view=settings']) {
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(BottomNav, { role: 'STUDENT' })));
   const active = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)].map(match => match[0]);
-  assert.equal(active.length, 1, 'profile and settings cannot both be selected');
-  assert.ok(active[0].includes(`href="${path}"`));
+  assert.equal(active.length, 1, 'profile remains selected on profile and settings view');
+  assert.ok(active[0].includes('href="/profile"'));
 }
 for(const role of ['STUDENT','TEACHER']){
  const html=renderToStaticMarkup(createElement(MemoryRouter,null,createElement(BottomNav,{role,hasUnread:true})));

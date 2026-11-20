@@ -1,6 +1,6 @@
-import { Clock3, Settings2, UserRound } from 'lucide-react';
+import { Clock3, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { t } from '@/i18n';
 import type { UserRole } from '@/store/useAuthStore';
 import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavigation';
@@ -11,10 +11,9 @@ export default function BottomNav({ role, hasUnread = false }: { role?: UserRole
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useBackLayer(menuOpen, () => menuRef.current?.hidePopover(), 250);
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const profileItem: WorkspaceNavItem = { id: 'profile', to: role === 'TEACHER' ? '/teacher/profile' : '/profile', label: t('Profile'), icon: UserRound };
-  const profileSettings = pathname === profileItem.to && new URLSearchParams(search).get('view') === 'settings';
   const allItems = workspaceNavigation(role);
   const items = role === 'TEACHER' ? [...allItems, profileItem] : allItems.slice(0, 4);
   const menuActive = !items.some(item => item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`));
@@ -25,7 +24,7 @@ export default function BottomNav({ role, hasUnread = false }: { role?: UserRole
     }
   };
 
-  useEffect(() => { menuRef.current?.hidePopover(); }, [pathname, search]);
+  useEffect(() => { menuRef.current?.hidePopover(); }, [pathname]);
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
     const closeOnDesktop = () => { if (desktop.matches) menuRef.current?.hidePopover(); };
@@ -43,7 +42,7 @@ export default function BottomNav({ role, hasUnread = false }: { role?: UserRole
   </nav>
   {role !== 'TEACHER' && <div ref={menuRef} id="mobile-menu" popover="auto" role="dialog" aria-label={t('Menu')} inert={!menuOpen} onBeforeToggle={event => setMenuOpen(event.newState === 'open')} className="mobile-overflow">
       <nav aria-label={t('Menu')} className="mobile-overflow-list">
-        {menuItems.map(({ id, to, label, icon: Icon, end }) => <NavLink key={id} to={to} end={end} aria-current={id === 'profile' && profileSettings ? false : undefined} onClick={(e) => {
+        {menuItems.map(({ id, to, label, icon: Icon, end }) => <NavLink key={id} to={to} end={end} onClick={(e) => {
           if (!confirmNavigation(() => {
             menuRef.current?.hidePopover();
             navigate(to);
@@ -53,17 +52,6 @@ export default function BottomNav({ role, hasUnread = false }: { role?: UserRole
             menuRef.current?.hidePopover();
           }
         }} className="mobile-overflow-link relative"><Icon aria-hidden="true" size={18} strokeWidth={1.7} className="shrink-0" /><span className="min-w-0 truncate">{label}</span>{hasUnread && id === 'messenger' && <span className="chat-unread-dot" aria-label={t('chat.unread')} role="img" />}</NavLink>)}
-        <Link to={`${profileItem.to}?view=settings`} aria-current={profileSettings ? 'page' : undefined} onClick={(e) => {
-          const target = `${profileItem.to}?view=settings`;
-          if (!confirmNavigation(() => {
-            menuRef.current?.hidePopover();
-            navigate(target);
-          })) {
-            e.preventDefault();
-          } else {
-            menuRef.current?.hidePopover();
-          }
-        }} className="mobile-overflow-link"><Settings2 size={18} strokeWidth={1.7} aria-hidden="true" /><span>{t('Settings')}</span></Link>
       </nav>
   </div>}
   </>;
