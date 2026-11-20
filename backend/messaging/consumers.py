@@ -81,7 +81,6 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
         self.session_id = None
         self.expires = 0
         self.rate_rejections = 0
-        self.last_event_session_check = 0
         # Authenticate in the first TLS frame, never in URL query strings/logs.
         if not settings.REDIS_URL:
             await self.close(code=1013)
@@ -145,7 +144,6 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
                 return
             self.deadline.cancel()
             self.deadline = asyncio.create_task(self.close_after(self.expires - time.time(), 4401))
-            self.last_event_session_check = time.time()
             await self.send_json({'type': 'ready', 'userId': str(self.user.pk)})
             return
         if time.time() >= self.expires:
@@ -196,15 +194,12 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({'type': 'error', 'id': request_id, 'code': 'unavailable'})
 
     async def chat_event(self, event):
-        now = time.time()
-        if now >= self.expires:
+        if time.time() >= self.expires:
             await self.close(code=4401)
             return
-        if now - getattr(self, 'last_event_session_check', 0) >= 30:
-            if not await session_allowed(self.user.pk, self.session_id):
-                await self.close(code=4401)
-                return
-            self.last_event_session_check = now
+        if not await session_allowed(self.user.pk, self.session_id):
+            await self.close(code=4401)
+            return
         await self.send_json(event['payload'])
 
     async def session_revoked(self, event):
