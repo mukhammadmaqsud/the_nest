@@ -7,6 +7,7 @@ import { useBackLayer } from '@/lib/useBackLayer';
 import { pendingChatReturn } from '@/lib/chatReturn';
 import { pendingProfileReturn } from '@/lib/profileSharing';
 import { learningReturn } from '@/lib/learningReturn';
+import { registerNavigationGuard } from '@/lib/navigationGuard';
 import { AppUpdateSettings } from '@/components/AppUpdates';
 import Modal from '@/components/ui/Modal';
 import AccountActions from './AccountActions';
@@ -67,7 +68,14 @@ export default function ProfileSettings({ onClose }: { onClose: () => void }) {
     if (!unsaved && !busy) return;
     const prevent = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', prevent);
-    return () => window.removeEventListener('beforeunload', prevent);
+    const unregister = registerNavigationGuard((proceed) => {
+      setPendingLeave(() => proceed);
+      return true;
+    });
+    return () => {
+      window.removeEventListener('beforeunload', prevent);
+      unregister();
+    };
   }, [unsaved, busy]);
   useLayoutEffect(() => {
     if (!focusSection.current) return;

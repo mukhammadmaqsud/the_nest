@@ -122,11 +122,7 @@ export function useMessengerController() {
     accept(result.messages);
     setHasMore(rows => ({ ...rows, [conversationId]: result.hasMore }));
     if (active.current === conversationId) setError(null);
-    if (!before && active.current === conversationId) {
-      const last = result.messages.at(-1);
-      if (last) read(conversationId, last.id);
-    }
-  }, [accept, read, replacePage, upsert, forgetConversation]);
+  }, [accept, replacePage, upsert, forgetConversation]);
 
   const loadInbox = useCallback(async (socket: MessengerClient) => {
     const request = ++inboxRequest.current;

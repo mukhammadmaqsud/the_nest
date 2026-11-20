@@ -81,6 +81,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
         self.session_id = None
         self.expires = 0
         self.rate_rejections = 0
+        self.last_event_session_check = 0
         # Authenticate in the first TLS frame, never in URL query strings/logs.
         if not settings.REDIS_URL:
             await self.close(code=1013)
@@ -144,6 +145,7 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
                 return
             self.deadline.cancel()
             self.deadline = asyncio.create_task(self.close_after(self.expires - time.time(), 4401))
+            self.last_event_session_check = time.time()
             await self.send_json({'type': 'ready', 'userId': str(self.user.pk)})
             return
         if time.time() >= self.expires:
@@ -174,8 +176,12 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             else:
                 result, events = await database_sync_to_async(execute)(self.user, action, content)
             # Database transaction has committed before publishing to either user.
-            for user_id, event in events:
-                await self.channel_layer.group_send(f'messenger.user.{user_id}', {'type': 'chat.event', 'payload': event})
+            if events:
+                try:
+                    for user_id, event in events:
+                        await self.channel_layer.group_send(f'messenger.user.{user_id}', {'type': 'chat.event', 'payload': event})
+                except Exception:
+                    logger.exception('Messenger broadcast delivery failed after database commit')
             await self.send_json({'type': 'result', 'id': request_id, **result})
         except ChatError as error:
             await self.send_json({'type': 'error', 'id': request_id, 'code': error.code})
@@ -190,12 +196,15 @@ class MessengerConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({'type': 'error', 'id': request_id, 'code': 'unavailable'})
 
     async def chat_event(self, event):
-        if time.time() >= self.expires:
+        now = time.time()
+        if now >= self.expires:
             await self.close(code=4401)
             return
-        if not await session_allowed(self.user.pk, self.session_id):
-            await self.close(code=4401)
-            return
+        if now - getattr(self, 'last_event_session_check', 0) >= 30:
+            if not await session_allowed(self.user.pk, self.session_id):
+                await self.close(code=4401)
+                return
+            self.last_event_session_check = now
         await self.send_json(event['payload'])
 
     async def session_revoked(self, event):

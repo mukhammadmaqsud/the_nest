@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavigate } from 'react-router-dom';
+import { confirmNavigation } from '@/lib/navigationGuard';
 import Logo from '@/components/ui/Logo';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import AccountActions from '@/modules/profile/AccountActions';
@@ -133,7 +134,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             unread={hasUnread && item.id.includes('messenger')}
             isActive={activeModule === item.id}
             collapsed={collapsed}
-            onClick={() => onNavigate(item.id)}
+            onClick={() => confirmNavigation(() => onNavigate(item.id))}
           />
         ))}
       </nav>
@@ -143,7 +144,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         {!collapsed && user && (
           <div className="mb-2">
             <div className={`flex items-center gap-2 rounded-xl px-2 py-2.5 transition-colors ${activeModule.includes('profile') ? 'bg-accent-muted' : 'hover:bg-white/[0.035]'}`}>
-              <button onClick={() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile')} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 ring-accent" aria-label={t("Open your profile")}>
+              <button onClick={() => confirmNavigation(() => navigate(user.role === 'TEACHER' ? '/teacher/profile' : '/profile'))} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 ring-accent" aria-label={t("Open your profile")}>
               <ProfileAvatar url={user.profile.avatar} name={user.name} className="h-11 w-11 rounded-full border border-accent text-xs font-semibold uppercase" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-zinc-300">{user.name}</span>
@@ -156,7 +157,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         )}
         {collapsed && (
           <div className="flex flex-col items-center gap-1">
-          <button onClick={() => navigate(user?.role === 'TEACHER' ? '/teacher/profile' : '/profile')} aria-label={t("Open your profile")} title={t("Account")} className="mb-1 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft"><ProfileAvatar url={user?.profile.avatar} name={user?.name} className="h-9 w-9 rounded-full border border-accent text-sm font-medium" /></button>
+          <button onClick={() => confirmNavigation(() => navigate(user?.role === 'TEACHER' ? '/teacher/profile' : '/profile'))} aria-label={t("Open your profile")} title={t("Account")} className="mb-1 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft"><ProfileAvatar url={user?.profile.avatar} name={user?.name} className="h-9 w-9 rounded-full border border-accent text-sm font-medium" /></button>
           <AccountActions compact />
           </div>
         )}
