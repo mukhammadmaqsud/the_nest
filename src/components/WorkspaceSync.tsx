@@ -186,36 +186,28 @@ export default function WorkspaceSync({ children }: { children: ReactNode }) {
         if (!alive) return;
         capabilities(response);
         legacyServer = isLegacyWorkspace(response.data);
-        const remoteData = normalize(response.data);
+        base = normalize(response.data);
         revision = response.revision;
-        const cachedBaseRaw = localStorage.getItem(baseKey);
-        const previousBase = cachedBaseRaw ? normalize(JSON.parse(cachedBaseRaw)?.data ?? {}) : base;
-        base = remoteData;
         if (!offline) rememberBase();
         let pending: Outbox | null = null;
         try { const raw = readBrandStorage(cacheKey); pending = raw ? JSON.parse(raw) : null; }
         catch { setStatus(t('Unable to restore local backup. Server data is available.')); }
-
-        flushPendingEditor();
-        const currentLocal = snapshot();
-        const hasLocalEdits = signature(currentLocal) !== signature(base);
-        const localSource = pending?.data ?? (hasLocalEdits ? currentLocal : null);
-        const mergeBase = pending?.base ?? (pending ? (pending.revision === revision ? base : {}) : previousBase);
-
-        const data = localSource ? mergeWorkspace<Data>(mergeBase, localSource, remoteData, t('Recovered copy')) : remoteData;
+        const cachedBaseRaw = localStorage.getItem(baseKey);
+        const previousBase = cachedBaseRaw ? normalize(JSON.parse(cachedBaseRaw)?.data ?? {}) : base;
+        const data = pending ? mergeWorkspace<Data>(pending.base ?? (pending.revision === revision ? base : previousBase), pending.data, base, t('Recovered copy')) : base;
         useNorPadStore.persist.setOptions({ name: `anordesk-pad-${userId}` });
         useTimerStore.persist.setOptions({ name: `anordesk-timer-${userId}` });
         apply(data, !pending);
         ready = true;
         unsubscribePad = useNorPadStore.subscribe(retain);
         unsubscribeTimer = useTimerStore.subscribe(retain);
-        if (!offline && !pending && !hasLocalEdits && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
+        if (!offline && !pending && revision === 0 && !(migrateWorkspaceData(response.data) as Partial<Data>).norpad) useNorPadStore.getState().addGuide();
         useTimerStore.getState().tick();
         retain();
         setLoadedUserId(userId);
         setLoadError(null);
         setWorkspaceFlush((pull = false) => sync(pull));
-        if (!offline && (pending || hasLocalEdits)) {
+        if (!offline && pending) {
           void sync(false).catch(() => {});
         }
         if (!offline) interval = setInterval(() => {

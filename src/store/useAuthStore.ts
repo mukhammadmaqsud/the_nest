@@ -143,9 +143,17 @@ export const useAuthStore = create<AuthState>((set) => {
     },
     logout: async () => {
       const revision = ++sessionRevision;
+      if (useAuthStore.getState().offlineSession) {
+        setAccessToken(null);
+        forgetOfflineIdentity();
+        setLocalWorkspaceOnly(false);
+        set({ user: null, accessToken: null, isAuthenticated: false, offlineSession: false, isLoading: false, isInitializing: false, sessionError: null });
+        return;
+      }
       try { await api('/auth/logout/', { method: 'POST' }); }
-      catch {
-        // Network or offline failure must not block local logout.
+      catch (error) {
+        if (revision === sessionRevision) set({ isLoading: false, isInitializing: false });
+        throw error;
       }
       if (revision !== sessionRevision) return;
       setAccessToken(null);

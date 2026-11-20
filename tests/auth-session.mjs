@@ -148,6 +148,15 @@ try {
   assert.equal(store.getState().user, null);
   assert.equal(mock.token, null);
 
+  // Offline session logout must cleanly clear the local user without reaching server
+  store.setState({ user: { id: 'offline-user' }, offlineSession: true, isAuthenticated: false });
+  let reachedServerOnOfflineLogout = false;
+  mock.api = async () => { reachedServerOnOfflineLogout = true; };
+  await store.getState().logout();
+  assert.equal(store.getState().user, null, 'offline logout clears user');
+  assert.equal(store.getState().offlineSession, false, 'offline logout clears offlineSession');
+  assert.equal(reachedServerOnOfflineLogout, false, 'offline logout does not call server');
+
   mock.api = () => new Promise(resolve => { finishOldLogin = resolve; });
   const loginBeforeFailedLogout = store.getState().login({ email: 'alice@example.com', password: 'correct' });
   const cancelledLoginRejected = assert.rejects(loginBeforeFailedLogout, error => error.status === 401);

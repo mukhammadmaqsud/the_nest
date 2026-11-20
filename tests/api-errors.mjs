@@ -123,5 +123,14 @@ try {
   await assert.rejects(restoreSession(), error => error.status === 401);
   assert.equal(expired, beforeRevocation + 1, 'a WebSocket-initiated rejected refresh immediately ends the UI session');
   assert.equal(currentStoreToken, null);
+
+  // In-flight request completing after account switch or logout must be rejected and never leaked
+  let finishInFlight;
+  setAccessToken('alice-token', 'alice');
+  globalThis.fetch = () => new Promise(resolve => { finishInFlight = resolve; });
+  const pendingInFlight = api('/workspace/');
+  setAccessToken('bob-token', 'bob');
+  finishInFlight(json({ secret: 'alice-workspace' }, 200));
+  await assert.rejects(pendingInFlight, error => error instanceof ApiError && error.status === 401, 'in-flight response after account switch is rejected');
 } finally { globalThis.fetch = originalFetch; AbortSignal.timeout = originalTimeout; }
 console.log('PASS: localized errors, same-account token refresh, cross-account replay rejection and logout race');

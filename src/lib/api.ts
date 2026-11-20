@@ -186,9 +186,6 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
   // room for the server's 3s connect + 25s provider wait and saving the answer.
   const timeoutMs = method === 'POST' && /^\/(ruddy|ruby)\/study\/$/.test(path) ? 40_000 : 20_000;
   const response = await request(apiUrl(path), { ...options, headers, credentials: 'include' }, timeoutMs);
-  if (!path.startsWith('/auth/') && (requestAccount !== accountId || (requestGeneration !== authGeneration && requestAccount !== null))) {
-    throw new ApiError(t('error.expired'), 401);
-  }
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
     if (!accountId || requestAccount !== accountId) throw new ApiError(t('error.expired'), 401);
     try { await restoreSession(); }
