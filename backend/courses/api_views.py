@@ -1,3 +1,4 @@
+import re
 from uuid import uuid4
 
 from django.db import transaction
@@ -48,10 +49,14 @@ def page_number(request):
         raise ValidationError('Invalid page.')
 
 
-def course_page(request, rows):
+def course_page(request, rows, prepend=None):
     page = page_number(request)
     items = list(rows[(page - 1) * 12:page * 12 + 1])
-    return private({'items': [course_data(item) for item in items[:12]], 'nextPage': page + 1 if len(items) > 12 else None})
+    has_more = len(items) > 12
+    items = items[:12]
+    if prepend and page == 1 and all(row.pk != prepend.pk for row in items):
+        items.insert(0, prepend)
+    return private({'items': [course_data(item) for item in items], 'nextPage': page + 1 if has_more else None})
 
 
 def catalog_rows():
@@ -60,6 +65,20 @@ def catalog_rows():
     ).select_related('teacher__profile').annotate(
         lesson_count=Count('sections__lessons', filter=Q(sections__lessons__status='PUBLISHED')),
     ).order_by('-published_at', '-pk')
+
+
+def code_match(query, user):
+    """An exact access code surfaces its course in search, mirroring the join-code rule."""
+    if not re.fullmatch(r'[A-Za-z0-9]{4,16}', query):
+        return None
+    match = Course.objects.published().filter(
+        teacher__is_active=True, teacher__profile__is_deleted=False, access_code=query.upper(),
+    ).select_related('teacher__profile').annotate(
+        lesson_count=Count('sections__lessons', filter=Q(sections__lessons__status='PUBLISHED')),
+    ).first()
+    if match is not None:
+        match.enrolled = user.is_authenticated and available_enrollments(user).filter(course=match).exists()
+    return match
 
 
 @api_view(['GET'])
@@ -74,7 +93,7 @@ def catalog(request):
         rows = rows.filter(Q(title__icontains=query) | Q(summary__icontains=query))
     if request.user.is_authenticated:
         rows = rows.annotate(enrolled=Exists(available_enrollments(request.user).filter(course_id=OuterRef('pk'))))
-    return course_page(request, rows)
+    return course_page(request, rows, code_match(query, request.user) if query else None)
 
 
 @api_view(['GET'])

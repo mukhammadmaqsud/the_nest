@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, KeyRound, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
 import { t } from '@/i18n';
@@ -28,8 +28,7 @@ export default function MarketplacePage() {
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [code, setCode] = useState('');
-  const [codeBusy, setCodeBusy] = useState(false);
+  const [joining, setJoining] = useState<string | null>(null);
   const [appliedFor, setAppliedFor] = useState<string | null>(null);
   useEffect(() => {
     if (user && courseId) clearLearningReturn();
@@ -45,8 +44,10 @@ export default function MarketplacePage() {
     courseId || tab === 'classes' ? null : `/catalog/courses/?page=${page}&q=${encodeURIComponent(search)}`,
   );
   const detail = useLearningResource<CourseDetail>(courseId ? `/catalog/courses/${courseId}/` : null);
-  const setTab = (next: 'courses' | 'classes') =>
+  const setTab = (next: 'courses' | 'classes') => {
+    setPage(1);
     navigate({ search: next === 'classes' ? '?tab=classes' : '' }, { replace: true });
+  };
   const enroll = async () => {
     if (!user) {
       navigate(`/auth?next=${encodeURIComponent(`${base}/${courseId}`)}`);
@@ -64,23 +65,23 @@ export default function MarketplacePage() {
       setBusy(false);
     }
   };
-  const joinCode = async () => {
+  const joinByCode = async (targetId: string, code: string) => {
     if (!user) {
       navigate(`/auth?next=${encodeURIComponent(base)}`);
       return;
     }
-    setCodeBusy(true);
+    setJoining(targetId);
     setError('');
     try {
       const result = await api<{ courseId: string }>('/catalog/courses/join-code/', {
         method: 'POST',
-        body: JSON.stringify({ code: code.trim() }),
+        body: JSON.stringify({ code: code.trim().toUpperCase() }),
       });
       navigate(courseDestination(result.courseId));
     } catch (failure) {
       setError(courseError(failure));
     } finally {
-      setCodeBusy(false);
+      setJoining(null);
     }
   };
   return (
@@ -185,100 +186,103 @@ export default function MarketplacePage() {
           </>
         ) : (
           <>
-            <header className="flex flex-col justify-between gap-5 border-b border-white/[0.07] pb-6 sm:flex-row sm:items-end">
-              <div>
+            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-6">
+              <div className="min-w-0">
                 <p className="mb-2 text-xs text-accent-soft">{t('course.freeBeta')}</p>
                 <h1 className="app-page-title font-semibold tracking-tight">{t('Marketplace')}</h1>
                 <p className="mt-2 text-sm text-zinc-400">{t('course.catalogIntro')}</p>
               </div>
-              <label className="relative block w-full sm:max-w-xs">
-                <span className="sr-only">{t('course.search')}</span>
-                <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-zinc-500" />
-                <input
-                  type="search"
-                  value={query}
-                  maxLength={100}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('course.search')}
-                  className={`${fieldClass} pl-10`}
-                />
-              </label>
-            </header>
-            <div className="mt-6 inline-flex rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-              <button
-                type="button"
-                onClick={() => setTab('courses')}
-                aria-pressed={tab === 'courses'}
-                className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${tab === 'courses' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'}`}
+              <div
+                role="group"
+                aria-label={t('marketplace.navigation')}
+                className="flex flex-shrink-0 gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1"
               >
-                {t('marketplace.tabCourses')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('classes')}
-                aria-pressed={tab === 'classes'}
-                className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${tab === 'classes' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'}`}
-              >
-                {t('marketplace.tabClasses')}
-              </button>
-            </div>
-            {tab === 'classes' ? (
-              <ClassesTab signedIn={!!user} />
-            ) : (
-              <>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void joinCode();
-                  }}
-                  className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4"
+                <button
+                  type="button"
+                  onClick={() => setTab('courses')}
+                  aria-pressed={tab === 'courses'}
+                  className={`flex min-h-11 items-center rounded-full px-4 text-xs font-medium transition-colors sm:text-sm ${
+                    tab === 'courses' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
                 >
-                  <label htmlFor="join-course-code" className="text-sm text-zinc-400">
-                    {t('marketplace.joinCodeHint')}
-                  </label>
-                  <input
-                    id="join-course-code"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    maxLength={16}
-                    placeholder={t('marketplace.joinCodePlaceholder')}
-                    className={`${fieldClass} min-h-11 w-full sm:w-44`}
-                  />
-                  <button type="submit" disabled={codeBusy || code.trim().length < 4} className={secondaryClass}>
-                    {codeBusy ? t('course.enrolling') : t('marketplace.joinCodeAction')}
-                  </button>
-                  {error && (
-                    <p role="alert" className="w-full text-sm text-red-300">
-                      {error}
-                    </p>
-                  )}
-                </form>
-                <div className="mt-7">
-                  <ResourceStatus {...catalog} />
-              {catalog.data && (
-                <>
-                  {catalog.data.items.length ? (
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                      {catalog.data.items.map((course) => (
-                        <CourseCard key={course.id} course={course}>
-                          <Link to={`${base}/${course.id}`} className={`${secondaryClass} w-full`}>
-                            {t('course.details')}
-                            <ArrowRight size={16} />
-                          </Link>
-                        </CourseCard>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
-                      <p>{t(search.trim() ? 'course.noCatalog' : 'course.emptyCatalog')}</p>
-                      {search.trim() && <button type="button" className={`${secondaryClass} mt-5`} onClick={() => { setQuery(''); setSearch(''); setPage(1); }}>{t('chat.clearSearch')}</button>}
-                    </div>
-                  )}
-                  <Pagination page={page} nextPage={catalog.data.nextPage} onPage={setPage} />
-                </>
-              )}
-                </div>
-              </>
+                  {t('marketplace.tabCourses')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('classes')}
+                  aria-pressed={tab === 'classes'}
+                  className={`flex min-h-11 items-center rounded-full px-4 text-xs font-medium transition-colors sm:text-sm ${
+                    tab === 'classes' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {t('marketplace.tabClasses')}
+                </button>
+              </div>
+            </header>
+            <label className="relative mt-6 block w-full max-w-md">
+              <span className="sr-only">{t('course.search')}</span>
+              <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-zinc-500" />
+              <input
+                type="search"
+                value={query}
+                maxLength={100}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(tab === 'classes' ? 'marketplace.searchClassesPlaceholder' : 'marketplace.searchPlaceholder')}
+                className={`${fieldClass} pl-10`}
+              />
+            </label>
+            {tab === 'classes' ? (
+              <ClassesTab signedIn={!!user} query={search} />
+            ) : (
+              <div className="mt-7">
+                <ResourceStatus {...catalog} />
+                {catalog.data && (
+                  <>
+                    {error && (
+                      <p role="alert" className="mb-4 text-sm text-red-300">
+                        {error}
+                      </p>
+                    )}
+                    {catalog.data.items.length ? (
+                      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        {catalog.data.items.map((course) => (
+                          <CourseCard key={course.id} course={course}>
+                            {course.visibility === 'PRIVATE' ? (
+                              course.enrolled ? (
+                                <Link to={courseDestination(course.id)} className={`${secondaryClass} w-full`}>
+                                  {t('course.start')}
+                                  <ArrowRight size={16} />
+                                </Link>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={joining !== null}
+                                  onClick={() => void joinByCode(course.id, search)}
+                                  className={`${secondaryClass} w-full`}
+                                >
+                                  <KeyRound size={16} />
+                                  {joining === course.id ? t('course.enrolling') : t('marketplace.joinCodeAction')}
+                                </button>
+                              )
+                            ) : (
+                              <Link to={`${base}/${course.id}`} className={`${secondaryClass} w-full`}>
+                                {t('course.details')}
+                                <ArrowRight size={16} />
+                              </Link>
+                            )}
+                          </CourseCard>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
+                        <p>{t(search.trim() ? 'course.noCatalog' : 'course.emptyCatalog')}</p>
+                        {search.trim() && <button type="button" className={`${secondaryClass} mt-5`} onClick={() => { setQuery(''); setSearch(''); setPage(1); }}>{t('chat.clearSearch')}</button>}
+                      </div>
+                    )}
+                    <Pagination page={page} nextPage={catalog.data.nextPage} onPage={setPage} />
+                  </>
+                )}
+              </div>
             )}
           </>
         )}

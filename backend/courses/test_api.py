@@ -359,6 +359,21 @@ class CatalogAccessModeTests(APITestCase):
         self.client.force_authenticate(self.teacher2)
         self.assertEqual(self.client.get('/api/teacher/courses/').data['items'], [])
 
+    def test_catalog_search_finds_private_course_only_by_exact_code(self):
+        self.set_modes(visibility='PRIVATE')
+        self.client.force_authenticate(None)
+        items = self.client.get('/api/catalog/courses/', {'q': self.course.access_code.lower()}).data['items']
+        self.assertEqual([row['id'] for row in items], [str(self.course.pk)])
+        self.assertEqual(items[0]['visibility'], 'PRIVATE')
+        self.assertNotIn('accessCode', str(items))
+        # Partial codes and title searches never disclose private courses.
+        self.assertEqual(self.client.get('/api/catalog/courses/', {'q': self.course.access_code[:-1]}).data['items'], [])
+        self.assertEqual(self.client.get('/api/catalog/courses/', {'q': 'Yopiq'}).data['items'], [])
+        # The enrolled flag is decorated for signed-in searchers too.
+        self.client.force_authenticate(self.student)
+        items = self.client.get('/api/catalog/courses/', {'q': self.course.access_code}).data['items']
+        self.assertFalse(items[0]['enrolled'])
+
     def test_code_validation_rejects_unknown_and_short_values(self):
         self.client.force_authenticate(self.student)
         self.assertEqual(self.client.post('/api/catalog/courses/join-code/', {'code': 'AB'}, format='json').status_code, 400)

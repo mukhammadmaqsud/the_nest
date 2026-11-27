@@ -20,7 +20,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export default function ClassesTab({ signedIn }: { signedIn: boolean }) {
+export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean; query?: string }) {
   const [rows, setRows] = useState<PublicClass[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -77,6 +77,8 @@ export default function ClassesTab({ signedIn }: { signedIn: boolean }) {
     );
   }
   const open = openId === null ? null : rows.find((row) => row.id === openId) ?? null;
+  const needle = query.trim().toLowerCase();
+  const matched = needle ? rows.filter((row) => row.name.toLowerCase().includes(needle)) : rows;
   if (open) {
     return (
       <div className="mt-7">
@@ -140,13 +142,13 @@ export default function ClassesTab({ signedIn }: { signedIn: boolean }) {
   }
   return (
     <div className="mt-7">
-      {rows.length === 0 ? (
+      {matched.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
-          {t('classes.empty')}
+          {needle ? t('classes.noMatch') : t('classes.empty')}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {rows.map((row) => (
+          {matched.map((row) => (
             <article key={row.id} className="flex flex-col rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="min-w-0 break-words text-sm font-medium">{row.name}</h3>
