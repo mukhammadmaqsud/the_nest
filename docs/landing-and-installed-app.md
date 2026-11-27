@@ -18,9 +18,9 @@ The red action in Download always remains a button labelled “Ilovani yuklab ol
 
 ## Student registration
 
-`TEACHER_REGISTRATION_OPEN` defaults to `0` on the server and is explicitly `0` in the Render blueprint. Both password registration and Google OAuth enforce this policy. Google callbacks check again before creating a new teacher, including flows started before the freeze. Existing accounts retain their roles: teachers sign in through the same Google/email form without choosing a role.
+`TEACHER_REGISTRATION_OPEN` defaults to `0` on the server. On Render the live `the_nest` service is configured directly (not through this blueprint), and since 2026-11-28 both `TEACHER_REGISTRATION_OPEN=1` and `TEACHER_MODE_ENABLED=1` are set there; `render.yaml` carries the same `1` defaults so a future blueprint matches production. Both password registration and Google OAuth enforce this policy. Google callbacks check again before creating a new teacher, including flows started before the freeze. Existing accounts retain their roles: teachers sign in through the same Google/email form without choosing a role.
 
-The public Google configuration response exposes `teacherRegistrationOpen`. When false or absent, the frontend hides role selectors and submits `STUDENT`. Profile edits cannot change the account role. Set `TEACHER_REGISTRATION_OPEN=1` deliberately to reopen public teacher registration; update the landing FAQ at that time. No existing users are converted by this release.
+The public Google configuration response exposes `teacherRegistrationOpen` and `teacherModeEnabled`. When false or absent, the frontend hides role selectors and submits `STUDENT`. Profile edits cannot change the account role. Setting either flag back to `0` freezes public teacher signup again and pauses the teacher area — update the landing FAQ and `landing.new.mentoringNote` at that time. No existing users are converted by this release.
 
 ## Installed navigation
 

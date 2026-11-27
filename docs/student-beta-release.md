@@ -2,9 +2,9 @@
 
 ## Kirish siyosati
 
-Hozir faqat o‘quvchi rejimi ochiq. `TEACHER_MODE_ENABLED` default `0`; yangi ustoz registratsiyasi shu flag va `TEACHER_REGISTRATION_OPEN` birga yoqilgandagina ochiladi. Password/Google kirishi, avvalgi access/refresh tokenlari va Messenger WebSocket tekshiruvlari pauzani hisobga oladi. Ustoz hisoblari, rollari, kurslari va shaxsiy ma’lumotlari o‘zgartirilmaydi. Frontend eski teacher sessiyasi bo‘lsa pauza izohi va chiqish amalini ko‘rsatadi.
+Server defaulti `TEACHER_MODE_ENABLED=0`, `TEACHER_REGISTRATION_OPEN=0`. 2026-11-28 dan beri Render’dagi `the_nest` xizmatida ikkala flag `1` — ustoz rejimi va ochiq ustoz registratsiyasi ishlaydi. Yangi ustoz registratsiyasi shu ikki flag birga yoqilgandagina ochiladi. Password/Google kirishi, avvalgi access/refresh tokenlari va Messenger WebSocket tekshiruvlari flag qiymatini hisobga oladi. Ustoz hisoblari, rollari, kurslari va shaxsiy ma’lumotlari o‘zgartirilmaydi. Frontend flag o‘chirilgan bo‘lsa eski teacher sessiyasi uchun pauza izohi va chiqish amalini ko‘rsatadi.
 
-Verified Google owner uchun xususiy boshqaruv konsoli alohida ishlaydi. Bu istisno ustozning oddiy platforma API’lariga kirishini ochmaydi. Ustoz rejimini keyin ochish alohida reliz: frontend pauza ekranini ham muvofiqlashtirish kerak.
+Verified Google owner uchun xususiy boshqaruv konsoli alohida ishlaydi. Bu istisno flag o‘chirilganda ustozning oddiy platforma API’lariga kirishini ochmaydi.
 
 ## RuddyAI limiti
 

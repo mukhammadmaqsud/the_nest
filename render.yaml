@@ -50,9 +50,9 @@ services:
       - key: GOOGLE_AUTH_ONLY
         value: "0"
       - key: TEACHER_REGISTRATION_OPEN
-        value: "0"
+        value: "1"
       - key: TEACHER_MODE_ENABLED
-        value: "0"
+        value: "1"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
