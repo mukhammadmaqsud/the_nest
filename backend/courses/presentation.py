@@ -9,7 +9,7 @@ def course_data(course):
         'id': str(course.pk), 'title': course.title, 'summary': course.summary,
         'coverUrl': course.cover_url,
         'teacher': {'id': str(course.teacher_id), 'name': profile.name, 'nickname': profile.nickname},
-        'status': course.status, 'visibility': course.visibility, 'free': True,
+        'status': course.status, 'visibility': course.visibility, 'joinMode': course.join_mode, 'free': True,
         'lessonCount': getattr(course, 'lesson_count', 0),
         'completedLessons': getattr(course, 'completed_lessons', 0),
         'enrolled': getattr(course, 'enrolled', False),

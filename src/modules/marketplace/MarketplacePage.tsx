@@ -14,11 +14,13 @@ import {
 } from '@/modules/courses/api';
 import { CourseCard, Pagination, ResourceStatus } from '@/modules/courses/CourseUI';
 import { buttonClass, courseError, fieldClass, secondaryClass } from '@/modules/courses/courseStyles';
+import ClassesTab from './ClassesTab';
 
 export default function MarketplacePage() {
   const { courseId } = useParams();
   const inApp = useLocation().pathname.startsWith('/app');
   const base = inApp ? '/app/marketplace' : '/marketplace';
+  const tab = new URLSearchParams(useLocation().search).get('tab') === 'classes' ? 'classes' : 'courses';
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -26,6 +28,9 @@ export default function MarketplacePage() {
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [code, setCode] = useState('');
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [appliedFor, setAppliedFor] = useState<string | null>(null);
   useEffect(() => {
     if (user && courseId) clearLearningReturn();
   }, [user, courseId]);
@@ -37,9 +42,11 @@ export default function MarketplacePage() {
     return () => clearTimeout(timer);
   }, [query]);
   const catalog = useLearningResource<CoursePage>(
-    courseId ? null : `/catalog/courses/?page=${page}&q=${encodeURIComponent(search)}`,
+    courseId || tab === 'classes' ? null : `/catalog/courses/?page=${page}&q=${encodeURIComponent(search)}`,
   );
   const detail = useLearningResource<CourseDetail>(courseId ? `/catalog/courses/${courseId}/` : null);
+  const setTab = (next: 'courses' | 'classes') =>
+    navigate({ search: next === 'classes' ? '?tab=classes' : '' }, { replace: true });
   const enroll = async () => {
     if (!user) {
       navigate(`/auth?next=${encodeURIComponent(`${base}/${courseId}`)}`);
@@ -48,12 +55,32 @@ export default function MarketplacePage() {
     setBusy(true);
     setError('');
     try {
-      await api(`/catalog/courses/${courseId}/enroll/`, { method: 'POST', body: '{}' });
-      navigate(courseDestination(courseId!));
+      const result = await api<{ enrolled: boolean }>(`/catalog/courses/${courseId}/enroll/`, { method: 'POST', body: '{}' });
+      if (result.enrolled) navigate(courseDestination(courseId!));
+      else setAppliedFor(courseId ?? null);
     } catch (error) {
       setError(courseError(error));
     } finally {
       setBusy(false);
+    }
+  };
+  const joinCode = async () => {
+    if (!user) {
+      navigate(`/auth?next=${encodeURIComponent(base)}`);
+      return;
+    }
+    setCodeBusy(true);
+    setError('');
+    try {
+      const result = await api<{ courseId: string }>('/catalog/courses/join-code/', {
+        method: 'POST',
+        body: JSON.stringify({ code: code.trim() }),
+      });
+      navigate(courseDestination(result.courseId));
+    } catch (failure) {
+      setError(courseError(failure));
+    } finally {
+      setCodeBusy(false);
     }
   };
   return (
@@ -125,6 +152,10 @@ export default function MarketplacePage() {
                   <p className="mt-2 text-sm leading-6 text-zinc-400">{t('course.betaNote')}</p>
                   {user?.role === 'TEACHER' ? (
                     <p className="mt-5 text-sm text-zinc-400">{t('course.studentOnly')}</p>
+                  ) : appliedFor === detail.data.id ? (
+                    <p className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
+                      {t('course.requestSent')}
+                    </p>
                   ) : detail.data.enrolled ? (
                     <Link to={courseDestination(detail.data.id)} className={`${buttonClass} mt-5 w-full`}>
                       {t('course.start')}
@@ -137,7 +168,9 @@ export default function MarketplacePage() {
                       onClick={() => void enroll()}
                       className={`${buttonClass} mt-5 w-full`}
                     >
-                      {busy ? t('course.enrolling') : t('course.enroll')}
+                      {busy
+                        ? t('course.enrolling')
+                        : t(detail.data.joinMode === 'REQUEST' ? 'course.requestJoin' : 'course.enroll')}
                       <ArrowRight size={16} />
                     </button>
                   )}
@@ -171,8 +204,57 @@ export default function MarketplacePage() {
                 />
               </label>
             </header>
-            <div className="mt-7">
-              <ResourceStatus {...catalog} />
+            <div className="mt-6 inline-flex rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+              <button
+                type="button"
+                onClick={() => setTab('courses')}
+                aria-pressed={tab === 'courses'}
+                className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${tab === 'courses' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'}`}
+              >
+                {t('marketplace.tabCourses')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('classes')}
+                aria-pressed={tab === 'classes'}
+                className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${tab === 'classes' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'}`}
+              >
+                {t('marketplace.tabClasses')}
+              </button>
+            </div>
+            {tab === 'classes' ? (
+              <ClassesTab signedIn={!!user} />
+            ) : (
+              <>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void joinCode();
+                  }}
+                  className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4"
+                >
+                  <label htmlFor="join-course-code" className="text-sm text-zinc-400">
+                    {t('marketplace.joinCodeHint')}
+                  </label>
+                  <input
+                    id="join-course-code"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value.toUpperCase())}
+                    maxLength={16}
+                    placeholder={t('marketplace.joinCodePlaceholder')}
+                    className={`${fieldClass} min-h-11 w-full sm:w-44`}
+                  />
+                  <button type="submit" disabled={codeBusy || code.trim().length < 4} className={secondaryClass}>
+                    {codeBusy ? t('course.enrolling') : t('marketplace.joinCodeAction')}
+                  </button>
+                  {error && (
+                    <p role="alert" className="w-full text-sm text-red-300">
+                      {error}
+                    </p>
+                  )}
+                </form>
+                <div className="mt-7">
+                  <ResourceStatus {...catalog} />
               {catalog.data && (
                 <>
                   {catalog.data.items.length ? (
@@ -195,7 +277,9 @@ export default function MarketplacePage() {
                   <Pagination page={page} nextPage={catalog.data.nextPage} onPage={setPage} />
                 </>
               )}
-            </div>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

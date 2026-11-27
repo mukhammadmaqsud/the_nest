@@ -44,6 +44,17 @@ export interface JoinGroupResult {
   teacher_name: string;
 }
 
+export interface PublicClass {
+  id: number;
+  name: string;
+  description: string;
+  teacher_name: string;
+  students_count: number;
+  tasks_count: number;
+  join_mode: 'IMMEDIATE' | 'REQUEST';
+  my_status: 'NONE' | 'ACTIVE' | 'PENDING' | 'REJECTED';
+}
+
 export const studentApi = {
   getGroups: async (signal?: AbortSignal) => {
     return api<StudentGroup[]>('/student/groups/', { signal });
@@ -65,5 +76,16 @@ export const studentApi = {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  },
+
+  getClasses: async (signal?: AbortSignal) => {
+    return api<PublicClass[]>('/student/classes/', { signal });
+  },
+
+  requestJoin: async (groupId: number) => {
+    return api<{ status: PublicClass['my_status']; group_id: number; group_name?: string }>(
+      `/student/classes/${groupId}/request/`,
+      { method: 'POST', body: '{}' },
+    );
   },
 };

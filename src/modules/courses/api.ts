@@ -89,6 +89,8 @@ export interface CourseSummary {
   coverUrl: string;
   teacher: { id: string; name: string; nickname: string };
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  visibility?: 'PUBLIC' | 'PRIVATE';
+  joinMode?: 'IMMEDIATE' | 'REQUEST';
   free: boolean;
   enrolled: boolean;
   lessonCount: number;
