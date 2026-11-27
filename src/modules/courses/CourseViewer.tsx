@@ -16,11 +16,13 @@ function LessonContent({
   lesson,
   next,
   autoplay,
+  teacher,
   onComplete,
 }: {
   lesson: WorkspaceLesson;
   next: string | null;
   autoplay: boolean;
+  teacher: boolean;
   onComplete: (id: string) => void;
 }) {
   const progress = useLessonProgress(lesson);
@@ -40,6 +42,7 @@ function LessonContent({
         title={lesson.lessonTitle}
         start={progress.initialPosition}
         autoplay={autoplay}
+        protect={!teacher}
         onSample={progress.sample}
         onEnded={() => {
           if (next && !lesson.preview) navigate(`${next}?autoplay=1`, { replace: true });
@@ -210,6 +213,7 @@ export default function CourseViewer() {
                         lesson={lesson.data}
                         next={next ? courseDestination(courseId, next.id, teacher) : null}
                         autoplay={new URLSearchParams(location.search).get('autoplay') === '1'}
+                        teacher={teacher}
                         onComplete={recordCompletion}
                       />
                     )}

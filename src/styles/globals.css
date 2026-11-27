@@ -285,3 +285,14 @@ input:not(.norpad-search-input), textarea:not(.norpad-title), select {
   box-shadow: -48px 0 0 #e879f9, -96px 0 0 #facc15;
   pointer-events: none;
 }
+
+/* Drifting forensic watermark: keeps every captured frame tied to viewer + time. */
+@keyframes video-watermark-drift {
+  0% { left: 3%; top: 7%; }
+  20% { left: 72%; top: 12%; }
+  40% { left: 80%; top: 76%; }
+  60% { left: 24%; top: 82%; }
+  80% { left: 6%; top: 30%; }
+  100% { left: 3%; top: 7%; }
+}
+.video-watermark { animation: video-watermark-drift 50s linear infinite; }

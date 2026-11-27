@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
 import { t } from '@/i18n';
+import { useAuthStore } from '@/store/useAuthStore';
 import { secondaryClass } from './courseStyles';
 import { secureMediaUrl, youtubeId } from './video';
 
@@ -8,6 +8,7 @@ interface YouTubePlayer {
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
+  pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   playVideo(): void;
   destroy(): void;
@@ -71,10 +72,28 @@ interface Props {
   title: string;
   start: number;
   autoplay: boolean;
+  protect?: boolean;
   onSample: (position: number, duration: number, complete?: boolean, immediate?: boolean) => Promise<void>;
   onEnded: () => void;
 }
-export default function CourseVideo({ url, title, start, autoplay, onSample, onEnded }: Props) {
+
+function Watermark() {
+  const user = useAuthStore((state) => state.user);
+  const [stamp, setStamp] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setStamp(new Date()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!user) return null;
+  const time = `${String(stamp.getHours()).padStart(2, '0')}:${String(stamp.getMinutes()).padStart(2, '0')}`;
+  return (
+    <p aria-hidden className="video-watermark pointer-events-none absolute left-2 top-2 z-10 select-none whitespace-nowrap text-[11px] font-medium text-white/30 mix-blend-overlay">
+      {user.name} · {String(user.id).slice(0, 8)} · {stamp.getFullYear()}-{String(stamp.getMonth() + 1).padStart(2, '0')}-{String(stamp.getDate()).padStart(2, '0')} {time}
+    </p>
+  );
+}
+
+export default function CourseVideo({ url, title, start, autoplay, protect = false, onSample, onEnded }: Props) {
   const youtube = youtubeId(url);
   const safe = secureMediaUrl(url);
   const host = useRef<HTMLDivElement>(null);
@@ -93,6 +112,28 @@ export default function CourseVideo({ url, title, start, autoplay, onSample, onE
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
+  const ytPlayer = useRef<YouTubePlayer | null>(null);
+  useEffect(() => {
+    if (!protect) return;
+    const pauseAll = () => {
+      const element = video.current;
+      if (element && !element.paused) element.pause();
+      try {
+        ytPlayer.current?.pauseVideo();
+      } catch {
+        /* The embed may already be detached. */
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) pauseAll();
+    };
+    window.addEventListener('blur', pauseAll);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('blur', pauseAll);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [protect]);
   useEffect(() => {
     if (!youtube || !host.current) return;
     let active = true;
@@ -115,10 +156,12 @@ export default function CourseVideo({ url, title, start, autoplay, onSample, onE
             origin: window.location.origin,
             start: Math.floor(start),
             autoplay: autoplay ? 1 : 0,
+            ...(protect ? { fs: 0, iv_load_policy: 3 } : {}),
           },
           events: {
             onReady: ({ target }) => {
               if (!active) return;
+              ytPlayer.current = target;
               setReady(true);
               if (start) target.seekTo(start, true);
               void callbacks.current.onSample(start, target.getDuration());
@@ -149,6 +192,7 @@ export default function CourseVideo({ url, title, start, autoplay, onSample, onE
       });
     return () => {
       active = false;
+      if (ytPlayer.current === player) ytPlayer.current = null;
       if (timer) clearInterval(timer);
       if (player) {
         try {
@@ -160,7 +204,7 @@ export default function CourseVideo({ url, title, start, autoplay, onSample, onE
       }
       container.remove();
     };
-  }, [youtube, start, autoplay, attempt]);
+  }, [youtube, start, autoplay, attempt, protect]);
   const sampleVideo = (complete = false, immediate = false) => {
     const element = video.current;
     if (element && Number.isFinite(element.duration))
@@ -184,14 +228,28 @@ export default function CourseVideo({ url, title, start, autoplay, onSample, onE
         ) : (
           safe && (
             <video
-              ref={video}
+              ref={(element) => {
+                video.current = element;
+                if (element) {
+                  element.disableRemotePlayback = true;
+                  element.onenterpictureinpicture = () => {
+                    element.pause();
+                    void document.exitPictureInPicture?.().catch(() => {});
+                  };
+                }
+              }}
               src={safe}
               title={title}
               controls
               playsInline
               autoPlay={autoplay}
               preload="metadata"
+              controlsList={protect ? 'nodownload noremoteplayback' : undefined}
+              disablePictureInPicture={protect}
               className="h-full w-full"
+              onContextMenu={(event) => {
+                if (protect) event.preventDefault();
+              }}
               onLoadedMetadata={() => {
                 if (video.current) {
                   video.current.currentTime = Math.min(start, video.current.duration);
@@ -232,17 +290,10 @@ export default function CourseVideo({ url, title, start, autoplay, onSample, onE
             )}
           </div>
         )}
+        {protect && !error && <Watermark />}
       </div>
-      {safe && (
-        <a
-          href={safe}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 inline-flex min-h-11 items-center gap-2 text-xs text-zinc-500 hover:text-zinc-300"
-        >
-          {t('course.openVideo')}
-          <ExternalLink size={13} />
-        </a>
+      {protect && (
+        <p className="mt-2 text-[11px] leading-5 text-zinc-600">{t('course.watermarkNotice')}</p>
       )}
     </div>
   );
