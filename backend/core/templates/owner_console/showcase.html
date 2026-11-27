@@ -2,7 +2,7 @@
 {% block content %}
 <div class="owner-support">
   <h2>Namunaviy kurs va sinflar</h2>
-  <p>Bo‘limlar haqiqiy ma’lumot bilan to‘la ko‘rinishi uchun tayyor to‘plam: 4 kurs (bittasi qoralama, bittasi maxsus kod bilan) va 3 sinf (darslar, varaqalar, kunlik vazifalar, chat). Har bir yozuv slug yoki nomi bilan taniladi, shuning uchun tugmani qayta bosish faqat bo‘sh joylarni to‘ldiradi — qo‘lda o‘zgartirilgan matnlar saqlanadi.</p>
+  <p>O‘quv bo‘limlari haqiqiy ma’lumot bilan to‘la ko‘rinishi uchun tayyor to‘plam: 4 kurs (bittasi qoralama, bittasi maxsus kod bilan) va 3 sinf (darslar, varaqalar, kunlik vazifalar, chat). Har bir yozuv slug yoki nomi bilan taniladi, shuning uchun tugmani qayta bosish faqat bo‘sh joylarni to‘ldiradi — qo‘lda o‘zgartirilgan matnlar saqlanadi.</p>
   <table class="owner-summary"><tbody>
     <tr><th>Hozirgi namunaviy kurslar</th><td>{{ courses|length }} ta{% if courses %}: {% for course in courses %}{{ course.title }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</td></tr>
     <tr><th>Hozirgi namunaviy sinflar</th><td>{{ groups|length }} ta{% if groups %}: {% for group in groups %}{{ group.name }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</td></tr>
