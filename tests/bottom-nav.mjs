@@ -34,7 +34,7 @@ const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', 
   }),
   '@/store/useAuthStore': authStub,
 }));
-const studentRoutes = ['/app', '/app/norpad', '/app/timer', '/app/workspace', '/app/messenger', '/app/marketplace', '/app/ruddy'];
+const studentRoutes = ['/app', '/app/norpad', '/app/timer', '/app/workspace', '/app/groups', '/app/messenger', '/app/marketplace', '/app/ruddy'];
 const teacherRoutes = ['/teacher', '/teacher/students', '/teacher/courses', '/teacher/messenger'];
 for (const [role, path] of [
   ...[...studentRoutes, '/profile'].map(path => ['STUDENT', path]),
@@ -60,10 +60,10 @@ for (const [role, path] of [
   assert.deepEqual(role === 'STUDENT' ? mobileLabels : mobileLabels.slice(0, -1), role === 'STUDENT' ? desktopLabels.slice(0, 4) : desktopLabels, 'quick access labels share the desktop definition');
   if (role === 'STUDENT') {
     assert.ok(homeLink.includes('Bosh sahifa'));
-    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'NorPad', 'Timer', 'Workspace', 'Messenger', 'Marketplace', 'RuddyAI'], 'tools include Ruby without displacing mobile quick access');
+    assert.deepEqual(desktopLabels, ['Bosh sahifa', 'NorPad', 'Timer', 'Workspace', 'Guruhlar', 'Messenger', 'Marketplace', 'RuddyAI'], 'tools include Ruby without displacing mobile quick access');
     assert.ok(html.includes('aria-haspopup="dialog"'), 'remaining pages are reachable through the mobile menu');
     const overflow = html.slice(bar.length);
-    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/messenger', '/app/marketplace', '/app/ruddy', '/profile'], 'the mobile menu opens the remaining student tools and profile');
+    assert.deepEqual([...overflow.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/app/groups', '/app/messenger', '/app/marketplace', '/app/ruddy', '/profile'], 'the mobile menu opens the remaining student tools and profile');
     assert.ok(overflow.includes('popover="auto"'), 'overflow is a light-dismiss popover');
     assert.ok(!desktopNav.includes('Kutilmoqda'), 'student tools have no stale upcoming badges');
     assert.ok(desktopNav.includes('RuddyAI') && !desktopNav.includes('Kurslar'), 'Ruby has its own destination; personal course content stays in Workspace');

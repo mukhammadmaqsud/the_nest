@@ -182,3 +182,91 @@ class JoinGroupSerializer(serializers.Serializer):
         if not StudyGroup.objects.filter(invite_code=code, status=StudyGroup.Status.ACTIVE).exists():
             raise serializers.ValidationError("Yaroqsiz taklif kodi yoki guruh faol emas.")
         return code
+
+
+class StudentGroupSerializer(serializers.ModelSerializer):
+    group_id = serializers.IntegerField(source='group.id', read_only=True)
+    name = serializers.CharField(source='group.name', read_only=True)
+    description = serializers.CharField(source='group.description', read_only=True)
+    invite_code = serializers.CharField(source='group.invite_code', read_only=True)
+    teacher_name = serializers.SerializerMethodField()
+    tasks_count = serializers.IntegerField(read_only=True, default=0)
+    submitted_count = serializers.IntegerField(read_only=True, default=0)
+    graded_count = serializers.IntegerField(read_only=True, default=0)
+    average_score = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GroupMembership
+        fields = [
+            'group_id',
+            'name',
+            'description',
+            'invite_code',
+            'teacher_name',
+            'joined_at',
+            'tasks_count',
+            'submitted_count',
+            'graded_count',
+            'average_score',
+        ]
+
+    def get_teacher_name(self, obj):
+        profile = getattr(obj.group.teacher, 'profile', None)
+        return profile.name if profile else obj.group.teacher.email
+
+    def get_average_score(self, obj):
+        return round(float(obj.average_score), 1) if obj.average_score is not None else 0.0
+
+
+class StudentSubmissionBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Submission
+        fields = [
+            'id',
+            'assignment',
+            'content',
+            'file_url',
+            'status',
+            'score',
+            'feedback',
+            'submitted_at',
+            'graded_at',
+        ]
+
+
+class StudentAssignmentSerializer(serializers.ModelSerializer):
+    own_submission = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Assignment
+        fields = [
+            'id',
+            'group',
+            'title',
+            'instructions',
+            'deadline',
+            'max_score',
+            'status',
+            'created_at',
+            'own_submission',
+        ]
+
+    def get_own_submission(self, obj):
+        own = getattr(obj, 'own_submissions', [])
+        return StudentSubmissionBriefSerializer(own[0]).data if own else None
+
+
+class SubmissionCreateSerializer(serializers.Serializer):
+    content = serializers.CharField(required=False, allow_blank=True, max_length=4000)
+    file_url = serializers.CharField(required=False, allow_blank=True, max_length=500)
+
+    def validate(self, attrs):
+        content = (attrs.get('content') or '').strip()
+        file_url = (attrs.get('file_url') or '').strip()
+        if not content and not file_url:
+            raise serializers.ValidationError("Ish matni yoki fayl havolasi kerak.")
+        if file_url and not file_url.startswith('https://'):
+            raise serializers.ValidationError("Fayl havolasi HTTPS bo‘lishi kerak.")
+        attrs['content'] = content
+        attrs['file_url'] = file_url
+        return attrs

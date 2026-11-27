@@ -11,6 +11,9 @@ from .views import (
     TeacherSubmissionGradeView,
     TeacherGroupAnalyticsView,
     StudentGroupJoinView,
+    StudentGroupListView,
+    StudentGroupTaskListView,
+    StudentTaskSubmitView,
 )
 
 teacher_urlpatterns = [
@@ -28,4 +31,7 @@ teacher_urlpatterns = [
 
 student_urlpatterns = [
     path('api/student/groups/join/', StudentGroupJoinView.as_view(), name='student_group_join'),
+    path('api/student/groups/', StudentGroupListView.as_view(), name='student_groups'),
+    path('api/student/groups/<int:group_id>/tasks/', StudentGroupTaskListView.as_view(), name='student_group_tasks'),
+    path('api/student/groups/<int:group_id>/tasks/<int:task_id>/submit/', StudentTaskSubmitView.as_view(), name='student_task_submit'),
 ]

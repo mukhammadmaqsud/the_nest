@@ -1,4 +1,4 @@
-from django.db.models import Count, Q, Avg, Sum
+from django.db.models import Count, Q, Avg, Sum, F, Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -16,6 +16,10 @@ from .serializers import (
     SubmissionSerializer,
     GradeSubmissionSerializer,
     JoinGroupSerializer,
+    StudentGroupSerializer,
+    StudentAssignmentSerializer,
+    StudentSubmissionBriefSerializer,
+    SubmissionCreateSerializer,
 )
 
 
@@ -496,3 +500,143 @@ class StudentGroupJoinView(APIView):
             'group_name': group.name,
             'teacher_name': getattr(group.teacher.profile, 'name', group.teacher.email),
         }, status=status.HTTP_200_OK if not created else status.HTTP_201_CREATED)
+
+
+def _require_active_membership(user, group_id):
+    group = get_object_or_404(StudyGroup, pk=group_id, is_deleted=False)
+    membership = GroupMembership.objects.filter(
+        group=group,
+        student=user,
+        status=GroupMembership.Status.ACTIVE,
+    ).first()
+    if membership is None:
+        raise PermissionDenied("Siz ushbu guruhning faol a’zosi emassiz.")
+    return group, membership
+
+
+class StudentGroupListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        memberships = (
+            GroupMembership.objects.filter(
+                student=user,
+                status=GroupMembership.Status.ACTIVE,
+                group__status=StudyGroup.Status.ACTIVE,
+                group__is_deleted=False,
+            )
+            .select_related('group', 'group__teacher__profile')
+            .annotate(
+                tasks_count=Count(
+                    'group__assignments',
+                    filter=Q(
+                        group__assignments__status=Assignment.Status.PUBLISHED,
+                        group__assignments__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
+                submitted_count=Count(
+                    'group__assignments__submissions',
+                    filter=Q(
+                        group__assignments__submissions__student=user,
+                        group__assignments__submissions__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
+                graded_count=Count(
+                    'group__assignments__submissions',
+                    filter=Q(
+                        group__assignments__submissions__student=user,
+                        group__assignments__submissions__status=Submission.Status.GRADED,
+                        group__assignments__submissions__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
+                average_score=Avg(
+                    'group__assignments__submissions__score',
+                    filter=Q(
+                        group__assignments__submissions__student=user,
+                        group__assignments__submissions__status=Submission.Status.GRADED,
+                        group__assignments__submissions__is_deleted=False,
+                    ),
+                ),
+            )
+            .order_by('-joined_at')
+        )
+        serializer = StudentGroupSerializer(memberships, many=True)
+        return Response(serializer.data)
+
+
+class StudentGroupTaskListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, group_id):
+        group, _ = _require_active_membership(request.user, group_id)
+        assignments = (
+            Assignment.objects.filter(group=group, status=Assignment.Status.PUBLISHED)
+            .prefetch_related(
+                Prefetch(
+                    'submissions',
+                    queryset=Submission.objects.filter(
+                        student=request.user,
+                    ).order_by('-submitted_at'),
+                    to_attr='own_submissions',
+                ),
+            )
+            .order_by(F('deadline').asc(nulls_last=True), '-created_at')
+        )
+        serializer = StudentAssignmentSerializer(assignments, many=True)
+        return Response(serializer.data)
+
+
+class StudentTaskSubmitView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, group_id, task_id):
+        user = request.user
+        group, _ = _require_active_membership(user, group_id)
+        if group.status != StudyGroup.Status.ACTIVE:
+            raise ValidationError("Guruh faol emas, ish topshirib bo'lmaydi.")
+        assignment = get_object_or_404(
+            Assignment,
+            pk=task_id,
+            group=group,
+            status=Assignment.Status.PUBLISHED,
+            is_deleted=False,
+        )
+        if assignment.deadline and timezone.now() > assignment.deadline:
+            raise ValidationError("Vazifa muddati o'tib bo'lgan.")
+
+        serializer = SubmissionCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        content = serializer.validated_data['content']
+        file_url = serializer.validated_data['file_url']
+
+        submission = Submission.objects.filter(assignment=assignment, student=user).first()
+        created = submission is None
+        if created:
+            submission = Submission.objects.create(
+                assignment=assignment,
+                student=user,
+                content=content,
+                file_url=file_url,
+                status=Submission.Status.PENDING,
+            )
+        else:
+            if submission.status == Submission.Status.GRADED:
+                return Response(
+                    {'detail': "Ishingiz allaqachon baholangan. Qayta topshirish uchun ustozingiz bilan bog'laning."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            submission.content = content
+            submission.file_url = file_url
+            submission.status = Submission.Status.PENDING
+            submission.graded_at = None
+            submission.submitted_at = timezone.now()
+            submission.save(update_fields=['content', 'file_url', 'status', 'graded_at', 'submitted_at'])
+
+        return Response(
+            StudentSubmissionBriefSerializer(submission).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )

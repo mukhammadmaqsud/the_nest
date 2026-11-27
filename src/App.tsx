@@ -39,6 +39,8 @@ const LandingPage = lazy(() => import('./modules/landing/LandingPage'));
 const TeacherGroups = lazy(() => import('./modules/teacher/TeacherGroups'));
 const TeacherGroupDetail = lazy(() => import('./modules/teacher/TeacherGroupDetail'));
 const TeacherSubmissions = lazy(() => import('./modules/teacher/TeacherSubmissions'));
+const StudentGroups = lazy(() => import('./modules/classroom/StudentGroups'));
+const StudentGroupTasks = lazy(() => import('./modules/classroom/StudentGroupTasks'));
 
 const isTeacherPaused = (user: AuthUser | null) => {
   if (!user || user.role !== 'TEACHER') return false;
@@ -156,6 +158,8 @@ const App = () => {
       <Route path="/app/messenger" element={<AppShell role="STUDENT"><MessengerPage /></AppShell>} />
       <Route path="/app/marketplace" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
       <Route path="/app/marketplace/:courseId" element={<AppShell role="STUDENT"><MarketplacePage /></AppShell>} />
+      <Route path="/app/groups" element={<AppShell role="STUDENT"><Suspense fallback={<LoadingScreen />}><StudentGroups /></Suspense></AppShell>} />
+      <Route path="/app/groups/:groupId" element={<AppShell role="STUDENT"><Suspense fallback={<LoadingScreen />}><StudentGroupTasks /></Suspense></AppShell>} />
       <Route path="/norpad" element={<LegacyRedirect to="/app/norpad" />} />
       <Route path="/timer" element={<LegacyRedirect to="/app/timer" />} />
       <Route path="/messenger" element={<LegacyRedirect to="/app/messenger" />} />

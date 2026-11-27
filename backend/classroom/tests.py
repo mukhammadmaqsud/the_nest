@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -183,3 +184,149 @@ class ClassroomTestCase(TestCase):
         self.assertEqual(len(leaderboard), 1)
         self.assertEqual(leaderboard[0]['total_score'], 95)
         self.assertEqual(leaderboard[0]['tasks_completed'], 1)
+
+    def _make_student(self, username):
+        student = User.objects.create_user(
+            username=username,
+            email=f'{username}@anordesk.uz',
+            password='Password123!',
+        )
+        Profile.objects.create(
+            user=student,
+            name=f'O`quvchi {username}',
+            nickname=username,
+            role=Profile.Role.STUDENT,
+        )
+        return student
+
+    def test_student_group_list_with_own_progress(self):
+        student_2 = self._make_student('student_2')
+        group_a = StudyGroup.objects.create(teacher=self.teacher_a, name='Guruh A')
+        group_b = StudyGroup.objects.create(teacher=self.teacher_b, name='Guruh B')
+        GroupMembership.objects.create(group=group_a, student=self.student_1)
+        GroupMembership.objects.create(group=group_b, student=student_2)
+
+        Assignment.objects.create(group=group_a, teacher=self.teacher_a, title='Vazifa 1')
+        Assignment.objects.create(group=group_a, teacher=self.teacher_a, title='Qoralama', status=Assignment.Status.DRAFT)
+        graded_task = Assignment.objects.create(group=group_a, teacher=self.teacher_a, title='Vazifa 2')
+        Submission.objects.create(
+            assignment=graded_task, student=self.student_1, content='Javob',
+            status=Submission.Status.GRADED, score=80,
+        )
+
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.get('/api/student/groups/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        item = res.data[0]
+        self.assertEqual(item['group_id'], group_a.id)
+        self.assertEqual(item['name'], 'Guruh A')
+        self.assertEqual(item['teacher_name'], 'Ustoz Alisher')
+        self.assertEqual(item['tasks_count'], 2)
+        self.assertEqual(item['submitted_count'], 1)
+        self.assertEqual(item['graded_count'], 1)
+        self.assertEqual(item['average_score'], 80.0)
+
+    def test_student_group_tasks_own_submission_isolation(self):
+        student_2 = self._make_student('student_2')
+        group = StudyGroup.objects.create(teacher=self.teacher_a, name='Guruh')
+        GroupMembership.objects.create(group=group, student=self.student_1)
+        GroupMembership.objects.create(group=group, student=student_2)
+        task = Assignment.objects.create(group=group, teacher=self.teacher_a, title='Uy vazifa')
+        Assignment.objects.create(group=group, teacher=self.teacher_a, title='Yashirin', status=Assignment.Status.DRAFT)
+        Submission.objects.create(assignment=task, student=student_2, content='Boshqa o`quvchi ishi')
+
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.get(f'/api/student/groups/{group.id}/tasks/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]['title'], 'Uy vazifa')
+        self.assertIsNone(res.data[0]['own_submission'])
+
+        self.client.force_authenticate(user=student_2)
+        res = self.client.get(f'/api/student/groups/{group.id}/tasks/')
+        self.assertIsNotNone(res.data[0]['own_submission'])
+        self.assertEqual(res.data[0]['own_submission']['content'], 'Boshqa o`quvchi ishi')
+
+    def test_student_submission_upsert_and_grade_lock(self):
+        group = StudyGroup.objects.create(teacher=self.teacher_a, name='Guruh')
+        GroupMembership.objects.create(group=group, student=self.student_1)
+        task = Assignment.objects.create(group=group, teacher=self.teacher_a, title='Loyiha', max_score=100)
+        url = f'/api/student/groups/{group.id}/tasks/{task.id}/submit/'
+
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post(url, {'content': 'Birinchi versiya'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['status'], 'PENDING')
+        submission_id = res.data['id']
+
+        res = self.client.post(url, {'content': 'Yangilangan versiya'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['id'], submission_id)
+        self.assertEqual(res.data['content'], 'Yangilangan versiya')
+        self.assertEqual(Submission.objects.filter(assignment=task, student=self.student_1).count(), 1)
+
+        empty_res = self.client.post(url, {'content': '  ', 'file_url': ''}, format='json')
+        self.assertEqual(empty_res.status_code, status.HTTP_400_BAD_REQUEST)
+        http_res = self.client.post(url, {'file_url': 'http://example.com/a.pdf'}, format='json')
+        self.assertEqual(http_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Teacher grades → resubmission locked
+        self.client.force_authenticate(user=self.teacher_a)
+        grade_res = self.client.patch(
+            f'/api/teacher/groups/{group.id}/tasks/{task.id}/submissions/{submission_id}/grade/',
+            {'score': 90}, format='json',
+        )
+        self.assertEqual(grade_res.status_code, status.HTTP_200_OK)
+
+        self.client.force_authenticate(user=self.student_1)
+        locked_res = self.client.post(url, {'content': 'Qayta urinish'}, format='json')
+        self.assertEqual(locked_res.status_code, status.HTTP_409_CONFLICT)
+
+    def test_student_submission_deadline_and_membership_rules(self):
+        student_2 = self._make_student('student_2')
+        group = StudyGroup.objects.create(teacher=self.teacher_a, name='Guruh')
+        GroupMembership.objects.create(group=group, student=self.student_1)
+        from datetime import timedelta
+        past = Assignment.objects.create(
+            group=group, teacher=self.teacher_a, title='Kechikkan',
+            deadline=timezone.now() - timedelta(hours=1),
+        )
+        future = Assignment.objects.create(
+            group=group, teacher=self.teacher_a, title='Muddatli',
+            deadline=timezone.now() + timedelta(days=1),
+        )
+
+        self.client.force_authenticate(user=self.student_1)
+        late = self.client.post(f'/api/student/groups/{group.id}/tasks/{past.id}/submit/', {'content': 'x'}, format='json')
+        self.assertEqual(late.status_code, status.HTTP_400_BAD_REQUEST)
+        ontime = self.client.post(f'/api/student/groups/{group.id}/tasks/{future.id}/submit/', {'content': 'yettim'}, format='json')
+        self.assertEqual(ontime.status_code, status.HTTP_201_CREATED)
+
+        # Non-member cannot list tasks or submit
+        self.client.force_authenticate(user=student_2)
+        forbidden_list = self.client.get(f'/api/student/groups/{group.id}/tasks/')
+        self.assertEqual(forbidden_list.status_code, status.HTTP_403_FORBIDDEN)
+        forbidden_submit = self.client.post(f'/api/student/groups/{group.id}/tasks/{future.id}/submit/', {'content': 'yo`q'}, format='json')
+        self.assertEqual(forbidden_submit.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_removed_member_and_archived_group_block_submit(self):
+        group = StudyGroup.objects.create(teacher=self.teacher_a, name='Guruh')
+        membership = GroupMembership.objects.create(group=group, student=self.student_1)
+        task = Assignment.objects.create(group=group, teacher=self.teacher_a, title='Vazifa')
+        url = f'/api/student/groups/{group.id}/tasks/{task.id}/submit/'
+
+        self.client.force_authenticate(user=self.student_1)
+        self.assertEqual(self.client.post(url, {'content': 'ok'}, format='json').status_code, status.HTTP_201_CREATED)
+
+        membership.status = GroupMembership.Status.REMOVED
+        membership.save()
+        res = self.client.get(f'/api/student/groups/{group.id}/tasks/')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+        membership.status = GroupMembership.Status.ACTIVE
+        membership.save()
+        group.status = StudyGroup.Status.ARCHIVED
+        group.save()
+        res = self.client.post(url, {'content': 'again'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
