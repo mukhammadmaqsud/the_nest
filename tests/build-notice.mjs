@@ -38,4 +38,13 @@ for (const key of ['buildNotice.title', 'buildNotice.body', 'buildNotice.home'])
   assert.ok(notice.includes(`t('${key}')`), `the notice renders ${key}`);
 }
 
+// The free Render plan has no shell, so seeding must stay reachable through the owner console,
+// with the destructive path behind a confirmation.
+const ownerAdmin = read('backend/core/owner_admin.py');
+const consoleTemplate = read('backend/core/templates/owner_console/showcase.html');
+assert.match(ownerAdmin, /path\('showcase\/', self\.admin_view\(self\.showcase\), name='showcase'\)/);
+assert.match(ownerAdmin, /call_command\('seed_showcase', teacher=teacher, student='' if cleaning else student, clean=cleaning/);
+assert.match(ownerAdmin, /\(cleaning and not request\.POST\.get\('confirm'\)\)/);
+assert.equal((consoleTemplate.match(/\{% csrf_token %\}/g) || []).length, 2, 'both console forms are CSRF-protected');
+
 console.log('build notice gate: OK');

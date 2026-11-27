@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="owner-support">
+  <h2>Namunaviy kurs va sinflar</h2>
+  <p>Bo‘limlar haqiqiy ma’lumot bilan to‘la ko‘rinishi uchun tayyor to‘plam: 4 kurs (bittasi qoralama, bittasi maxsus kod bilan) va 3 sinf (darslar, varaqalar, kunlik vazifalar, chat). Har bir yozuv slug yoki nomi bilan taniladi, shuning uchun tugmani qayta bosish faqat bo‘sh joylarni to‘ldiradi — qo‘lda o‘zgartirilgan matnlar saqlanadi.</p>
+  <table class="owner-summary"><tbody>
+    <tr><th>Hozirgi namunaviy kurslar</th><td>{{ courses|length }} ta{% if courses %}: {% for course in courses %}{{ course.title }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</td></tr>
+    <tr><th>Hozirgi namunaviy sinflar</th><td>{{ groups|length }} ta{% if groups %}: {% for group in groups %}{{ group.name }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</td></tr>
+  </tbody></table>
+  <p>Kurs va sinflar quyidagi ustoz hisobiga yoziladi, o‘quvchi hisobi esa ularga ulanadi. Ikkalasi ham mavjud bo‘lishi kerak; ustoz hisobining ro‘li „Ustoz“ bo‘lishi shart.</p>
+  <form method="post">{% csrf_token %}
+    <p><label>Ustoz nicknamedi<br><input type="text" name="teacher" value="{{ teacher }}" required></label></p>
+    <p><label>O‘quvchi nicknamedi (bo‘sh qoldirilsa hech kim ulanmaydi)<br><input type="text" name="student" value="{{ student }}"></label></p>
+    <button class="default" type="submit" name="action" value="seed">Namunani yuklash</button>
+  </form>
+  <h2>Namunani o‘chirish</h2>
+  <p>Faqat shu vosita yaratgan yozuvlar o‘chiriladi: kurs slugi „anordesk-showcase-“ bilan boshlanadi yoki sinf nomi yuqoridagi ro‘yxatda. Bo‘limlar, darslar, varaqalar, kunlik vazifalar, chat, kurs yozuvlari va aʼzolliklar ham birga ketadi. Boshqa foydalanuvchilarning ma’lumotiga tegilmaydi.</p>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="teacher" value="{{ teacher }}">
+    <p><label><input type="checkbox" name="confirm"> Ustoz hisobidagi barcha namunaviy kurs va sinflar butunlay o‘chirilishini tasdiqlayman</label></p>
+    <button type="submit" name="action" value="clean">Namunani o‘chirish</button>
+  </form>
+  <p><a href="{% url 'owner_console:index' %}">Boshqaruvga qaytish</a></p>
+</div>
+{% endblock %}

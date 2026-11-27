@@ -87,6 +87,11 @@ messages, then enrolls the student where joining is immediate. It is rerunnable 
 it did not create; `--clean` removes exactly its own rows (classes are hard-deleted so their invite
 codes are released).
 
+Render's free plan has no Shell or SSH, so the same command is reachable in the browser at
+`/api/auth/owner-console/showcase/` while logged in with an address listed in `OWNER_CONSOLE_EMAILS`.
+The page runs the identical command through `call_command`, reports its output and writes a console
+log entry, and the removal button needs its confirmation box ticked.
+
 ## Free course beta
 
 See [the learning loop guide](docs/free-beta-learning.md) for teacher publishing, free enrollment, video progress and lesson Q&A. Apply all migrations on deploy. Set `GOOGLE_FRONTEND_URL=https://anordesk.uz`; `GOOGLE_REDIRECT_URI` defaults to that origin plus `/api/auth/google/callback/`. Existing dashboard values must match the Google OAuth client allowlist.

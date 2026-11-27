@@ -1,4 +1,5 @@
 """A server-rendered owner console; it is not part of the public SPA bundle."""
+import io
 import re
 from datetime import timedelta
 from django import forms
@@ -31,7 +32,44 @@ class OwnerSite(admin.AdminSite):
     index_template = 'owner_console/index.html'
 
     def get_urls(self):
-        return [path('system/', self.admin_view(self.system_status), name='system_status')] + super().get_urls()
+        return [path('system/', self.admin_view(self.system_status), name='system_status'),
+            path('showcase/', self.admin_view(self.showcase), name='showcase')] + super().get_urls()
+
+    def showcase(self, request):
+        """Runs the seed_showcase command for deployments where Shell and SSH are unavailable."""
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from courses.management.commands.seed_showcase import DEFAULT_STUDENT, DEFAULT_TEACHER, GROUPS, SLUG_PREFIX
+        from courses.models import Course
+        from classroom.models import StudyGroup
+
+        if request.method == 'POST':
+            action = request.POST.get('action') or ''
+            teacher = (request.POST.get('teacher') or '').strip()
+            student = (request.POST.get('student') or '').strip()
+            cleaning = action == 'clean'
+            if action not in ('seed', 'clean') or (cleaning and not request.POST.get('confirm')):
+                messages.error(request, 'Amal tasdiqlanmadi.')
+            else:
+                output = io.StringIO()
+                try:
+                    call_command('seed_showcase', teacher=teacher, student='' if cleaning else student, clean=cleaning, stdout=output)
+                except CommandError as error:
+                    messages.error(request, str(error))
+                else:
+                    report = output.getvalue().strip()
+                    messages.success(request, report)
+                    LogEntry.objects.create(user=request.user, object_repr=f'showcase:{teacher}', action_flag=CHANGE,
+                        change_message=('Namunaviy kurs va sinflar o‘chirildi.' if cleaning else 'Namunaviy kurs va sinflar yuklandi.') + f' {report}')
+            return HttpResponseRedirect(reverse('owner_console:showcase'))
+
+        request.current_app = self.name
+        return TemplateResponse(request, 'owner_console/showcase.html', {
+            **self.each_context(request), 'title': 'Namunaviy maʼlumotlar',
+            'courses': Course.objects.filter(slug__startswith=SLUG_PREFIX).order_by('created_at'),
+            'groups': StudyGroup.objects.filter(name__in=[data['name'] for data in GROUPS]).order_by('name'),
+            'teacher': DEFAULT_TEACHER, 'student': DEFAULT_STUDENT,
+        })
 
     def system_status(self, request):
         from .database_backup import create_backup, runtime_status

@@ -28,6 +28,9 @@ from core.models import Profile
 
 
 SLUG_PREFIX = 'anordesk-showcase-'
+# The owner's own accounts: content is written to the teacher, the student gets the links.
+DEFAULT_TEACHER = 'muhammadmaqsud'
+DEFAULT_STUDENT = 'mukhammadmaqsud'
 # The server runs on UTC while the classroom UI keys its boards by the browser's
 # local day, so the seeded board is dated for the product's own audience.
 LOCAL_DAY = ZoneInfo('Asia/Tashkent')
@@ -187,8 +190,8 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument('--teacher', default='muhammadmaqsud', help='Nickname of the owning teacher profile.')
-        parser.add_argument('--student', default='mukhammadmaqsud', help='Nickname linked to the content; empty skips.')
+        parser.add_argument('--teacher', default=DEFAULT_TEACHER, help='Nickname of the owning teacher profile.')
+        parser.add_argument('--student', default=DEFAULT_STUDENT, help='Nickname linked to the content; empty skips.')
         parser.add_argument('--clean', action='store_true', help='Delete only the rows this command creates.')
 
     def handle(self, *args, **options):
