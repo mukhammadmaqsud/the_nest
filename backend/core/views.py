@@ -437,7 +437,9 @@ def consents(request):
     if request.method == 'POST':
         payload = request.data if isinstance(request.data, dict) else {}
         accepted_keys = payload.get('accepted')
-        if not isinstance(accepted_keys, list) or not set(accepted_keys) <= set(required):
+        # Nested objects are unhashable, so check element types before the set comparison.
+        if not isinstance(accepted_keys, list) or not all(isinstance(key, str) for key in accepted_keys) \
+                or not set(accepted_keys) <= set(required):
             raise DRFValidationError({'accepted': 'accepted must be a list of agreement keys.'})
         for key in accepted_keys:
             UserAgreement.objects.get_or_create(user=request.user, key=key, version=required[key])

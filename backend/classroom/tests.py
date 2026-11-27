@@ -491,6 +491,26 @@ class ClassDiscoveryJoinTests(TestCase):
         self.assertEqual(self.client.get('/api/teacher/groups/requests/').data, [])
         self.assertEqual(self.client.get('/api/student/classes/').data[0]['teacher_name'], 'Ustoz Alisher')
 
+    def test_removed_student_cannot_rejoin_with_invite_code(self):
+        group = self.create_group(self.teacher_a, visibility='PUBLIC', join_mode='IMMEDIATE')
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post('/api/student/groups/join/', {'invite_code': group.invite_code}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.client.force_authenticate(user=self.teacher_a)
+        res = self.client.delete(f'/api/teacher/groups/{group.id}/students/{self.student_1.id}/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        # The kicked student still knows the invite code, so the join endpoint must refuse them.
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post('/api/student/groups/join/', {'invite_code': group.invite_code}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(GroupMembership.objects.filter(
+            group=group, student=self.student_1, status=GroupMembership.Status.ACTIVE,
+        ).exists())
+        # The public-class request path still re-queues them as PENDING for the teacher.
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['status'], 'PENDING')
+
     def test_decision_requires_pending_state_and_own_group(self):
         group = self.create_group(self.teacher_a, visibility='PUBLIC', join_mode='REQUEST')
         self.client.force_authenticate(user=self.student_1)

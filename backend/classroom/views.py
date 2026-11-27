@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, Q, Avg, Sum, F, Prefetch, Exists, OuterRef
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -6,6 +7,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from core.request_limits import SharedUserThrottle
 
 from .models import StudyGroup, GroupMembership, Assignment, Submission
 from .permissions import IsTeacher, IsGroupOwner
@@ -21,6 +24,13 @@ from .serializers import (
     StudentSubmissionBriefSerializer,
     SubmissionCreateSerializer,
 )
+
+
+class ClassroomWriteThrottle(SharedUserThrottle):
+    """Join/decide mutations are cheap but must not be enumerable at line speed."""
+
+    rate = '240/hour'
+    scope = 'classroom_write'
 
 
 class TeacherDashboardView(APIView):
@@ -497,6 +507,7 @@ class TeacherGroupAnalyticsView(APIView):
 
 class StudentGroupJoinView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ClassroomWriteThrottle]
 
     def post(self, request):
         serializer = JoinGroupSerializer(data=request.data)
@@ -508,6 +519,13 @@ class StudentGroupJoinView(APIView):
         # Disallow teacher joining their own group as student
         if group.teacher_id == request.user.pk:
             raise ValidationError("O'qituvchi o'z guruhiga o'quvchi sifatida a'zo bo'la olmaydi.")
+
+        prior = GroupMembership.objects.all_with_deleted().filter(
+            group=group, student=request.user,
+        ).first()
+        if prior and prior.status == GroupMembership.Status.REMOVED:
+            # Kicked students keep the invite code, so a removal must not be self-reversible.
+            raise PermissionDenied("Bu sinfdan chetlashtirilgansiz. Qayta qo'shishni faqat ustoz hal qiladi.")
 
         membership, created = GroupMembership.objects.all_with_deleted().get_or_create(
             group=group,
@@ -722,6 +740,7 @@ class StudentGroupRequestView(APIView):
     """Join a public class: immediate for open groups, PENDING for approval groups."""
 
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ClassroomWriteThrottle]
 
     def post(self, request, group_id):
         group = get_object_or_404(
@@ -783,19 +802,22 @@ class TeacherGroupRequestsView(APIView):
 
 class TeacherGroupRequestDecisionView(APIView):
     permission_classes = [IsAuthenticated, IsTeacher]
+    throttle_classes = [ClassroomWriteThrottle]
 
     def post(self, request, membership_id):
         decision = request.data.get('decision') if isinstance(request.data, dict) else None
         if decision not in ('APPROVE', 'REJECT'):
             raise ValidationError("decision 'APPROVE' yoki 'REJECT' bo'lishi kerak.")
-        membership = get_object_or_404(
-            GroupMembership.objects.select_for_update(),
-            pk=membership_id,
-            group__teacher=request.user,
-            status=GroupMembership.Status.PENDING,
-        )
-        membership.status = (
-            GroupMembership.Status.ACTIVE if decision == 'APPROVE' else GroupMembership.Status.REJECTED
-        )
-        membership.save(update_fields=['status'])
+        # PostgreSQL rejects SELECT ... FOR UPDATE in autocommit; the lock needs a transaction.
+        with transaction.atomic():
+            membership = get_object_or_404(
+                GroupMembership.objects.select_for_update(),
+                pk=membership_id,
+                group__teacher=request.user,
+                status=GroupMembership.Status.PENDING,
+            )
+            membership.status = (
+                GroupMembership.Status.ACTIVE if decision == 'APPROVE' else GroupMembership.Status.REJECTED
+            )
+            membership.save(update_fields=['status'])
         return Response({'id': membership.id, 'group_id': membership.group_id, 'status': membership.status})

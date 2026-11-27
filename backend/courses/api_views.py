@@ -197,16 +197,16 @@ def teacher_application_decision(request, application_id):
             application.reviewer = request.user
             application.decided_at = timezone.now()
             application.save(update_fields=['status', 'reviewer', 'decided_at', 'updated_at'])
-        if decision == CourseApplication.Status.APPROVED:
-            enrollment, created = Enrollment.objects.get_or_create(
-                learner=application.applicant, course=application.course,
-                defaults={'access_source': Enrollment.AccessSource.APPROVAL, 'purchase': None},
-            )
-            if not created and enrollment.status != Enrollment.Status.ACTIVE:
-                enrollment.status = Enrollment.Status.ACTIVE
-                enrollment.access_source = Enrollment.AccessSource.APPROVAL
-                enrollment.purchase = None
-                enrollment.save(update_fields=['status', 'access_source', 'purchase', 'updated_at'])
+            if decision == CourseApplication.Status.APPROVED:
+                enrollment, created = Enrollment.objects.get_or_create(
+                    learner=application.applicant, course=application.course,
+                    defaults={'access_source': Enrollment.AccessSource.APPROVAL, 'purchase': None},
+                )
+                if not created and enrollment.status != Enrollment.Status.ACTIVE:
+                    enrollment.status = Enrollment.Status.ACTIVE
+                    enrollment.access_source = Enrollment.AccessSource.APPROVAL
+                    enrollment.purchase = None
+                    enrollment.save(update_fields=['status', 'access_source', 'purchase', 'updated_at'])
     return private({'application': application_payload(application)})
 
 

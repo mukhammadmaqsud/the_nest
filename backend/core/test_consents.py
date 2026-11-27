@@ -32,6 +32,8 @@ class ConsentEndpointTests(APITestCase):
         self.client.force_authenticate(self.user)
         self.assertEqual(self.client.post('/api/me/consents/', {'accepted': ['NOPE']}, format='json').status_code, 400)
         self.assertEqual(self.client.post('/api/me/consents/', {'accepted': 'TERMS_PRIVACY'}, format='json').status_code, 400)
+        # Nested objects are unhashable and previously raised TypeError (500).
+        self.assertEqual(self.client.post('/api/me/consents/', {'accepted': [{'key': 'TERMS_PRIVACY'}]}, format='json').status_code, 400)
         self.assertEqual(UserAgreement.objects.count(), 0)
 
     def test_bumped_version_reopens_only_that_agreement(self):

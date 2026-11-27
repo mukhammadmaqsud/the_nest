@@ -410,6 +410,20 @@ class CatalogAccessModeTests(APITestCase):
         self.assertEqual(application.status, 'APPROVED')
         self.assertEqual(Enrollment.objects.get(learner=self.student, course=self.course).access_source, 'CODE')
 
+    def test_replay_of_decision_on_finished_application_cannot_grant_access(self):
+        self.set_modes(joinMode='REQUEST')
+        self.apply_to_course()
+        application = CourseApplication.objects.get(course=self.course, applicant=self.student)
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.post(f'/api/teacher/courses/applications/{application.pk}/decide/', {'decision': 'REJECTED'}, format='json').status_code, 200)
+        # Replaying APPROVED on the same, already-rejected application must not enroll anyone.
+        replay = self.client.post(f'/api/teacher/courses/applications/{application.pk}/decide/', {'decision': 'APPROVED'}, format='json')
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.data['application']['status'], 'REJECTED')
+        self.assertEqual(Enrollment.objects.count(), 0)
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(self.lesson_base).status_code, 404)
+
     def test_decision_validation_and_pending_only_scope(self):
         self.set_modes(joinMode='REQUEST')
         self.apply_to_course()
