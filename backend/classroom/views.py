@@ -773,7 +773,12 @@ class TeacherGroupRequestsView(APIView):
             .select_related('student__profile', 'group')
             .order_by('-joined_at')[:200]
         )
-        return Response(GroupMembershipSerializer(memberships, many=True).data)
+        rows = GroupMembershipSerializer(memberships, many=True).data
+        # Teachers run several classes, so the inbox must say which class each request targets.
+        for row, membership in zip(rows, memberships):
+            row['group_id'] = membership.group_id
+            row['group_name'] = membership.group.name
+        return Response(rows)
 
 
 class TeacherGroupRequestDecisionView(APIView):

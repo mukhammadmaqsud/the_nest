@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { formatDate, t } from '@/i18n';
 import { Link } from 'react-router-dom';
 import {
@@ -10,20 +10,35 @@ import {
   ArrowRight,
   BookOpenCheck,
   CheckCircle2,
+  Inbox,
   UserPlus,
   RefreshCw,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTeacherStore } from '@/store/useTeacherStore';
+import { teacherApi } from '@/services/teacherApi';
 
 export default function TeacherDashboard() {
   const user = useAuthStore((state) => state.user);
   const { dashboardData, groups, isLoading, loadDashboard, loadGroups } = useTeacherStore();
+  const [pendingRequests, setPendingRequests] = useState<number | null>(null);
 
   useEffect(() => {
     void loadDashboard();
     void loadGroups();
   }, [loadDashboard, loadGroups]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([teacherApi.getCourseApplications(), teacherApi.getGroupRequests()])
+      .then(([applications, requests]) => {
+        if (active) setPendingRequests(applications.items.length + requests.length);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const kpis = dashboardData?.kpis ?? {
     total_students: 0,
@@ -51,6 +66,18 @@ export default function TeacherDashboard() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/teacher/requests"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08]"
+            >
+              <Inbox size={14} />
+              {t('teacher.requestsTitle')}
+              {!!pendingRequests && (
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
+                  {pendingRequests}
+                </span>
+              )}
+            </Link>
             <button
               onClick={() => {
                 void loadDashboard();

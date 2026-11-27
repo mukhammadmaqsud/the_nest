@@ -39,6 +39,7 @@ const LandingPage = lazy(() => import('./modules/landing/LandingPage'));
 const TeacherGroups = lazy(() => import('./modules/teacher/TeacherGroups'));
 const TeacherGroupDetail = lazy(() => import('./modules/teacher/TeacherGroupDetail'));
 const TeacherSubmissions = lazy(() => import('./modules/teacher/TeacherSubmissions'));
+const TeacherRequests = lazy(() => import('./modules/teacher/TeacherRequests'));
 const StudentGroups = lazy(() => import('./modules/classroom/StudentGroups'));
 const StudentGroupTasks = lazy(() => import('./modules/classroom/StudentGroupTasks'));
 
@@ -174,6 +175,7 @@ const App = () => {
       <Route path="/teacher/groups" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherGroups /></Suspense></AppShell>} />
       <Route path="/teacher/groups/:groupId" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherGroupDetail /></Suspense></AppShell>} />
       <Route path="/teacher/groups/:groupId/tasks/:taskId/submissions" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherSubmissions /></Suspense></AppShell>} />
+      <Route path="/teacher/requests" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherRequests /></Suspense></AppShell>} />
       <Route path="/teacher/students" element={<AppShell role="TEACHER"><Suspense fallback={<LoadingScreen />}><TeacherGroups /></Suspense></AppShell>} />
       <Route path="/teacher/courses" element={<AppShell role="TEACHER"><TeacherCourses /></AppShell>} />
       <Route path="/teacher/courses/:courseId" element={<AppShell role="TEACHER"><TeacherCourseEditor /></AppShell>} />

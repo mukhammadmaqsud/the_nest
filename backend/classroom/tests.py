@@ -433,6 +433,7 @@ class ClassDiscoveryJoinTests(TestCase):
         self.assertEqual(len(inbox), 1)
         membership_id = inbox[0]['id']
         self.assertEqual(inbox[0]['status'], 'PENDING')
+        self.assertEqual((inbox[0]['group_id'], inbox[0]['group_name']), (group.id, 'Open class'))
         res = self.client.post(f'/api/teacher/groups/requests/{membership_id}/decide/', {'decision': 'APPROVE'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['status'], 'ACTIVE')

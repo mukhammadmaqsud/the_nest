@@ -102,6 +102,28 @@ export interface GroupAnalytics {
   leaderboard: LeaderboardEntry[];
 }
 
+export interface CourseApplicationItem {
+  id: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  note: string;
+  createdAt: string;
+  course: { id: string; title: string };
+  applicant: { id: string; name: string; nickname: string };
+}
+
+export interface GroupRequestItem {
+  id: number;
+  student_id: number;
+  name: string;
+  nickname: string;
+  email: string;
+  avatar: string | null;
+  status: string;
+  joined_at: string;
+  group_id: number;
+  group_name: string;
+}
+
 export const teacherApi = {
   getDashboard: async (signal?: AbortSignal) => {
     return api<TeacherDashboardData>('/teacher/dashboard/', { signal });
@@ -200,5 +222,27 @@ export const teacherApi = {
 
   getGroupAnalytics: async (groupId: number, signal?: AbortSignal) => {
     return api<GroupAnalytics>(`/teacher/groups/${groupId}/analytics/`, { signal });
+  },
+
+  getCourseApplications: async (applicationStatus: 'PENDING' | 'APPROVED' | 'REJECTED' = 'PENDING', signal?: AbortSignal) => {
+    return api<{ items: CourseApplicationItem[] }>(`/teacher/courses/applications/?status=${applicationStatus}`, { signal });
+  },
+
+  decideCourseApplication: async (applicationId: string, decision: 'APPROVED' | 'REJECTED') => {
+    return api<{ application: CourseApplicationItem }>(`/teacher/courses/applications/${applicationId}/decide/`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    });
+  },
+
+  getGroupRequests: async (signal?: AbortSignal) => {
+    return api<GroupRequestItem[]>('/teacher/groups/requests/', { signal });
+  },
+
+  decideGroupRequest: async (membershipId: number, decision: 'APPROVE' | 'REJECT') => {
+    return api<{ id: number; group_id: number; status: string }>(`/teacher/groups/requests/${membershipId}/decide/`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    });
   },
 };
