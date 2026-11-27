@@ -376,6 +376,21 @@ def public_profile(request, nickname):
     return response
 
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def site_flags(request):
+    # Per-user answer for the "under construction" gate: staff and the listed
+    # owner accounts keep the real pages while the catalogue is being filled.
+    nickname = ''
+    if request.user.is_authenticated:
+        nickname = (Profile.objects.filter(user=request.user).values_list('nickname', flat=True).first() or '').casefold()
+    allowed = request.user.is_staff or nickname in settings.BUILD_NOTICE_NICKNAMES
+    return Response(
+        {'buildNotice': settings.BUILD_NOTICE and not allowed},
+        headers={'Cache-Control': 'private, no-store'},
+    )
+
+
 @require_GET
 def legacy_avatar(request, filename):
     # Existing local avatars may still exist. Unlike Django's debug-only static()

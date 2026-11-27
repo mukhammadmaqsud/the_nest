@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, GraduationCap, KeyRound, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
+import BuildNotice from '@/components/BuildNotice';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { clearLearningReturn } from '@/lib/learningReturn';
+import { useBuildNotice } from '@/lib/siteFlags';
 import { useAuthStore } from '@/store/useAuthStore';
 import {
   courseDestination,
@@ -44,6 +46,7 @@ export default function MarketplacePage() {
     courseId || tab === 'classes' ? null : `/catalog/courses/?page=${page}&q=${encodeURIComponent(search)}`,
   );
   const detail = useLearningResource<CourseDetail>(courseId ? `/catalog/courses/${courseId}/` : null);
+  const buildNotice = useBuildNotice();
   const setTab = (next: 'courses' | 'classes') => {
     setPage(1);
     navigate({ search: next === 'classes' ? '?tab=classes' : '' }, { replace: true });
@@ -84,6 +87,7 @@ export default function MarketplacePage() {
       setJoining(null);
     }
   };
+  if (buildNotice) return <BuildNotice />;
   return (
     <div
       className={`h-full w-full overflow-y-auto bg-[var(--theme-canvas)] ${inApp ? '' : 'brand-pomegranate'}`}

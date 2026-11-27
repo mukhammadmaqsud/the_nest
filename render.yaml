@@ -53,6 +53,10 @@ services:
         value: "1"
       - key: TEACHER_MODE_ENABLED
         value: "1"
+      - key: BUILD_NOTICE
+        value: "1"
+      - key: BUILD_NOTICE_NICKNAMES
+        value: mukhammadmaqsud,muhammadmaqsud
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

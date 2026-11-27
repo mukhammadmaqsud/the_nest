@@ -107,6 +107,10 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '0') == '1'
 TEACHER_REGISTRATION_OPEN = os.getenv('TEACHER_REGISTRATION_OPEN', '0') == '1'
 TEACHER_MODE_ENABLED = os.getenv('TEACHER_MODE_ENABLED', '0') == '1'
+# Learning areas show an "under construction" screen while the catalogue is being built.
+# Staff and the nicknames listed here keep full access; set BUILD_NOTICE=0 to lift the gate.
+BUILD_NOTICE = os.getenv('BUILD_NOTICE', '0') == '1'
+BUILD_NOTICE_NICKNAMES = {value.casefold() for value in env_list('BUILD_NOTICE_NICKNAMES', 'mukhammadmaqsud,muhammadmaqsud')}
 # Versioned consent gates shown on first course entry / class join; bump a value to re-prompt everyone.
 CONSENT_REQUIREMENTS = {
     'TERMS_PRIVACY': os.getenv('CONSENT_TERMS_VERSION', '2026-11-27'),

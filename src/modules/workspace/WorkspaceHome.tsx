@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import BuildNotice from '@/components/BuildNotice';
 import { t } from '@/i18n';
+import { useBuildNotice } from '@/lib/siteFlags';
 import { courseDestination, useLearningResource, type CoursePage } from '@/modules/courses/api';
 import { CourseCard, Pagination, ResourceStatus } from '@/modules/courses/CourseUI';
 import { buttonClass, secondaryClass } from '@/modules/courses/courseStyles';
@@ -25,6 +27,7 @@ export default function WorkspaceHome() {
       });
     return () => controller.abort();
   }, []);
+  const buildNotice = useBuildNotice();
   if (
     legacyCourse &&
     /^[1-9]\d{0,17}$/.test(legacyCourse) &&
@@ -32,6 +35,7 @@ export default function WorkspaceHome() {
     /^[1-9]\d{0,17}$/.test(legacyLesson)
   )
     return <Navigate to={courseDestination(legacyCourse, legacyLesson)} replace />;
+  if (buildNotice) return <BuildNotice />;
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)]">
       <div className="app-page">

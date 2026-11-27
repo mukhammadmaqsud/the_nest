@@ -61,6 +61,7 @@ urlpatterns = [
     path('api/me/', views.me),
     path('api/me/consents/', views.consents),
     path('api/profiles/<slug:nickname>/', views.public_profile),
+    path('api/site/flags/', views.site_flags),
     path('api/workspace/', views.workspace),
     path('api/workspace/revision/', views.workspace_revision),
     path('api/learning/recent/', course_views.recent_learning),

@@ -71,6 +71,22 @@ stores database records but not media files.
 
 New Compose databases default to `anordesk`. With an existing PostgreSQL volume, keep its original database/user names in `POSTGRES_DB` and `POSTGRES_USER`; changing environment names does not rename a stored database.
 
+## Under-construction gate and showcase content
+
+`BUILD_NOTICE=1` replaces Marketplace and Workspace with an "ustida ishlayapmiz" screen for
+everyone except staff and the nicknames in `BUILD_NOTICE_NICKNAMES` (comma-separated, defaults to
+`mukhammadmaqsud,muhammadmaqsud`). `GET /api/site/flags/` answers per session, so the exemption is
+never a client-side list. Set `BUILD_NOTICE=0` on Render to open both areas again. Teacher access
+still requires `TEACHER_MODE_ENABLED=1`, which is set on the live `the_nest` service together with
+`TEACHER_REGISTRATION_OPEN=1` since 2026-11-28.
+
+`python manage.py seed_showcase --teacher <nickname> --student <nickname>` creates four courses
+(public, request-join, private with code `GIT2026`, one draft) and three classes (public,
+request-join, private) with lessons, handouts, a to-do board dated for Asia/Tashkent and teacher chat
+messages, then enrolls the student where joining is immediate. It is rerunnable and never edits rows
+it did not create; `--clean` removes exactly its own rows (classes are hard-deleted so their invite
+codes are released).
+
 ## Free course beta
 
 See [the learning loop guide](docs/free-beta-learning.md) for teacher publishing, free enrollment, video progress and lesson Q&A. Apply all migrations on deploy. Set `GOOGLE_FRONTEND_URL=https://anordesk.uz`; `GOOGLE_REDIRECT_URI` defaults to that origin plus `/api/auth/google/callback/`. Existing dashboard values must match the Google OAuth client allowlist.
