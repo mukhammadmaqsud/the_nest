@@ -284,3 +284,19 @@ class DatabaseBackupState(models.Model):
     cleanup_error = models.CharField(max_length=40, blank=True)
     lease_until = models.DateTimeField(null=True)
     lease_token = models.UUIDField(null=True)
+
+
+class UserAgreement(models.Model):
+    """Versioned consent receipt; bumping settings.CONSENT_REQUIREMENTS re-prompts users."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='agreements')
+    key = models.CharField(max_length=32)
+    version = models.CharField(max_length=32)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-accepted_at', '-id']
+        constraints = [models.UniqueConstraint(fields=['user', 'key', 'version'], name='agreement_user_key_version_uniq')]
+
+    def __str__(self):
+        return f'{self.user_id}:{self.key}@{self.version}'

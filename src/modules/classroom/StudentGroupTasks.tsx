@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, FileText, Loader2, Send, X } from 'lucide-react';
 import { t, formatDate } from '@/i18n';
 import { studentApi, type StudentTask } from '@/services/studentApi';
+import ConsentGate from '@/components/ConsentGate';
+import { useConsents } from '@/lib/useConsents';
 
 const statusStyles: Record<string, string> = {
   NONE: 'border-white/10 bg-white/5 text-zinc-400',
@@ -172,6 +174,7 @@ export default function StudentGroupTasks() {
   }, [id, validId, reloadTick]);
 
   const reload = () => { setLoadError(false); setReloadTick(tick => tick + 1); };
+  const consents = useConsents(true);
 
   return (
     <div className="h-full overflow-y-auto bg-[var(--theme-canvas)] px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
@@ -210,12 +213,13 @@ export default function StudentGroupTasks() {
             <p className="text-sm text-zinc-300">{t('groups.noTasks')}</p>
           </div>
         )}
-        {tasks !== null && tasks.length > 0 && (
+        {tasks !== null && tasks.length > 0 && consents.ready && consents.pending.length === 0 && (
           <div className="space-y-4">
             {tasks.map(task => <TaskCard key={task.id} task={task} groupId={id} now={now} onChanged={reload} />)}
           </div>
         )}
       </div>
+      <ConsentGate pending={consents.pending} onAccept={consents.accept} />
     </div>
   );
 }

@@ -107,6 +107,11 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', f'{GOOGLE_FRONTEND_URL}/a
 GOOGLE_AUTH_ONLY = os.getenv('GOOGLE_AUTH_ONLY', '0') == '1'
 TEACHER_REGISTRATION_OPEN = os.getenv('TEACHER_REGISTRATION_OPEN', '0') == '1'
 TEACHER_MODE_ENABLED = os.getenv('TEACHER_MODE_ENABLED', '0') == '1'
+# Versioned consent gates shown on first course entry / class join; bump a value to re-prompt everyone.
+CONSENT_REQUIREMENTS = {
+    'TERMS_PRIVACY': os.getenv('CONSENT_TERMS_VERSION', '2026-11-27'),
+    'VIDEO_WATERMARK': os.getenv('CONSENT_WATERMARK_VERSION', '2026-11-27'),
+}
 GOOGLE_OAUTH_RATE = os.getenv('GOOGLE_OAUTH_RATE', '600/hour')
 GOOGLE_OAUTH_BURST_RATE = os.getenv('GOOGLE_OAUTH_BURST_RATE', '300/min')
 OWNER_CONSOLE_EMAILS = [email.casefold() for email in env_list('OWNER_CONSOLE_EMAILS')]

@@ -8,6 +8,7 @@ from django.db import transaction, IntegrityError
 from django.db.models import F, Q
 from django.middleware.csrf import get_token
 from rest_framework import serializers, status
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.decorators import api_view, permission_classes, throttle_classes, authentication_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -19,7 +20,7 @@ from django.views.decorators.http import require_GET
 from django.views.static import serve
 from django.middleware.csrf import CsrfViewMiddleware
 from functools import wraps
-from .models import Profile, Workspace
+from .models import Profile, UserAgreement, Workspace
 from .workspace_schema import canonical_workspace, legacy_workspace, LEGACY_REFRESH_COOKIE
 from .workspace_validation import validate_workspace
 from .auth_policy import password_allowed
@@ -426,3 +427,27 @@ def workspace(request):
         if request.headers.get('X-Workspace-Schema') != 'norpad-v1':
             data = legacy_workspace(data)
         return Response({'data': data, 'revision': item.revision, 'timerSessionDay': True}, headers={'X-NorPad-Features': CAPABILITY})
+
+
+@api_view(['GET', 'POST'])
+@throttle_classes([ProfileWriteThrottle])
+def consents(request):
+    """Per-version consent receipts for the terms/watermark notices shown on first entry."""
+    required = settings.CONSENT_REQUIREMENTS
+    if request.method == 'POST':
+        payload = request.data if isinstance(request.data, dict) else {}
+        accepted_keys = payload.get('accepted')
+        if not isinstance(accepted_keys, list) or not set(accepted_keys) <= set(required):
+            raise DRFValidationError({'accepted': 'accepted must be a list of agreement keys.'})
+        for key in accepted_keys:
+            UserAgreement.objects.get_or_create(user=request.user, key=key, version=required[key])
+    accepted = {
+        row.key: row.accepted_at.isoformat()
+        for row in UserAgreement.objects.filter(user=request.user, key__in=list(required))
+        if row.version == required[row.key]
+    }
+    return Response({
+        'required': [{'key': key, 'version': version} for key, version in required.items()],
+        'accepted': accepted,
+        'pending': [key for key, version in required.items() if key not in accepted],
+    }, headers={'Cache-Control': 'private, no-store'})

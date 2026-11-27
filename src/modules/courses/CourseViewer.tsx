@@ -9,6 +9,8 @@ import CourseVideo from './CourseVideo';
 import LessonQuestions from './LessonQuestions';
 import useLessonProgress from './useLessonProgress';
 import { useBackLayer } from '@/lib/useBackLayer';
+import ConsentGate from '@/components/ConsentGate';
+import { useConsents } from '@/lib/useConsents';
 
 function LessonContent({
   lesson,
@@ -142,6 +144,7 @@ export default function CourseViewer() {
   );
   const [completed, setCompleted] = useState<string[]>([]);
   const [curriculumOpen, setCurriculumOpen] = useState(false);
+  const consents = useConsents(!teacher);
   useBackLayer(curriculumOpen, () => setCurriculumOpen(false), 20);
   const recordCompletion = useCallback(
     (id: string) => setCompleted((value) => (value.includes(id) ? value : [...value, id])),
@@ -201,7 +204,7 @@ export default function CourseViewer() {
                 ) : (
                   <>
                     <ResourceStatus {...lesson} />
-                    {lesson.data && (
+                    {lesson.data && consents.ready && !consents.pending.length && (
                       <LessonContent
                         key={lesson.data.lessonId}
                         lesson={lesson.data}
@@ -244,6 +247,7 @@ export default function CourseViewer() {
           </>
         )}
       </div>
+      {!teacher && <ConsentGate pending={consents.pending} onAccept={consents.accept} />}
     </div>
   );
 }

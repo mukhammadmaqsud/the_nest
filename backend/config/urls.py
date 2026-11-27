@@ -59,6 +59,7 @@ urlpatterns = [
     path('api/account/devices/<uuid:device_id>/', device_views.remove),
     path('api/account/devices/<uuid:device_id>/primary/', device_views.primary),
     path('api/me/', views.me),
+    path('api/me/consents/', views.consents),
     path('api/profiles/<slug:nickname>/', views.public_profile),
     path('api/workspace/', views.workspace),
     path('api/workspace/revision/', views.workspace_revision),
