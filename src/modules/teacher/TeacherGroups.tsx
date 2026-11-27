@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { formatDate } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -48,7 +48,7 @@ export default function TeacherGroups() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setFormError('Iltimos, guruh nomini kiriting.');
+      setFormError(t('teacher.groupNameRequired'));
       return;
     }
     setFormError(null);
@@ -58,15 +58,13 @@ export default function TeacherGroups() {
       setDescription('');
       setIsModalOpen(false);
     } catch (err: any) {
-      setFormError(err.message || 'Guruh yaratishda xatolik yuz berdi.');
+      setFormError(err.message || t('teacher.groupCreateError'));
     }
   };
 
   const handleDeleteGroup = async (group: StudyGroup) => {
     if (
-      window.confirm(
-        `"${group.name}" guruhini arxivlamoqchimisiz? Guruh va uning ma’lumotlari saqlanib qoladi.`
-      )
+      window.confirm(t('teacher.archiveGroupConfirm', { name: group.name }))
     ) {
       await deleteGroup(group.id);
     }
@@ -86,10 +84,10 @@ export default function TeacherGroups() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
-              Guruhlar boshqaruvi
+              {t('teacher.groupsTitle')}
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              O‘quv guruhlaringizni oching, taklif kodini ulashing va o‘quv jarayonini boshqaring.
+              {t('teacher.groupsSubtitle')}
             </p>
           </div>
           <button
@@ -101,7 +99,7 @@ export default function TeacherGroups() {
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-[var(--accent-glow)] transition hover:opacity-90"
           >
             <Plus size={16} />
-            Yangi guruh ochish
+            {t('teacher.openNewGroup')}
           </button>
         </div>
 
@@ -124,14 +122,14 @@ export default function TeacherGroups() {
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
-              placeholder="Guruh nomi yoki taklif kodi bo‘yicha qidirish..."
+              placeholder={t('teacher.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-2.5 pl-10 pr-4 text-xs text-zinc-200 placeholder:text-zinc-500 outline-none transition focus:border-[var(--accent-border)]"
             />
           </div>
           <span className="text-xs text-zinc-500">
-            Jami: {filteredGroups.length} ta guruh
+            {t('teacher.totalGroups', { count: filteredGroups.length })}
           </span>
         </div>
 
@@ -150,11 +148,11 @@ export default function TeacherGroups() {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04] text-zinc-400">
               <Users size={22} />
             </div>
-            <h3 className="mt-4 text-base font-semibold text-zinc-200">Guruh topilmadi</h3>
+            <h3 className="mt-4 text-base font-semibold text-zinc-200">{t('teacher.groupNotFound')}</h3>
             <p className="mt-1 text-xs text-zinc-500">
               {search
-                ? 'Qidiruv so‘rovingiz bo‘yicha hech qanday guruh topilmadi.'
-                : 'Hozircha guruhlaringiz mavjud emas. Yangi guruh oching va o‘quvchilarni taklif qiling.'}
+                ? t('teacher.searchEmpty')
+                : t('teacher.groupsEmpty')}
             </p>
             {!search && (
               <button
@@ -162,7 +160,7 @@ export default function TeacherGroups() {
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
               >
                 <Plus size={15} />
-                Guruh ochish
+                {t('teacher.openGroup')}
               </button>
             )}
           </div>
@@ -183,7 +181,7 @@ export default function TeacherGroups() {
                           : 'border border-zinc-700 bg-zinc-800 text-zinc-400'
                       }`}
                     >
-                      {group.status === 'ACTIVE' ? 'Faol' : 'Arxivlangan'}
+                      {group.status === 'ACTIVE' ? t('teacher.statusActive') : t('teacher.statusArchived')}
                     </span>
                   </div>
 
@@ -197,7 +195,7 @@ export default function TeacherGroups() {
                   <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
                     <div>
                       <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
-                        Taklif kodi
+                        {t('teacher.inviteCode')}
                       </span>
                       <span className="font-mono text-sm font-semibold tracking-wider text-[var(--accent-text)]">
                         {group.invite_code}
@@ -210,12 +208,12 @@ export default function TeacherGroups() {
                       {copiedCode === group.invite_code ? (
                         <>
                           <Check size={12} className="text-emerald-400" />
-                          <span className="text-emerald-400">Nusxalandi</span>
+                          <span className="text-emerald-400">{t('teacher.copied')}</span>
                         </>
                       ) : (
                         <>
                           <Copy size={12} />
-                          <span>Nusxalash</span>
+                          <span>{t('teacher.copy')}</span>
                         </>
                       )}
                     </button>
@@ -225,11 +223,11 @@ export default function TeacherGroups() {
                   <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-zinc-400">
                     <div className="flex items-center gap-1.5">
                       <Users size={14} className="text-zinc-500" />
-                      <span>{group.students_count} ta o‘quvchi</span>
+                      <span>{t('teacher.studentCount', { count: group.students_count })}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <BookOpen size={14} className="text-zinc-500" />
-                      <span>{group.tasks_count} ta vazifa</span>
+                      <span>{t('teacher.taskCount', { count: group.tasks_count })}</span>
                     </div>
                   </div>
                 </div>
@@ -243,7 +241,7 @@ export default function TeacherGroups() {
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handleDeleteGroup(group)}
-                      title="Guruhni arxivlash (o‘chirish)"
+                      title={t('teacher.archiveGroupTitle')}
                       className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-red-400"
                     >
                       <Archive size={15} />
@@ -252,7 +250,7 @@ export default function TeacherGroups() {
                       to={`/teacher/groups/${group.id}`}
                       className="inline-flex items-center gap-1 rounded-xl bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10 hover:text-white"
                     >
-                      Boshqarish
+                      {t('teacher.manage')}
                       <ArrowRight size={13} />
                     </Link>
                   </div>
@@ -267,7 +265,7 @@ export default function TeacherGroups() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121214] p-6 shadow-2xl">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-zinc-100">Yangi guruh ochish</h3>
+                <h3 className="text-base font-semibold text-zinc-100">{t('teacher.openNewGroup')}</h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
                   className="rounded-lg p-1 text-zinc-500 hover:text-zinc-300"
@@ -285,12 +283,12 @@ export default function TeacherGroups() {
               <form onSubmit={handleCreateSubmit} className="mt-4 space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Guruh nomi <span className="text-[var(--accent)]">*</span>
+                    {t('teacher.groupName')} <span className="text-[var(--accent)]">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Masalan: Frontend Foundation #1"
+                    placeholder={t('teacher.groupNamePlaceholder')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-zinc-100 outline-none transition focus:border-[var(--accent-border)]"
@@ -298,10 +296,10 @@ export default function TeacherGroups() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300">Tavsif (ixtiyoriy)</label>
+                  <label className="block text-xs font-medium text-zinc-300">{t('teacher.descriptionOptional')}</label>
                   <textarea
                     rows={3}
-                    placeholder="Guruh maqsadi yoki dars vaqtlari haqida qisqacha ma’lumot..."
+                    placeholder={t('teacher.descriptionPlaceholder')}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-zinc-100 outline-none transition focus:border-[var(--accent-border)]"
@@ -314,14 +312,14 @@ export default function TeacherGroups() {
                     onClick={() => setIsModalOpen(false)}
                     className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10"
                   >
-                    Bekor qilish
+                    {t('teacher.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
                     className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-lg transition hover:opacity-90 disabled:opacity-50"
                   >
-                    {isSaving ? 'Yaratilmoqda...' : 'Guruhni ochish'}
+                    {isSaving ? t('teacher.creating') : t('teacher.createGroupButton')}
                   </button>
                 </div>
               </form>

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { formatDate } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -41,13 +41,13 @@ export default function TeacherDashboard() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-[var(--accent-secondary)]">
-              Ustozlar ish maydoni
+              {t('teacher.workspaceTitle')}
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
-              Xush kelibsiz, {user?.name || 'Ustoz'}
+              {t('teacher.welcome', { name: user?.name || t('teacher.defaultName') })}
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              Guruhlaringiz, o‘quvchilar va vazifalarning umumiy holatini shu yerdan kuzatib boring.
+              {t('teacher.subtitle')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -60,14 +60,14 @@ export default function TeacherDashboard() {
               className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08]"
             >
               <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-              Yangilash
+              {t('teacher.refresh')}
             </button>
             <Link
               to="/teacher/groups"
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-[var(--accent-glow)] transition hover:opacity-90"
             >
               <Plus size={15} />
-              Yangi guruh
+              {t('teacher.newGroup')}
             </Link>
           </div>
         </div>
@@ -77,7 +77,7 @@ export default function TeacherDashboard() {
           {/* Total Students */}
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-sm transition hover:border-white/15">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-400">Jami o‘quvchilar</span>
+              <span className="text-xs font-medium text-zinc-400">{t('teacher.totalStudents')}</span>
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
                 <Users size={18} />
               </div>
@@ -86,14 +86,14 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.total_students}
               </span>
-              <span className="ml-1 text-xs text-zinc-500">ta faol o‘quvchi</span>
+              <span className="ml-1 text-xs text-zinc-500">{t('teacher.activeStudentsSuffix')}</span>
             </div>
           </div>
 
           {/* Active Groups */}
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-sm transition hover:border-white/15">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-400">Faol guruhlar</span>
+              <span className="text-xs font-medium text-zinc-400">{t('teacher.activeGroups')}</span>
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
                 <Layers size={18} />
               </div>
@@ -102,14 +102,14 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.active_groups}
               </span>
-              <span className="ml-1 text-xs text-zinc-500">ta guruh</span>
+              <span className="ml-1 text-xs text-zinc-500">{t('teacher.groupsSuffix')}</span>
             </div>
           </div>
 
           {/* Pending Submissions */}
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-sm transition hover:border-white/15">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-400">Tekshirilmagan vazifalar</span>
+              <span className="text-xs font-medium text-zinc-400">{t('teacher.pendingSubmissions')}</span>
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
                 <Clock size={18} />
               </div>
@@ -118,14 +118,14 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.pending_submissions}
               </span>
-              <span className="ml-1 text-xs text-zinc-500">ta kutilmoqda</span>
+              <span className="ml-1 text-xs text-zinc-500">{t('teacher.pendingSuffix')}</span>
             </div>
           </div>
 
           {/* Completion Rate */}
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-sm transition hover:border-white/15">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-400">O‘rtacha o‘zlashtirish</span>
+              <span className="text-xs font-medium text-zinc-400">{t('teacher.avgCompletion')}</span>
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-muted)] text-[var(--accent-secondary)]">
                 <TrendingUp size={18} />
               </div>
@@ -134,7 +134,7 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.avg_completion_rate}%
               </span>
-              <span className="ml-1 text-xs text-zinc-500">bajarilish darajasi</span>
+              <span className="ml-1 text-xs text-zinc-500">{t('teacher.completionSuffix')}</span>
             </div>
           </div>
         </div>
@@ -144,25 +144,25 @@ export default function TeacherDashboard() {
           {/* Active Groups Preview */}
           <div className="space-y-4 lg:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-zinc-100">Guruhlarim</h2>
+              <h2 className="text-base font-semibold text-zinc-100">{t('teacher.myGroups')}</h2>
               <Link
                 to="/teacher/groups"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-secondary)] transition hover:underline"
               >
-                Barchasini ko‘rish
+                {t('teacher.viewAll')}
                 <ArrowRight size={14} />
               </Link>
             </div>
 
             {groups.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center">
-                <p className="text-sm text-zinc-400">Hozircha hech qanday guruh ochilmagan.</p>
+                <p className="text-sm text-zinc-400">{t('teacher.noGroups')}</p>
                 <Link
                   to="/teacher/groups"
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
                 >
                   <Plus size={15} />
-                  Birinchi guruhni yaratish
+                  {t('teacher.createFirstGroup')}
                 </Link>
               </div>
             ) : (
@@ -189,8 +189,8 @@ export default function TeacherDashboard() {
                       )}
                     </div>
                     <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-3 text-xs text-zinc-500">
-                      <span>{group.students_count} ta o‘quvchi</span>
-                      <span>{group.tasks_count} ta vazifa</span>
+                      <span>{t('teacher.studentCount', { count: group.students_count })}</span>
+                      <span>{t('teacher.taskCount', { count: group.tasks_count })}</span>
                     </div>
                   </Link>
                 ))}
@@ -201,9 +201,9 @@ export default function TeacherDashboard() {
             <div className="mt-6 rounded-2xl border border-white/[0.08] bg-gradient-to-r from-white/[0.02] to-transparent p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-200">Kurslar muharriri (Course Creator)</h3>
+                  <h3 className="text-sm font-semibold text-zinc-200">{t('teacher.courseEditorTitle')}</h3>
                   <p className="mt-1 text-xs text-zinc-400">
-                    O‘z mustaqil video va darsliklaringizni yaratib katalogga e’lon qiling.
+                    {t('teacher.courseEditorHint')}
                   </p>
                 </div>
                 <Link
@@ -211,7 +211,7 @@ export default function TeacherDashboard() {
                   className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
                 >
                   <BookOpenCheck size={16} />
-                  Kurslarni ochish
+                  {t('teacher.openCourses')}
                 </Link>
               </div>
             </div>
@@ -219,12 +219,12 @@ export default function TeacherDashboard() {
 
           {/* Recent Activity Feed */}
           <div className="space-y-4">
-            <h2 className="text-base font-semibold text-zinc-100">So‘nggi faollik</h2>
+            <h2 className="text-base font-semibold text-zinc-100">{t('teacher.recentActivity')}</h2>
 
             <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
               {recentActivity.length === 0 ? (
                 <div className="py-8 text-center text-xs text-zinc-500">
-                  Hozircha hech qanday yangi faollik yo‘q.
+                  {t('teacher.noActivity')}
                 </div>
               ) : (
                 <div className="space-y-4">

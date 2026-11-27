@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { formatDate } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -80,7 +80,7 @@ export default function TeacherGroupDetail() {
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!taskTitle.trim()) {
-      setTaskFormError('Vazifa sarlavhasini kiriting.');
+      setTaskFormError(t('teacher.taskTitleRequired'));
       return;
     }
     setTaskFormError(null);
@@ -98,21 +98,19 @@ export default function TeacherGroupDetail() {
       setIsTaskModalOpen(false);
       void loadTasks(groupId);
     } catch (err: any) {
-      setTaskFormError(err.message || 'Vazifa yaratishda xatolik yuz berdi.');
+      setTaskFormError(err.message || t('teacher.taskCreateError'));
     }
   };
 
   const handleDeleteTask = async (task: Assignment) => {
-    if (window.confirm(`"${task.title}" vazifasini arxivlamoqchimisiz?`)) {
+    if (window.confirm(t('teacher.archiveTaskConfirm', { name: task.title }))) {
       await deleteTask(groupId, task.id);
     }
   };
 
   const handleRemoveStudent = async (student: GroupStudent) => {
     if (
-      window.confirm(
-        `"${student.name}" o‘quvchisini guruhdan chiqarishni tasdiqlaysizmi?`
-      )
+      window.confirm(t('teacher.removeStudentConfirm', { name: student.name }))
     ) {
       await removeStudent(groupId, student.student_id);
       void loadAnalytics(groupId);
@@ -122,7 +120,7 @@ export default function TeacherGroupDetail() {
   if (!currentGroup && isLoading) {
     return (
       <div className="flex h-full items-center justify-center bg-[var(--theme-canvas)]">
-        <div className="text-xs text-zinc-400">Guruh yuklanmoqda...</div>
+        <div className="text-xs text-zinc-400">{t('teacher.groupLoading')}</div>
       </div>
     );
   }
@@ -130,16 +128,16 @@ export default function TeacherGroupDetail() {
   if (!currentGroup) {
     return (
       <div className="flex h-full flex-col items-center justify-center bg-[var(--theme-canvas)] p-6 text-center">
-        <h2 className="text-base font-semibold text-zinc-200">Guruh topilmadi</h2>
+        <h2 className="text-base font-semibold text-zinc-200">{t('teacher.groupNotFound')}</h2>
         <p className="mt-1 text-xs text-zinc-400">
-          Ushbu guruh mavjud emas yoki sizda unga kirish huquqi yo‘q.
+          {t('teacher.groupNotAvailable')}
         </p>
         <Link
           to="/teacher/groups"
           className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-medium text-white"
         >
           <ArrowLeft size={14} />
-          Guruhlarga qaytish
+          {t('teacher.backToGroups')}
         </Link>
       </div>
     );
@@ -155,7 +153,7 @@ export default function TeacherGroupDetail() {
             className="inline-flex items-center gap-1.5 text-xs text-zinc-400 transition hover:text-zinc-200"
           >
             <ArrowLeft size={14} />
-            Barcha guruhlarga qaytish
+            {t('teacher.backToAllGroups')}
           </Link>
 
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -165,7 +163,7 @@ export default function TeacherGroupDetail() {
                   {currentGroup.name}
                 </h1>
                 <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium text-emerald-400">
-                  Faol guruh
+                  {t('teacher.activeGroupBadge')}
                 </span>
               </div>
               {currentGroup.description && (
@@ -177,7 +175,7 @@ export default function TeacherGroupDetail() {
             <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3">
               <div>
                 <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
-                  Taklif kodi
+                  {t('teacher.inviteCode')}
                 </span>
                 <span className="font-mono text-sm font-bold tracking-widest text-[var(--accent-text)]">
                   {currentGroup.invite_code}
@@ -190,12 +188,12 @@ export default function TeacherGroupDetail() {
                 {copiedCode ? (
                   <>
                     <Check size={13} className="text-emerald-400" />
-                    <span className="text-emerald-400">Nusxalandi</span>
+                    <span className="text-emerald-400">{t('teacher.copied')}</span>
                   </>
                 ) : (
                   <>
                     <Copy size={13} />
-                    <span>Nusxalash</span>
+                    <span>{t('teacher.copy')}</span>
                   </>
                 )}
               </button>
@@ -227,7 +225,7 @@ export default function TeacherGroupDetail() {
             }`}
           >
             <BookOpen size={15} />
-            Vazifalar ({tasks.length})
+            {t('teacher.tabTasks', { count: tasks.length })}
           </button>
           <button
             onClick={() => setActiveTab('students')}
@@ -238,7 +236,7 @@ export default function TeacherGroupDetail() {
             }`}
           >
             <Users size={15} />
-            O‘quvchilar ({students.length})
+            {t('teacher.tabStudents', { count: students.length })}
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
@@ -249,7 +247,7 @@ export default function TeacherGroupDetail() {
             }`}
           >
             <Trophy size={15} />
-            Natijalar & Tahlil
+            {t('teacher.tabAnalytics')}
           </button>
         </div>
 
@@ -257,7 +255,7 @@ export default function TeacherGroupDetail() {
         {activeTab === 'tasks' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-zinc-100">Guruh vazifalari</h2>
+              <h2 className="text-base font-semibold text-zinc-100">{t('teacher.groupTasksTitle')}</h2>
               <button
                 onClick={() => {
                   setTaskFormError(null);
@@ -266,7 +264,7 @@ export default function TeacherGroupDetail() {
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white shadow-md transition hover:opacity-90"
               >
                 <Plus size={15} />
-                Yangi vazifa qo‘shish
+                {t('teacher.addNewTask')}
               </button>
             </div>
 
@@ -274,17 +272,17 @@ export default function TeacherGroupDetail() {
               <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
                 <BookOpen size={24} className="mx-auto text-zinc-500" />
                 <h3 className="mt-3 text-sm font-semibold text-zinc-300">
-                  Hozircha vazifalar yo‘q
+                  {t('teacher.noTasksYet')}
                 </h3>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Ushbu guruh o‘quvchilari uchun birinchi topshiriqni yarating.
+                  {t('teacher.noTasksHint')}
                 </p>
                 <button
                   onClick={() => setIsTaskModalOpen(true)}
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
                 >
                   <Plus size={14} />
-                  Vazifa qo‘shish
+                  {t('teacher.addTask')}
                 </button>
               </div>
             ) : (
@@ -298,11 +296,11 @@ export default function TeacherGroupDetail() {
                       <div className="flex items-center gap-3">
                         <h3 className="text-base font-semibold text-zinc-100">{task.title}</h3>
                         <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
-                          Maks: {task.max_score} ball
+                          {t('teacher.maxScoreBadge', { score: task.max_score })}
                         </span>
                         {task.pending_submissions_count > 0 && (
                           <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
-                            {task.pending_submissions_count} ta yangi javob
+                            {t('teacher.newResponses', { count: task.pending_submissions_count })}
                           </span>
                         )}
                       </div>
@@ -317,7 +315,7 @@ export default function TeacherGroupDetail() {
                         {task.deadline && (
                           <span className="flex items-center gap-1.5 text-amber-400/80">
                             <Clock size={13} />
-                            Muddat:{' '}
+                            {t('teacher.dueLabel')}{' '}
                             {formatDate(task.deadline, {
                               month: 'short',
                               day: 'numeric',
@@ -328,11 +326,11 @@ export default function TeacherGroupDetail() {
                         )}
                         <span className="flex items-center gap-1.5">
                           <CheckCircle2 size={13} />
-                          {task.submissions_count} ta topshirilgan
+                          {t('teacher.submittedCount', { count: task.submissions_count })}
                         </span>
                         <span className="flex items-center gap-1.5">
                           <Calendar size={13} />
-                          Yaratilgan: {formatDate(task.created_at)}
+                          {t('teacher.createdLabel')} {formatDate(task.created_at)}
                         </span>
                       </div>
                     </div>
@@ -340,7 +338,7 @@ export default function TeacherGroupDetail() {
                     <div className="flex items-center gap-2 border-t border-white/[0.06] pt-3 sm:border-t-0 sm:pt-0">
                       <button
                         onClick={() => handleDeleteTask(task)}
-                        title="Vazifani arxivlash"
+                        title={t('teacher.archiveTaskTitle')}
                         className="rounded-xl p-2 text-zinc-500 transition hover:bg-white/5 hover:text-red-400"
                       >
                         <Trash2 size={16} />
@@ -349,7 +347,7 @@ export default function TeacherGroupDetail() {
                         to={`/teacher/groups/${groupId}/tasks/${task.id}/submissions`}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/10 hover:text-white"
                       >
-                        Javoblarni ko‘rish ({task.submissions_count})
+                        {t('teacher.viewSubmissions', { count: task.submissions_count })}
                         <ExternalLink size={13} />
                       </Link>
                     </div>
@@ -364,18 +362,18 @@ export default function TeacherGroupDetail() {
         {activeTab === 'students' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-zinc-100">Guruh o‘quvchilari</h2>
-              <span className="text-xs text-zinc-500">{students.length} nafar o‘quvchi</span>
+              <h2 className="text-base font-semibold text-zinc-100">{t('teacher.groupStudentsTitle')}</h2>
+              <span className="text-xs text-zinc-500">{t('teacher.studentsNafar', { count: students.length })}</span>
             </div>
 
             {students.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
                 <Users size={24} className="mx-auto text-zinc-500" />
                 <h3 className="mt-3 text-sm font-semibold text-zinc-300">
-                  Guruhda hali o‘quvchilar yo‘q
+                  {t('teacher.noStudentsYet')}
                 </h3>
                 <p className="mt-1 text-xs text-zinc-500">
-                  O‘quvchilarga guruhning taklif kodini ulashing:
+                  {t('teacher.shareInviteHint')}
                 </p>
                 <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 font-mono text-sm font-bold text-[var(--accent-text)]">
                   {currentGroup.invite_code}
@@ -387,12 +385,12 @@ export default function TeacherGroupDetail() {
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-white/[0.08] bg-white/[0.02] text-zinc-400">
                       <tr>
-                        <th className="px-5 py-3.5 font-medium">O‘quvchi</th>
-                        <th className="px-5 py-3.5 font-medium">Taxallus (Nickname)</th>
-                        <th className="px-5 py-3.5 font-medium">Qo‘shilgan sana</th>
-                        <th className="px-5 py-3.5 font-medium">Bajarilgan vazifalar</th>
-                        <th className="px-5 py-3.5 font-medium">O‘rtacha ball</th>
-                        <th className="px-5 py-3.5 text-right font-medium">Amallar</th>
+                        <th className="px-5 py-3.5 font-medium">{t('teacher.colStudent')}</th>
+                        <th className="px-5 py-3.5 font-medium">{t('teacher.colNickname')}</th>
+                        <th className="px-5 py-3.5 font-medium">{t('teacher.colJoined')}</th>
+                        <th className="px-5 py-3.5 font-medium">{t('teacher.colCompleted')}</th>
+                        <th className="px-5 py-3.5 font-medium">{t('teacher.colAvgScore')}</th>
+                        <th className="px-5 py-3.5 text-right font-medium">{t('teacher.colActions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.04] text-zinc-300">
@@ -425,7 +423,7 @@ export default function TeacherGroupDetail() {
                           </td>
                           <td className="px-5 py-3.5">
                             <span className="font-semibold text-zinc-200">
-                              {student.completed_tasks} ta
+                              {t('teacher.countTa', { count: student.completed_tasks })}
                             </span>
                           </td>
                           <td className="px-5 py-3.5">
@@ -436,7 +434,7 @@ export default function TeacherGroupDetail() {
                           <td className="px-5 py-3.5 text-right">
                             <button
                               onClick={() => handleRemoveStudent(student)}
-                              title="Guruhdan chiqarish"
+                              title={t('teacher.removeStudentTitle')}
                               className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-red-400"
                             >
                               <UserX size={15} />
@@ -457,36 +455,36 @@ export default function TeacherGroupDetail() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
-                <span className="text-xs text-zinc-400">Guruh o‘quvchilari</span>
+                <span className="text-xs text-zinc-400">{t('teacher.groupStudentsTitle')}</span>
                 <p className="mt-2 text-2xl font-bold text-zinc-100">
-                  {analytics?.total_students ?? students.length} nafar
+                  {t('teacher.countNafar', { count: analytics?.total_students ?? students.length })}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
-                <span className="text-xs text-zinc-400">Jami e’lon qilingan vazifalar</span>
+                <span className="text-xs text-zinc-400">{t('teacher.totalTasksLabel')}</span>
                 <p className="mt-2 text-2xl font-bold text-zinc-100">
-                  {analytics?.total_tasks ?? tasks.length} ta
+                  {t('teacher.countTa', { count: analytics?.total_tasks ?? tasks.length })}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
-                <span className="text-xs text-zinc-400">Maksimal to‘plash mumkin bo‘lgan ball</span>
+                <span className="text-xs text-zinc-400">{t('teacher.maxPossibleLabel')}</span>
                 <p className="mt-2 text-2xl font-bold text-[var(--accent-text)]">
-                  {analytics?.max_possible_score ?? 0} ball
+                  {t('teacher.countBall', { count: analytics?.max_possible_score ?? 0 })}
                 </p>
               </div>
             </div>
 
             <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
               <h3 className="text-sm font-semibold text-zinc-200">
-                O‘zlashtirish reytingi (Leaderboard)
+                {t('teacher.leaderboardTitle')}
               </h3>
               <p className="mt-1 text-xs text-zinc-400">
-                O‘quvchilarning umumiy to‘plagan ballari va vazifalarni bajarish foizi.
+                {t('teacher.leaderboardHint')}
               </p>
 
               {!analytics?.leaderboard || analytics.leaderboard.length === 0 ? (
                 <div className="py-8 text-center text-xs text-zinc-500">
-                  Hozircha reyting ma’lumotlari shakllanmagan.
+                  {t('teacher.noRatingYet')}
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
@@ -512,7 +510,7 @@ export default function TeacherGroupDetail() {
                         <div>
                           <p className="text-xs font-semibold text-zinc-200">{item.name}</p>
                           <p className="text-[11px] text-zinc-500">
-                            {item.tasks_completed} / {item.total_tasks} ta vazifa bajarildi
+                            {t('teacher.tasksCompletedLine', { completed: item.tasks_completed, total: item.total_tasks })}
                           </p>
                         </div>
                       </div>
@@ -521,7 +519,7 @@ export default function TeacherGroupDetail() {
                         {/* Progress Bar */}
                         <div className="hidden w-32 sm:block">
                           <div className="flex justify-between text-[10px] text-zinc-500">
-                            <span>O‘zlashtirish</span>
+                            <span>{t('teacher.masteryLabel')}</span>
                             <span>{item.completion_percentage}%</span>
                           </div>
                           <div className="mt-1 h-1.5 w-full rounded-full bg-white/10">
@@ -539,7 +537,7 @@ export default function TeacherGroupDetail() {
                           </span>
                           <span className="text-xs text-zinc-500">
                             {' '}
-                            / {item.max_possible_score} ball
+                            {t('teacher.ballOfMax', { count: item.max_possible_score })}
                           </span>
                         </div>
                       </div>
@@ -556,7 +554,7 @@ export default function TeacherGroupDetail() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
             <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#121214] p-6 shadow-2xl">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-zinc-100">Yangi vazifa qo‘shish</h3>
+                <h3 className="text-base font-semibold text-zinc-100">{t('teacher.addNewTask')}</h3>
                 <button
                   onClick={() => setIsTaskModalOpen(false)}
                   className="rounded-lg p-1 text-zinc-500 hover:text-zinc-300"
@@ -574,12 +572,12 @@ export default function TeacherGroupDetail() {
               <form onSubmit={handleCreateTask} className="mt-4 space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Vazifa sarlavhasi <span className="text-[var(--accent)]">*</span>
+                    {t('teacher.taskTitleLabel')} <span className="text-[var(--accent)]">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Masalan: 3-dars: REST API yaratish"
+                    placeholder={t('teacher.taskTitlePlaceholder')}
                     value={taskTitle}
                     onChange={(e) => setTaskTitle(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-zinc-100 outline-none transition focus:border-[var(--accent-border)]"
@@ -588,11 +586,11 @@ export default function TeacherGroupDetail() {
 
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Topshiriq ko‘rsatmalari (Markdown qo‘llab-quvvatlaydi)
+                    {t('teacher.instructionsLabel')}
                   </label>
                   <textarea
                     rows={4}
-                    placeholder="Vazifa talablari, havola yoki fayllar bo‘yicha ko‘rsatma..."
+                    placeholder={t('teacher.instructionsPlaceholder')}
                     value={taskInstructions}
                     onChange={(e) => setTaskInstructions(e.target.value)}
                     className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-zinc-100 outline-none transition focus:border-[var(--accent-border)]"
@@ -602,7 +600,7 @@ export default function TeacherGroupDetail() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-medium text-zinc-300">
-                      Maksimal ball
+                      {t('teacher.maxScoreLabel')}
                     </label>
                     <input
                       type="number"
@@ -616,7 +614,7 @@ export default function TeacherGroupDetail() {
 
                   <div>
                     <label className="block text-xs font-medium text-zinc-300">
-                      Topshirish muddati (Deadline)
+                      {t('teacher.deadlineLabel')}
                     </label>
                     <input
                       type="datetime-local"
@@ -633,14 +631,14 @@ export default function TeacherGroupDetail() {
                     onClick={() => setIsTaskModalOpen(false)}
                     className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10"
                   >
-                    Bekor qilish
+                    {t('teacher.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
                     className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-lg transition hover:opacity-90 disabled:opacity-50"
                   >
-                    {isSaving ? 'Saqlanmoqda...' : 'Vazifani e’lon qilish'}
+                    {isSaving ? t('teacher.saving') : t('teacher.publishTask')}
                   </button>
                 </div>
               </form>

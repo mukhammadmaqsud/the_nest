@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { formatDate } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -63,7 +63,7 @@ export default function TeacherSubmissions() {
 
     const max = currentTask?.max_score ?? 100;
     if (gradeScore < 0 || gradeScore > max) {
-      setGradeError(`Ball 0 dan ${max} gacha bo‘lishi kerak.`);
+      setGradeError(t('teacher.scoreRangeError', { max }));
       return;
     }
 
@@ -74,7 +74,7 @@ export default function TeacherSubmissions() {
       });
       setSelectedSub(null);
     } catch (err: any) {
-      setGradeError(err.message || 'Bahoni saqlashda xatolik yuz berdi.');
+      setGradeError(err.message || t('teacher.gradeSaveError'));
     }
   };
 
@@ -94,19 +94,19 @@ export default function TeacherSubmissions() {
             className="inline-flex items-center gap-1.5 text-xs text-zinc-400 transition hover:text-zinc-200"
           >
             <ArrowLeft size={14} />
-            Guruh sahifasiga qaytish
+            {t('teacher.backToGroup')}
           </Link>
 
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <span className="text-xs uppercase tracking-wider text-[var(--accent-secondary)]">
-                Vazifa javoblari
+                {t('teacher.taskResponsesLabel')}
               </span>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
-                {currentTask?.title || 'Vazifa topshiriqlari'}
+                {currentTask?.title || t('teacher.defaultTaskTitle')}
               </h1>
               <p className="mt-1 text-xs text-zinc-400">
-                Maksimal ball: <span className="font-semibold text-zinc-200">{currentTask?.max_score ?? 100} ball</span>
+                {t('teacher.maxScorePrefix')} <span className="font-semibold text-zinc-200">{t('teacher.countBall', { count: currentTask?.max_score ?? 100 })}</span>
               </p>
             </div>
 
@@ -120,7 +120,7 @@ export default function TeacherSubmissions() {
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                Barchasi ({submissions.length})
+                {t('teacher.filterAll', { count: submissions.length })}
               </button>
               <button
                 onClick={() => setFilter('pending')}
@@ -130,7 +130,7 @@ export default function TeacherSubmissions() {
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                Kutilmoqda ({submissions.filter((s) => s.status === 'PENDING').length})
+                {t('teacher.filterPending', { count: submissions.filter((s) => s.status === 'PENDING').length })}
               </button>
               <button
                 onClick={() => setFilter('graded')}
@@ -140,7 +140,7 @@ export default function TeacherSubmissions() {
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                Baholangan ({submissions.filter((s) => s.status === 'GRADED').length})
+                {t('teacher.filterGraded', { count: submissions.filter((s) => s.status === 'GRADED').length })}
               </button>
             </div>
           </div>
@@ -173,12 +173,12 @@ export default function TeacherSubmissions() {
           <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
             <FileText size={24} className="mx-auto text-zinc-500" />
             <h3 className="mt-3 text-sm font-semibold text-zinc-300">
-              Hech qanday topshiriq topilmadi
+              {t('teacher.noSubmissionsTitle')}
             </h3>
             <p className="mt-1 text-xs text-zinc-500">
               {filter === 'pending'
-                ? 'Hozircha tekshirilmagan yangi topshiriqlar yo‘q.'
-                : 'O‘quvchilar tomonidan hali bu vazifaga javob yuborilmagan.'}
+                ? t('teacher.noPendingSubs')
+                : t('teacher.noSubsYet')}
             </p>
           </div>
         ) : (
@@ -211,7 +211,7 @@ export default function TeacherSubmissions() {
                       </div>
                       <span className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
                         <Clock size={12} />
-                        Topshirildi:{' '}
+                        {t('teacher.submittedLabel')}{' '}
                         {formatDate(sub.submitted_at, {
                           month: 'short',
                           day: 'numeric',
@@ -234,12 +234,12 @@ export default function TeacherSubmissions() {
                       {sub.status === 'GRADED' ? (
                         <>
                           <CheckCircle2 size={13} />
-                          {sub.score} / {sub.max_score} ball
+                          {t('teacher.scoreOfMax', { score: sub.score ?? '', max: sub.max_score })}
                         </>
                       ) : (
                         <>
                           <Clock size={13} />
-                          Kutilmoqda
+                          {t('teacher.statusPending')}
                         </>
                       )}
                     </span>
@@ -248,7 +248,7 @@ export default function TeacherSubmissions() {
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white shadow-md transition hover:opacity-90"
                     >
                       <Award size={13} />
-                      {sub.status === 'GRADED' ? 'Bahoni o‘zgartirish' : 'Baholash'}
+                      {sub.status === 'GRADED' ? t('teacher.changeGrade') : t('teacher.grade')}
                     </button>
                   </div>
                 </div>
@@ -256,9 +256,9 @@ export default function TeacherSubmissions() {
                 {/* Submission Content */}
                 <div className="mt-4 rounded-xl border border-white/[0.04] bg-white/[0.02] p-4 text-xs leading-relaxed text-zinc-200">
                   <span className="mb-1 block text-[10px] uppercase tracking-wider text-zinc-500">
-                    O‘quvchi javobi
+                    {t('teacher.studentAnswerLabel')}
                   </span>
-                  <div className="whitespace-pre-wrap">{sub.content || 'Matn kiritilmagan.'}</div>
+                  <div className="whitespace-pre-wrap">{sub.content || t('teacher.noContent')}</div>
 
                   {sub.file_url && (
                     <div className="mt-3">
@@ -268,7 +268,7 @@ export default function TeacherSubmissions() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-secondary)] underline hover:opacity-80"
                       >
-                        Ilova qilingan havola / fayl
+                        {t('teacher.attachmentLink')}
                         <ExternalLink size={12} />
                       </a>
                     </div>
@@ -280,7 +280,7 @@ export default function TeacherSubmissions() {
                   <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-500/10 bg-emerald-500/[0.03] p-3 text-xs text-zinc-300">
                     <MessageSquare size={14} className="mt-0.5 shrink-0 text-emerald-400" />
                     <div>
-                      <span className="font-semibold text-emerald-400">Ustoz izohi:</span>{' '}
+                      <span className="font-semibold text-emerald-400">{t('teacher.teacherFeedbackLabel')}</span>{' '}
                       {sub.feedback}
                     </div>
                   </div>
@@ -296,8 +296,8 @@ export default function TeacherSubmissions() {
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121214] p-6 shadow-2xl">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-zinc-100">Vazifani baholash</h3>
-                  <p className="text-xs text-zinc-400">{selectedSub.student_name} javobi</p>
+                  <h3 className="text-base font-semibold text-zinc-100">{t('teacher.gradeModalTitle')}</h3>
+                  <p className="text-xs text-zinc-400">{t('teacher.answerOfStudent', { name: selectedSub.student_name })}</p>
                 </div>
                 <button
                   onClick={() => setSelectedSub(null)}
@@ -316,7 +316,7 @@ export default function TeacherSubmissions() {
               <form onSubmit={handleGradeSubmit} className="mt-4 space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Qo‘yiladigan ball (Maksimal: {currentTask?.max_score ?? 100})
+                    {t('teacher.scoreInputLabel', { max: currentTask?.max_score ?? 100 })}
                   </label>
                   <input
                     type="number"
@@ -331,11 +331,11 @@ export default function TeacherSubmissions() {
 
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Izoh / Feedback (ixtiyoriy)
+                    {t('teacher.feedbackLabel')}
                   </label>
                   <textarea
                     rows={4}
-                    placeholder="O‘quvchiga tavsiyalar, kamchiliklar yoki rag‘batlantiruvchi so‘zlar..."
+                    placeholder={t('teacher.feedbackPlaceholder')}
                     value={gradeFeedback}
                     onChange={(e) => setGradeFeedback(e.target.value)}
                     className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-zinc-100 outline-none transition focus:border-[var(--accent-border)]"
@@ -348,14 +348,14 @@ export default function TeacherSubmissions() {
                     onClick={() => setSelectedSub(null)}
                     className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10"
                   >
-                    Bekor qilish
+                    {t('teacher.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
                     className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-lg transition hover:opacity-90 disabled:opacity-50"
                   >
-                    {isSaving ? 'Saqlanmoqda...' : 'Bahoni tasdiqlash'}
+                    {isSaving ? t('teacher.saving') : t('teacher.confirmGrade')}
                   </button>
                 </div>
               </form>
