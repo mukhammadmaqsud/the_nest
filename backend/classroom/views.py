@@ -739,6 +739,14 @@ class StudentClassDiscoveryView(APIView):
                     ),
                     distinct=True,
                 ),
+                lessons_count=Count(
+                    'lessons',
+                    filter=Q(
+                        lessons__status=GroupLesson.Status.PUBLISHED,
+                        lessons__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
             )
         )
         public_rows = base.filter(visibility=StudyGroup.Visibility.PUBLIC)
@@ -765,6 +773,7 @@ class StudentClassDiscoveryView(APIView):
             'teacher_name': getattr(g.teacher.profile, 'name', g.teacher.email),
             'students_count': g.students_count,
             'tasks_count': g.tasks_count,
+            'lessons_count': g.lessons_count,
             'join_mode': g.join_mode,
             'visibility': g.visibility,
             'my_status': mine.get(g.id, 'NONE'),

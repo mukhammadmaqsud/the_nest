@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ClipboardList, Clock3, GraduationCap, KeyRound, Lock, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ClipboardList, Clock3, GraduationCap, KeyRound, Lock, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/i18n';
 import { buttonClass, courseError, secondaryClass } from '@/modules/courses/courseStyles';
@@ -198,6 +198,7 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
             {row.description && <p className="mt-1.5 line-clamp-1 text-xs leading-5 text-zinc-400">{row.description}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
               <span className="inline-flex items-center gap-1"><Users size={12} />{t('classes.studentsChip', { count: row.students_count })}</span>
+              <span className="inline-flex items-center gap-1"><BookOpen size={12} />{t('classes.lessonsChip', { count: row.lessons_count })}</span>
               <span className="inline-flex items-center gap-1"><ClipboardList size={12} />{t('classes.tasksChip', { count: row.tasks_count })}</span>
             </div>
           </div>

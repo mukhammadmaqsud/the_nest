@@ -51,6 +51,7 @@ export interface PublicClass {
   teacher_name: string;
   students_count: number;
   tasks_count: number;
+  lessons_count: number;
   join_mode: 'IMMEDIATE' | 'REQUEST';
   visibility: 'PUBLIC' | 'PRIVATE';
   my_status: 'NONE' | 'ACTIVE' | 'PENDING' | 'REJECTED';

@@ -707,8 +707,11 @@ class ClassContentTests(TestCase):
             teacher=self.teacher, name='Yopiq IELTS', invite_code='IELTS999',
         )
         self.client.force_authenticate(user=self.student)
+        GroupLesson.objects.create(group=public_group, title='Chiqqan dars', status=GroupLesson.Status.PUBLISHED)
+        GroupLesson.objects.create(group=public_group, title='Qoralama dars', status=GroupLesson.Status.DRAFT)
         rows = self.client.get('/api/student/classes/?q=english').data
         self.assertEqual([row['id'] for row in rows], [public_group.id])
+        self.assertEqual(rows[0]['lessons_count'], 1)
         # A private class never surfaces by name; only its exact code unlocks it.
         self.assertEqual(self.client.get('/api/student/classes/?q=yopiq').data, [])
         rows = self.client.get('/api/student/classes/?q=IELTS999').data
