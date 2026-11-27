@@ -1743,6 +1743,7 @@
   "teacher.todoUpdate": "Update",
   "teacher.todoDeleteConfirm": "Delete this day's to-do board?",
   "teacher.todoItemsRequired": "Add at least one item.",
+  "teacher.todoDayExists": "This day already has a to-do board. Edit it instead.",
   "teacher.todoPointsTotal": "{points} pts",
   "teacher.todoCompletedCount": "{count} done"
 }

@@ -633,6 +633,7 @@ class ClassContentTests(TestCase):
             'day': '2026-11-27', 'items': [{'text': 'Takror'}],
         }, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['code'], 'todo_day_exists')
 
         self.client.force_authenticate(user=self.student)
         rows = self.client.get(f'{self.sbase}/todo-days/').data

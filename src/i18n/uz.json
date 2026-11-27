@@ -1743,6 +1743,7 @@
   "teacher.todoUpdate": "Yangilash",
   "teacher.todoDeleteConfirm": "Bu kunning vazifalar ro‘yxatini o‘chirasizmi?",
   "teacher.todoItemsRequired": "Kamida bitta band kiriting.",
+  "teacher.todoDayExists": "Bu sana uchun vazifalar ro‘yxati allaqachon mavjud. Uni tahrirlang.",
   "teacher.todoPointsTotal": "{points} ball",
   "teacher.todoCompletedCount": "{count} o‘quvchi bajardi"
 }

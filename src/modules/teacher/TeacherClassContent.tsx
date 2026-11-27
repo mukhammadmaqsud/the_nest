@@ -35,6 +35,12 @@ function isHttps(value: string) {
   return value.trim().startsWith('https://');
 }
 
+// Server-side clashes carry a machine code; everything else keeps the mapped message.
+function contentError(failure: any): string {
+  if (failure?.details?.code === 'todo_day_exists') return t('teacher.todoDayExists');
+  return failure?.message || t('teacher.lessonSaveFailed');
+}
+
 function LessonsPanel({ groupId }: { groupId: number }) {
   const [lessons, setLessons] = useState<TeacherLesson[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -103,7 +109,7 @@ function LessonsPanel({ groupId }: { groupId: number }) {
       resetForm();
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     } finally {
       setSaving(false);
     }
@@ -117,7 +123,7 @@ function LessonsPanel({ groupId }: { groupId: number }) {
       });
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     }
   };
 
@@ -128,7 +134,7 @@ function LessonsPanel({ groupId }: { groupId: number }) {
       await classContentApi.deleteLesson(groupId, lesson.id);
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     }
   };
 
@@ -259,7 +265,7 @@ function HandoutsPanel({ groupId }: { groupId: number }) {
       setFormOpen(false);
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     } finally {
       setSaving(false);
     }
@@ -271,7 +277,7 @@ function HandoutsPanel({ groupId }: { groupId: number }) {
       await classContentApi.deleteHandout(groupId, handout.id);
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     }
   };
 
@@ -387,7 +393,7 @@ function TodosPanel({ groupId }: { groupId: number }) {
       resetForm();
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     } finally {
       setSaving(false);
     }
@@ -399,7 +405,7 @@ function TodosPanel({ groupId }: { groupId: number }) {
       await classContentApi.deleteTodoDay(groupId, day.id);
       setTick((value) => value + 1);
     } catch (failure: any) {
-      setError(failure?.message || t('teacher.lessonSaveFailed'));
+      setError(contentError(failure));
     }
   };
 

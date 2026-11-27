@@ -1059,7 +1059,10 @@ class TeacherGroupTodoDayListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         day_value = serializer.validated_data.get('day') or timezone.localdate()
         if GroupTodoDay.objects.filter(group=group, day=day_value).exists():
-            raise ValidationError("Bu sana uchun vazifalar ro'yxati allaqachon mavjud. Uni tahrirlang.")
+            raise ValidationError({
+                'detail': "Bu sana uchun vazifalar ro'yxati allaqachon mavjud. Uni tahrirlang.",
+                'code': 'todo_day_exists',
+            })
         with transaction.atomic():
             day = GroupTodoDay.objects.create(
                 group=group, day=day_value, title=serializer.validated_data['title'],
@@ -1096,7 +1099,10 @@ class TeacherGroupTodoDayDetailView(APIView):
         if 'day' in data and data['day'] != day.day:
             clash = GroupTodoDay.objects.filter(group=day.group, day=data['day']).exclude(pk=day.pk).exists()
             if clash:
-                raise ValidationError("Bu sana uchun vazifalar ro'yxati allaqachon mavjud.")
+                raise ValidationError({
+                    'detail': "Bu sana uchun vazifalar ro'yxati allaqachon mavjud.",
+                    'code': 'todo_day_exists',
+                })
             day.day = data['day']
         if 'title' in data:
             day.title = data['title']
