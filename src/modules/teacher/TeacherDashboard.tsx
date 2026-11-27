@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { formatDate } from '@/i18n';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -246,7 +247,7 @@ export default function TeacherDashboard() {
                         <p className="truncate text-xs font-medium text-zinc-200">{act.title}</p>
                         <p className="truncate text-[11px] text-zinc-500">{act.subtitle}</p>
                         <p className="mt-1 text-[10px] text-zinc-600">
-                          {new Date(act.timestamp).toLocaleDateString('uz-UZ', {
+                          {formatDate(act.timestamp, {
                             month: 'short',
                             day: 'numeric',
                             hour: '2-digit',

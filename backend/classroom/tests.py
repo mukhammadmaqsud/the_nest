@@ -330,3 +330,51 @@ class ClassroomTestCase(TestCase):
         group.save()
         res = self.client.post(url, {'content': 'again'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class TeacherDashboardCompletionRateTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.teacher = User.objects.create_user(
+            username='dash_teacher', email='dash_teacher@anordesk.uz', password='Password123!',
+        )
+        Profile.objects.create(user=self.teacher, name='Ustoz', nickname='dash_teacher', role=Profile.Role.TEACHER)
+        self.in_group_student = User.objects.create_user(
+            username='dash_student_1', email='dash_student_1@anordesk.uz', password='Password123!',
+        )
+        Profile.objects.create(user=self.in_group_student, name='Talaba 1', nickname='dash_s1', role=Profile.Role.STUDENT)
+        self.ghost_student = User.objects.create_user(
+            username='dash_student_2', email='dash_student_2@anordesk.uz', password='Password123!',
+        )
+        Profile.objects.create(user=self.ghost_student, name='Talaba 2', nickname='dash_s2', role=Profile.Role.STUDENT)
+
+    def test_completion_rate_counts_only_published_tasks_of_active_groups_for_active_members(self):
+        active_group = StudyGroup.objects.create(teacher=self.teacher, name='Faol guruh')
+        archived_group = StudyGroup.objects.create(
+            teacher=self.teacher, name='Arxiv guruh', status=StudyGroup.Status.ARCHIVED,
+        )
+        GroupMembership.objects.create(group=active_group, student=self.in_group_student)
+        second_member = User.objects.create_user(
+            username='dash_student_3', email='dash_student_3@anordesk.uz', password='Password123!',
+        )
+        Profile.objects.create(user=second_member, name='Talaba 3', nickname='dash_s3', role=Profile.Role.STUDENT)
+        GroupMembership.objects.create(group=active_group, student=second_member)
+        active_task = Assignment.objects.create(group=active_group, teacher=self.teacher, title='Vazifa 1')
+        archived_task = Assignment.objects.create(
+            group=archived_group, teacher=self.teacher, title='Arxiv vazifa',
+        )
+        Submission.objects.create(assignment=active_task, student=self.in_group_student)
+        Submission.objects.create(assignment=archived_task, student=second_member)
+        Submission.objects.create(assignment=active_task, student=self.ghost_student)
+
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.get('/api/teacher/dashboard/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        # Expected = 1 published task x 2 active members = 2; in-scope submissions = 1.
+        self.assertEqual(res.data['kpis']['avg_completion_rate'], 50.0)
+
+    def test_completion_rate_zero_without_expected_submissions(self):
+        StudyGroup.objects.create(teacher=self.teacher, name='Bo‘sh guruh')
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.get('/api/teacher/dashboard/')
+        self.assertEqual(res.data['kpis']['avg_completion_rate'], 0.0)

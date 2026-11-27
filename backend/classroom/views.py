@@ -1,4 +1,4 @@
-from django.db.models import Count, Q, Avg, Sum, F, Prefetch
+from django.db.models import Count, Q, Avg, Sum, F, Prefetch, Exists, OuterRef
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -53,27 +53,51 @@ class TeacherDashboardView(APIView):
             is_deleted=False,
         ).count()
 
-        # Average completion rate
-        total_assignments = Assignment.objects.filter(
-            group__teacher=user,
-            group__status=StudyGroup.Status.ACTIVE,
-            status=Assignment.Status.PUBLISHED,
-            is_deleted=False,
-        ).count()
-
-        total_memberships = GroupMembership.objects.filter(
-            group__teacher=user,
-            group__status=StudyGroup.Status.ACTIVE,
+        # Average completion rate: numerator and denominator share one scope
+        # (published assignments x active members, within active groups only).
+        expected_submissions = sum(
+            group.assignment_count * group.member_count
+            for group in StudyGroup.objects.filter(
+                teacher=user,
+                status=StudyGroup.Status.ACTIVE,
+            ).annotate(
+                assignment_count=Count(
+                    'assignments',
+                    distinct=True,
+                    filter=Q(
+                        assignments__status=Assignment.Status.PUBLISHED,
+                        assignments__is_deleted=False,
+                    ),
+                ),
+                member_count=Count(
+                    'memberships',
+                    distinct=True,
+                    filter=Q(
+                        memberships__status=GroupMembership.Status.ACTIVE,
+                        memberships__is_deleted=False,
+                    ),
+                ),
+            )
+        )
+        active_membership = GroupMembership.objects.filter(
+            group=OuterRef('assignment__group'),
+            student=OuterRef('student'),
             status=GroupMembership.Status.ACTIVE,
             is_deleted=False,
-        ).count()
-
-        expected_submissions = total_assignments * total_memberships
-        actual_submissions = Submission.objects.filter(
-            assignment__group__teacher=user,
-            assignment__is_deleted=False,
-            is_deleted=False,
-        ).count()
+        )
+        actual_submissions = (
+            Submission.objects.filter(
+                assignment__group__teacher=user,
+                assignment__group__status=StudyGroup.Status.ACTIVE,
+                assignment__group__is_deleted=False,
+                assignment__status=Assignment.Status.PUBLISHED,
+                assignment__is_deleted=False,
+                is_deleted=False,
+            )
+            .annotate(has_membership=Exists(active_membership))
+            .filter(has_membership=True)
+            .count()
+        )
 
         avg_completion_rate = (
             round((actual_submissions / expected_submissions) * 100, 1)

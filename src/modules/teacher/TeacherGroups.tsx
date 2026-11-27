@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatDate } from '@/i18n';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -237,7 +238,7 @@ export default function TeacherGroups() {
                 <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-3">
                   <span className="flex items-center gap-1 text-[11px] text-zinc-500">
                     <Calendar size={12} />
-                    {new Date(group.created_at).toLocaleDateString('uz-UZ')}
+                    {formatDate(group.created_at)}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button

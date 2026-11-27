@@ -67,6 +67,7 @@ jobs:
       - run: node tests/writing-viewport.mjs
       - run: node tests/learning.mjs
       - run: node tests/student-classroom.mjs
+      - run: node tests/teacher-gate.mjs
       - run: node tests/messenger.mjs
       - run: node tests/chat-app.mjs
       - run: node tests/app-updates.mjs

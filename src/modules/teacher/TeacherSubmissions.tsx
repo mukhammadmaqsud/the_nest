@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatDate } from '@/i18n';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -211,7 +212,7 @@ export default function TeacherSubmissions() {
                       <span className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
                         <Clock size={12} />
                         Topshirildi:{' '}
-                        {new Date(sub.submitted_at).toLocaleDateString('uz-UZ', {
+                        {formatDate(sub.submitted_at, {
                           month: 'short',
                           day: 'numeric',
                           hour: '2-digit',

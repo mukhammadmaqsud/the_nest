@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatDate } from '@/i18n';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -317,7 +318,7 @@ export default function TeacherGroupDetail() {
                           <span className="flex items-center gap-1.5 text-amber-400/80">
                             <Clock size={13} />
                             Muddat:{' '}
-                            {new Date(task.deadline).toLocaleDateString('uz-UZ', {
+                            {formatDate(task.deadline, {
                               month: 'short',
                               day: 'numeric',
                               hour: '2-digit',
@@ -331,7 +332,7 @@ export default function TeacherGroupDetail() {
                         </span>
                         <span className="flex items-center gap-1.5">
                           <Calendar size={13} />
-                          Yaratilgan: {new Date(task.created_at).toLocaleDateString('uz-UZ')}
+                          Yaratilgan: {formatDate(task.created_at)}
                         </span>
                       </div>
                     </div>
@@ -420,7 +421,7 @@ export default function TeacherGroupDetail() {
                             @{student.nickname || 'anon'}
                           </td>
                           <td className="px-5 py-3.5 text-zinc-500">
-                            {new Date(student.joined_at).toLocaleDateString('uz-UZ')}
+                            {formatDate(student.joined_at)}
                           </td>
                           <td className="px-5 py-3.5">
                             <span className="font-semibold text-zinc-200">

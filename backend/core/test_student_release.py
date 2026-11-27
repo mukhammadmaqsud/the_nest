@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 from .models import Profile, GoogleIdentity, Workspace, RubyConversation, RubyStudyTurn, RubyDailyUsage, RubyServiceUsage
 from .ruby_ai import reserve_request
 from .test_ruby_ai import result
-from .views import session_response
+from .views import session_response, user_data
 
 
 CACHE = {alias: {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': f'student-release-{alias}'} for alias in ('default', 'messenger')}
@@ -163,6 +163,12 @@ class StudentOnlyAccessTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(self.client.get('/api/auth/google/config/').data['teacherRegistrationOpen'])
         self.assertFalse(get_user_model().objects.filter(email='newteacher@example.invalid').exists())
+
+    def test_user_data_exposes_teacher_mode_flag_for_frontend_gate(self):
+        self.assertFalse(user_data(self.teacher)['teacherModeEnabled'])
+        with override_settings(TEACHER_MODE_ENABLED=True):
+            self.assertTrue(user_data(self.teacher)['teacherModeEnabled'])
+            self.assertTrue(session_response(self.teacher).data['user']['teacherModeEnabled'])
 
     @override_settings(OWNER_CONSOLE_EMAILS=['pausedteacher@gmail.com'])
     def test_owner_console_exception_does_not_reenable_teacher_application(self):
