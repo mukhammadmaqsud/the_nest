@@ -16,6 +16,8 @@ class StudyGroupSerializer(serializers.ModelSerializer):
             'description',
             'invite_code',
             'status',
+            'visibility',
+            'join_mode',
             'created_at',
             'updated_at',
             'students_count',

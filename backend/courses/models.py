@@ -1,4 +1,6 @@
 from decimal import Decimal
+import secrets
+import string
 
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVector
@@ -34,11 +36,25 @@ class CourseQuerySet(models.QuerySet):
         return self.filter(status='PUBLISHED', published_at__lte=timezone.now())
 
 
+def generate_course_access_code():
+    alphabet = string.ascii_uppercase + string.digits
+    clean_alphabet = ''.join(c for c in alphabet if c not in 'OI01')
+    return ''.join(secrets.choice(clean_alphabet) for _ in range(8))
+
+
 class Course(TimestampedModel):
     class Status(models.TextChoices):
         DRAFT = 'DRAFT', 'Draft'
         PUBLISHED = 'PUBLISHED', 'Published'
         ARCHIVED = 'ARCHIVED', 'Archived'
+
+    class Visibility(models.TextChoices):
+        PUBLIC = 'PUBLIC', 'Public'
+        PRIVATE = 'PRIVATE', 'Private'
+
+    class JoinMode(models.TextChoices):
+        IMMEDIATE = 'IMMEDIATE', 'Immediate enrollment'
+        REQUEST = 'REQUEST', 'Teacher approval required'
 
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='authored_courses',
@@ -58,9 +74,21 @@ class Course(TimestampedModel):
     price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'), validators=[MinValueValidator(0)])
     currency = models.CharField(max_length=3, default='UZS', validators=[CURRENCY_CODE])
     status = models.CharField(max_length=9, choices=Status.choices, default=Status.DRAFT)
+    # Private courses never appear in the catalog; the access code opens them directly.
+    visibility = models.CharField(max_length=7, choices=Visibility.choices, default=Visibility.PUBLIC, db_index=True)
+    join_mode = models.CharField(max_length=9, choices=JoinMode.choices, default=JoinMode.IMMEDIATE)
+    access_code = models.CharField(max_length=16, blank=True, db_index=True)
     published_at = models.DateTimeField(null=True, blank=True)
 
     objects = CourseQuerySet.as_manager()
+
+    def save(self, *args, **kwargs):
+        if not self.access_code:
+            code = generate_course_access_code()
+            while Course.objects.filter(access_code=code).exists():
+                code = generate_course_access_code()
+            self.access_code = code
+        super().save(*args, **kwargs)
 
     class Meta:
         indexes = [
@@ -73,8 +101,11 @@ class Course(TimestampedModel):
         ]
         constraints = [
             models.CheckConstraint(condition=Q(price__gte=0), name='course_price_nonnegative'),
+            models.UniqueConstraint(fields=['access_code'], name='course_access_code_uniq'),
             models.CheckConstraint(condition=Q(currency__regex=r'^[A-Z]{3}$'), name='course_currency_code'),
             models.CheckConstraint(condition=Q(status__in=['DRAFT', 'PUBLISHED', 'ARCHIVED']), name='course_status_valid'),
+            models.CheckConstraint(condition=Q(visibility__in=['PUBLIC', 'PRIVATE']), name='course_visibility_valid'),
+            models.CheckConstraint(condition=Q(join_mode__in=['IMMEDIATE', 'REQUEST']), name='course_join_mode_valid'),
             models.CheckConstraint(
                 condition=~Q(status='PUBLISHED') | Q(published_at__isnull=False),
                 name='course_published_has_date',
@@ -177,16 +208,52 @@ class EnrollmentQuerySet(models.QuerySet):
         # Free access has no purchase. Purchased access still checks both receipt
         # relationships, even when model validation was bypassed by a bulk write.
         return self.filter(learner=user, status='ACTIVE').filter(
-            Q(access_source='FREE', purchase__isnull=True)
+            Q(access_source__in=('FREE', 'CODE', 'APPROVAL'), purchase__isnull=True)
             | Q(access_source='PURCHASE', purchase__status='PAID',
                 purchase__buyer=F('learner'), purchase__course=F('course')),
         )
+
+
+class CourseApplication(TimestampedModel):
+    """Join request for a REQUEST-mode public course; teacher decides."""
+
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', 'Pending'
+        APPROVED = 'APPROVED', 'Approved'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='applications', db_index=False)
+    applicant = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='course_applications', db_index=False,
+    )
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING, db_index=True)
+    note = models.CharField(max_length=500, blank=True)
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='reviewed_course_applications',
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['course', 'applicant'], condition=Q(status='PENDING'),
+                name='application_course_applicant_pending_uniq',
+            ),
+            models.CheckConstraint(condition=Q(status__in=['PENDING', 'APPROVED', 'REJECTED']), name='application_status_valid'),
+        ]
+
+    def __str__(self):
+        return f'{self.applicant_id} -> {self.course_id} ({self.status})'
 
 
 class Enrollment(TimestampedModel):
     class AccessSource(models.TextChoices):
         PURCHASE = 'PURCHASE', 'Purchase'
         FREE = 'FREE', 'Free beta enrollment'
+        CODE = 'CODE', 'Access code join'
+        APPROVAL = 'APPROVAL', 'Teacher-approved application'
 
     class Status(models.TextChoices):
         ACTIVE = 'ACTIVE', 'Active'
@@ -205,15 +272,15 @@ class Enrollment(TimestampedModel):
             models.UniqueConstraint(fields=['learner', 'course'], name='enrollment_learner_course_uniq'),
             models.CheckConstraint(condition=Q(status__in=['ACTIVE', 'REVOKED']), name='enrollment_status_valid'),
             models.CheckConstraint(
-                condition=Q(access_source='FREE', purchase__isnull=True)
-                | Q(access_source='PURCHASE', purchase__isnull=False),
+                condition=(Q(access_source__in=('FREE', 'CODE', 'APPROVAL'), purchase__isnull=True)
+                           | Q(access_source='PURCHASE', purchase__isnull=False)),
                 name='enrollment_access_source_valid',
             ),
         ]
 
     def clean(self):
         super().clean()
-        if self.access_source == self.AccessSource.FREE:
+        if self.access_source in (self.AccessSource.FREE, self.AccessSource.CODE, self.AccessSource.APPROVAL):
             if self.purchase_id:
                 raise ValidationError({'purchase': 'Free access cannot carry a purchase.'})
             return

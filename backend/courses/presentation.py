@@ -9,7 +9,7 @@ def course_data(course):
         'id': str(course.pk), 'title': course.title, 'summary': course.summary,
         'coverUrl': course.cover_url,
         'teacher': {'id': str(course.teacher_id), 'name': profile.name, 'nickname': profile.nickname},
-        'status': course.status, 'free': True,
+        'status': course.status, 'visibility': course.visibility, 'free': True,
         'lessonCount': getattr(course, 'lesson_count', 0),
         'completedLessons': getattr(course, 'completed_lessons', 0),
         'enrolled': getattr(course, 'enrolled', False),
@@ -30,6 +30,9 @@ def course_outline(course, enrollment=None, editor=False):
     result = course_data(course)
     result['description'] = course.description
     result['enrolled'] = enrollment is not None
+    if editor:
+        result['accessCode'] = course.access_code
+        result['joinMode'] = course.join_mode
     result['sections'] = [{
         'id': str(section.pk), 'title': section.title, 'position': section.position,
         'lessons': [{

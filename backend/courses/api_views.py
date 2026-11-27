@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from core.request_limits import SharedUserThrottle
 
 from .access import available_enrollments, check_id, learning_course, learning_lesson, owned_course, require_role
-from .models import Course, CourseSection, Enrollment, Lesson, LessonProgress, LessonQuestion
+from .models import Course, CourseApplication, CourseSection, Enrollment, Lesson, LessonProgress, LessonQuestion
 from .presentation import course_data, course_outline, question_data, saved_progress
 from .serializers import CourseEditorSerializer, LessonEditorSerializer, ProgressSerializer, PublicationSerializer, QuestionSerializer, SectionEditorSerializer
 
@@ -56,7 +56,7 @@ def course_page(request, rows):
 
 def catalog_rows():
     return Course.objects.published().filter(
-        teacher__is_active=True, teacher__profile__is_deleted=False,
+        teacher__is_active=True, teacher__profile__is_deleted=False, visibility='PUBLIC',
     ).select_related('teacher__profile').annotate(
         lesson_count=Count('sections__lessons', filter=Q(sections__lessons__status='PUBLISHED')),
     ).order_by('-published_at', '-pk')
@@ -99,15 +99,115 @@ def enroll(request, course_id):
     with transaction.atomic():
         # Serializes duplicate enroll requests and publication changes without a worker queue.
         course = get_object_or_404(Course.objects.select_for_update().published().filter(
-            teacher__is_active=True, teacher__profile__is_deleted=False,
+            teacher__is_active=True, teacher__profile__is_deleted=False, visibility='PUBLIC',
         ), pk=course_id)
+        if available_enrollments(request.user).filter(course=course).exists():
+            return private({'courseId': str(course.pk), 'enrolled': True, 'status': 'ENROLLED'})
+        if course.join_mode == Course.JoinMode.REQUEST:
+            application, created = CourseApplication.objects.get_or_create(
+                course=course, applicant=request.user,
+                defaults={'status': CourseApplication.Status.PENDING},
+            )
+            if application.status != CourseApplication.Status.PENDING:
+                # A finished earlier round (approved then revoked, or rejected) restarts as a fresh request.
+                application.status = CourseApplication.Status.PENDING
+                application.reviewer = None
+                application.decided_at = None
+                application.save(update_fields=['status', 'reviewer', 'decided_at', 'updated_at'])
+                created = True
+            return private({'courseId': str(course.pk), 'enrolled': False, 'status': application.status},
+                           201 if created else 200)
         enrollment, created = Enrollment.objects.get_or_create(
             learner=request.user, course=course,
             defaults={'access_source': 'FREE', 'purchase': None},
         )
         if not Enrollment.objects.accessible_to(request.user).filter(pk=enrollment.pk).exists():
             raise PermissionDenied('This enrollment is unavailable. Contact the teacher.')
-    return private({'courseId': str(course.pk), 'enrolled': True}, 201 if created else 200)
+    return private({'courseId': str(course.pk), 'enrolled': True, 'status': 'ENROLLED'}, 201 if created else 200)
+
+
+@api_view(['POST'])
+@parser_classes([JSONParser])
+@throttle_classes([LearningWriteThrottle])
+def join_by_code(request):
+    require_role(request.user, 'STUDENT')
+    code = (request.data.get('code', '') if isinstance(request.data, dict) else '').strip().upper()
+    if not 4 <= len(code) <= 16:
+        raise ValidationError('Enter the course access code shared by the teacher.')
+    course = get_object_or_404(Course.objects.published().filter(
+        teacher__is_active=True, teacher__profile__is_deleted=False,
+    ), access_code=code)
+    with transaction.atomic():
+        enrollment, created = Enrollment.objects.get_or_create(
+            learner=request.user, course=course,
+            defaults={'access_source': Enrollment.AccessSource.CODE, 'purchase': None},
+        )
+        if not Enrollment.objects.accessible_to(request.user).filter(pk=enrollment.pk).exists():
+            raise PermissionDenied('This enrollment is unavailable. Contact the teacher.')
+        pending = CourseApplication.objects.filter(
+            course=course, applicant=request.user, status=CourseApplication.Status.PENDING,
+        ).first()
+        if pending:
+            pending.status = CourseApplication.Status.APPROVED
+            pending.decided_at = timezone.now()
+            pending.save(update_fields=['status', 'decided_at', 'updated_at'])
+    return private({'courseId': str(course.pk), 'title': course.title, 'enrolled': True, 'status': 'ENROLLED'},
+                   201 if created else 200)
+
+
+def application_payload(application):
+    profile = application.applicant.profile
+    return {
+        'id': str(application.pk), 'status': application.status, 'note': application.note,
+        'createdAt': application.created_at.isoformat(),
+        'course': {'id': str(application.course_id), 'title': application.course.title},
+        'applicant': {'id': str(application.applicant_id), 'name': profile.name, 'nickname': profile.nickname},
+    }
+
+
+@api_view(['GET'])
+@throttle_classes([LearningWriteThrottle])
+def teacher_applications(request):
+    require_role(request.user, 'TEACHER')
+    status_value = request.query_params.get('status', CourseApplication.Status.PENDING)
+    if status_value not in CourseApplication.Status.values:
+        raise ValidationError('status must be PENDING, APPROVED or REJECTED.')
+    rows = CourseApplication.objects.filter(
+        course__teacher=request.user, status=status_value,
+    ).select_related('applicant__profile', 'course').order_by('-id')[:200]
+    return private({'items': [application_payload(row) for row in rows]})
+
+
+@api_view(['POST'])
+@parser_classes([JSONParser])
+@throttle_classes([LearningWriteThrottle])
+def teacher_application_decision(request, application_id):
+    require_role(request.user, 'TEACHER')
+    check_id(application_id)
+    decision = request.data.get('decision') if isinstance(request.data, dict) else None
+    if decision not in (CourseApplication.Status.APPROVED, CourseApplication.Status.REJECTED):
+        raise ValidationError('decision must be APPROVED or REJECTED.')
+    with transaction.atomic():
+        application = get_object_or_404(
+            CourseApplication.objects.select_for_update().filter(course__teacher=request.user),
+            pk=application_id,
+        )
+        if application.status == CourseApplication.Status.PENDING:
+            application.status = decision
+            application.reviewer = request.user
+            application.decided_at = timezone.now()
+            application.save(update_fields=['status', 'reviewer', 'decided_at', 'updated_at'])
+        if decision == CourseApplication.Status.APPROVED:
+            enrollment, created = Enrollment.objects.get_or_create(
+                learner=application.applicant, course=application.course,
+                defaults={'access_source': Enrollment.AccessSource.APPROVAL, 'purchase': None},
+            )
+            if not created and enrollment.status != Enrollment.Status.ACTIVE:
+                enrollment.status = Enrollment.Status.ACTIVE
+                enrollment.access_source = Enrollment.AccessSource.APPROVAL
+                enrollment.purchase = None
+                enrollment.save(update_fields=['status', 'access_source', 'purchase', 'updated_at'])
+    return private({'application': application_payload(application)})
 
 
 @api_view(['GET'])

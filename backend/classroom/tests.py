@@ -378,3 +378,129 @@ class TeacherDashboardCompletionRateTests(TestCase):
         self.client.force_authenticate(user=self.teacher)
         res = self.client.get('/api/teacher/dashboard/')
         self.assertEqual(res.data['kpis']['avg_completion_rate'], 0.0)
+
+class ClassDiscoveryJoinTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+        def make(username, role, name):
+            user = User.objects.create_user(
+                username=username, email=f'{username}@anordesk.uz', password='Password123!',
+            )
+            Profile.objects.create(user=user, name=name, nickname=username, role=role)
+            return user
+
+        self.teacher_a = make('teacher_a', Profile.Role.TEACHER, 'Ustoz Alisher')
+        self.teacher_b = make('teacher_b', Profile.Role.TEACHER, 'Ustoz Bobur')
+        self.student_1 = make('student_1', Profile.Role.STUDENT, "Olim O'quvchi")
+
+    def create_group(self, teacher, **overrides):
+        self.client.force_authenticate(user=teacher)
+        payload = {'name': 'Open class', 'description': 'Marketplace uchun ochiq sinf'}
+        payload.update(overrides)
+        res = self.client.post('/api/teacher/groups/', payload, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        return StudyGroup.objects.get(pk=res.data['id'])
+
+    def test_public_class_discovery_and_immediate_join(self):
+        group = self.create_group(self.teacher_a, visibility='PUBLIC', join_mode='IMMEDIATE')
+        self.create_group(self.teacher_b)  # private, must not surface
+        self.client.force_authenticate(user=self.student_1)
+        rows = self.client.get('/api/student/classes/').data
+        self.assertEqual([r['id'] for r in rows], [group.id])
+        self.assertEqual(rows[0]['my_status'], 'NONE')
+        self.assertEqual(rows[0]['join_mode'], 'IMMEDIATE')
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['status'], 'ACTIVE')
+        self.assertTrue(GroupMembership.objects.filter(group=group, student=self.student_1, status='ACTIVE').exists())
+        rows = self.client.get('/api/student/classes/').data
+        self.assertEqual(rows[0]['my_status'], 'ACTIVE')
+        # Idempotent repeat keeps one membership.
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.data['status'], 'ACTIVE')
+        self.assertEqual(GroupMembership.objects.filter(group=group, student=self.student_1).count(), 1)
+
+    def test_request_mode_class_waits_for_teacher_decision(self):
+        group = self.create_group(self.teacher_a, visibility='PUBLIC', join_mode='REQUEST')
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['status'], 'PENDING')
+        self.assertEqual(self.client.get('/api/student/groups/').data, [])
+        self.client.force_authenticate(user=self.teacher_a)
+        inbox = self.client.get('/api/teacher/groups/requests/').data
+        self.assertEqual(len(inbox), 1)
+        membership_id = inbox[0]['id']
+        self.assertEqual(inbox[0]['status'], 'PENDING')
+        res = self.client.post(f'/api/teacher/groups/requests/{membership_id}/decide/', {'decision': 'APPROVE'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['status'], 'ACTIVE')
+        self.assertEqual(self.client.get('/api/teacher/groups/requests/').data, [])
+        # Double decision is refused because the row left PENDING.
+        res = self.client.post(f'/api/teacher/groups/requests/{membership_id}/decide/', {'decision': 'REJECT'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.client.force_authenticate(user=self.student_1)
+        self.assertEqual(self.client.get('/api/student/groups/').data[0]['group_id'], group.id)
+
+    def test_rejection_and_removed_membership_requeue_as_pending(self):
+        group = self.create_group(self.teacher_a, visibility='PUBLIC', join_mode='REQUEST')
+        self.client.force_authenticate(user=self.student_1)
+        self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.client.force_authenticate(user=self.teacher_a)
+        membership = GroupMembership.objects.get(group=group, student=self.student_1)
+        res = self.client.post(f'/api/teacher/groups/requests/{membership.id}/decide/', {'decision': 'REJECT'}, format='json')
+        self.assertEqual(res.data['status'], 'REJECTED')
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['status'], 'PENDING')
+        # Even an IMMEDIATE class re-adds a removed learner only as PENDING.
+        StudyGroup.objects.filter(pk=group.pk).update(join_mode='IMMEDIATE')
+        self.client.force_authenticate(user=self.teacher_a)
+        membership.refresh_from_db()
+        self.client.post(f'/api/teacher/groups/requests/{membership.id}/decide/', {'decision': 'APPROVE'}, format='json')
+        self.client.force_authenticate(user=self.teacher_a)
+        res = self.client.delete(f'/api/teacher/groups/{group.id}/students/{self.student_1.id}/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.data['status'], 'PENDING')
+
+    def test_private_and_archived_classes_reject_discovery_and_requests(self):
+        private_group = self.create_group(self.teacher_a)  # defaults PRIVATE
+        self.client.force_authenticate(user=self.student_1)
+        self.assertEqual(self.client.get('/api/student/classes/').data, [])
+        res = self.client.post(f'/api/student/classes/{private_group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        StudyGroup.objects.filter(pk=private_group.pk).update(visibility='PUBLIC', status=StudyGroup.Status.ARCHIVED)
+        res = self.client.post(f'/api/student/classes/{private_group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get('/api/student/classes/').data, [])
+
+    def test_own_and_foreign_teacher_accounts_do_not_join_classes(self):
+        group = self.create_group(self.teacher_a, visibility='PUBLIC')
+        self.client.force_authenticate(user=self.teacher_a)
+        res = self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        # Only the owning teacher sees the requests inbox for this group.
+        self.client.force_authenticate(user=self.student_1)
+        self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        self.client.force_authenticate(user=self.teacher_b)
+        self.assertEqual(self.client.get('/api/teacher/groups/requests/').data, [])
+        self.assertEqual(self.client.get('/api/student/classes/').data[0]['teacher_name'], 'Ustoz Alisher')
+
+    def test_decision_requires_pending_state_and_own_group(self):
+        group = self.create_group(self.teacher_a, visibility='PUBLIC', join_mode='REQUEST')
+        self.client.force_authenticate(user=self.student_1)
+        self.client.post(f'/api/student/classes/{group.id}/request/', {}, format='json')
+        membership = GroupMembership.objects.get(group=group, student=self.student_1)
+        self.client.force_authenticate(user=self.teacher_b)
+        res = self.client.post(f'/api/teacher/groups/requests/{membership.id}/decide/', {'decision': 'APPROVE'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.client.force_authenticate(user=self.student_1)
+        res = self.client.post(f'/api/teacher/groups/requests/{membership.id}/decide/', {'decision': 'APPROVE'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(user=self.teacher_a)
+        res = self.client.post(f'/api/teacher/groups/requests/{membership.id}/decide/', {'decision': 'MAYBE'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)

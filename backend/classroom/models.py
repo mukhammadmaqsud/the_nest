@@ -17,6 +17,14 @@ class StudyGroup(SoftDeleteModel):
         ACTIVE = 'ACTIVE', 'Faol'
         ARCHIVED = 'ARCHIVED', 'Arxivlangan'
 
+    class Visibility(models.TextChoices):
+        PUBLIC = 'PUBLIC', 'Ochiq'
+        PRIVATE = 'PRIVATE', 'Yopiq'
+
+    class JoinMode(models.TextChoices):
+        IMMEDIATE = 'IMMEDIATE', 'Darhol'
+        REQUEST = 'REQUEST', 'Tasdiq talab qilinadi'
+
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -31,6 +39,14 @@ class StudyGroup(SoftDeleteModel):
         default=Status.ACTIVE,
         db_index=True,
     )
+    # Private groups stay out of marketplace discovery; the invite code is the key.
+    visibility = models.CharField(
+        max_length=16,
+        choices=Visibility.choices,
+        default=Visibility.PRIVATE,
+        db_index=True,
+    )
+    join_mode = models.CharField(max_length=16, choices=JoinMode.choices, default=JoinMode.IMMEDIATE)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -56,6 +72,8 @@ class GroupMembership(SoftDeleteModel):
     class Status(models.TextChoices):
         ACTIVE = 'ACTIVE', 'Faol'
         REMOVED = 'REMOVED', 'Chetlatilgan'
+        PENDING = 'PENDING', 'Ariza kutilmoqda'
+        REJECTED = 'REJECTED', 'Rad etilgan'
 
     group = models.ForeignKey(
         StudyGroup,

@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from core.models import Profile
-from .models import Course, CoursePurchase, CourseSection, Enrollment, Lesson, LessonProgress, LessonQuestion
+from .models import Course, CourseApplication, CoursePurchase, CourseSection, Enrollment, Lesson, LessonProgress, LessonQuestion
 
 
 def account(name, role='STUDENT'):
@@ -294,3 +294,132 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         self.assertEqual(Enrollment.objects.filter(learner=student, course=course).count(), 1)
         self.assertEqual(LessonProgress.objects.count(), 1)
         self.assertEqual(CoursePurchase.objects.count(), 0)
+
+class CatalogAccessModeTests(APITestCase):
+    def setUp(self):
+        self.teacher = account('mode-teacher', 'TEACHER')
+        self.teacher2 = account('mode-teacher-two', 'TEACHER')
+        self.student = account('mode-student')
+        self.client.force_authenticate(self.teacher)
+        result = self.client.post('/api/teacher/courses/', {'title': 'Yopiq malumot', 'summary': 'Test'}, format='json')
+        self.course = Course.objects.get(pk=result.data['id'])
+        self.base = f'/api/teacher/courses/{self.course.pk}/'
+        self.enroll_url = f'/api/catalog/courses/{self.course.pk}/enroll/'
+        section = self.client.post(f'{self.base}sections/', {'title': 'Kirish'}, format='json')
+        section_id = section.data['sections'][0]['id']
+        lesson = self.client.post(f'{self.base}sections/{section_id}/lessons/', {
+            'title': 'Dars', 'videoUrl': 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'status': 'PUBLISHED',
+        }, format='json')
+        self.lesson = Lesson.objects.get(pk=lesson.data['sections'][0]['lessons'][0]['id'])
+        self.lesson_base = f'/api/learning/courses/{self.course.pk}/lessons/{self.lesson.pk}/'
+        self.assertEqual(self.client.post(f'{self.base}publication/', {'published': True}, format='json').status_code, 200)
+
+    def set_modes(self, **fields):
+        self.client.force_authenticate(self.teacher)
+        response = self.client.patch(self.base, fields, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.course.refresh_from_db()
+
+    def apply_to_course(self, user=None):
+        self.client.force_authenticate(user or self.student)
+        return self.client.post(self.enroll_url, {}, format='json')
+
+    def test_immediate_mode_default_keeps_direct_enrollment(self):
+        response = self.apply_to_course()
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data['enrolled'])
+        self.assertEqual(Enrollment.objects.get(learner=self.student, course=self.course).access_source, 'FREE')
+        self.assertEqual(CourseApplication.objects.count(), 0)
+
+    def test_editor_outline_exposes_access_code_but_catalog_hides_it(self):
+        outline = self.client.get(self.base).data
+        self.assertEqual(len(outline['accessCode']), 8)
+        self.assertEqual(outline['joinMode'], 'IMMEDIATE')
+        self.client.force_authenticate(None)
+        detail = self.client.get(f'/api/catalog/courses/{self.course.pk}/').data
+        self.assertNotIn('accessCode', str(detail))
+        self.assertEqual(detail['visibility'], 'PUBLIC')
+        self.client.force_authenticate(self.student)
+        self.assertNotIn('accessCode', self.client.get(f'/api/catalog/courses/{self.course.pk}/').data)
+
+    def test_private_course_is_hidden_but_joinable_by_code(self):
+        self.set_modes(visibility='PRIVATE')
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get('/api/catalog/courses/').data['items'], [])
+        self.assertEqual(self.client.get(f'/api/catalog/courses/{self.course.pk}/').status_code, 404)
+        self.assertEqual(self.apply_to_course().status_code, 404)
+        self.client.force_authenticate(self.student)
+        result = self.client.post('/api/catalog/courses/join-code/', {'code': self.course.access_code.lower()}, format='json')
+        self.assertEqual(result.status_code, 201)
+        self.assertTrue(result.data['enrolled'])
+        enrollment = Enrollment.objects.get(learner=self.student, course=self.course)
+        self.assertEqual(enrollment.access_source, 'CODE')
+        self.assertEqual(self.client.get(self.lesson_base).status_code, 200)
+        # Course code lookups never leak through another teacher's private listing.
+        self.client.force_authenticate(self.teacher2)
+        self.assertEqual(self.client.get('/api/teacher/courses/').data['items'], [])
+
+    def test_code_validation_rejects_unknown_and_short_values(self):
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.post('/api/catalog/courses/join-code/', {'code': 'AB'}, format='json').status_code, 400)
+        self.assertEqual(self.client.post('/api/catalog/courses/join-code/', {'code': 'ZZZZZZZZ'}, format='json').status_code, 404)
+        self.assertEqual(Enrollment.objects.count(), 0)
+
+    def test_request_mode_flow_application_approval_and_access(self):
+        self.set_modes(joinMode='REQUEST')
+        result = self.apply_to_course()
+        self.assertEqual(result.status_code, 201)
+        self.assertFalse(result.data['enrolled'])
+        self.assertEqual(result.data['status'], 'PENDING')
+        self.assertEqual(Enrollment.objects.count(), 0)
+        self.assertEqual(self.client.get(self.lesson_base).status_code, 404)
+        again = self.apply_to_course()
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(CourseApplication.objects.count(), 1)
+        self.client.force_authenticate(self.teacher)
+        items = self.client.get('/api/teacher/courses/applications/').data['items']
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['applicant']['id'], str(self.student.pk))
+        decision = self.client.post(f"/api/teacher/courses/applications/{items[0]['id']}/decide/", {'decision': 'APPROVED'}, format='json')
+        self.assertEqual(decision.status_code, 200)
+        enrollment = Enrollment.objects.get(learner=self.student, course=self.course)
+        self.assertEqual(enrollment.access_source, 'APPROVAL')
+        self.assertEqual(self.client.get('/api/teacher/courses/applications/').data['items'], [])
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(self.lesson_base).status_code, 200)
+
+    def test_rejection_blocks_access_then_reapplication_reopens(self):
+        self.set_modes(joinMode='REQUEST')
+        self.apply_to_course()
+        application = CourseApplication.objects.get(course=self.course, applicant=self.student)
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.post(f'/api/teacher/courses/applications/{application.pk}/decide/', {'decision': 'REJECTED'}, format='json').status_code, 200)
+        self.assertEqual(Enrollment.objects.count(), 0)
+        self.client.force_authenticate(self.teacher2)
+        self.assertEqual(self.client.post(f'/api/teacher/courses/applications/{application.pk}/decide/', {'decision': 'APPROVED'}, format='json').status_code, 404)
+        self.client.force_authenticate(self.student)
+        result = self.apply_to_course()
+        self.assertEqual(result.status_code, 201)
+        application.refresh_from_db()
+        self.assertEqual(application.status, 'PENDING')
+        self.assertIsNone(application.reviewer_id)
+        # A valid access code short-circuits the pending application.
+        result = self.client.post('/api/catalog/courses/join-code/', {'code': self.course.access_code}, format='json')
+        self.assertEqual(result.status_code, 201)
+        application.refresh_from_db()
+        self.assertEqual(application.status, 'APPROVED')
+        self.assertEqual(Enrollment.objects.get(learner=self.student, course=self.course).access_source, 'CODE')
+
+    def test_decision_validation_and_pending_only_scope(self):
+        self.set_modes(joinMode='REQUEST')
+        self.apply_to_course()
+        application = CourseApplication.objects.get(course=self.course, applicant=self.student)
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.post(f'/api/teacher/courses/applications/{application.pk}/decide/', {'decision': 'MAYBE'}, format='json').status_code, 400)
+        self.assertEqual(self.client.get('/api/teacher/courses/applications/', {'status': 'BOGUS'}).status_code, 400)
+        self.assertEqual(self.client.post(f'/api/teacher/courses/applications/{application.pk}/decide/', {'decision': 'APPROVED'}, format='json').status_code, 200)
+        # A finished application is outside the PENDING inbox and cannot be re-decided.
+        self.assertEqual(self.client.get('/api/teacher/courses/applications/').data['items'], [])
+        self.assertEqual(self.client.get('/api/teacher/courses/applications/', {'status': 'APPROVED'}).data['items'][0]['status'], 'APPROVED')
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get('/api/teacher/courses/applications/').status_code, 403)

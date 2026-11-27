@@ -42,10 +42,11 @@ class StrictSerializerMixin:
 
 class CourseEditorSerializer(StrictSerializerMixin, serializers.ModelSerializer):
     coverUrl = ExternalURLField(source='cover_url', max_length=2048, required=False, allow_blank=True)
+    joinMode = serializers.ChoiceField(source='join_mode', choices=['IMMEDIATE', 'REQUEST'], required=False)
 
     class Meta:
         model = Course
-        fields = ['title', 'summary', 'description', 'coverUrl']
+        fields = ['title', 'summary', 'description', 'coverUrl', 'visibility', 'joinMode']
 
 
 class SectionEditorSerializer(StrictSerializerMixin, serializers.ModelSerializer):

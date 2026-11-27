@@ -291,8 +291,9 @@ class TeacherGroupStudentRemoveView(APIView):
             raise PermissionDenied("Sizda ushbu guruhdan o'quvchini chiqarish huquqi yo'q.")
 
         membership = get_object_or_404(GroupMembership, group=group, student_id=student_id)
-        # Soft remove
+        # Soft remove; delete() alone only writes is_deleted/deleted_at, so persist the status first.
         membership.status = GroupMembership.Status.REMOVED
+        membership.save(update_fields=['status'])
         membership.delete()
         return Response({'detail': "O'quvchi guruhdan chiqarildi."}, status=status.HTTP_200_OK)
 
@@ -664,3 +665,132 @@ class StudentTaskSubmitView(APIView):
             StudentSubmissionBriefSerializer(submission).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class StudentClassDiscoveryView(APIView):
+    """Marketplace listing of public classes; metadata only, no roster."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        groups = (
+            StudyGroup.objects.filter(
+                status=StudyGroup.Status.ACTIVE,
+                visibility=StudyGroup.Visibility.PUBLIC,
+            )
+            .exclude(teacher=request.user)
+            .select_related('teacher__profile')
+            .annotate(
+                students_count=Count(
+                    'memberships',
+                    filter=Q(
+                        memberships__status=GroupMembership.Status.ACTIVE,
+                        memberships__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
+                tasks_count=Count(
+                    'assignments',
+                    filter=Q(
+                        assignments__status=Assignment.Status.PUBLISHED,
+                        assignments__is_deleted=False,
+                    ),
+                    distinct=True,
+                ),
+            )
+            .order_by('-created_at')[:100]
+        )
+        mine = {
+            m.group_id: m.status
+            for m in GroupMembership.objects.filter(student=request.user).exclude(
+                status=GroupMembership.Status.REMOVED,
+            )
+        }
+        return Response([{
+            'id': g.id,
+            'name': g.name,
+            'description': g.description,
+            'teacher_name': getattr(g.teacher.profile, 'name', g.teacher.email),
+            'students_count': g.students_count,
+            'tasks_count': g.tasks_count,
+            'join_mode': g.join_mode,
+            'my_status': mine.get(g.id, 'NONE'),
+        } for g in groups])
+
+
+class StudentGroupRequestView(APIView):
+    """Join a public class: immediate for open groups, PENDING for approval groups."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, group_id):
+        group = get_object_or_404(
+            StudyGroup,
+            pk=group_id,
+            is_deleted=False,
+            status=StudyGroup.Status.ACTIVE,
+            visibility=StudyGroup.Visibility.PUBLIC,
+        )
+        if group.teacher_id == request.user.pk:
+            raise ValidationError("O'qituvchi o'z guruhiga o'quvchi sifatida a'zo bo'la olmaydi.")
+        membership = GroupMembership.objects.all_with_deleted().filter(
+            group=group, student=request.user,
+        ).first()
+        if membership and not membership.is_deleted and membership.status == GroupMembership.Status.ACTIVE:
+            return Response({'status': 'ACTIVE', 'group_id': group.id})
+        target = (
+            GroupMembership.Status.PENDING
+            if group.join_mode == StudyGroup.JoinMode.REQUEST
+            or (membership and membership.status == GroupMembership.Status.REMOVED)
+            else GroupMembership.Status.ACTIVE
+        )
+        if membership:
+            membership.is_deleted = False
+            membership.deleted_at = None
+            membership.status = target
+            membership.save()
+        else:
+            membership = GroupMembership.objects.create(
+                group=group, student=request.user, status=target,
+            )
+        return Response({
+            'status': membership.status,
+            'group_id': group.id,
+            'group_name': group.name,
+        }, status=status.HTTP_201_CREATED)
+
+
+class TeacherGroupRequestsView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request):
+        memberships = (
+            GroupMembership.objects.filter(
+                group__teacher=request.user,
+                group__is_deleted=False,
+                status=GroupMembership.Status.PENDING,
+            )
+            .select_related('student__profile', 'group')
+            .order_by('-joined_at')[:200]
+        )
+        return Response(GroupMembershipSerializer(memberships, many=True).data)
+
+
+class TeacherGroupRequestDecisionView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def post(self, request, membership_id):
+        decision = request.data.get('decision') if isinstance(request.data, dict) else None
+        if decision not in ('APPROVE', 'REJECT'):
+            raise ValidationError("decision 'APPROVE' yoki 'REJECT' bo'lishi kerak.")
+        membership = get_object_or_404(
+            GroupMembership.objects.select_for_update(),
+            pk=membership_id,
+            group__teacher=request.user,
+            status=GroupMembership.Status.PENDING,
+        )
+        membership.status = (
+            GroupMembership.Status.ACTIVE if decision == 'APPROVE' else GroupMembership.Status.REJECTED
+        )
+        membership.save(update_fields=['status'])
+        return Response({'id': membership.id, 'group_id': membership.group_id, 'status': membership.status})
