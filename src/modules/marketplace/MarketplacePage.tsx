@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, KeyRound, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, GraduationCap, KeyRound, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Logo from '@/components/ui/Logo';
 import { t } from '@/i18n';
@@ -186,41 +186,51 @@ export default function MarketplacePage() {
           </>
         ) : (
           <>
-            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-6">
+            <header className="border-b border-white/[0.07] pb-5">
               <div className="min-w-0">
-                <p className="mb-2 text-xs text-accent-soft">{t('course.freeBeta')}</p>
-                <h1 className="app-page-title font-semibold tracking-tight">{t('Marketplace')}</h1>
-                <p className="mt-2 text-sm text-zinc-400">{t('course.catalogIntro')}</p>
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-accent-soft">
+                  {t('Marketplace')}
+                </p>
+                <h1 className="app-page-title font-semibold tracking-tight">
+                  {t(tab === 'classes' ? 'marketplace.classesTitle' : 'marketplace.coursesTitle')}
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm text-zinc-400">
+                  {t(tab === 'classes' ? 'marketplace.classesIntro' : 'course.catalogIntro')}
+                </p>
               </div>
-              <div
-                role="group"
-                aria-label={t('marketplace.navigation')}
-                className="flex flex-shrink-0 gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1"
-              >
+              <div role="tablist" aria-label={t('marketplace.navigation')} className="mt-6 flex items-center gap-6">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={tab === 'courses'}
                   onClick={() => setTab('courses')}
-                  aria-pressed={tab === 'courses'}
-                  className={`flex min-h-11 items-center rounded-full px-4 text-xs font-medium transition-colors sm:text-sm ${
-                    tab === 'courses' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'
+                  className={`inline-flex items-center gap-2 border-b-2 pb-2.5 text-sm font-medium transition ${
+                    tab === 'courses'
+                      ? 'border-[var(--accent)] text-zinc-100'
+                      : 'border-transparent text-zinc-500 hover:text-zinc-300'
                   }`}
                 >
+                  <BookOpen size={16} />
                   {t('marketplace.tabCourses')}
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={tab === 'classes'}
                   onClick={() => setTab('classes')}
-                  aria-pressed={tab === 'classes'}
-                  className={`flex min-h-11 items-center rounded-full px-4 text-xs font-medium transition-colors sm:text-sm ${
-                    tab === 'classes' ? 'bg-accent-muted text-accent-soft' : 'text-zinc-400 hover:text-zinc-200'
+                  className={`inline-flex items-center gap-2 border-b-2 pb-2.5 text-sm font-medium transition ${
+                    tab === 'classes'
+                      ? 'border-emerald-400 text-zinc-100'
+                      : 'border-transparent text-zinc-500 hover:text-zinc-300'
                   }`}
                 >
+                  <GraduationCap size={16} />
                   {t('marketplace.tabClasses')}
                 </button>
               </div>
             </header>
             <label className="relative mt-6 block w-full max-w-md">
-              <span className="sr-only">{t('course.search')}</span>
+              <span className="sr-only">{t(tab === 'classes' ? 'marketplace.searchClassesLabel' : 'course.search')}</span>
               <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-zinc-500" />
               <input
                 type="search"

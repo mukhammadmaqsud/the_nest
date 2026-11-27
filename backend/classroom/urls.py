@@ -18,6 +18,19 @@ from .views import (
     StudentTaskSubmitView,
     StudentClassDiscoveryView,
     StudentGroupRequestView,
+    TeacherGroupChatView,
+    TeacherGroupLessonListCreateView,
+    TeacherGroupLessonDetailView,
+    TeacherGroupHandoutListCreateView,
+    TeacherGroupHandoutDetailView,
+    TeacherGroupTodoDayListCreateView,
+    TeacherGroupTodoDayDetailView,
+    StudentGroupLessonListView,
+    StudentGroupHandoutListView,
+    StudentGroupTodoListView,
+    StudentTodoItemToggleView,
+    StudentGroupChatView,
+    StudentGroupDetailView,
 )
 
 teacher_urlpatterns = [
@@ -33,6 +46,13 @@ teacher_urlpatterns = [
     path('api/teacher/groups/<int:group_id>/analytics/', TeacherGroupAnalyticsView.as_view(), name='teacher_group_analytics'),
     path('api/teacher/groups/requests/', TeacherGroupRequestsView.as_view(), name='teacher_group_requests'),
     path('api/teacher/groups/requests/<int:membership_id>/decide/', TeacherGroupRequestDecisionView.as_view(), name='teacher_group_request_decide'),
+    path('api/teacher/groups/<int:group_id>/lessons/', TeacherGroupLessonListCreateView.as_view(), name='teacher_group_lessons'),
+    path('api/teacher/groups/<int:group_id>/lessons/<int:pk>/', TeacherGroupLessonDetailView.as_view(), name='teacher_group_lesson_detail'),
+    path('api/teacher/groups/<int:group_id>/handouts/', TeacherGroupHandoutListCreateView.as_view(), name='teacher_group_handouts'),
+    path('api/teacher/groups/<int:group_id>/handouts/<int:pk>/', TeacherGroupHandoutDetailView.as_view(), name='teacher_group_handout_detail'),
+    path('api/teacher/groups/<int:group_id>/todo-days/', TeacherGroupTodoDayListCreateView.as_view(), name='teacher_group_todo_days'),
+    path('api/teacher/groups/<int:group_id>/todo-days/<int:pk>/', TeacherGroupTodoDayDetailView.as_view(), name='teacher_group_todo_day_detail'),
+    path('api/teacher/groups/<int:group_id>/chat/', TeacherGroupChatView.as_view(), name='teacher_group_chat'),
 ]
 
 student_urlpatterns = [
@@ -40,6 +60,12 @@ student_urlpatterns = [
     path('api/student/classes/', StudentClassDiscoveryView.as_view(), name='student_classes'),
     path('api/student/classes/<int:group_id>/request/', StudentGroupRequestView.as_view(), name='student_class_request'),
     path('api/student/groups/', StudentGroupListView.as_view(), name='student_groups'),
+    path('api/student/groups/<int:group_id>/', StudentGroupDetailView.as_view(), name='student_group_detail'),
     path('api/student/groups/<int:group_id>/tasks/', StudentGroupTaskListView.as_view(), name='student_group_tasks'),
     path('api/student/groups/<int:group_id>/tasks/<int:task_id>/submit/', StudentTaskSubmitView.as_view(), name='student_task_submit'),
+    path('api/student/groups/<int:group_id>/lessons/', StudentGroupLessonListView.as_view(), name='student_group_lessons'),
+    path('api/student/groups/<int:group_id>/handouts/', StudentGroupHandoutListView.as_view(), name='student_group_handouts'),
+    path('api/student/groups/<int:group_id>/todo-days/', StudentGroupTodoListView.as_view(), name='student_group_todo_days'),
+    path('api/student/groups/<int:group_id>/todo-items/<int:item_id>/toggle/', StudentTodoItemToggleView.as_view(), name='student_todo_toggle'),
+    path('api/student/groups/<int:group_id>/chat/', StudentGroupChatView.as_view(), name='student_group_chat'),
 ]

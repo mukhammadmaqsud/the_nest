@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   Users,
   BookOpen,
+  ClipboardList,
+  MessageSquare,
   Trophy,
   Plus,
   Copy,
@@ -20,8 +22,9 @@ import {
 } from 'lucide-react';
 import { useTeacherStore } from '@/store/useTeacherStore';
 import type { Assignment, GroupStudent } from '@/services/teacherApi';
+import TeacherClassContent from './TeacherClassContent';
 
-type TabType = 'tasks' | 'students' | 'analytics';
+type TabType = 'lessons' | 'tasks' | 'todos' | 'chat' | 'students' | 'analytics';
 
 export default function TeacherGroupDetail() {
   const { groupId: groupIdParam } = useParams<{ groupId: string }>();
@@ -45,7 +48,7 @@ export default function TeacherGroupDetail() {
     clearError,
   } = useTeacherStore();
 
-  const [activeTab, setActiveTab] = useState<TabType>('tasks');
+  const [activeTab, setActiveTab] = useState<TabType>('lessons');
   const [copiedCode, setCopiedCode] = useState(false);
 
   // Task creation modal
@@ -215,17 +218,50 @@ export default function TeacherGroupDetail() {
         )}
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-white/[0.08] pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto border-b border-white/[0.08] pb-1">
           <button
-            onClick={() => setActiveTab('tasks')}
-            className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
-              activeTab === 'tasks'
+            onClick={() => setActiveTab('lessons')}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+              activeTab === 'lessons'
                 ? 'border-[var(--accent)] text-zinc-100'
                 : 'border-transparent text-zinc-400 hover:text-zinc-200'
             }`}
           >
             <BookOpen size={15} />
+            {t('teacher.tabLessons')}
+          </button>
+          <button
+            onClick={() => setActiveTab('tasks')}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+              activeTab === 'tasks'
+                ? 'border-[var(--accent)] text-zinc-100'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <ClipboardList size={15} />
             {t('teacher.tabTasks', { count: tasks.length })}
+          </button>
+          <button
+            onClick={() => setActiveTab('todos')}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+              activeTab === 'todos'
+                ? 'border-[var(--accent)] text-zinc-100'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <CheckCircle2 size={15} />
+            {t('teacher.tabTodos')}
+          </button>
+          <button
+            onClick={() => setActiveTab('chat')}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+              activeTab === 'chat'
+                ? 'border-[var(--accent)] text-zinc-100'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <MessageSquare size={15} />
+            {t('teacher.tabChat')}
           </button>
           <button
             onClick={() => setActiveTab('students')}
@@ -250,6 +286,10 @@ export default function TeacherGroupDetail() {
             {t('teacher.tabAnalytics')}
           </button>
         </div>
+
+        {(activeTab === 'lessons' || activeTab === 'todos' || activeTab === 'chat') && (
+          <TeacherClassContent groupId={groupId} tab={activeTab} />
+        )}
 
         {/* TAB 1: TASKS */}
         {activeTab === 'tasks' && (

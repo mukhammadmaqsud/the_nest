@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ClipboardList, Clock3, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardList, Clock3, GraduationCap, KeyRound, Lock, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/i18n';
 import { buttonClass, courseError, secondaryClass } from '@/modules/courses/courseStyles';
@@ -22,21 +22,29 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean; query?: string }) {
   const [rows, setRows] = useState<PublicClass[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [load, setLoad] = useState<{ key: string; failed: boolean } | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
+  const loadKey = `${query}|${tick}`;
 
   useEffect(() => {
     if (!signedIn) return;
     const controller = new AbortController();
-    studentApi.getClasses(controller.signal)
-      .then(setRows)
+    studentApi.getClasses(controller.signal, query)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setRows(data);
+        setLoad({ key: loadKey, failed: false });
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) setLoad({ key: loadKey, failed: true });
       });
     return () => controller.abort();
-  }, [signedIn]);
+  }, [signedIn, query, loadKey]);
+
+  const current = load?.key === loadKey ? load : null;
 
   const apply = (id: number, status: PublicClass['my_status']) =>
     setRows((value) => (value ?? []).map((row) => (row.id === id ? { ...row, my_status: status } : row)));
@@ -46,8 +54,14 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
     setBusyId(row.id);
     setError('');
     try {
-      const result = await studentApi.requestJoin(row.id);
-      apply(row.id, result.status === 'ACTIVE' ? 'ACTIVE' : 'PENDING');
+      if (row.visibility === 'PRIVATE') {
+        // The typed code is the key; the card only surfaced because the code matched exactly.
+        const result = await studentApi.joinGroup(query.trim().toUpperCase());
+        apply(result.group_id, 'ACTIVE');
+      } else {
+        const result = await studentApi.requestJoin(row.id);
+        apply(row.id, result.status === 'ACTIVE' ? 'ACTIVE' : 'PENDING');
+      }
     } catch (failure) {
       setError(courseError(failure));
     } finally {
@@ -62,14 +76,17 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
       </div>
     );
   }
-  if (failed) {
+  if (current?.failed) {
     return (
       <div className="mt-7 rounded-2xl border border-red-500/20 bg-red-500/[0.06] px-6 py-10 text-center text-sm text-zinc-300">
-        {t('classes.loadError')}
+        <p>{t('classes.loadError')}</p>
+        <button type="button" className={`${secondaryClass} mt-4`} onClick={() => setTick((value) => value + 1)}>
+          {t('Retry')}
+        </button>
       </div>
     );
   }
-  if (rows === null) {
+  if (!current || rows === null) {
     return (
       <div className="mt-7 flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
         <Clock3 size={16} className="animate-pulse" /> {t('groups.loading')}
@@ -77,8 +94,6 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
     );
   }
   const open = openId === null ? null : rows.find((row) => row.id === openId) ?? null;
-  const needle = query.trim().toLowerCase();
-  const matched = needle ? rows.filter((row) => row.name.toLowerCase().includes(needle)) : rows;
   if (open) {
     return (
       <div className="mt-7">
@@ -128,7 +143,7 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
               </button>
             )}
             {open.my_status === 'REJECTED' && (
-              <p className="mt-3 text-sm text-zinc-400">{t('classes.rejected')}</p>
+              <p className="mt-3 text-xs leading-5 text-zinc-500">{t('classes.rejected')}</p>
             )}
             {error && (
               <p role="alert" className="mt-3 text-sm text-red-300">
@@ -140,47 +155,86 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
       </div>
     );
   }
+  if (!rows.length) {
+    return (
+      <div className="mt-7 rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
+        <GraduationCap size={24} className="mx-auto text-zinc-500" />
+        <p className="mt-3 text-sm text-zinc-400">{t(query.trim() ? 'classes.noMatch' : 'classes.empty')}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="mt-7">
-      {matched.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-zinc-400">
-          {needle ? t('classes.noMatch') : t('classes.empty')}
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {matched.map((row) => (
-            <article key={row.id} className="flex flex-col rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="min-w-0 break-words text-sm font-medium">{row.name}</h3>
-                <StatusBadge status={row.my_status} />
-              </div>
-              <p className="mt-2 text-xs text-zinc-500">{row.teacher_name}</p>
-              <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-zinc-400">
-                {row.description || t('classes.noDescription')}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <Users size={14} /> {row.students_count}
+    <div className="mt-7 space-y-3">
+      {error && (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      )}
+      {rows.map((row) => (
+        <article
+          key={row.id}
+          className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 transition hover:border-emerald-500/25 hover:bg-white/[0.04] sm:flex-row sm:items-center sm:p-5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+            <GraduationCap size={22} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="break-words text-base font-semibold text-zinc-100">{row.name}</h2>
+              <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                {t('marketplace.tabClasses')}
+              </span>
+              {row.visibility === 'PRIVATE' && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
+                  <Lock size={10} /> {t('classes.privateBadge')}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ClipboardList size={14} /> {row.tasks_count}
-                </span>
-                <span className={`rounded-lg border px-2 py-1 ${row.join_mode === 'REQUEST' ? 'border-white/10 text-zinc-400' : 'border-accent/30 text-accent-soft'}`}>
-                  {t(row.join_mode === 'REQUEST' ? 'classes.modeRequest' : 'classes.modeImmediate')}
-                </span>
-              </div>
+              )}
+              <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+                {t(row.join_mode === 'REQUEST' ? 'classes.modeRequest' : 'classes.modeImmediate')}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">{t('groups.teacherLabel')}: {row.teacher_name}</p>
+            {row.description && <p className="mt-1.5 line-clamp-1 text-xs leading-5 text-zinc-400">{row.description}</p>}
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+              <span className="inline-flex items-center gap-1"><Users size={12} />{t('classes.studentsChip', { count: row.students_count })}</span>
+              <span className="inline-flex items-center gap-1"><ClipboardList size={12} />{t('classes.tasksChip', { count: row.tasks_count })}</span>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-stretch">
+            <StatusBadge status={row.my_status} />
+            {row.my_status === 'ACTIVE' ? (
+              <Link to={`/app/groups/${row.id}`} className={secondaryClass}>
+                {t('classes.open')}
+                <ArrowRight size={15} />
+              </Link>
+            ) : row.my_status === 'PENDING' ? (
+              <span className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 text-xs font-medium text-amber-400">
+                <Clock3 size={13} /> {t('classes.pending')}
+              </span>
+            ) : row.visibility === 'PRIVATE' ? (
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => void join(row)}
+                className={secondaryClass}
+              >
+                <KeyRound size={15} />
+                {busyId === row.id ? t('classes.joining') : t('marketplace.joinCodeAction')}
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={() => setOpenId(row.id)}
-                className={`${secondaryClass} mt-4 w-full`}
+                className={secondaryClass}
               >
                 {t('classes.details')}
-                <ArrowRight size={16} />
+                <ArrowRight size={15} />
               </button>
-            </article>
-          ))}
-        </div>
-      )}
+            )}
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

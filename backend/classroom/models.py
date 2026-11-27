@@ -187,3 +187,163 @@ class Submission(SoftDeleteModel):
 
     def __str__(self):
         return f"Submission by {self.student} for {self.assignment.title}"
+
+
+class GroupLesson(SoftDeleteModel):
+    """A lesson is one step of the class feed: text notes, a video, or both."""
+
+    class Status(models.TextChoices):
+        DRAFT = 'DRAFT', 'Qoralama'
+        PUBLISHED = 'PUBLISHED', 'E’lon qilingan'
+
+    group = models.ForeignKey(
+        StudyGroup,
+        on_delete=models.CASCADE,
+        related_name='lessons',
+    )
+    title = models.CharField(max_length=200)
+    content = models.TextField(blank=True, default='')
+    video_url = models.URLField(max_length=500, blank=True, default='')
+    position = models.PositiveIntegerField(default=0)
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.PUBLISHED,
+        db_index=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['position', 'id']
+        indexes = [
+            models.Index(fields=['group', 'status', 'is_deleted']),
+        ]
+
+    def __str__(self):
+        return f"{self.title} - {self.group.name}"
+
+
+class GroupHandout(SoftDeleteModel):
+    """Reference material a teacher drops in the class feed (books, word lists)."""
+
+    group = models.ForeignKey(
+        StudyGroup,
+        on_delete=models.CASCADE,
+        related_name='handouts',
+    )
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default='')
+    file_url = models.URLField(max_length=500, blank=True, default='')
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['position', 'id']
+        indexes = [
+            models.Index(fields=['group', 'is_deleted']),
+        ]
+
+    def __str__(self):
+        return f"{self.title} - {self.group.name}"
+
+
+class GroupTodoDay(SoftDeleteModel):
+    """A daily to-do board: one day holds many small point-scored items."""
+
+    group = models.ForeignKey(
+        StudyGroup,
+        on_delete=models.CASCADE,
+        related_name='todo_days',
+    )
+    day = models.DateField()
+    title = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-day', '-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['group', 'day'],
+                condition=models.Q(is_deleted=False),
+                name='unique_group_todo_day',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['group', 'day', 'is_deleted']),
+        ]
+
+    def __str__(self):
+        return f"{self.day} - {self.group.name}"
+
+
+class GroupTodoItem(SoftDeleteModel):
+    day = models.ForeignKey(
+        GroupTodoDay,
+        on_delete=models.CASCADE,
+        related_name='items',
+    )
+    text = models.CharField(max_length=300)
+    points = models.PositiveIntegerField(default=1)
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return f"{self.text} ({self.points})"
+
+
+class GroupTodoCompletion(SoftDeleteModel):
+    """One row per (item, student); un-ticking toggles is_deleted, the row stays."""
+
+    item = models.ForeignKey(
+        GroupTodoItem,
+        on_delete=models.CASCADE,
+        related_name='completions',
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='todo_completions',
+    )
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['item', 'student'], name='unique_todo_item_student'),
+        ]
+        indexes = [
+            models.Index(fields=['student', 'is_deleted']),
+            models.Index(fields=['item', 'is_deleted']),
+        ]
+
+    def __str__(self):
+        return f"{self.student} -> {self.item_id}"
+
+
+class GroupMessage(SoftDeleteModel):
+    """Class-internal chat until it graduates into messenger group conversations."""
+
+    group = models.ForeignKey(
+        StudyGroup,
+        on_delete=models.CASCADE,
+        related_name='messages',
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='classroom_messages',
+    )
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [
+            models.Index(fields=['group', 'id']),
+        ]
+
+    def __str__(self):
+        return f"{self.sender} @ {self.group.name}"

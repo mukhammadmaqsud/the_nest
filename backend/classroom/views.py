@@ -1,3 +1,5 @@
+import re
+
 from django.db import transaction
 from django.db.models import Count, Q, Avg, Sum, F, Prefetch, Exists, OuterRef
 from django.shortcuts import get_object_or_404
@@ -10,7 +12,18 @@ from rest_framework.views import APIView
 
 from core.request_limits import SharedUserThrottle
 
-from .models import StudyGroup, GroupMembership, Assignment, Submission
+from .models import (
+    StudyGroup,
+    GroupMembership,
+    Assignment,
+    Submission,
+    GroupLesson,
+    GroupHandout,
+    GroupTodoDay,
+    GroupTodoItem,
+    GroupTodoCompletion,
+    GroupMessage,
+)
 from .permissions import IsTeacher, IsGroupOwner
 from .serializers import (
     StudyGroupSerializer,
@@ -23,6 +36,14 @@ from .serializers import (
     StudentAssignmentSerializer,
     StudentSubmissionBriefSerializer,
     SubmissionCreateSerializer,
+    GroupLessonSerializer,
+    StudentLessonSerializer,
+    GroupHandoutSerializer,
+    TeacherTodoDaySerializer,
+    TodoDayWriteSerializer,
+    StudentTodoDaySerializer,
+    GroupMessageSerializer,
+    MessageCreateSerializer,
 )
 
 
@@ -686,15 +707,18 @@ class StudentTaskSubmitView(APIView):
 
 
 class StudentClassDiscoveryView(APIView):
-    """Marketplace listing of public classes; metadata only, no roster."""
+    """Class discovery: public classes by name, private ones only by exact invite code."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        groups = (
+        query = request.query_params.get('q', '').strip()
+        if len(query) > 100:
+            raise ValidationError("Qidiruv 100 belgidan oshmasligi kerak.")
+        base = (
             StudyGroup.objects.filter(
                 status=StudyGroup.Status.ACTIVE,
-                visibility=StudyGroup.Visibility.PUBLIC,
+                is_deleted=False,
             )
             .exclude(teacher=request.user)
             .select_related('teacher__profile')
@@ -716,8 +740,18 @@ class StudentClassDiscoveryView(APIView):
                     distinct=True,
                 ),
             )
-            .order_by('-created_at')[:100]
         )
+        public_rows = base.filter(visibility=StudyGroup.Visibility.PUBLIC)
+        if query:
+            public_rows = public_rows.filter(
+                Q(name__icontains=query) | Q(description__icontains=query)
+            )
+        rows = list(public_rows.order_by('-created_at')[:100])
+        if query and re.fullmatch(r'[A-Za-z0-9]{4,16}', query):
+            # Exact code surfaces a private class without ever listing it in open search.
+            code_row = base.filter(visibility=StudyGroup.Visibility.PRIVATE, invite_code=query.upper()).first()
+            if code_row is not None and all(g.pk != code_row.pk for g in rows):
+                rows.insert(0, code_row)
         mine = {
             m.group_id: m.status
             for m in GroupMembership.objects.filter(student=request.user).exclude(
@@ -732,8 +766,9 @@ class StudentClassDiscoveryView(APIView):
             'students_count': g.students_count,
             'tasks_count': g.tasks_count,
             'join_mode': g.join_mode,
+            'visibility': g.visibility,
             'my_status': mine.get(g.id, 'NONE'),
-        } for g in groups])
+        } for g in rows])
 
 
 class StudentGroupRequestView(APIView):
@@ -821,3 +856,361 @@ class TeacherGroupRequestDecisionView(APIView):
             )
             membership.save(update_fields=['status'])
         return Response({'id': membership.id, 'group_id': membership.group_id, 'status': membership.status})
+
+
+class GroupChatWriteThrottle(SharedUserThrottle):
+    rate = '600/hour'
+    scope = 'class_chat_write'
+
+
+def _require_group_owner(user, group_id):
+    group = get_object_or_404(StudyGroup, pk=group_id, is_deleted=False)
+    if group.teacher_id != user.pk and not user.is_staff:
+        raise PermissionDenied("Sizda ushbu guruh uchun huquq yo'q.")
+    return group
+
+
+def _chat_role(user, group):
+    """Teachers and active members may read and write the class chat."""
+    if group.teacher_id == user.pk:
+        return 'teacher'
+    member = GroupMembership.objects.filter(
+        group=group,
+        student=user,
+        status=GroupMembership.Status.ACTIVE,
+    ).exists()
+    if not member:
+        raise PermissionDenied("Chat faqat sinf a'zolari uchun.")
+    return 'student'
+
+
+def _chat_payload(group, after=None):
+    messages = GroupMessage.objects.filter(group=group).select_related('sender__profile', 'group')
+    if after is not None:
+        rows = list(messages.filter(id__gt=after).order_by('id')[:200])
+    else:
+        rows = list(messages.order_by('-id')[:100])[::-1]
+    return GroupMessageSerializer(rows, many=True).data
+
+
+class TeacherGroupChatView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+    throttle_classes = [GroupChatWriteThrottle]
+
+    def get(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        _chat_role(request.user, group)
+        after = request.query_params.get('after')
+        return Response(_chat_payload(group, int(after) if after and after.isdigit() else None))
+
+    def post(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        _chat_role(request.user, group)
+        serializer = MessageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        message = GroupMessage.objects.create(
+            group=group, sender=request.user, body=serializer.validated_data['body'],
+        )
+        return Response(GroupMessageSerializer(message).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherGroupLessonListCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        lessons = GroupLesson.objects.filter(group=group).order_by('position', 'id')
+        return Response(GroupLessonSerializer(lessons, many=True).data)
+
+    def post(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        serializer = GroupLessonSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        position = serializer.validated_data.get('position')
+        if position is None:
+            last = GroupLesson.objects.filter(group=group).order_by('-position').values_list('position', flat=True).first()
+            position = (last or 0) + 1
+        lesson = serializer.save(group=group, position=position)
+        return Response(GroupLessonSerializer(lesson).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherGroupLessonDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get_object(self, user, group_id, pk):
+        group = _require_group_owner(user, group_id)
+        return get_object_or_404(GroupLesson, pk=pk, group=group)
+
+    def patch(self, request, group_id, pk):
+        lesson = self.get_object(request.user, group_id, pk)
+        serializer = GroupLessonSerializer(lesson, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, group_id, pk):
+        lesson = self.get_object(request.user, group_id, pk)
+        lesson.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class TeacherGroupHandoutListCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        handouts = GroupHandout.objects.filter(group=group).order_by('position', 'id')
+        return Response(GroupHandoutSerializer(handouts, many=True).data)
+
+    def post(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        serializer = GroupHandoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        position = serializer.validated_data.get('position')
+        if position is None:
+            last = GroupHandout.objects.filter(group=group).order_by('-position').values_list('position', flat=True).first()
+            position = (last or 0) + 1
+        handout = serializer.save(group=group, position=position)
+        return Response(GroupHandoutSerializer(handout).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherGroupHandoutDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get_object(self, user, group_id, pk):
+        group = _require_group_owner(user, group_id)
+        return get_object_or_404(GroupHandout, pk=pk, group=group)
+
+    def patch(self, request, group_id, pk):
+        handout = self.get_object(request.user, group_id, pk)
+        serializer = GroupHandoutSerializer(handout, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, group_id, pk):
+        handout = self.get_object(request.user, group_id, pk)
+        handout.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _teacher_todo_days(group):
+    return (
+        GroupTodoDay.objects.filter(group=group)
+        .prefetch_related(
+            Prefetch(
+                'items',
+                queryset=GroupTodoItem.objects.annotate(
+                    completed_count=Count(
+                        'completions',
+                        filter=Q(completions__is_deleted=False),
+                        distinct=True,
+                    ),
+                ).order_by('position', 'id'),
+            ),
+        )
+        .order_by('-day', '-id')
+    )
+
+
+def _sync_todo_items(day, entries):
+    """Update listed items in place so student completions survive; soft-delete the rest."""
+    existing = {item.id: item for item in day.items.all()}
+    kept = set()
+    for position, entry in enumerate(entries):
+        item = existing.get(entry.get('id'))
+        if item is None:
+            GroupTodoItem.objects.create(
+                day=day,
+                text=entry['text'],
+                points=entry.get('points', 1),
+                position=position,
+            )
+            continue
+        kept.add(item.id)
+        item.text = entry['text']
+        item.points = entry.get('points', 1)
+        item.position = position
+        item.save(update_fields=['text', 'points', 'position'])
+    for item_id, item in existing.items():
+        if item_id not in kept:
+            item.delete()
+
+
+class TeacherGroupTodoDayListCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        return Response(TeacherTodoDaySerializer(_teacher_todo_days(group), many=True).data)
+
+    def post(self, request, group_id):
+        group = _require_group_owner(request.user, group_id)
+        serializer = TodoDayWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        day_value = serializer.validated_data.get('day') or timezone.localdate()
+        if GroupTodoDay.objects.filter(group=group, day=day_value).exists():
+            raise ValidationError("Bu sana uchun vazifalar ro'yxati allaqachon mavjud. Uni tahrirlang.")
+        with transaction.atomic():
+            day = GroupTodoDay.objects.create(
+                group=group, day=day_value, title=serializer.validated_data['title'],
+            )
+            for position, entry in enumerate(serializer.validated_data['items']):
+                GroupTodoItem.objects.create(
+                    day=day,
+                    text=entry['text'],
+                    points=entry.get('points', 1),
+                    position=position,
+                )
+        return Response(
+            TeacherTodoDaySerializer(_teacher_todo_days(group).get(pk=day.pk)).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class TeacherGroupTodoDayDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsTeacher]
+
+    def get_object(self, user, group_id, pk):
+        group = _require_group_owner(user, group_id)
+        return get_object_or_404(GroupTodoDay, pk=pk, group=group)
+
+    def get(self, request, group_id, pk):
+        day = self.get_object(request.user, group_id, pk)
+        return Response(TeacherTodoDaySerializer(_teacher_todo_days(day.group).get(pk=day.pk)).data)
+
+    def patch(self, request, group_id, pk):
+        day = self.get_object(request.user, group_id, pk)
+        serializer = TodoDayWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if 'day' in data and data['day'] != day.day:
+            clash = GroupTodoDay.objects.filter(group=day.group, day=data['day']).exclude(pk=day.pk).exists()
+            if clash:
+                raise ValidationError("Bu sana uchun vazifalar ro'yxati allaqachon mavjud.")
+            day.day = data['day']
+        if 'title' in data:
+            day.title = data['title']
+        with transaction.atomic():
+            day.save(update_fields=['day', 'title'])
+            _sync_todo_items(day, data['items'])
+        return Response(TeacherTodoDaySerializer(_teacher_todo_days(day.group).get(pk=day.pk)).data)
+
+    def delete(self, request, group_id, pk):
+        day = self.get_object(request.user, group_id, pk)
+        day.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class StudentGroupLessonListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, group_id):
+        group, _ = _require_active_membership(request.user, group_id)
+        lessons = GroupLesson.objects.filter(
+            group=group, status=GroupLesson.Status.PUBLISHED,
+        ).order_by('position', 'id')
+        return Response(StudentLessonSerializer(lessons, many=True).data)
+
+
+class StudentGroupHandoutListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, group_id):
+        group, _ = _require_active_membership(request.user, group_id)
+        handouts = GroupHandout.objects.filter(group=group).order_by('position', 'id')
+        return Response(GroupHandoutSerializer(handouts, many=True).data)
+
+
+class StudentGroupTodoListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, group_id):
+        group, _ = _require_active_membership(request.user, group_id)
+        days = (
+            GroupTodoDay.objects.filter(group=group)
+            .prefetch_related(
+                Prefetch(
+                    'items',
+                    queryset=GroupTodoItem.objects.prefetch_related(
+                        Prefetch(
+                            'completions',
+                            queryset=GroupTodoCompletion.objects.filter(student=request.user),
+                            to_attr='own_completions',
+                        ),
+                    ).order_by('position', 'id'),
+                ),
+            )
+            .order_by('-day', '-id')[:60]
+        )
+        return Response(StudentTodoDaySerializer(days, many=True).data)
+
+
+class StudentTodoItemToggleView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ClassroomWriteThrottle]
+
+    def post(self, request, group_id, item_id):
+        group, _ = _require_active_membership(request.user, group_id)
+        item = get_object_or_404(GroupTodoItem, pk=item_id, day__group=group)
+        completion = GroupTodoCompletion.objects.all_with_deleted().filter(
+            item=item, student=request.user,
+        ).first()
+        if 'completed' in request.data:
+            target = bool(request.data.get('completed'))
+        else:
+            target = completion is None or completion.is_deleted
+        completed_at = None
+        if target:
+            if completion is None:
+                completion = GroupTodoCompletion.objects.create(item=item, student=request.user)
+            elif completion.is_deleted:
+                completion.is_deleted = False
+                completion.deleted_at = None
+                completion.save(update_fields=['is_deleted', 'deleted_at'])
+            completed_at = completion.completed_at
+        elif completion and not completion.is_deleted:
+            completion.delete()
+        return Response({
+            'item_id': item.id,
+            'completed': target,
+            'completed_at': completed_at,
+        })
+
+
+class StudentGroupChatView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [GroupChatWriteThrottle]
+
+    def get(self, request, group_id):
+        group = get_object_or_404(StudyGroup, pk=group_id, is_deleted=False)
+        _chat_role(request.user, group)
+        after = request.query_params.get('after')
+        return Response(_chat_payload(group, int(after) if after and after.isdigit() else None))
+
+    def post(self, request, group_id):
+        group = get_object_or_404(StudyGroup, pk=group_id, is_deleted=False)
+        _chat_role(request.user, group)
+        serializer = MessageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        message = GroupMessage.objects.create(
+            group=group, sender=request.user, body=serializer.validated_data['body'],
+        )
+        return Response(GroupMessageSerializer(message).data, status=status.HTTP_201_CREATED)
+
+
+class StudentGroupDetailView(APIView):
+    """Class header data for the three-tab student page."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, group_id):
+        group, membership = _require_active_membership(request.user, group_id)
+        return Response({
+            'group_id': group.id,
+            'name': group.name,
+            'description': group.description,
+            'invite_code': group.invite_code,
+            'teacher_name': getattr(group.teacher.profile, 'name', group.teacher.email),
+            'joined_at': membership.joined_at,
+        })

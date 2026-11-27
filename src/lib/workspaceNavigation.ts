@@ -18,7 +18,6 @@ const studentItems: WorkspaceNavItem[] = [
   { id: 'norpad', to: '/app/norpad', label: 'NorPad', icon: NotebookPen },
   { id: 'timer', to: '/app/timer', label: t('Timer'), icon: Timer },
   { id: 'workspace', to: '/app/workspace', label: t('Workspace'), icon: LayoutGrid },
-  { id: 'groups', to: '/app/groups', label: t('Groups'), icon: Users },
   { id: 'messenger', to: '/app/messenger', label: t('Messenger'), icon: MessageCircle },
   { id: 'marketplace', to: '/app/marketplace', label: t('Marketplace'), icon: Store },
   { id: 'ruddy', to: '/app/ruddy', label: 'RuddyAI', icon: RuddyIcon },

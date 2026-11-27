@@ -1,6 +1,17 @@
 from rest_framework import serializers
 from django.utils import timezone
-from .models import StudyGroup, GroupMembership, Assignment, Submission
+from .models import (
+    StudyGroup,
+    GroupMembership,
+    Assignment,
+    Submission,
+    GroupLesson,
+    GroupHandout,
+    GroupTodoDay,
+    GroupTodoItem,
+    GroupTodoCompletion,
+    GroupMessage,
+)
 
 
 class StudyGroupSerializer(serializers.ModelSerializer):
@@ -272,3 +283,173 @@ class SubmissionCreateSerializer(serializers.Serializer):
         attrs['content'] = content
         attrs['file_url'] = file_url
         return attrs
+
+
+class GroupLessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = GroupLesson
+        fields = ['id', 'title', 'content', 'video_url', 'position', 'status', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def validate_video_url(self, value):
+        value = (value or '').strip()
+        if value and not value.startswith('https://'):
+            raise serializers.ValidationError("Video havolasi HTTPS bo‘lishi kerak.")
+        return value
+
+    def validate_status(self, value):
+        if value not in GroupLesson.Status.values:
+            raise serializers.ValidationError("Noto‘g‘ri holat.")
+        return value
+
+    def validate(self, attrs):
+        content = (attrs.get('content') or self.instance and self.instance.content or '').strip()
+        video = (attrs.get('video_url') or self.instance and self.instance.video_url or '').strip()
+        if not content and not video:
+            raise serializers.ValidationError("Dars matni yoki video havolasi kerak.")
+        return attrs
+
+
+class StudentLessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = GroupLesson
+        fields = ['id', 'title', 'content', 'video_url', 'position', 'created_at']
+
+
+class GroupHandoutSerializer(serializers.ModelSerializer):
+    file_url = serializers.CharField(max_length=500)
+
+    class Meta:
+        model = GroupHandout
+        fields = ['id', 'title', 'description', 'file_url', 'position', 'created_at']
+        read_only_fields = ['id', 'created_at']
+
+    def validate_file_url(self, value):
+        value = (value or '').strip()
+        if not value:
+            raise serializers.ValidationError("Fayl havolasi kerak.")
+        if not value.startswith('https://'):
+            raise serializers.ValidationError("Fayl havolasi HTTPS bo‘lishi kerak.")
+        return value
+
+
+class TeacherTodoItemSerializer(serializers.ModelSerializer):
+    completed_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = GroupTodoItem
+        fields = ['id', 'text', 'points', 'position', 'completed_count']
+
+
+class TeacherTodoDaySerializer(serializers.ModelSerializer):
+    items = TeacherTodoItemSerializer(many=True, read_only=True)
+    points_total = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GroupTodoDay
+        fields = ['id', 'day', 'title', 'items', 'points_total', 'created_at']
+
+    def get_points_total(self, obj):
+        return sum(item.points for item in obj.items.all())
+
+
+class TodoItemWriteSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False, min_value=1)
+    text = serializers.CharField(max_length=300)
+    points = serializers.IntegerField(required=False, default=1, min_value=1, max_value=100)
+
+    def validate_text(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Band matni bo‘sh bo‘lmasin.")
+        return value
+
+
+class TodoDayWriteSerializer(serializers.Serializer):
+    day = serializers.DateField(required=False)
+    title = serializers.CharField(required=False, allow_blank=True, default='', max_length=200)
+    items = TodoItemWriteSerializer(many=True, allow_empty=False)
+
+    def validate_items(self, value):
+        if len(value) > 100:
+            raise serializers.ValidationError("Bir kunda 100 tadan ko‘p band bo‘lmasin.")
+        return value
+
+
+class StudentTodoItemSerializer(serializers.ModelSerializer):
+    completed = serializers.SerializerMethodField()
+    completed_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GroupTodoItem
+        fields = ['id', 'text', 'points', 'position', 'completed', 'completed_at']
+
+    def _completion(self, obj):
+        done = {c.item_id: c for c in getattr(obj, 'own_completions', [])}
+        return done.get(obj.id)
+
+    def get_completed(self, obj):
+        return self._completion(obj) is not None
+
+    def get_completed_at(self, obj):
+        completion = self._completion(obj)
+        return completion.completed_at if completion else None
+
+
+class StudentTodoDaySerializer(serializers.ModelSerializer):
+    items = StudentTodoItemSerializer(many=True, read_only=True)
+    points_total = serializers.SerializerMethodField()
+    points_earned = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GroupTodoDay
+        fields = ['id', 'day', 'title', 'items', 'points_total', 'points_earned', 'created_at']
+
+    def get_points_total(self, obj):
+        return sum(item.points for item in obj.items.all())
+
+    def get_points_earned(self, obj):
+        earned = 0
+        for item in obj.items.all():
+            for completion in getattr(item, 'own_completions', []):
+                if completion.item_id == item.id:
+                    earned += item.points
+                    break
+        return earned
+
+
+class GroupMessageSerializer(serializers.ModelSerializer):
+    sender_id = serializers.IntegerField(source='sender.id', read_only=True)
+    sender_name = serializers.SerializerMethodField()
+    sender_avatar = serializers.SerializerMethodField()
+    sender_role = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GroupMessage
+        fields = ['id', 'sender_id', 'sender_name', 'sender_avatar', 'sender_role', 'body', 'created_at']
+
+    def get_sender_name(self, obj):
+        profile = getattr(obj.sender, 'profile', None)
+        return profile.name if profile else obj.sender.email
+
+    def get_sender_avatar(self, obj):
+        profile = getattr(obj.sender, 'profile', None)
+        if profile and profile.avatar and getattr(profile.avatar, 'name', None):
+            try:
+                return profile.avatar.url
+            except ValueError:
+                return None
+        return None
+
+    def get_sender_role(self, obj):
+        return 'teacher' if obj.sender_id == obj.group.teacher_id else 'student'
+
+
+class MessageCreateSerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=2000)
+
+    def validate_body(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Xabar bo‘sh bo‘lmasin.")
+        return value

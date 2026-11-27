@@ -246,3 +246,95 @@ export const teacherApi = {
     });
   },
 };
+
+
+export interface TeacherLesson {
+  id: number;
+  title: string;
+  content: string;
+  video_url: string;
+  position: number;
+  status: 'DRAFT' | 'PUBLISHED';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeacherHandout {
+  id: number;
+  title: string;
+  description: string;
+  file_url: string;
+  position: number;
+  created_at: string;
+}
+
+export interface TeacherTodoItem {
+  id: number;
+  text: string;
+  points: number;
+  position: number;
+  completed_count: number;
+}
+
+export interface TeacherTodoDay {
+  id: number;
+  day: string;
+  title: string;
+  items: TeacherTodoItem[];
+  points_total: number;
+  created_at: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  sender_id: number;
+  sender_name: string;
+  sender_avatar: string | null;
+  sender_role: 'teacher' | 'student';
+  body: string;
+  created_at: string;
+}
+
+export const classContentApi = {
+  getLessons: async (groupId: number, signal?: AbortSignal) =>
+    api<TeacherLesson[]>(`/teacher/groups/${groupId}/lessons/`, { signal }),
+  createLesson: async (groupId: number, data: {
+    title: string;
+    content?: string;
+    video_url?: string;
+    status?: 'DRAFT' | 'PUBLISHED';
+  }) => api<TeacherLesson>(`/teacher/groups/${groupId}/lessons/`, { method: 'POST', body: JSON.stringify(data) }),
+  updateLesson: async (groupId: number, lessonId: number, data: Partial<Pick<TeacherLesson, 'title' | 'content' | 'video_url' | 'status'>>) =>
+    api<TeacherLesson>(`/teacher/groups/${groupId}/lessons/${lessonId}/`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteLesson: async (groupId: number, lessonId: number) =>
+    api<void>(`/teacher/groups/${groupId}/lessons/${lessonId}/`, { method: 'DELETE' }),
+
+  getHandouts: async (groupId: number, signal?: AbortSignal) =>
+    api<TeacherHandout[]>(`/teacher/groups/${groupId}/handouts/`, { signal }),
+  createHandout: async (groupId: number, data: { title: string; description?: string; file_url: string }) =>
+    api<TeacherHandout>(`/teacher/groups/${groupId}/handouts/`, { method: 'POST', body: JSON.stringify(data) }),
+  updateHandout: async (groupId: number, handoutId: number, data: Partial<Pick<TeacherHandout, 'title' | 'description' | 'file_url'>>) =>
+    api<TeacherHandout>(`/teacher/groups/${groupId}/handouts/${handoutId}/`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteHandout: async (groupId: number, handoutId: number) =>
+    api<void>(`/teacher/groups/${groupId}/handouts/${handoutId}/`, { method: 'DELETE' }),
+
+  getTodoDays: async (groupId: number, signal?: AbortSignal) =>
+    api<TeacherTodoDay[]>(`/teacher/groups/${groupId}/todo-days/`, { signal }),
+  createTodoDay: async (groupId: number, data: {
+    day?: string;
+    title?: string;
+    items: { text: string; points?: number }[];
+  }) => api<TeacherTodoDay>(`/teacher/groups/${groupId}/todo-days/`, { method: 'POST', body: JSON.stringify(data) }),
+  updateTodoDay: async (groupId: number, dayId: number, data: {
+    day?: string;
+    title?: string;
+    items: { id?: number; text: string; points?: number }[];
+  }) => api<TeacherTodoDay>(`/teacher/groups/${groupId}/todo-days/${dayId}/`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteTodoDay: async (groupId: number, dayId: number) =>
+    api<void>(`/teacher/groups/${groupId}/todo-days/${dayId}/`, { method: 'DELETE' }),
+
+  getChat: async (groupId: number, after: number | null, signal?: AbortSignal) =>
+    api<ChatMessage[]>(`/teacher/groups/${groupId}/chat/${after ? `?after=${after}` : ''}`, { signal }),
+  sendChat: async (groupId: number, body: string) =>
+    api<ChatMessage>(`/teacher/groups/${groupId}/chat/`, { method: 'POST', body: JSON.stringify({ body }) }),
+};

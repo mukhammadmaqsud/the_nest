@@ -52,7 +52,64 @@ export interface PublicClass {
   students_count: number;
   tasks_count: number;
   join_mode: 'IMMEDIATE' | 'REQUEST';
+  visibility: 'PUBLIC' | 'PRIVATE';
   my_status: 'NONE' | 'ACTIVE' | 'PENDING' | 'REJECTED';
+}
+
+export interface StudentClassDetail {
+  group_id: number;
+  name: string;
+  description: string;
+  invite_code: string;
+  teacher_name: string;
+  joined_at: string;
+}
+
+export interface ClassLesson {
+  id: number;
+  title: string;
+  content: string;
+  video_url: string;
+  position: number;
+  created_at: string;
+}
+
+export interface ClassHandout {
+  id: number;
+  title: string;
+  description: string;
+  file_url: string;
+  position: number;
+  created_at: string;
+}
+
+export interface ClassTodoItem {
+  id: number;
+  text: string;
+  points: number;
+  position: number;
+  completed: boolean;
+  completed_at: string | null;
+}
+
+export interface ClassTodoDay {
+  id: number;
+  day: string;
+  title: string;
+  items: ClassTodoItem[];
+  points_total: number;
+  points_earned: number;
+  created_at: string;
+}
+
+export interface ClassChatMessage {
+  id: number;
+  sender_id: number;
+  sender_name: string;
+  sender_avatar: string | null;
+  sender_role: 'teacher' | 'student';
+  body: string;
+  created_at: string;
 }
 
 export const studentApi = {
@@ -78,8 +135,44 @@ export const studentApi = {
     });
   },
 
-  getClasses: async (signal?: AbortSignal) => {
-    return api<PublicClass[]>('/student/classes/', { signal });
+  getClasses: async (signal?: AbortSignal, query = '') => {
+    const suffix = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
+    return api<PublicClass[]>(`/student/classes/${suffix}`, { signal });
+  },
+
+  getGroupDetail: async (groupId: number, signal?: AbortSignal) => {
+    return api<StudentClassDetail>(`/student/groups/${groupId}/`, { signal });
+  },
+
+  getLessons: async (groupId: number, signal?: AbortSignal) => {
+    return api<ClassLesson[]>(`/student/groups/${groupId}/lessons/`, { signal });
+  },
+
+  getHandouts: async (groupId: number, signal?: AbortSignal) => {
+    return api<ClassHandout[]>(`/student/groups/${groupId}/handouts/`, { signal });
+  },
+
+  getTodoDays: async (groupId: number, signal?: AbortSignal) => {
+    return api<ClassTodoDay[]>(`/student/groups/${groupId}/todo-days/`, { signal });
+  },
+
+  toggleTodoItem: async (groupId: number, itemId: number, completed: boolean) => {
+    return api<{ item_id: number; completed: boolean; completed_at: string | null }>(
+      `/student/groups/${groupId}/todo-items/${itemId}/toggle/`,
+      { method: 'POST', body: JSON.stringify({ completed }) },
+    );
+  },
+
+  getChat: async (groupId: number, after: number | null, signal?: AbortSignal) => {
+    const suffix = after ? `?after=${after}` : '';
+    return api<ClassChatMessage[]>(`/student/groups/${groupId}/chat/${suffix}`, { signal });
+  },
+
+  sendChat: async (groupId: number, body: string) => {
+    return api<ClassChatMessage>(`/student/groups/${groupId}/chat/`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    });
   },
 
   requestJoin: async (groupId: number) => {

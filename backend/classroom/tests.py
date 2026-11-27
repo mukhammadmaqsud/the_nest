@@ -5,7 +5,18 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from core.models import Profile
-from .models import StudyGroup, GroupMembership, Assignment, Submission
+from .models import (
+    StudyGroup,
+    GroupMembership,
+    Assignment,
+    Submission,
+    GroupLesson,
+    GroupHandout,
+    GroupTodoDay,
+    GroupTodoItem,
+    GroupTodoCompletion,
+    GroupMessage,
+)
 
 User = get_user_model()
 
@@ -525,3 +536,188 @@ class ClassDiscoveryJoinTests(TestCase):
         self.client.force_authenticate(user=self.teacher_a)
         res = self.client.post(f'/api/teacher/groups/requests/{membership.id}/decide/', {'decision': 'MAYBE'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ClassContentTests(TestCase):
+    """Lessons, handouts, daily to-dos and class chat share one membership gate."""
+
+    def setUp(self):
+        self.client = APIClient()
+
+        def make(username, role, name):
+            user = User.objects.create_user(
+                username=username, email=f'{username}@anordesk.uz', password='Password123!',
+            )
+            Profile.objects.create(user=user, name=name, nickname=username, role=role)
+            return user
+
+        self.teacher = make('teacher_c', Profile.Role.TEACHER, 'Ustoz Dilnoza')
+        self.other_teacher = make('teacher_d', Profile.Role.TEACHER, 'Ustoz Sardor')
+        self.student = make('student_c', Profile.Role.STUDENT, 'Zilola')
+        self.outsider = make('student_d', Profile.Role.STUDENT, 'Jasur')
+        self.group = StudyGroup.objects.create(teacher=self.teacher, name='IELTS kechki', invite_code='IELTS123')
+        GroupMembership.objects.create(group=self.group, student=self.student, status=GroupMembership.Status.ACTIVE)
+        self.base = f'/api/teacher/groups/{self.group.id}'
+        self.sbase = f'/api/student/groups/{self.group.id}'
+
+    def test_lessons_are_draft_then_visible(self):
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.post(f'{self.base}/lessons/', {
+            'title': '1-dars: Present Perfect',
+            'content': 'Qoida va misollar',
+            'status': 'DRAFT',
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        lesson_id = res.data['id']
+        self.assertEqual(res.data['position'], 1)
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.get(f'{self.sbase}/lessons/').data, [])
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.patch(f'{self.base}/lessons/{lesson_id}/', {'status': 'PUBLISHED'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.client.force_authenticate(user=self.student)
+        rows = self.client.get(f'{self.sbase}/lessons/').data
+        self.assertEqual([row['id'] for row in rows], [lesson_id])
+        self.assertEqual(rows[0]['content'], 'Qoida va misollar')
+        # Non-members and foreign teachers cannot read the feed.
+        self.client.force_authenticate(user=self.outsider)
+        self.assertEqual(self.client.get(f'{self.sbase}/lessons/').status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(user=self.other_teacher)
+        self.assertEqual(self.client.get(f'{self.base}/lessons/').status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_lesson_requires_text_or_video_and_https_video(self):
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.post(f'{self.base}/lessons/', {"title": "Bo'sh dars"}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        res = self.client.post(f'{self.base}/lessons/', {
+            'title': 'Video', 'video_url': 'http://example.com/v.mp4',
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        res = self.client.post(f'{self.base}/lessons/', {
+            'title': 'Video', 'video_url': 'https://example.com/v.mp4',
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+    def test_handouts_flow_to_members_only(self):
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.post(f'{self.base}/handouts/', {
+            "title": "Lug'at 500 so'z",
+            "description": "Har kuni 10 so'z",
+            'file_url': 'https://files.example.com/vocab.pdf',
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        res = self.client.post(f'{self.base}/handouts/', {'title': 'Havolasiz'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.client.force_authenticate(user=self.student)
+        rows = self.client.get(f'{self.sbase}/handouts/').data
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['file_url'], 'https://files.example.com/vocab.pdf')
+
+    def test_todo_day_items_completion_and_patch_preserves_done(self):
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.post(f'{self.base}/todo-days/', {
+            'day': '2026-11-27',
+            'title': 'Bugungi reja',
+            'items': [
+                {"text": "10 ta yangi so'z yodlash", "points": 2},
+                {'text': 'Insho yozish', 'points': 3},
+            ],
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        day_id = res.data['id']
+        self.assertEqual(res.data['points_total'], 5)
+        items = res.data['items']
+        self.assertEqual([item['text'] for item in items], ['10 ta yangi so\'z yodlash', 'Insho yozish'])
+        # One board per date.
+        res = self.client.post(f'{self.base}/todo-days/', {
+            'day': '2026-11-27', 'items': [{'text': 'Takror'}],
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.client.force_authenticate(user=self.student)
+        rows = self.client.get(f'{self.sbase}/todo-days/').data
+        self.assertEqual(rows[0]['points_earned'], 0)
+        self.assertEqual([item['completed'] for item in rows[0]['items']], [False, False])
+        first_item_id = rows[0]['items'][0]['id']
+        res = self.client.post(f'{self.sbase}/todo-items/{first_item_id}/toggle/', {'completed': True}, format='json')
+        self.assertEqual(res.data['completed'], True)
+        rows = self.client.get(f'{self.sbase}/todo-days/').data
+        self.assertEqual(rows[0]['points_earned'], 2)
+        # Toggle back and forth keeps exactly one completion row.
+        self.client.post(f'{self.sbase}/todo-items/{first_item_id}/toggle/', {'completed': False}, format='json')
+        self.client.post(f'{self.sbase}/todo-items/{first_item_id}/toggle/', {'completed': True}, format='json')
+        self.assertEqual(GroupTodoCompletion.objects.filter(item_id=first_item_id).count(), 1)
+        # Outsiders cannot tick or read.
+        self.client.force_authenticate(user=self.outsider)
+        self.assertEqual(self.client.get(f'{self.sbase}/todo-days/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            self.client.post(f'{self.sbase}/todo-items/{first_item_id}/toggle/', {}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Teacher patch keeps items by id, so the student's tick survives.
+        self.client.force_authenticate(user=self.teacher)
+        second_item_id = items[1]['id']
+        res = self.client.patch(f'{self.base}/todo-days/{day_id}/', {
+            'title': 'Bugungi reja (yangilandi)',
+            'items': [
+                {"id": first_item_id, "text": "10 ta yangi so'z yodlash", "points": 2},
+                {"id": second_item_id, "text": "Insho yozish", "points": 4},
+            ],
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['points_total'], 6)
+        completed_counts = {item['id']: item['completed_count'] for item in res.data['items']}
+        self.assertEqual(completed_counts[first_item_id], 1)
+        self.assertTrue(GroupTodoItem.objects.filter(pk=second_item_id).exists())
+
+    def test_class_chat_membership_and_roles(self):
+        self.client.force_authenticate(user=self.student)
+        res = self.client.post(f'{self.sbase}/chat/', {'body': 'Assalomu alaykum!'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['sender_role'], 'student')
+        self.assertEqual(res.data['sender_name'], 'Zilola')
+        self.client.force_authenticate(user=self.teacher)
+        res = self.client.post(f'{self.base}/chat/', {'body': 'Va alaykum assalom, bugun dars 18:00 da.'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['sender_role'], 'teacher')
+        rows = self.client.get(f'{self.base}/chat/').data
+        self.assertEqual([row['body'] for row in rows], [
+            'Assalomu alaykum!',
+            'Va alaykum assalom, bugun dars 18:00 da.',
+        ])
+        last_id = rows[-1]['id']
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.get(f'{self.sbase}/chat/?after={last_id}').data, [])
+        res = self.client.post(f'{self.sbase}/chat/', {'body': '   '}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.client.force_authenticate(user=self.outsider)
+        self.assertEqual(self.client.get(f'{self.sbase}/chat/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            self.client.post(f'{self.sbase}/chat/', {"body": "Men a'zo emasman"}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_class_discovery_searches_names_and_exact_codes(self):
+        public_group = StudyGroup.objects.create(
+            teacher=self.teacher, name='English Speaking Club', invite_code='SPEAK123',
+            visibility=StudyGroup.Visibility.PUBLIC,
+        )
+        private_group = StudyGroup.objects.create(
+            teacher=self.teacher, name='Yopiq IELTS', invite_code='IELTS999',
+        )
+        self.client.force_authenticate(user=self.student)
+        rows = self.client.get('/api/student/classes/?q=english').data
+        self.assertEqual([row['id'] for row in rows], [public_group.id])
+        # A private class never surfaces by name; only its exact code unlocks it.
+        self.assertEqual(self.client.get('/api/student/classes/?q=yopiq').data, [])
+        rows = self.client.get('/api/student/classes/?q=IELTS999').data
+        self.assertEqual([row['id'] for row in rows], [private_group.id])
+        rows = self.client.get('/api/student/classes/?q=ieltS999').data
+        self.assertEqual([row['id'] for row in rows], [private_group.id])
+        self.assertEqual(rows[0]['visibility'], 'PRIVATE')
+        self.assertNotIn('invite_code', rows[0])
+        # Partial code and own classes never surface.
+        self.assertEqual(self.client.get('/api/student/classes/?q=IELTS99').data, [])
+        self.client.force_authenticate(user=self.teacher)
+        self.assertEqual(self.client.get('/api/student/classes/?q=IELTS999').data, [])
