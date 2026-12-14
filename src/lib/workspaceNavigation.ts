@@ -30,4 +30,7 @@ const teacherItems: WorkspaceNavItem[] = [
   { id: 'teacher-messenger', to: '/teacher/messenger', label: t('Messenger'), icon: MessageCircle },
 ];
 
-export const workspaceNavigation = (role?: UserRole): readonly WorkspaceNavItem[] => role === 'TEACHER' ? teacherItems : studentItems;
+export const workspaceNavigation = (role?: UserRole, options: { buildNotice?: boolean } = {}): readonly WorkspaceNavItem[] => {
+  if (role === 'TEACHER') return teacherItems;
+  return options.buildNotice ? studentItems.filter(item => item.id !== 'workspace' && item.id !== 'marketplace') : studentItems;
+};

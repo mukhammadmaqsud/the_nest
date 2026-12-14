@@ -87,7 +87,7 @@ export default function TeacherCourses() {
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {resource.data.items.map((course) => (
                     <CourseCard key={course.id} course={course}>
-                      <span className="w-full text-xs text-zinc-500">
+                      <span className="w-full text-xs text-zinc-400">
                         {t(
                           course.status === 'PUBLISHED'
                             ? 'course.published'

@@ -15,7 +15,7 @@ export default function ProfileHero({ profile, conceal = false, actions, actions
     <div className="relative px-4 pb-5 sm:px-7 sm:pb-7">
       <div className="flex items-end justify-between gap-3">
         {conceal ? <span className="relative -mt-10 inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-[24px] border-4 border-[#131318] bg-zinc-800 text-zinc-400 sm:-mt-12 sm:h-28 sm:w-28 sm:rounded-[30px] sm:border-[6px]"><LockKeyhole size={28} /></span> : <ProfileAvatar url={profile.avatar} name={profile.name} className="relative -mt-10 h-20 w-20 rounded-[24px] border-4 border-[#131318] text-3xl font-medium sm:-mt-12 sm:h-28 sm:w-28 sm:rounded-[30px] sm:border-[6px] sm:text-4xl" />}
-        <span className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.065] bg-white/[0.025] px-2.5 py-1.5 text-[10px] text-zinc-400 sm:mb-2">{privateAccount ? <LockKeyhole size={12} /> : <ShieldCheck size={12} />}{t(privateAccount ? 'chat.privateAccount' : 'Public profile')}</span>
+        <span className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.065] bg-white/[0.025] px-2.5 py-1.5 text-xs text-zinc-400 sm:mb-2">{privateAccount ? <LockKeyhole size={12} /> : <ShieldCheck size={12} />}{t(privateAccount ? 'chat.privateAccount' : 'Public profile')}</span>
       </div>
       <div className="mt-4 min-w-0 sm:mt-5">
         <Heading className="break-words text-[25px] font-semibold leading-tight tracking-[-.035em] text-zinc-50 [overflow-wrap:anywhere] sm:text-4xl">{conceal ? `@${profile.nickname}` : profile.name || `@${profile.nickname}`}</Heading>

@@ -97,7 +97,7 @@ export default function TeacherRequests() {
 
         {empty && (
           <div className="rounded-2xl border border-dashed border-white/10 px-6 py-14 text-center">
-            <Inbox size={26} className="mx-auto mb-3 text-zinc-500" />
+            <Inbox size={26} className="mx-auto mb-3 text-zinc-400" />
             <p className="text-sm text-zinc-400">{t('teacher.requestsEmpty')}</p>
           </div>
         )}
@@ -108,12 +108,12 @@ export default function TeacherRequests() {
               <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
                 <BookOpen size={17} className="text-[var(--accent-secondary)]" />
                 {t('teacher.courseApplications')}
-                <span className="rounded-md bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+                <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-400">
                   {applications.length}
                 </span>
               </h2>
               {applications.length === 0 ? (
-                <p className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-6 text-center text-xs text-zinc-500">
+                <p className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-6 text-center text-xs text-zinc-400">
                   {t('teacher.courseApplicationsEmpty')}
                 </p>
               ) : (
@@ -135,7 +135,7 @@ export default function TeacherRequests() {
                         </p>
                       )}
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-[11px] text-zinc-600">
+                        <span className="text-xs text-zinc-400">
                           {formatDate(item.createdAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <div className="flex gap-2">
@@ -179,12 +179,12 @@ export default function TeacherRequests() {
               <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
                 <Users size={17} className="text-[var(--accent-secondary)]" />
                 {t('teacher.classRequests')}
-                <span className="rounded-md bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+                <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-400">
                   {requests.length}
                 </span>
               </h2>
               {requests.length === 0 ? (
-                <p className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-6 text-center text-xs text-zinc-500">
+                <p className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-6 text-center text-xs text-zinc-400">
                   {t('teacher.classRequestsEmpty')}
                 </p>
               ) : (
@@ -210,7 +210,7 @@ export default function TeacherRequests() {
                         </div>
                       </div>
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-[11px] text-zinc-600">
+                        <span className="text-xs text-zinc-400">
                           {formatDate(item.joined_at, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <div className="flex gap-2">

@@ -135,7 +135,7 @@ const App = () => {
   const installed = useInstalledApp();
   const publicHome = pathname === '/' && !installed;
   return (
-  <div className="h-full w-full min-w-0" onContextMenu={event => event.preventDefault()}>
+  <div className="h-full w-full min-w-0">
   <BackNavigationProvider><BrandMetadata />
   {publicHome && <EntryPage />}
   <SessionGate><MessengerProvider>{!publicHome && <Routes>

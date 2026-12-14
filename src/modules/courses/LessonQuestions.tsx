@@ -61,7 +61,7 @@ function QuestionForm({
         className={fieldClass}
       />
       <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-600">{body.length}/4000</span>
+        <span className="text-xs text-zinc-400">{body.length}/4000</span>
         <button disabled={busy || !body.trim()} className={buttonClass}>
           <Send size={15} />
           {t(busy ? 'course.sending' : 'course.send')}
@@ -86,7 +86,7 @@ function QuestionBody({ question }: { question: Question }) {
             {t('course.teacher')}
           </span>
         )}
-        <time dateTime={question.createdAt} className="text-zinc-500">
+        <time dateTime={question.createdAt} className="text-zinc-400">
           {formatDate(question.createdAt, {
             day: 'numeric',
             month: 'short',
@@ -190,7 +190,7 @@ export default function LessonQuestions({ path }: { path: string }) {
       <h2 id="lesson-questions" className="text-lg font-medium">
         {t('course.questions')}
       </h2>
-      <p className="mt-2 text-sm text-zinc-500">{t('course.questionsHint')}</p>
+      <p className="mt-2 text-sm text-zinc-400">{t('course.questionsHint')}</p>
       <QuestionForm
         path={path}
         onPosted={() => {
@@ -214,7 +214,7 @@ export default function LessonQuestions({ path }: { path: string }) {
                 ))}
               </div>
             ) : (
-              <p className="py-5 text-sm text-zinc-500">{t('course.noQuestions')}</p>
+              <p className="py-5 text-sm text-zinc-400">{t('course.noQuestions')}</p>
             )}
             <div className="mt-4 flex gap-3">
               {after !== '0' && (

@@ -13,7 +13,7 @@ export function NotificationControl() {
     document.addEventListener('visibilitychange', refresh);
     return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, []);
-  if (permission === 'unsupported') return <p className="text-xs leading-5 text-zinc-500">{t('timerAlert.unsupported')}</p>;
+  if (permission === 'unsupported') return <p className="text-xs leading-5 text-zinc-400">{t('timerAlert.unsupported')}</p>;
   if (permission === 'denied') return <p className="text-xs leading-5 text-zinc-400">{t('timerAlert.blocked')}</p>;
   const enabled = permission === 'granted' && prefs.notifications;
   if (permission === 'granted') return <input type="checkbox" role="switch" className="app-switch" aria-label={t('timerSettings.browserNotifications')} checked={prefs.notifications} onChange={event => timerAlerts.update({ notifications: event.target.checked })} />;

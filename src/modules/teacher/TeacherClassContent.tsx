@@ -22,7 +22,7 @@ import {
 } from '@/services/teacherApi';
 
 const panel = 'rounded-2xl border border-white/[0.08] bg-white/[0.025]';
-const field = 'min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-[var(--accent-border)] focus:bg-white/[0.06]';
+const field = 'min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-400 focus:border-[var(--accent-border)] focus:bg-white/[0.06]';
 const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-xs font-semibold text-white shadow-lg shadow-[var(--accent-glow)] transition hover:opacity-90 disabled:opacity-50';
 const ghostButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10 disabled:opacity-50';
 
@@ -174,7 +174,7 @@ function LessonsPanel({ groupId }: { groupId: number }) {
 
       {failed && <p className="text-sm text-red-400">{t('class.lessonsLoadError')}</p>}
       {lessons === null && !failed && (
-        <p className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
+        <p className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-400"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
       )}
       {lessons !== null && lessons.length === 0 && (
         <p className="rounded-2xl border border-dashed border-white/10 py-10 text-center text-sm text-zinc-400">{t('class.lessonsEmpty')}</p>
@@ -188,12 +188,12 @@ function LessonsPanel({ groupId }: { groupId: number }) {
               </span>
               <div className="min-w-0">
                 <h3 className="break-words text-sm font-semibold text-zinc-100">{lesson.title}</h3>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   <span className={`rounded-md border px-1.5 py-0.5 font-medium ${lesson.status === 'PUBLISHED' ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400' : 'border-amber-500/25 bg-amber-500/10 text-amber-400'}`}>
                     {lesson.status === 'PUBLISHED' ? t('teacher.lessonPublished') : t('teacher.lessonDraft')}
                   </span>
-                  {lesson.video_url && <span className="inline-flex items-center gap-1 text-zinc-500"><BookOpen size={11} />{t('class.lessonVideo')}</span>}
-                  <span className="text-zinc-600">{formatDate(lesson.created_at, { day: 'numeric', month: 'short' })}</span>
+                  {lesson.video_url && <span className="inline-flex items-center gap-1 text-zinc-400"><BookOpen size={11} />{t('class.lessonVideo')}</span>}
+                  <span className="text-zinc-400">{formatDate(lesson.created_at, { day: 'numeric', month: 'short' })}</span>
                 </div>
               </div>
             </div>
@@ -210,7 +210,7 @@ function LessonsPanel({ groupId }: { groupId: number }) {
             </div>
           </div>
           {lesson.content && <p className="mt-3 whitespace-pre-line text-xs leading-6 text-zinc-400">{lesson.content}</p>}
-          {lesson.video_url && <p className="mt-2 truncate text-[11px] text-zinc-600">{lesson.video_url}</p>}
+          {lesson.video_url && <p className="mt-2 truncate text-xs text-zinc-400">{lesson.video_url}</p>}
         </article>
       ))}
 
@@ -306,7 +306,7 @@ function HandoutsPanel({ groupId }: { groupId: number }) {
       )}
       {failed && <p className="text-sm text-red-400">{t('class.handoutsLoadError')}</p>}
       {handouts === null && !failed && (
-        <p className="flex items-center justify-center gap-2 py-8 text-sm text-zinc-500"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
+        <p className="flex items-center justify-center gap-2 py-8 text-sm text-zinc-400"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
       )}
       {handouts !== null && handouts.length === 0 && (
         <p className="rounded-2xl border border-dashed border-white/10 py-8 text-center text-sm text-zinc-400">{t('class.handoutsEmpty')}</p>
@@ -316,9 +316,9 @@ function HandoutsPanel({ groupId }: { groupId: number }) {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300"><FileText size={15} /></span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-zinc-100">{handout.title}</p>
-            {handout.description && <p className="truncate text-[11px] text-zinc-500">{handout.description}</p>}
+            {handout.description && <p className="truncate text-xs text-zinc-400">{handout.description}</p>}
           </div>
-          <a href={handout.file_url} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[var(--accent-secondary)] hover:underline">{t('class.openHandout')}</a>
+          <a href={handout.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--accent-secondary)] hover:underline">{t('class.openHandout')}</a>
           <button type="button" onClick={() => void remove(handout)} aria-label={t('chat.delete')} className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 transition hover:bg-red-500/10">
             <Trash2 size={13} />
           </button>
@@ -468,7 +468,7 @@ function TodosPanel({ groupId }: { groupId: number }) {
       )}
       {failed && <p className="text-sm text-red-400">{t('class.todoLoadError')}</p>}
       {days === null && !failed && (
-        <p className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
+        <p className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-400"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
       )}
       {days !== null && days.length === 0 && (
         <p className="rounded-2xl border border-dashed border-white/10 py-10 text-center text-sm text-zinc-400">{t('class.todoEmpty')}</p>
@@ -478,7 +478,7 @@ function TodosPanel({ groupId }: { groupId: number }) {
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
             <div>
               <h3 className="text-sm font-semibold text-zinc-100">{day.title || formatDate(day.day, { day: 'numeric', month: 'long' })}</h3>
-              <p className="mt-0.5 text-[11px] text-zinc-500">{formatDate(day.day, { day: 'numeric', month: 'short', weekday: 'short' })} · {t('teacher.todoPointsTotal', { points: day.points_total })}</p>
+              <p className="mt-0.5 text-xs text-zinc-400">{formatDate(day.day, { day: 'numeric', month: 'short', weekday: 'short' })} · {t('teacher.todoPointsTotal', { points: day.points_total })}</p>
             </div>
             <div className="flex items-center gap-1.5">
               <button type="button" onClick={() => startEdit(day)} aria-label={t('teacher.edit')} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 transition hover:bg-white/10">
@@ -492,10 +492,10 @@ function TodosPanel({ groupId }: { groupId: number }) {
           <ul className="divide-y divide-white/[0.05]">
             {day.items.map((item) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-3 text-sm sm:px-5">
-                <CheckCircle2 size={15} className={item.completed_count > 0 ? 'text-emerald-400' : 'text-zinc-600'} />
+                <CheckCircle2 size={15} className={item.completed_count > 0 ? 'text-emerald-400' : 'text-zinc-400'} />
                 <span className="min-w-0 flex-1 text-zinc-200">{item.text}</span>
-                <span className="shrink-0 text-[11px] text-zinc-500">{t('teacher.todoCompletedCount', { count: item.completed_count })}</span>
-                <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-400">{item.points}</span>
+                <span className="shrink-0 text-xs text-zinc-400">{t('teacher.todoCompletedCount', { count: item.completed_count })}</span>
+                <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-400">{item.points}</span>
               </li>
             ))}
           </ul>
@@ -571,11 +571,11 @@ function ChatPanel({ groupId }: { groupId: number }) {
           </div>
         )}
         {messages === null && !failed && (
-          <p className="flex items-center justify-center gap-2 py-8 text-sm text-zinc-500"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
+          <p className="flex items-center justify-center gap-2 py-8 text-sm text-zinc-400"><Loader2 size={16} className="animate-spin" />{t('groups.loading')}</p>
         )}
         {messages !== null && messages.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <MessageSquare size={20} className="text-zinc-500" />
+            <MessageSquare size={20} className="text-zinc-400" />
             <p className="text-sm text-zinc-400">{t('class.chatEmpty')}</p>
           </div>
         )}
@@ -583,13 +583,13 @@ function ChatPanel({ groupId }: { groupId: number }) {
           const mine = message.sender_role === 'teacher';
           return (
             <div key={message.id} className={`flex gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold ${mine ? 'bg-[var(--accent-muted)] text-[var(--accent-secondary)]' : 'bg-white/10 text-zinc-300'}`}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ${mine ? 'bg-[var(--accent-muted)] text-[var(--accent-secondary)]' : 'bg-white/10 text-zinc-300'}`}>
                 {message.sender_avatar
                   ? <img src={message.sender_avatar} alt="" className="h-full w-full object-cover" />
                   : message.sender_name.slice(0, 1).toUpperCase()}
               </span>
               <div className={`flex max-w-[80%] flex-col ${mine ? 'items-end text-right' : ''}`}>
-                <span className="mb-1 flex items-center gap-1.5 text-[11px] text-zinc-500">
+                <span className="mb-1 flex items-center gap-1.5 text-xs text-zinc-400">
                   {message.sender_name}
                   <span>·</span>
                   <span>{formatDate(message.created_at, { hour: '2-digit', minute: '2-digit' })}</span>
@@ -610,7 +610,7 @@ function ChatPanel({ groupId }: { groupId: number }) {
           onChange={(event) => setBody(event.target.value)}
           placeholder={t('class.chatPlaceholder')}
           maxLength={2000}
-          className="min-h-11 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
+          className="min-h-11 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-400 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
         />
         <button type="submit" disabled={!body.trim() || sending} aria-label={t('class.chatSend')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-lg shadow-[var(--accent-glow)] transition hover:opacity-90 disabled:opacity-50">
           {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}

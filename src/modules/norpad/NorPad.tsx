@@ -97,7 +97,7 @@ const NorPad: React.FC = () => {
                   strokeWidth={1.8}
                   className={[
                     'transition-colors duration-150',
-                    showSidebar ? 'text-accent' : 'text-zinc-600 group-hover:text-zinc-400',
+                    showSidebar ? 'text-accent-soft' : 'text-zinc-400 group-hover:text-zinc-400',
                   ].join(' ')}
                 />
               </button>

@@ -192,7 +192,7 @@ export default function MarketplacePage() {
           <>
             <header className="border-b border-white/[0.07] pb-5">
               <div className="min-w-0">
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-accent-soft">
+                <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-soft">
                   {t('Marketplace')}
                 </p>
                 <h1 className="app-page-title font-semibold tracking-tight">
@@ -211,7 +211,7 @@ export default function MarketplacePage() {
                   className={`inline-flex items-center gap-2 border-b-2 pb-2.5 text-sm font-medium transition ${
                     tab === 'courses'
                       ? 'border-[var(--accent)] text-zinc-100'
-                      : 'border-transparent text-zinc-500 hover:text-zinc-300'
+                      : 'border-transparent text-zinc-400 hover:text-zinc-300'
                   }`}
                 >
                   <BookOpen size={16} />
@@ -225,7 +225,7 @@ export default function MarketplacePage() {
                   className={`inline-flex items-center gap-2 border-b-2 pb-2.5 text-sm font-medium transition ${
                     tab === 'classes'
                       ? 'border-emerald-400 text-zinc-100'
-                      : 'border-transparent text-zinc-500 hover:text-zinc-300'
+                      : 'border-transparent text-zinc-400 hover:text-zinc-300'
                   }`}
                 >
                   <GraduationCap size={16} />
@@ -235,7 +235,7 @@ export default function MarketplacePage() {
             </header>
             <label className="relative mt-6 block w-full max-w-md">
               <span className="sr-only">{t(tab === 'classes' ? 'marketplace.searchClassesLabel' : 'course.search')}</span>
-              <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-zinc-500" />
+              <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-zinc-400" />
               <input
                 type="search"
                 value={query}

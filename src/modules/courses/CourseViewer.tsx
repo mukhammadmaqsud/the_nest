@@ -53,7 +53,7 @@ function LessonContent({
           {lesson.lessonTitle}
         </h2>
         {!lesson.preview && (
-          <span role="status" className="text-xs text-zinc-500">
+          <span role="status" className="text-xs text-zinc-400">
             {t(
               progress.status === 'saved'
                 ? 'course.progressSaved'
@@ -183,7 +183,7 @@ export default function CourseViewer() {
         {course && (
           <>
             <header className="mb-6">
-              <p className="text-xs text-zinc-500">{course.teacher.name}</p>
+              <p className="text-xs text-zinc-400">{course.teacher.name}</p>
               <h1 className="app-page-title mt-2 break-words font-semibold tracking-tight">
                 {course.title}
               </h1>
@@ -191,7 +191,7 @@ export default function CourseViewer() {
             <details open={curriculumOpen} onToggle={event => setCurriculumOpen(event.currentTarget.open)} className="mb-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 lg:hidden">
               <summary className="cursor-pointer text-sm font-medium text-zinc-200">
                 {t('course.curriculum')}{' '}
-                <span className="ml-2 text-xs text-zinc-500">
+                <span className="ml-2 text-xs text-zinc-400">
                   {lessons.filter((item) => item.completed || completed.includes(item.id)).length}/
                   {lessons.length}
                 </span>
@@ -223,7 +223,7 @@ export default function CourseViewer() {
               <aside className="hidden min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 lg:sticky lg:top-5 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <h2 className="text-sm font-medium">{t('course.curriculum')}</h2>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-zinc-400">
                     {lessons.filter((item) => item.completed || completed.includes(item.id)).length}/
                     {lessons.length}
                   </span>

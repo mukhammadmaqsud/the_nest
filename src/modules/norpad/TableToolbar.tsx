@@ -27,10 +27,10 @@ const TableAction: React.FC<TableActionProps> = ({ onClick, title, children, lab
     onClick={onClick}
     aria-label={title} title={title}
     className={[
-      'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[10px] font-medium',
+      'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium',
       'cursor-pointer transition-all duration-150 active:scale-95 motion-reduce:transition-none',
       danger
-        ? 'text-zinc-500 hover:bg-red-400/10 hover:text-red-300'
+        ? 'text-zinc-400 hover:bg-red-400/10 hover:text-red-300'
         : 'text-zinc-400 hover:bg-accent-muted hover:text-accent-soft',
     ].join(' ')}
   >

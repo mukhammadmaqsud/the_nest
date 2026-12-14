@@ -87,7 +87,7 @@ function Watermark() {
   if (!user) return null;
   const time = `${String(stamp.getHours()).padStart(2, '0')}:${String(stamp.getMinutes()).padStart(2, '0')}`;
   return (
-    <p aria-hidden className="video-watermark pointer-events-none absolute left-2 top-2 z-10 select-none whitespace-nowrap text-[11px] font-medium text-white/30 mix-blend-overlay">
+    <p aria-hidden className="video-watermark pointer-events-none absolute left-2 top-2 z-10 select-none whitespace-nowrap text-xs font-medium text-white/30 mix-blend-overlay">
       {user.name} · {String(user.id).slice(0, 8)} · {stamp.getFullYear()}-{String(stamp.getMonth() + 1).padStart(2, '0')}-{String(stamp.getDate()).padStart(2, '0')} {time}
     </p>
   );
@@ -219,7 +219,7 @@ export default function CourseVideo({ url, title, start, autoplay, protect = fal
             {!ready && !error && (
               <p
                 role="status"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-zinc-500"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-zinc-400"
               >
                 {t('course.loadingVideo')}
               </p>
@@ -293,7 +293,7 @@ export default function CourseVideo({ url, title, start, autoplay, protect = fal
         {protect && !error && <Watermark />}
       </div>
       {protect && (
-        <p className="mt-2 text-[11px] leading-5 text-zinc-600">{t('course.watermarkNotice')}</p>
+        <p className="mt-2 text-xs leading-5 text-zinc-400">{t('course.watermarkNotice')}</p>
       )}
     </div>
   );
