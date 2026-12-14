@@ -1,6 +1,6 @@
-/* New Year season: a narrow winter layer for the landing hero, auth page and
-   dashboard focus banner. Everything stays off outside the date window, and
-   ?season=none always opts out. */
+/* New Year season: winter treatment for the landing hero and auth page only.
+   Everything stays off outside the date window, and ?season=none always opts
+   out. The selectable New Year workspace theme lives further below. */
 html[data-season="new-year"] {
   --season-canvas: #070d12;
   --season-gold: #e9b872;
@@ -40,6 +40,8 @@ html[data-season="new-year"] .landing-hero::before {
 html[data-season="new-year"] .landing-word { color: var(--season-gold); }
 html[data-season="new-year"] .landing-hero .app-button-primary { background: #e9b872; border-color: #e9b872; color: #070d12; }
 html[data-season="new-year"] .landing-hero .app-button-primary:hover { background: #f0cf9a; border-color: #f0cf9a; }
+html[data-season="new-year"] .landing-header .app-button-primary { background: #e9b872; border-color: #e9b872; color: #070d12; }
+html[data-season="new-year"] .landing-header .app-button-primary:hover { background: #f0cf9a; border-color: #f0cf9a; }
 html[data-season="new-year"] .landing-hero :is(a, button, [tabindex]):focus-visible { outline-color: var(--season-gold); }
 html[data-season="new-year"] .landing-header { border-bottom-color: var(--season-border); }
 
@@ -50,7 +52,22 @@ html[data-season="new-year"] .landing-header { border-bottom-color: var(--season
   line-height: 1.6;
   color: #f0cf9a;
 }
-html[data-season="new-year"] .landing-season-greeting { display: block; }
+html[data-season="new-year"] .landing-hero-copy { position: relative; }
+html[data-season="new-year"] .landing-season-greeting {
+  display: block;
+  position: absolute;
+  bottom: -38px;
+  left: 50%;
+  width: max-content;
+  max-width: min(100%, 560px);
+  margin: 0;
+  transform: translateX(-50%);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+@media (max-width: 359px) {
+  html[data-season="new-year"] .landing-season-greeting { bottom: -34px; font-size: 11px; line-height: 1.35; }
+}
 
 .season-snow { display: none; }
 html[data-season="new-year"] .season-snow {
@@ -74,25 +91,26 @@ html[data-season="new-year"] .season-snow::after {
   animation: season-snow-fall 16s linear infinite;
 }
 html[data-season="new-year"] .season-snow::before {
+  --snow-tile: 200px;
   background-image:
-    radial-gradient(1.5px 1.5px at 24px 32px, rgba(233, 184, 114, 0.9), transparent 60%),
-    radial-gradient(1.5px 1.5px at 118px 86px, rgba(255, 255, 255, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 158px 28px, rgba(233, 184, 114, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 62px 140px, rgba(255, 255, 255, 0.55), transparent 60%);
-  background-size: 180px 180px;
+    radial-gradient(3px 3px at 28px 36px, rgba(233, 184, 114, 0.95), transparent 62%),
+    radial-gradient(3px 3px at 126px 94px, rgba(255, 255, 255, 0.85), transparent 62%),
+    radial-gradient(3px 3px at 172px 158px, rgba(233, 184, 114, 0.8), transparent 62%);
+  background-size: 200px 200px;
+  animation-duration: 15s;
 }
 html[data-season="new-year"] .season-snow::after {
+  --snow-tile: 280px;
   background-image:
-    radial-gradient(2px 2px at 40px 60px, rgba(255, 255, 255, 0.55), transparent 60%),
-    radial-gradient(2px 2px at 150px 130px, rgba(233, 184, 114, 0.55), transparent 60%),
-    radial-gradient(2px 2px at 96px 200px, rgba(255, 255, 255, 0.4), transparent 60%);
-  background-size: 240px 240px;
-  animation-duration: 26s;
+    radial-gradient(4px 4px at 54px 74px, rgba(255, 255, 255, 0.72), transparent 62%),
+    radial-gradient(4px 4px at 204px 190px, rgba(233, 184, 114, 0.68), transparent 62%);
+  background-size: 280px 280px;
+  animation-duration: 24s;
   animation-delay: -9s;
 }
 @keyframes season-snow-fall {
   from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(12px, 180px, 0); }
+  to { transform: translate3d(0, var(--snow-tile), 0); }
 }
 
 html[data-season="new-year"] .auth-page {
@@ -108,28 +126,24 @@ html[data-season="new-year"] .auth-page {
   --accent-tertiary: #f0cf9a;
   --theme-canvas: #070d12;
   background:
-    radial-gradient(70% 55% at 50% 0%, rgba(233, 184, 114, 0.08), transparent 64%),
+    radial-gradient(60% 45% at 50% 6%, rgba(233, 184, 114, 0.13), transparent 62%),
+    radial-gradient(85% 60% at 50% 100%, rgba(233, 184, 114, 0.05), transparent 70%),
     #070d12;
 }
-
-html[data-season="new-year"] .dashboard-hero {
-  --accent: #e9b872;
-  --accent-hex: #e9b872;
-  --accent-rgb: 233 184 114;
-  --accent-foreground: #070d12;
-  --accent-text: #e9b872;
-  --accent-muted: rgba(233, 184, 114, 0.12);
-  --accent-border: rgba(233, 184, 114, 0.4);
-  --accent-glow: rgba(233, 184, 114, 0.28);
-  --accent-secondary: #f0cf9a;
-  --accent-tertiary: #f0cf9a;
-  background:
-    radial-gradient(80% 100% at 88% 0%, rgba(233, 184, 114, 0.1), transparent 60%),
-    #070d12;
-  border-color: var(--season-border);
+html[data-season="new-year"] .auth-form { position: relative; isolation: isolate; }
+html[data-season="new-year"] .auth-form::before {
+  content: "";
+  position: absolute;
+  inset: -24px -20px;
+  z-index: -1;
+  border: 1px solid rgba(233, 184, 114, 0.28);
+  border-radius: 22px;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(233, 184, 114, 0.07), transparent 64%);
+  pointer-events: none;
 }
-
-html[data-season="new-year"] .app-sidebar-brand { border-bottom-color: var(--season-border); }
+@media (max-width: 480px) {
+  html[data-season="new-year"] .auth-form::before { inset: -16px -12px; border-radius: 16px; }
+}
 
 .ano-logo-dot {
   display: none;
@@ -139,11 +153,75 @@ html[data-season="new-year"] .app-sidebar-brand { border-bottom-color: var(--sea
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--season-gold);
+  background: var(--season-gold, #e9b872);
   box-shadow: 0 0 8px rgba(233, 184, 114, 0.7);
 }
 html[data-season="new-year"] .landing-header .ano-logo-dot,
-html[data-season="new-year"] .app-sidebar .ano-logo-dot { display: block; }
+html[data-theme="new-year"] .app-sidebar .ano-logo-dot { display: block; }
+
+/* New Year as a workspace theme. The winter palette reaches every app surface
+   through the shared shell tokens, while snow and hero ornaments stay tied to
+   the seasonal layer. The hardcoded neutrals below are remapped only inside
+   this theme, so the other seven palettes keep their exact appearance. */
+html[data-theme="new-year"] {
+  --ui-canvas: #070d12;
+  --ui-surface: #0b141d;
+  --ui-panel: #0f1b26;
+  --ui-raised: #16232f;
+  --ui-border: rgba(233, 184, 114, 0.16);
+  --ui-border-soft: rgba(233, 184, 114, 0.08);
+  --ui-control-bg: rgba(233, 184, 114, 0.035);
+  --ui-text: #f3f0e9;
+  --ui-text-secondary: #ddd6c8;
+  --ui-muted: #b6aea0;
+  --ui-subtle: #9d9588;
+  --scrollbar-thumb: #3c444d;
+  --scrollbar-hover: #56616c;
+  --theme-workspace-glow: radial-gradient(70% 50% at 50% 0%, rgba(233, 184, 114, 0.045), transparent 68%);
+}
+html[data-theme="new-year"] .theme-workspace { background-image: var(--theme-workspace-glow); }
+
+html[data-theme="new-year"] :is(.text-zinc-400, .hover\:text-zinc-400:hover) { color: var(--ui-muted); }
+html[data-theme="new-year"] .placeholder\:text-zinc-400::placeholder { color: var(--ui-muted); }
+html[data-theme="new-year"] :is(.text-zinc-300, .text-zinc-200, .hover\:text-zinc-300:hover, .hover\:text-zinc-200:hover, .active\:text-zinc-300:active, .active\:text-zinc-200:active) { color: var(--ui-text-secondary); }
+html[data-theme="new-year"] :is(.text-zinc-100, .text-zinc-50, .hover\:text-zinc-100:hover) { color: var(--ui-text); }
+html[data-theme="new-year"] .group:hover .group-hover\:text-zinc-100 { color: var(--ui-text); }
+html[data-theme="new-year"] .group:hover .group-hover\:text-zinc-400 { color: var(--ui-muted); }
+
+html[data-theme="new-year"] .bg-zinc-900 { background-color: var(--ui-panel); }
+html[data-theme="new-year"] .bg-zinc-950 { background-color: var(--ui-surface); }
+html[data-theme="new-year"] .bg-zinc-900\/40 { background-color: color-mix(in srgb, var(--ui-panel) 78%, transparent); }
+html[data-theme="new-year"] .bg-zinc-900\/60 { background-color: color-mix(in srgb, var(--ui-panel) 92%, transparent); }
+html[data-theme="new-year"] .bg-zinc-800 { background-color: var(--ui-raised); }
+html[data-theme="new-year"] .border-zinc-700 { border-color: var(--ui-border); }
+
+html[data-theme="new-year"] :is(.border-white\/10, .border-white\/\[0\.06\], .border-white\/\[0\.07\], .border-white\/\[0\.08\], .border-white\/\[0\.1\]) { border-color: var(--ui-border); }
+html[data-theme="new-year"] :is(.hover\:border-white\/10:hover, .hover\:border-white\/15:hover) { border-color: rgba(233, 184, 114, 0.28); }
+
+html[data-theme="new-year"] :is(.bg-\[\#121214\], .bg-\[\#131318\], .bg-\[\#121215\], .bg-\[\#101013\], .bg-\[\#1b1b20\], .bg-\[\#161619\]) { background-color: var(--ui-panel); }
+html[data-theme="new-year"] :is(.bg-\[\#101012\], .bg-\[\#111115\]) { background-color: var(--ui-surface); }
+html[data-theme="new-year"] .bg-\[\#101014\]\/95 { background-color: color-mix(in srgb, var(--ui-surface) 95%, transparent); }
+html[data-theme="new-year"] .bg-\[\#141416\]\/95 { background-color: color-mix(in srgb, var(--ui-panel) 95%, transparent); }
+html[data-theme="new-year"] .bg-\[\#151518\]\/90 { background-color: color-mix(in srgb, var(--ui-panel) 90%, transparent); }
+html[data-theme="new-year"] .border-\[\#131318\] { border-color: var(--ui-panel); }
+
+html[data-theme="new-year"] .settings-select-trigger { border-color: var(--ui-border); color: var(--ui-text-secondary); }
+html[data-theme="new-year"] .settings-select-trigger > svg { color: var(--ui-subtle); }
+html[data-theme="new-year"] .settings-select-popup { border-color: var(--ui-border); color: var(--ui-text-secondary); }
+html[data-theme="new-year"] .settings-select-option.is-active { background-color: var(--ui-control-bg); }
+html[data-theme="new-year"] .app-switch::before { border-color: var(--ui-border); background-color: var(--ui-control-bg); }
+html[data-theme="new-year"] .app-switch::after { background-color: var(--ui-muted); }
+
+html[data-theme="new-year"] .chat-state { color: var(--ui-muted); }
+html[data-theme="new-year"] :is(.chat-inbox, .chat-thread-header, .chat-composer, .chat-edit-banner, .chat-contact-request) { background-color: var(--ui-surface); border-color: var(--ui-border-soft); }
+html[data-theme="new-year"] .chat-thread { background-color: var(--ui-canvas); }
+html[data-theme="new-year"] :is(.chat-delete-dialog, .chat-dialog-surface, .chat-actions-popover) { background-color: var(--ui-panel); border-color: var(--ui-border); }
+html[data-theme="new-year"] .chat-jump { background-color: var(--ui-raised); border-color: var(--ui-border); }
+html[data-theme="new-year"] .chat-toast { background-color: color-mix(in srgb, var(--ui-raised) 96%, transparent); border-color: var(--ui-border); }
+html[data-theme="new-year"] .chat-bubble { background-color: var(--ui-panel); border-color: var(--ui-border-soft); }
+html[data-theme="new-year"] .is-mine .chat-bubble { background-color: color-mix(in srgb, var(--accent) 18%, var(--ui-panel)); border-color: var(--accent-border); }
+html[data-theme="new-year"] .chat-bubble.is-deleted { background-color: var(--ui-surface); }
+html[data-theme="new-year"] .chat-empty-icon { border-color: var(--ui-border-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-season="new-year"] .season-snow { display: none; }
