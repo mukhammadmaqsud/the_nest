@@ -181,6 +181,28 @@ html[data-theme="new-year"] {
 }
 html[data-theme="new-year"] .theme-workspace { background-image: var(--theme-workspace-glow); }
 
+html[data-theme="new-year"] .app-sidebar-brand { border-bottom-color: rgba(233, 184, 114, 0.38); }
+
+html[data-theme="new-year"] .app-dialog {
+  border-color: rgba(233, 184, 114, 0.24);
+  background-image: radial-gradient(120% 80% at 50% 0%, rgba(233, 184, 114, 0.06), transparent 62%);
+}
+html[data-theme="new-year"] .app-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(233, 184, 114, 0), rgba(233, 184, 114, 0.42) 22%, rgba(233, 184, 114, 0.42) 78%, rgba(233, 184, 114, 0));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dashboard-hero-stat-inline { display: none; }
+@media (max-width: 767px) {
+  html[data-theme="new-year"] .dashboard-hero-stat-inline { display: flex; }
+  html[data-theme="new-year"] .dashboard-hero-stats { display: none; }
+}
+
 html[data-theme="new-year"] :is(.text-zinc-400, .hover\:text-zinc-400:hover) { color: var(--ui-muted); }
 html[data-theme="new-year"] .placeholder\:text-zinc-400::placeholder { color: var(--ui-muted); }
 html[data-theme="new-year"] :is(.text-zinc-300, .text-zinc-200, .hover\:text-zinc-300:hover, .hover\:text-zinc-200:hover, .active\:text-zinc-300:active, .active\:text-zinc-200:active) { color: var(--ui-text-secondary); }
