@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 
 // ─── Accent Palette ────────────────────────────────────────────────────────
 
-export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'white' | 'rose' | 'cyberpunk' | 'lawngreen';
+export type AccentKey = 'pomegranate' | 'violet' | 'blue' | 'white' | 'rose' | 'cyberpunk' | 'lawngreen' | 'new-year';
 
 export interface AccentConfig {
   key: AccentKey;
@@ -22,7 +22,7 @@ export interface AccentConfig {
   foreground: string; // readable text and icons on solid accent backgrounds
 }
 
-export const WORKSPACE_THEME_KEYS = ['pomegranate', 'blue', 'violet', 'lawngreen', 'rose', 'cyberpunk', 'white'] as const satisfies readonly AccentKey[];
+export const WORKSPACE_THEME_KEYS = ['pomegranate', 'blue', 'violet', 'lawngreen', 'rose', 'cyberpunk', 'white', 'new-year'] as const satisfies readonly AccentKey[];
 
 export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
   pomegranate: {
@@ -81,6 +81,11 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
     border: 'rgba(244, 244, 245, 0.25)',
     text: '#e4e4e7', // zinc-200
     foreground: '#09090b',
+  },
+  'new-year': {
+    key: 'new-year', label: t('New Year'), hex: '#e9b872', secondary: '#f0cf9a', tertiary: '#f0cf9a', canvas: '#070d12', dim: '#a16207',
+    muted: 'rgba(233, 184, 114, 0.12)', glow: 'rgba(233, 184, 114, 0.28)',
+    border: 'rgba(233, 184, 114, 0.38)', text: '#e9b872', foreground: '#070d12',
   },
 };
 

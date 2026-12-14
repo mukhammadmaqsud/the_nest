@@ -95,7 +95,7 @@ const AuthPage = () => {
                 <GoogleSignInButton role={registrationRole} />
                 <p className="text-xs leading-6 text-zinc-400">{t('Sign in securely with Google. Your notes and focus sessions sync across your devices.')}</p>
               </>}
-              {configError && <div role="alert" className="text-sm text-rose-200">{t('Unable to load sign-in options.')} <button onClick={() => { setConfigError(false); setConfigRetry(value => value + 1); }} className="underline">{t('Retry')}</button></div>}
+              {configError && <div role="alert" className="text-sm text-rose-200">{t('Unable to load sign-in options.')} <button onClick={() => { setConfigError(false); setConfigRetry(value => value + 1); }} className="text-accent-soft underline">{t('Retry')}</button></div>}
               {google && !google.enabled && <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm leading-6 text-zinc-400">{t('Google sign-in is currently unavailable.')}</p>}
               {visibleError && <p role="alert" className="rounded-xl bg-red-400/10 p-3 text-xs text-red-300">{visibleError}</p>}
             </div>

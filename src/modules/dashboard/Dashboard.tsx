@@ -153,8 +153,12 @@ const Dashboard: React.FC = () => {
             <p className="text-xs md:text-sm leading-relaxed text-accent-soft mt-1">
               {t('Your progress comes from completed focus sessions.')}
             </p>
+            <div className="dashboard-hero-stat-inline mt-2 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-2xl font-black text-accent-soft">{studyDuration(totals.focusSeconds)}</span>
+              <span className="text-xs text-zinc-400">{t("focused today")}</span>
+            </div>
           </div>
-          <div className="col-span-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-3 md:block md:border-0 md:pt-0 md:text-right flex-shrink-0">
+          <div className="dashboard-hero-stats col-span-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-3 md:block md:border-0 md:pt-0 md:text-right flex-shrink-0">
             <p className="text-2xl md:text-3xl font-black text-accent-soft">{studyDuration(totals.focusSeconds)}</p>
             <p className="text-xs text-zinc-400">{t("focused today")}</p>
           </div>
