@@ -58,7 +58,7 @@ function PanelError({ label, retry }: { label: string; retry: () => void }) {
 function PanelEmpty({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 py-12 text-center">
-      <span className="text-zinc-500">{icon}</span>
+      <span className="text-zinc-400">{icon}</span>
       <p className="text-sm text-zinc-300">{title}</p>
     </div>
   );
@@ -86,7 +86,7 @@ function LessonsTab({ groupId }: { groupId: number }) {
   if (failed) return <PanelError label={t('class.lessonsLoadError')} retry={() => { setFailed(false); setTick((value) => value + 1); }} />;
   if (lessons === null)
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-400">
         <Loader2 size={16} className="animate-spin" /> {t('groups.loading')}
       </div>
     );
@@ -109,12 +109,12 @@ function LessonsTab({ groupId }: { groupId: number }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-zinc-100">{lesson.title}</span>
-                <span className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
+                <span className="mt-0.5 flex items-center gap-2 text-xs text-zinc-400">
                   {lesson.video_url && <span className="inline-flex items-center gap-1"><BookOpen size={11} />{t('class.lessonVideo')}</span>}
                   <span>{formatDate(lesson.created_at, { day: 'numeric', month: 'short' })}</span>
                 </span>
               </span>
-              {open ? <ChevronUp size={16} className="text-zinc-500" /> : <ChevronDown size={16} className="text-zinc-500" />}
+              {open ? <ChevronUp size={16} className="text-zinc-400" /> : <ChevronDown size={16} className="text-zinc-400" />}
             </button>
             {open && (lesson.content || lesson.video_url) && (
               <div className="space-y-4 border-t border-white/[0.06] px-5 pb-5 pt-4">
@@ -182,7 +182,7 @@ function TaskCard({ task, groupId, now, onChanged }: { task: StudentTask; groupI
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-zinc-100">{task.title}</h3>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
             <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium ${statusStyles[state]}`}>
               {state === 'NONE' && t('groups.statusNotSubmitted')}
               {state === 'PENDING' && <><Clock3 size={11} />{t('groups.statusPending')}</>}
@@ -193,7 +193,7 @@ function TaskCard({ task, groupId, now, onChanged }: { task: StudentTask; groupI
               <span className="font-semibold text-[var(--accent-secondary)]">{t('groups.scoreOf', { score: submission.score, max: task.max_score })}</span>
             )}
             {task.deadline && (
-              <span className={pastDeadline ? 'text-red-400' : 'text-zinc-500'}>
+              <span className={pastDeadline ? 'text-red-400' : 'text-zinc-400'}>
                 {pastDeadline ? t('groups.deadlinePassed') : t('groups.dueDate', { date: formatDate(task.deadline, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
               </span>
             )}
@@ -214,13 +214,13 @@ function TaskCard({ task, groupId, now, onChanged }: { task: StudentTask; groupI
 
       {submission?.status === 'GRADED' && submission.feedback && (
         <div className="mt-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-muted)] p-3.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--accent-secondary)]">{t('groups.feedbackTitle')}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-secondary)]">{t('groups.feedbackTitle')}</p>
           <p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-300">{submission.feedback}</p>
         </div>
       )}
 
       {locked && (
-        <p className="mt-3 flex items-center gap-2 text-xs text-zinc-500"><CheckCircle2 size={13} className="text-emerald-400" />{t('groups.gradedLock')}</p>
+        <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400"><CheckCircle2 size={13} className="text-emerald-400" />{t('groups.gradedLock')}</p>
       )}
       {pastDeadline && submission?.status !== 'GRADED' && (
         <p className="mt-3 flex items-center gap-2 text-xs text-red-400"><AlertCircle size={13} />{t('groups.deadlinePassed')}</p>
@@ -234,7 +234,7 @@ function TaskCard({ task, groupId, now, onChanged }: { task: StudentTask; groupI
             placeholder={t('groups.contentPlaceholder')}
             rows={4}
             maxLength={4000}
-            className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
+            className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-400 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
           />
           <input
             value={fileUrl}
@@ -244,11 +244,11 @@ function TaskCard({ task, groupId, now, onChanged }: { task: StudentTask; groupI
             inputMode="url"
             autoComplete="off"
             maxLength={500}
-            className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-400 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
           />
           {error && <p className="flex items-center gap-2 text-xs text-red-400"><AlertCircle size={14} />{error}</p>}
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] text-zinc-600">{content.length > 3500 ? `${content.length}/4000` : ''}</span>
+            <span className="text-xs text-zinc-400">{content.length > 3500 ? `${content.length}/4000` : ''}</span>
             <button
               type="submit"
               disabled={saving || (!content.trim() && !fileUrl.trim())}
@@ -263,7 +263,7 @@ function TaskCard({ task, groupId, now, onChanged }: { task: StudentTask; groupI
 
       {submission && !expanded && (
         <details className="mt-3 border-t border-white/[0.06] pt-3">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-zinc-500 transition hover:text-zinc-300">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-zinc-400 transition hover:text-zinc-300">
             <FileText size={13} /> {t('groups.myWork')} · {formatDate(submission.submitted_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
           </summary>
           {submission.content && <p className="mt-2 whitespace-pre-line text-xs leading-5 text-zinc-400">{submission.content}</p>}
@@ -297,7 +297,7 @@ function AssignmentsSegment({ groupId }: { groupId: number }) {
   if (failed) return <PanelError label={t('groups.tasksLoadError')} retry={() => { setFailed(false); setTick((value) => value + 1); }} />;
   if (tasks === null)
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-400">
         <Loader2 size={16} className="animate-spin" /> {t('groups.loading')}
       </div>
     );
@@ -329,7 +329,7 @@ function HandoutsSegment({ groupId }: { groupId: number }) {
   if (failed) return <PanelError label={t('class.handoutsLoadError')} retry={() => { setFailed(false); setTick((value) => value + 1); }} />;
   if (handouts === null)
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-400">
         <Loader2 size={16} className="animate-spin" /> {t('groups.loading')}
       </div>
     );
@@ -352,7 +352,7 @@ function HandoutsSegment({ groupId }: { groupId: number }) {
             <span className="block truncate text-sm font-semibold text-zinc-100">{handout.title}</span>
             {handout.description && <span className="mt-1 block text-xs leading-5 text-zinc-400">{handout.description}</span>}
           </span>
-          <ExternalLink size={15} className="mt-1 shrink-0 text-zinc-500" />
+          <ExternalLink size={15} className="mt-1 shrink-0 text-zinc-400" />
         </a>
       ))}
     </div>
@@ -406,7 +406,7 @@ function TodosSegment({ groupId }: { groupId: number }) {
   if (failed) return <PanelError label={t('class.todoLoadError')} retry={() => { setFailed(false); setTick((value) => value + 1); }} />;
   if (days === null)
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-zinc-400">
         <Loader2 size={16} className="animate-spin" /> {t('groups.loading')}
       </div>
     );
@@ -422,7 +422,7 @@ function TodosSegment({ groupId }: { groupId: number }) {
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3.5">
               <div>
                 <h3 className="text-sm font-semibold text-zinc-100">{day.title || todosDayLabel(day.day)}</h3>
-                <p className="mt-0.5 text-[11px] text-zinc-500">{todosDayLabel(day.day)}</p>
+                <p className="mt-0.5 text-xs text-zinc-400">{todosDayLabel(day.day)}</p>
               </div>
               <div className="flex items-center gap-3">
                 <span className={`text-xs font-semibold ${percent === 100 ? 'text-emerald-400' : 'text-[var(--accent-secondary)]'}`}>
@@ -448,10 +448,10 @@ function TodosSegment({ groupId }: { groupId: number }) {
                     }`}>
                       {busyId === item.id ? <Loader2 size={13} className="animate-spin text-zinc-400" /> : <Check size={14} />}
                     </span>
-                    <span className={`min-w-0 flex-1 text-sm ${item.completed ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>
+                    <span className={`min-w-0 flex-1 text-sm ${item.completed ? 'text-zinc-400 line-through' : 'text-zinc-200'}`}>
                       {item.text}
                     </span>
-                    <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+                    <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-400">
                       {item.points}
                     </span>
                   </button>
@@ -561,13 +561,13 @@ function ChatTab({ groupId }: { groupId: number }) {
           <PanelError label={t('class.chatLoadError')} retry={() => { setFailed(false); setTick((value) => value + 1); }} />
         )}
         {messages === null && !failed && (
-          <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500">
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-400">
             <Loader2 size={16} className="animate-spin" /> {t('groups.loading')}
           </div>
         )}
         {messages !== null && messages.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <MessageSquare size={22} className="text-zinc-500" />
+            <MessageSquare size={22} className="text-zinc-400" />
             <p className="text-sm text-zinc-400">{t('class.chatEmpty')}</p>
           </div>
         )}
@@ -575,16 +575,16 @@ function ChatTab({ groupId }: { groupId: number }) {
           const mine = String(message.sender_id) === userId;
           return (
             <div key={message.id} className={`flex gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold ${message.sender_role === 'teacher' ? 'bg-[var(--accent-muted)] text-[var(--accent-secondary)]' : 'bg-white/10 text-zinc-300'}`}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ${message.sender_role === 'teacher' ? 'bg-[var(--accent-muted)] text-[var(--accent-secondary)]' : 'bg-white/10 text-zinc-300'}`}>
                 {message.sender_avatar
                   ? <img src={message.sender_avatar} alt="" className="h-full w-full object-cover" />
                   : message.sender_name.slice(0, 1).toUpperCase()}
               </span>
               <div className={`max-w-[80%] ${mine ? 'items-end text-right' : ''} flex flex-col`}>
-                <span className="mb-1 flex items-center gap-1.5 text-[11px] text-zinc-500">
+                <span className="mb-1 flex items-center gap-1.5 text-xs text-zinc-400">
                   {message.sender_name}
                   {message.sender_role === 'teacher' && (
-                    <span className="rounded border border-[var(--accent-border)] px-1 text-[9px] uppercase tracking-wide text-[var(--accent-secondary)]">
+                    <span className="rounded border border-[var(--accent-border)] px-1 text-xs uppercase tracking-wide text-[var(--accent-secondary)]">
                       {t('groups.teacherLabel')}
                     </span>
                   )}
@@ -609,7 +609,7 @@ function ChatTab({ groupId }: { groupId: number }) {
           onChange={(event) => setBody(event.target.value)}
           placeholder={t('class.chatPlaceholder')}
           maxLength={2000}
-          className="min-h-11 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
+          className="min-h-11 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-400 focus:border-[var(--accent-border)] focus:bg-white/[0.06]"
         />
         <button
           type="submit"
@@ -680,7 +680,7 @@ export default function StudentClass() {
               {detail && (
                 <p className="mt-1 text-sm text-zinc-400">
                   {t('groups.teacherLabel')}: {detail.teacher_name}
-                  {detail.description && <span className="text-zinc-600"> · {detail.description}</span>}
+                  {detail.description && <span className="text-zinc-400"> · {detail.description}</span>}
                 </p>
               )}
             </div>

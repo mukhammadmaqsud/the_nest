@@ -34,7 +34,7 @@ export default function Timer() {
         <form className="w-full max-w-sm text-center" onSubmit={event => { event.preventDefault(); prepareTimerSound(); start(); }}>
           {mode === 'pomodoro' ? <>
             <label htmlFor="focus-intention" className="text-base text-zinc-400">{t('What will you work on?')}</label>
-            {hasStarted ? <p className="mt-3 break-words text-lg font-medium text-zinc-100">{task}</p> : <input ref={intention} id="focus-intention" value={task} onChange={event => setTask(event.target.value)} maxLength={160} placeholder={t('For example, read a book')} aria-describedby="intent-hint" className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.025] px-5 py-3.5 text-center text-base text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-accent" />}
+            {hasStarted ? <p className="mt-3 break-words text-lg font-medium text-zinc-100">{task}</p> : <input ref={intention} id="focus-intention" value={task} onChange={event => setTask(event.target.value)} maxLength={160} placeholder={t('For example, read a book')} aria-describedby="intent-hint" className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.025] px-5 py-3.5 text-center text-base text-zinc-100 outline-none transition-colors placeholder:text-zinc-400 focus:border-accent" />}
           </> : <p className="text-base text-zinc-400">{t('Take a breath')}</p>}
         </form>
         <div className="relative my-4 aspect-square w-full max-w-[min(18rem,38svh)] sm:my-6 sm:max-w-[360px]" key={mode}>

@@ -93,7 +93,7 @@ const AuthPage = () => {
               {google?.enabled && <>
                 {google.teacherRegistrationOpen && <fieldset><legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend><div className="grid grid-cols-2 gap-2">{(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-accent ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400'}`}><input type="radio" name="google-role" checked={role === value} onChange={() => setRole(value)} className="sr-only" />{value === 'STUDENT' ? t('Student') : t('Teacher')}</label>)}</div></fieldset>}
                 <GoogleSignInButton role={registrationRole} />
-                <p className="text-xs leading-6 text-zinc-500">{t('Sign in securely with Google. Your notes and focus sessions sync across your devices.')}</p>
+                <p className="text-xs leading-6 text-zinc-400">{t('Sign in securely with Google. Your notes and focus sessions sync across your devices.')}</p>
               </>}
               {configError && <div role="alert" className="text-sm text-rose-200">{t('Unable to load sign-in options.')} <button onClick={() => { setConfigError(false); setConfigRetry(value => value + 1); }} className="underline">{t('Retry')}</button></div>}
               {google && !google.enabled && <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm leading-6 text-zinc-400">{t('Google sign-in is currently unavailable.')}</p>}
@@ -101,7 +101,7 @@ const AuthPage = () => {
             </div>
             {google && !google.googleOnly && <><div className="mt-8 grid grid-cols-2 gap-2 rounded-xl border border-white/[0.06] bg-black/20 p-1.5">
               {(['login', 'register'] as const).map((item) => (
-                <button key={item} type="button" onClick={() => setMode(item)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition-all ${mode === item ? 'bg-accent-muted text-accent-soft shadow-[inset_0_0_0_1px_var(--accent-border)]' : 'text-zinc-500 hover:text-zinc-300'}`}>
+                <button key={item} type="button" onClick={() => setMode(item)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition-all ${mode === item ? 'bg-accent-muted text-accent-soft shadow-[inset_0_0_0_1px_var(--accent-border)]' : 'text-zinc-400 hover:text-zinc-300'}`}>
                   <GraduationCap size={15} /> {item === 'login' ? t("Sign in") : t("Register")}
                 </button>
               ))}
@@ -109,24 +109,24 @@ const AuthPage = () => {
             <form onSubmit={submit} className="mt-7 space-y-4">
               <p className="text-xs leading-6 text-zinc-400">{t(mode === 'login' ? 'Enter the password you created for AnorDesk.' : 'auth.oneEmailHint')}</p>
               {mode === 'register' && google.teacherRegistrationOpen && <fieldset>
-                <legend className="mb-2 text-xs text-zinc-500">{t('Join as')}</legend>
+                <legend className="mb-2 text-xs text-zinc-400">{t('Join as')}</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  {(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border p-3 transition ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-500 hover:bg-white/5'}`}>
+                  {(['STUDENT', 'TEACHER'] as const).map(value => <label key={value} className={`cursor-pointer rounded-xl border p-3 transition ${role === value ? 'border-accent bg-accent-muted text-accent-soft' : 'border-white/10 text-zinc-400 hover:bg-white/5'}`}>
                     <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="sr-only" />
                     <span className="block text-sm font-medium">{value === 'STUDENT' ? t('Student') : t('Teacher')}</span>
-                    <span className="mt-1 block text-[10px] opacity-70">{value === 'STUDENT' ? t('Student tools') : t('Teacher tools')}</span>
+                    <span className="mt-1 block text-xs opacity-70">{value === 'STUDENT' ? t('Student tools') : t('Teacher tools')}</span>
                   </label>)}
                 </div>
               </fieldset>}
-              {mode === 'register' && <label className="block text-xs text-zinc-500">{t("Nickname")}<input required minLength={3} pattern="[a-z0-9_-]+" maxLength={40} value={nickname} onChange={event => setNickname(event.target.value.toLowerCase())} placeholder={t("your_nickname")} className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-accent" /><span className="mt-2 block leading-5">{t('auth.usernameHint')}</span></label>}
-              {mode === 'register' && <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Full name")}</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Your name")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
-              <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
-              <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-500">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" /><input required minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t(mode === 'register' ? 'At least 8 characters' : 'Password')} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
+              {mode === 'register' && <label className="block text-xs text-zinc-400">{t("Nickname")}<input required minLength={3} pattern="[a-z0-9_-]+" maxLength={40} value={nickname} onChange={event => setNickname(event.target.value.toLowerCase())} placeholder={t("your_nickname")} className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-accent" /><span className="mt-2 block leading-5">{t('auth.usernameHint')}</span></label>}
+              {mode === 'register' && <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-400">{t("Full name")}</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Your name")} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></label>}
+              <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-400">{t("Email")}</span><span className="relative block"><Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" /><input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
+              <label className="block"><span className="mb-2 block text-xs font-medium text-zinc-400">{t("Password")}</span><span className="relative block"><LockKeyhole size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" /><input required minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t(mode === 'register' ? 'At least 8 characters' : 'Password')} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-zinc-100 outline-none transition focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-muted)]" /></span></label>
               <button type="submit" disabled={isLoading} className="app-button app-button-primary group w-full disabled:cursor-wait disabled:opacity-60">
                 {isLoading ? t("Preparing your space…") : mode === 'login' ? t("Enter AnorDesk") : t("Create account")}{!isLoading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />}
               </button>
             </form>
-            <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-6 w-full text-center text-xs text-zinc-500 transition hover:text-zinc-300">{mode === 'login' ? t("New here? Create an account") : t("Already have an account? Sign in")}</button>
+            <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-6 w-full text-center text-xs text-zinc-400 transition hover:text-zinc-300">{mode === 'login' ? t("New here? Create an account") : t("Already have an account? Sign in")}</button>
             </>}
           </div>
         </div>

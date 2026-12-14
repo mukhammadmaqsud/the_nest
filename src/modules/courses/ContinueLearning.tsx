@@ -20,7 +20,7 @@ export default function ContinueLearning() {
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-zinc-200">{item.title}</span><span className="mt-1 block truncate text-xs text-zinc-400">{item.lessonTitle}</span></span>
             <Play aria-hidden="true" size={17} className="shrink-0 text-accent-soft" />
           </Link>;
-        })}</div> : <div className="flex items-start gap-3 p-5"><BookOpen aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-zinc-500" /><p className="max-w-lg text-sm leading-6 text-zinc-400">{t('learning.empty')}</p></div>}
+        })}</div> : <div className="flex items-start gap-3 p-5"><BookOpen aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-zinc-400" /><p className="max-w-lg text-sm leading-6 text-zinc-400">{t('learning.empty')}</p></div>}
     </div>
   </section>;
 }

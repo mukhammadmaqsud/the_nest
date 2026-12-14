@@ -21,7 +21,7 @@ export default function OfflineWorkspace({ children }: { children: ReactNode }) 
       <h1 className="text-xl font-semibold text-zinc-100">{t('offline.title')}</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">{t('offline.toolsHint')}</p>
       <div className="mt-6 flex flex-wrap gap-3"><Link to="/app/norpad" className="app-button app-button-primary"><NotebookPen size={17} />NorPad</Link><Link to="/app/timer" className="app-button app-button-secondary"><Timer size={17} />Timer</Link></div>
-      <p className="mt-5 text-xs leading-5 text-zinc-500">{sectionHint}</p>
+      <p className="mt-5 text-xs leading-5 text-zinc-400">{sectionHint}</p>
     </section>}</div>
   </div>;
 }

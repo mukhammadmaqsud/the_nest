@@ -171,11 +171,11 @@ export default function TeacherSubmissions() {
           </div>
         ) : filteredSubmissions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
-            <FileText size={24} className="mx-auto text-zinc-500" />
+            <FileText size={24} className="mx-auto text-zinc-400" />
             <h3 className="mt-3 text-sm font-semibold text-zinc-300">
               {t('teacher.noSubmissionsTitle')}
             </h3>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-400">
               {filter === 'pending'
                 ? t('teacher.noPendingSubs')
                 : t('teacher.noSubsYet')}
@@ -205,11 +205,11 @@ export default function TeacherSubmissions() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-zinc-100">{sub.student_name}</span>
-                        <span className="font-mono text-xs text-zinc-500">
+                        <span className="font-mono text-xs text-zinc-400">
                           @{sub.student_nickname || 'student'}
                         </span>
                       </div>
-                      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
                         <Clock size={12} />
                         {t('teacher.submittedLabel')}{' '}
                         {formatDate(sub.submitted_at, {
@@ -255,7 +255,7 @@ export default function TeacherSubmissions() {
 
                 {/* Submission Content */}
                 <div className="mt-4 rounded-xl border border-white/[0.04] bg-white/[0.02] p-4 text-xs leading-relaxed text-zinc-200">
-                  <span className="mb-1 block text-[10px] uppercase tracking-wider text-zinc-500">
+                  <span className="mb-1 block text-xs uppercase tracking-wider text-zinc-400">
                     {t('teacher.studentAnswerLabel')}
                   </span>
                   <div className="whitespace-pre-wrap">{sub.content || t('teacher.noContent')}</div>
@@ -301,7 +301,7 @@ export default function TeacherSubmissions() {
                 </div>
                 <button
                   onClick={() => setSelectedSub(null)}
-                  className="rounded-lg p-1 text-zinc-500 hover:text-zinc-300"
+                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-300"
                 >
                   <X size={18} />
                 </button>

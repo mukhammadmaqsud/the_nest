@@ -42,6 +42,7 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
     return () => clearInterval(timer);
   }, [motion]);
   return <section id="home" className="landing-container landing-hero" aria-labelledby="landing-title">
+    <div className="season-snow" aria-hidden="true" />
     <div className="landing-hero-copy">
       <h1 id="landing-title">
         <span>{BRAND_NAME}</span>{' '}
@@ -52,6 +53,7 @@ export default function LandingHero({ accountHome, motion, onToggleMotion }: { a
         <Link to={accountHome ?? '/auth?mode=register'} className="app-button app-button-primary">{t(accountHome ? 'landing.study.continueAction' : 'landing.new.freeStart')}<ArrowRight size={17} aria-hidden="true" /></Link>
         <a href="#workspace" className="landing-text-link">{t('welcome.how')}<ArrowDown size={17} aria-hidden="true" /></a>
       </div>
+      <p className="landing-season-greeting">{t('season.newYearGreeting')}</p>
     </div>
     <figure className="landing-product-image" ref={preview}>
       <div className="landing-hero-media" data-video-ready={ready === variant}>

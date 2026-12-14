@@ -86,6 +86,13 @@ export const ACCENT_PRESETS: Record<AccentKey, AccentConfig> = {
 
 // ─── Apply accent to DOM ────────────────────────────────────────────────────
 
+export type ColorMode = 'dark';
+const COLOR_MODE: ColorMode = 'dark';
+
+export function applyModeToDom(mode: ColorMode = COLOR_MODE): void {
+  document.documentElement.dataset.mode = mode;
+}
+
 function applyAccentToDom(config: AccentConfig): void {
   const root = document.documentElement;
   root.style.setProperty('--accent', config.hex);
@@ -155,5 +162,6 @@ export const useThemeStore = create<ThemeState>()(
 // ─── Boot: apply default accent immediately ─────────────────────────────────
 // Called once from main.tsx before React renders
 export function initTheme(): void {
+  applyModeToDom();
   applyAccentToDom(useThemeStore.getState().accent);
 }

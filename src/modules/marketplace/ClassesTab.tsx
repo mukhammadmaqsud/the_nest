@@ -14,7 +14,7 @@ const statusBadge: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   if (status !== 'ACTIVE' && status !== 'PENDING' && status !== 'REJECTED') return null;
   return (
-    <span className={`shrink-0 rounded-lg border px-2 py-1 text-[11px] font-medium ${statusBadge[status]}`}>
+    <span className={`shrink-0 rounded-lg border px-2 py-1 text-xs font-medium ${statusBadge[status]}`}>
       {status === 'ACTIVE' ? t('classes.joined') : status === 'PENDING' ? t('classes.pending') : t('classes.declined')}
     </span>
   );
@@ -88,7 +88,7 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
   }
   if (!current || rows === null) {
     return (
-      <div className="mt-7 flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+      <div className="mt-7 flex items-center justify-center gap-2 py-16 text-sm text-zinc-400">
         <Clock3 size={16} className="animate-pulse" /> {t('groups.loading')}
       </div>
     );
@@ -143,7 +143,7 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
               </button>
             )}
             {open.my_status === 'REJECTED' && (
-              <p className="mt-3 text-xs leading-5 text-zinc-500">{t('classes.rejected')}</p>
+              <p className="mt-3 text-xs leading-5 text-zinc-400">{t('classes.rejected')}</p>
             )}
             {error && (
               <p role="alert" className="mt-3 text-sm text-red-300">
@@ -158,7 +158,7 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
   if (!rows.length) {
     return (
       <div className="mt-7 rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
-        <GraduationCap size={24} className="mx-auto text-zinc-500" />
+        <GraduationCap size={24} className="mx-auto text-zinc-400" />
         <p className="mt-3 text-sm text-zinc-400">{t(query.trim() ? 'classes.noMatch' : 'classes.empty')}</p>
       </div>
     );
@@ -182,21 +182,21 @@ export default function ClassesTab({ signedIn, query = '' }: { signedIn: boolean
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="break-words text-base font-semibold text-zinc-100">{row.name}</h2>
-              <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+              <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-zinc-400">
                 {t('marketplace.tabClasses')}
               </span>
               {row.visibility === 'PRIVATE' && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-400">
                   <Lock size={10} /> {t('classes.privateBadge')}
                 </span>
               )}
-              <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+              <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-xs font-medium text-zinc-400">
                 {t(row.join_mode === 'REQUEST' ? 'classes.modeRequest' : 'classes.modeImmediate')}
               </span>
             </div>
-            <p className="mt-1 text-xs text-zinc-500">{t('groups.teacherLabel')}: {row.teacher_name}</p>
+            <p className="mt-1 text-xs text-zinc-400">{t('groups.teacherLabel')}: {row.teacher_name}</p>
             {row.description && <p className="mt-1.5 line-clamp-1 text-xs leading-5 text-zinc-400">{row.description}</p>}
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
               <span className="inline-flex items-center gap-1"><Users size={12} />{t('classes.studentsChip', { count: row.students_count })}</span>
               <span className="inline-flex items-center gap-1"><BookOpen size={12} />{t('classes.lessonsChip', { count: row.lessons_count })}</span>
               <span className="inline-flex items-center gap-1"><ClipboardList size={12} />{t('classes.tasksChip', { count: row.tasks_count })}</span>

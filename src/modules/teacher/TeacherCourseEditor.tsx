@@ -65,7 +65,7 @@ function LessonForm({
           placeholder="https://www.youtube.com/watch?v=…"
           className={`${fieldClass} mt-2`}
         />
-        <span className="mt-2 block text-xs leading-5 text-zinc-500">{t('course.videoHint')}</span>
+        <span className="mt-2 block text-xs leading-5 text-zinc-400">{t('course.videoHint')}</span>
       </label>
       <label className="block text-sm text-zinc-300">
         {t('course.lessonDescription')}
@@ -123,7 +123,7 @@ function SectionEditor({
     <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h3 className="min-w-0 break-words text-base font-medium">
-          <span className="mr-2 text-zinc-500">{section.position}.</span>
+          <span className="mr-2 text-zinc-400">{section.position}.</span>
           {section.title}
         </h3>
         <button
@@ -156,7 +156,7 @@ function SectionEditor({
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm text-zinc-200">{lesson.title}</p>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   {t(lesson.status === 'PUBLISHED' ? 'course.published' : 'course.draft')}
                 </p>
               </div>

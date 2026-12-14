@@ -74,7 +74,7 @@ export function CourseCard({
         <p className="course-description mt-2 line-clamp-2 text-sm leading-6 text-zinc-400">
           {course.summary}
         </p>
-        <p className="mt-3 text-xs text-zinc-500">{t('course.lessonCount', { count: course.lessonCount })}</p>
+        <p className="mt-3 text-xs text-zinc-400">{t('course.lessonCount', { count: course.lessonCount })}</p>
         {progress && (
           <div className="mt-4">
             <div className="mb-2 flex justify-between text-xs text-zinc-400">

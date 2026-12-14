@@ -73,7 +73,7 @@ export default function TeacherDashboard() {
               <Inbox size={14} />
               {t('teacher.requestsTitle')}
               {!!pendingRequests && (
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-400">
                   {pendingRequests}
                 </span>
               )}
@@ -113,7 +113,7 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.total_students}
               </span>
-              <span className="ml-1 text-xs text-zinc-500">{t('teacher.activeStudentsSuffix')}</span>
+              <span className="ml-1 text-xs text-zinc-400">{t('teacher.activeStudentsSuffix')}</span>
             </div>
           </div>
 
@@ -129,7 +129,7 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.active_groups}
               </span>
-              <span className="ml-1 text-xs text-zinc-500">{t('teacher.groupsSuffix')}</span>
+              <span className="ml-1 text-xs text-zinc-400">{t('teacher.groupsSuffix')}</span>
             </div>
           </div>
 
@@ -145,7 +145,7 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.pending_submissions}
               </span>
-              <span className="ml-1 text-xs text-zinc-500">{t('teacher.pendingSuffix')}</span>
+              <span className="ml-1 text-xs text-zinc-400">{t('teacher.pendingSuffix')}</span>
             </div>
           </div>
 
@@ -161,7 +161,7 @@ export default function TeacherDashboard() {
               <span className="text-3xl font-bold tracking-tight text-zinc-100">
                 {kpis.avg_completion_rate}%
               </span>
-              <span className="ml-1 text-xs text-zinc-500">{t('teacher.completionSuffix')}</span>
+              <span className="ml-1 text-xs text-zinc-400">{t('teacher.completionSuffix')}</span>
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function TeacherDashboard() {
                         <h3 className="text-base font-semibold text-zinc-100 group-hover:text-[var(--accent-text)]">
                           {group.name}
                         </h3>
-                        <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-mono font-medium text-zinc-300">
+                        <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-mono font-medium text-zinc-300">
                           {group.invite_code}
                         </span>
                       </div>
@@ -215,7 +215,7 @@ export default function TeacherDashboard() {
                         </p>
                       )}
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-3 text-xs text-zinc-500">
+                    <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-3 text-xs text-zinc-400">
                       <span>{t('teacher.studentCount', { count: group.students_count })}</span>
                       <span>{t('teacher.taskCount', { count: group.tasks_count })}</span>
                     </div>
@@ -250,7 +250,7 @@ export default function TeacherDashboard() {
 
             <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
               {recentActivity.length === 0 ? (
-                <div className="py-8 text-center text-xs text-zinc-500">
+                <div className="py-8 text-center text-xs text-zinc-400">
                   {t('teacher.noActivity')}
                 </div>
               ) : (
@@ -272,8 +272,8 @@ export default function TeacherDashboard() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-medium text-zinc-200">{act.title}</p>
-                        <p className="truncate text-[11px] text-zinc-500">{act.subtitle}</p>
-                        <p className="mt-1 text-[10px] text-zinc-600">
+                        <p className="truncate text-xs text-zinc-400">{act.subtitle}</p>
+                        <p className="mt-1 text-xs text-zinc-400">
                           {formatDate(act.timestamp, {
                             month: 'short',
                             day: 'numeric',

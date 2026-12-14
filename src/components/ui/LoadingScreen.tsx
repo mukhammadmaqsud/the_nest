@@ -26,7 +26,7 @@ export default function LoadingScreen({ message = t('Loading…'), onRetry, onSi
         </> : <>
           <span aria-hidden="true" className="h-8 w-8 rounded-full border-2 border-white/10 border-t-zinc-300 motion-safe:animate-[spin_900ms_linear_infinite]" />
           <p className="sr-only">{message}</p>
-          {slow && <p className="absolute left-1/2 top-full mt-5 w-64 -translate-x-1/2 text-xs leading-5 text-zinc-500">{t('The server is waking up. Please wait a moment…')}</p>}
+          {slow && <p className="absolute left-1/2 top-full mt-5 w-64 -translate-x-1/2 text-xs leading-5 text-zinc-400">{t('The server is waking up. Please wait a moment…')}</p>}
         </>}
       </div>
     </div>

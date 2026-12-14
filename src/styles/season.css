@@ -1,0 +1,150 @@
+/* New Year season: a narrow winter layer for the landing hero, auth page and
+   dashboard focus banner. Everything stays off outside the date window, and
+   ?season=none always opts out. */
+html[data-season="new-year"] {
+  --season-canvas: #070d12;
+  --season-gold: #e9b872;
+  --season-gold-soft: #f0cf9a;
+  --season-border: rgba(233, 184, 114, 0.38);
+}
+
+html[data-season="new-year"] .landing-hero {
+  --accent: #e9b872;
+  --accent-hex: #e9b872;
+  --accent-rgb: 233 184 114;
+  --accent-foreground: #070d12;
+  --accent-text: #e9b872;
+  --accent-muted: rgba(233, 184, 114, 0.12);
+  --accent-border: rgba(233, 184, 114, 0.4);
+  --accent-glow: rgba(233, 184, 114, 0.28);
+  --accent-secondary: #f0cf9a;
+  --accent-tertiary: #f0cf9a;
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-season="new-year"] .landing-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: -1;
+  width: 100vw;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(75% 60% at 50% 0%, rgba(233, 184, 114, 0.09), transparent 62%),
+    linear-gradient(180deg, #070d12 0%, #070d12 76%, transparent 100%);
+}
+
+html[data-season="new-year"] .landing-word { color: var(--season-gold); }
+html[data-season="new-year"] .landing-hero .app-button-primary { background: #e9b872; border-color: #e9b872; color: #070d12; }
+html[data-season="new-year"] .landing-hero .app-button-primary:hover { background: #f0cf9a; border-color: #f0cf9a; }
+html[data-season="new-year"] .landing-hero :is(a, button, [tabindex]):focus-visible { outline-color: var(--season-gold); }
+html[data-season="new-year"] .landing-header { border-bottom-color: var(--season-border); }
+
+.landing-season-greeting {
+  display: none;
+  margin-top: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #f0cf9a;
+}
+html[data-season="new-year"] .landing-season-greeting { display: block; }
+
+.season-snow { display: none; }
+html[data-season="new-year"] .season-snow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: -1;
+  display: block;
+  width: 100vw;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+}
+html[data-season="new-year"] .season-snow::before,
+html[data-season="new-year"] .season-snow::after {
+  content: "";
+  position: absolute;
+  inset: -80px -10% -10%;
+  background-repeat: repeat;
+  animation: season-snow-fall 16s linear infinite;
+}
+html[data-season="new-year"] .season-snow::before {
+  background-image:
+    radial-gradient(1.5px 1.5px at 24px 32px, rgba(233, 184, 114, 0.9), transparent 60%),
+    radial-gradient(1.5px 1.5px at 118px 86px, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 158px 28px, rgba(233, 184, 114, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 62px 140px, rgba(255, 255, 255, 0.55), transparent 60%);
+  background-size: 180px 180px;
+}
+html[data-season="new-year"] .season-snow::after {
+  background-image:
+    radial-gradient(2px 2px at 40px 60px, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(2px 2px at 150px 130px, rgba(233, 184, 114, 0.55), transparent 60%),
+    radial-gradient(2px 2px at 96px 200px, rgba(255, 255, 255, 0.4), transparent 60%);
+  background-size: 240px 240px;
+  animation-duration: 26s;
+  animation-delay: -9s;
+}
+@keyframes season-snow-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(12px, 180px, 0); }
+}
+
+html[data-season="new-year"] .auth-page {
+  --accent: #e9b872;
+  --accent-hex: #e9b872;
+  --accent-rgb: 233 184 114;
+  --accent-foreground: #070d12;
+  --accent-text: #e9b872;
+  --accent-muted: rgba(233, 184, 114, 0.12);
+  --accent-border: rgba(233, 184, 114, 0.4);
+  --accent-glow: rgba(233, 184, 114, 0.28);
+  --accent-secondary: #f0cf9a;
+  --accent-tertiary: #f0cf9a;
+  --theme-canvas: #070d12;
+  background:
+    radial-gradient(70% 55% at 50% 0%, rgba(233, 184, 114, 0.08), transparent 64%),
+    #070d12;
+}
+
+html[data-season="new-year"] .dashboard-hero {
+  --accent: #e9b872;
+  --accent-hex: #e9b872;
+  --accent-rgb: 233 184 114;
+  --accent-foreground: #070d12;
+  --accent-text: #e9b872;
+  --accent-muted: rgba(233, 184, 114, 0.12);
+  --accent-border: rgba(233, 184, 114, 0.4);
+  --accent-glow: rgba(233, 184, 114, 0.28);
+  --accent-secondary: #f0cf9a;
+  --accent-tertiary: #f0cf9a;
+  background:
+    radial-gradient(80% 100% at 88% 0%, rgba(233, 184, 114, 0.1), transparent 60%),
+    #070d12;
+  border-color: var(--season-border);
+}
+
+html[data-season="new-year"] .app-sidebar-brand { border-bottom-color: var(--season-border); }
+
+.ano-logo-dot {
+  display: none;
+  position: absolute;
+  top: 1px;
+  left: 1.65rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--season-gold);
+  box-shadow: 0 0 8px rgba(233, 184, 114, 0.7);
+}
+html[data-season="new-year"] .landing-header .ano-logo-dot,
+html[data-season="new-year"] .app-sidebar .ano-logo-dot { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="new-year"] .season-snow { display: none; }
+}

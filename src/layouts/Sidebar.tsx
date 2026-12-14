@@ -12,6 +12,7 @@ import Logo from '@/components/ui/Logo';
 import ProfileAvatar from '@/modules/profile/ProfileAvatar';
 import AccountActions from '@/modules/profile/AccountActions';
 import { workspaceNavigation, type WorkspaceNavItem } from '@/lib/workspaceNavigation';
+import { useBuildNotice } from '@/lib/siteFlags';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -48,7 +49,7 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
         'focus-visible:ring-2 ring-accent',
         isActive
           ? 'bg-accent-muted border border-transparent text-accent-soft'
-          : item.upcoming ? 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5 border border-transparent' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/5 border border-transparent',
+          : item.upcoming ? 'text-zinc-400 hover:text-zinc-300 hover:bg-white/5 border border-transparent' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/5 border border-transparent',
       ].join(' ')}
     >
       {/* Active left bar */}
@@ -78,7 +79,7 @@ const NavButton: React.FC<NavButtonProps> = ({ item, isActive, collapsed, onClic
         </span>
       )}
 
-      {item.upcoming && <span aria-hidden="true" className={collapsed ? 'absolute right-1 top-1 rounded-full bg-zinc-950 p-0.5 text-zinc-500' : 'ml-auto flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-zinc-500'}><Clock3 size={collapsed ? 9 : 10} />{!collapsed && t('Coming soon')}</span>}
+      {item.upcoming && <span aria-hidden="true" className={collapsed ? 'absolute right-1 top-1 rounded-full bg-zinc-950 p-0.5 text-zinc-400' : 'ml-auto flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-1.5 py-0.5 text-xs text-zinc-400'}><Clock3 size={collapsed ? 9 : 10} />{!collapsed && t('Coming soon')}</span>}
     </button>
   );
 };
@@ -94,13 +95,14 @@ const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
-  const navItems = workspaceNavigation(user?.role);
+  const buildNotice = useBuildNotice();
+  const navItems = workspaceNavigation(user?.role, { buildNotice });
 
   return (
     <aside
       className={[
         'app-sidebar relative hidden md:flex shrink-0 flex-col h-full',
-        'bg-[var(--ui-surface)] border-r border-white/[0.06]',
+        'bg-[var(--ui-surface)] border-r border-[color:var(--ui-border-soft)]',
         'transition-[width] duration-200 ease-out motion-reduce:transition-none',
         collapsed ? 'sidebar-collapsed' : 'sidebar-expanded',
       ].join(' ')}
@@ -110,14 +112,14 @@ const Sidebar: React.FC<SidebarProps> = ({
         'app-sidebar-brand flex min-h-[76px] items-center gap-2 px-4 py-4',
         collapsed ? 'flex-col px-0' : '',
       ].join(' ')}>
-        {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
+        {collapsed ? <button onClick={onToggle} title={t('Expand sidebar')} aria-label={t('Expand sidebar')} aria-expanded={false} className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-soft">
           <Logo showText={false} iconClassName="h-10 w-10" className="transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none" />
           <ChevronRight size={19} className="absolute opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
         </button> : <div className="min-w-0">
             <Logo iconClassName="h-10 w-10" />
 
           </div>}
-        {!collapsed && <button onClick={onToggle} title={t('Collapse sidebar')} aria-label={t('Collapse sidebar')} aria-expanded={true} className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-all duration-300 hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><ChevronLeft size={15} /></button>}
+        {!collapsed && <button onClick={onToggle} title={t('Collapse sidebar')} aria-label={t('Collapse sidebar')} aria-expanded={true} className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-all duration-300 hover:bg-accent-muted hover:text-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><ChevronLeft size={15} /></button>}
       </div>
 
       {/* ── Navigation ── */}
@@ -140,7 +142,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* ── Account ── */}
-      <div className="px-2 pb-5 pt-2 border-t border-white/[0.06]">
+      <div className="px-2 pb-5 pt-2 border-t border-[color:var(--ui-border-soft)]">
         {!collapsed && user && (
           <div className="mb-2">
             <div className={`flex items-center gap-2 rounded-xl px-2 py-2.5 transition-colors ${activeModule.includes('profile') ? 'bg-accent-muted' : 'hover:bg-white/[0.035]'}`}>
@@ -148,7 +150,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <ProfileAvatar url={user.profile.avatar} name={user.name} className="h-11 w-11 rounded-full border border-accent text-xs font-semibold uppercase" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-zinc-300">{user.name}</span>
-                <span className="mt-0.5 block text-[11px] text-zinc-400">{user.role === 'TEACHER' ? t('Teacher') : t('Student')}</span>
+                <span className="mt-0.5 block text-xs text-zinc-400">{user.role === 'TEACHER' ? t('Teacher') : t('Student')}</span>
               </span>
               </button>
               <AccountActions compact />

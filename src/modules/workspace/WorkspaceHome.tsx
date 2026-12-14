@@ -91,7 +91,7 @@ export default function WorkspaceHome() {
             </Link>
           </div>
           {classes === null && !classesFailed && (
-            <p className="py-8 text-center text-sm text-zinc-500">{t('groups.loading')}</p>
+            <p className="py-8 text-center text-sm text-zinc-400">{t('groups.loading')}</p>
           )}
           {classesFailed && (
             <p className="rounded-2xl border border-red-500/20 bg-red-500/[0.06] px-5 py-6 text-center text-sm text-zinc-300">
@@ -106,7 +106,7 @@ export default function WorkspaceHome() {
                 </span>
                 <div>
                   <p className="text-sm font-medium text-zinc-200">{t('class.noneTitle')}</p>
-                  <p className="mt-0.5 text-xs text-zinc-500">{t('class.noneHint')}</p>
+                  <p className="mt-0.5 text-xs text-zinc-400">{t('class.noneHint')}</p>
                 </div>
               </div>
               <Link to="/app/marketplace?tab=classes" className={`${buttonClass} mt-4`}>
@@ -130,12 +130,12 @@ export default function WorkspaceHome() {
                       <span className="truncate text-sm font-semibold text-zinc-100 group-hover:text-emerald-300">
                         {classroom.name}
                       </span>
-                      <ArrowRight size={14} className="shrink-0 text-zinc-600 transition group-hover:text-emerald-400" />
+                      <ArrowRight size={14} className="shrink-0 text-zinc-400 transition group-hover:text-emerald-400" />
                     </span>
-                    <span className="mt-0.5 block truncate text-[11px] text-zinc-500">
+                    <span className="mt-0.5 block truncate text-xs text-zinc-400">
                       {t('groups.teacherLabel')}: {classroom.teacher_name}
                     </span>
-                    <span className="mt-2 block text-[11px] text-zinc-500">
+                    <span className="mt-2 block text-xs text-zinc-400">
                       {t('groups.progressLine', { submitted: classroom.submitted_count, tasks: classroom.tasks_count })}
                     </span>
                   </span>

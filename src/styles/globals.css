@@ -41,27 +41,6 @@
   *, *::before, *::after {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-
-  /* Keep document text selectable, including nested rich-text formatting. */
-  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description, .chat-message-body),
-  :where([contenteditable]:not([contenteditable="false"]), .norpad-prose, .course-description, .chat-message-body) * {
-    -webkit-user-select: text;
-    user-select: text;
-  }
-
-  /* Embedded controls are still UI, even inside a selectable document. */
-  :where(button, [role="button"], [contenteditable="false"]),
-  :where(button, [role="button"], [contenteditable="false"]) * {
-    -webkit-user-select: none;
-    user-select: none;
-  }
-
-  input, textarea {
-    -webkit-user-select: text;
-    user-select: text;
   }
 
   /* Contain overscroll at the app shell; page/editor scrollers stay native. */
@@ -76,7 +55,9 @@
   }
 
   body {
-    @apply bg-[#0a0a0a] text-zinc-100 font-sans;
+    @apply font-sans;
+    background-color: var(--ui-canvas);
+    color: var(--ui-text);
     margin: 0;
     padding: 0;
     min-height: 100dvh;

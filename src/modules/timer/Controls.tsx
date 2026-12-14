@@ -2,7 +2,7 @@ import { t } from '@/i18n';
 import { Play, Pause, RotateCcw, SkipForward } from 'lucide-react';
 import { useTimerStore } from '@/store/useTimerStore';
 import { prepareTimerSound } from './alerts';
-const ghost = 'flex h-11 w-11 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft';
+const ghost = 'flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft';
 export default function Controls() {
   const { isRunning, hasStarted, mode, task, start, pause, reset, skip } = useTimerStore();
   return <div className="flex w-full max-w-sm items-center justify-center gap-2 md:w-auto md:max-w-none md:gap-5">

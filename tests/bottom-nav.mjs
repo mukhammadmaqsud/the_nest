@@ -23,6 +23,7 @@ imports['@/lib/navigationGuard'] = compile('../src/lib/navigationGuard.ts');
 imports['@/components/ui/Modal'] = compile('../src/components/ui/Modal.tsx');
 imports['@/components/ui/RuddyIcon'] = compile('../src/components/ui/RuddyIcon.tsx');
 imports['@/lib/workspaceNavigation'] = compile('../src/lib/workspaceNavigation.ts');
+imports['@/lib/siteFlags'] = `data:text/javascript,export const useBuildNotice = () => false;`;
 const authStub = `data:text/javascript,export const useAuthStore = select => select(globalThis.__navAuth);`;
 const { default: BottomNav } = await import(compile('../src/layouts/BottomNav.tsx'));
 const { default: Sidebar } = await import(compile('../src/layouts/Sidebar.tsx', {

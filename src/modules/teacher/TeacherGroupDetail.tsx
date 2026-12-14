@@ -165,7 +165,7 @@ export default function TeacherGroupDetail() {
                 <h1 className="text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
                   {currentGroup.name}
                 </h1>
-                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium text-emerald-400">
+                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
                   {t('teacher.activeGroupBadge')}
                 </span>
               </div>
@@ -177,7 +177,7 @@ export default function TeacherGroupDetail() {
             {/* Invite Code Widget */}
             <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3">
               <div>
-                <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                <span className="block text-xs uppercase tracking-wider text-zinc-400">
                   {t('teacher.inviteCode')}
                 </span>
                 <span className="font-mono text-sm font-bold tracking-widest text-[var(--accent-text)]">
@@ -310,11 +310,11 @@ export default function TeacherGroupDetail() {
 
             {tasks.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
-                <BookOpen size={24} className="mx-auto text-zinc-500" />
+                <BookOpen size={24} className="mx-auto text-zinc-400" />
                 <h3 className="mt-3 text-sm font-semibold text-zinc-300">
                   {t('teacher.noTasksYet')}
                 </h3>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   {t('teacher.noTasksHint')}
                 </p>
                 <button
@@ -335,11 +335,11 @@ export default function TeacherGroupDetail() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-3">
                         <h3 className="text-base font-semibold text-zinc-100">{task.title}</h3>
-                        <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
+                        <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-300">
                           {t('teacher.maxScoreBadge', { score: task.max_score })}
                         </span>
                         {task.pending_submissions_count > 0 && (
-                          <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+                          <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-400">
                             {t('teacher.newResponses', { count: task.pending_submissions_count })}
                           </span>
                         )}
@@ -351,7 +351,7 @@ export default function TeacherGroupDetail() {
                         </p>
                       )}
 
-                      <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-zinc-500">
+                      <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-zinc-400">
                         {task.deadline && (
                           <span className="flex items-center gap-1.5 text-amber-400/80">
                             <Clock size={13} />
@@ -379,7 +379,7 @@ export default function TeacherGroupDetail() {
                       <button
                         onClick={() => handleDeleteTask(task)}
                         title={t('teacher.archiveTaskTitle')}
-                        className="rounded-xl p-2 text-zinc-500 transition hover:bg-white/5 hover:text-red-400"
+                        className="rounded-xl p-2 text-zinc-400 transition hover:bg-white/5 hover:text-red-400"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -403,16 +403,16 @@ export default function TeacherGroupDetail() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-zinc-100">{t('teacher.groupStudentsTitle')}</h2>
-              <span className="text-xs text-zinc-500">{t('teacher.studentsNafar', { count: students.length })}</span>
+              <span className="text-xs text-zinc-400">{t('teacher.studentsNafar', { count: students.length })}</span>
             </div>
 
             {students.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
-                <Users size={24} className="mx-auto text-zinc-500" />
+                <Users size={24} className="mx-auto text-zinc-400" />
                 <h3 className="mt-3 text-sm font-semibold text-zinc-300">
                   {t('teacher.noStudentsYet')}
                 </h3>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   {t('teacher.shareInviteHint')}
                 </p>
                 <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 font-mono text-sm font-bold text-[var(--accent-text)]">
@@ -451,14 +451,14 @@ export default function TeacherGroupDetail() {
                               )}
                               <div>
                                 <p className="font-medium text-zinc-200">{student.name}</p>
-                                <p className="text-[11px] text-zinc-500">{student.email}</p>
+                                <p className="text-xs text-zinc-400">{student.email}</p>
                               </div>
                             </div>
                           </td>
                           <td className="px-5 py-3.5 font-mono text-zinc-400">
                             @{student.nickname || 'anon'}
                           </td>
-                          <td className="px-5 py-3.5 text-zinc-500">
+                          <td className="px-5 py-3.5 text-zinc-400">
                             {formatDate(student.joined_at)}
                           </td>
                           <td className="px-5 py-3.5">
@@ -475,7 +475,7 @@ export default function TeacherGroupDetail() {
                             <button
                               onClick={() => handleRemoveStudent(student)}
                               title={t('teacher.removeStudentTitle')}
-                              className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-red-400"
+                              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-red-400"
                             >
                               <UserX size={15} />
                             </button>
@@ -523,7 +523,7 @@ export default function TeacherGroupDetail() {
               </p>
 
               {!analytics?.leaderboard || analytics.leaderboard.length === 0 ? (
-                <div className="py-8 text-center text-xs text-zinc-500">
+                <div className="py-8 text-center text-xs text-zinc-400">
                   {t('teacher.noRatingYet')}
                 </div>
               ) : (
@@ -549,7 +549,7 @@ export default function TeacherGroupDetail() {
                         </span>
                         <div>
                           <p className="text-xs font-semibold text-zinc-200">{item.name}</p>
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-xs text-zinc-400">
                             {t('teacher.tasksCompletedLine', { completed: item.tasks_completed, total: item.total_tasks })}
                           </p>
                         </div>
@@ -558,7 +558,7 @@ export default function TeacherGroupDetail() {
                       <div className="flex items-center gap-6">
                         {/* Progress Bar */}
                         <div className="hidden w-32 sm:block">
-                          <div className="flex justify-between text-[10px] text-zinc-500">
+                          <div className="flex justify-between text-xs text-zinc-400">
                             <span>{t('teacher.masteryLabel')}</span>
                             <span>{item.completion_percentage}%</span>
                           </div>
@@ -575,7 +575,7 @@ export default function TeacherGroupDetail() {
                           <span className="text-sm font-bold text-zinc-100">
                             {item.total_score}
                           </span>
-                          <span className="text-xs text-zinc-500">
+                          <span className="text-xs text-zinc-400">
                             {' '}
                             {t('teacher.ballOfMax', { count: item.max_possible_score })}
                           </span>
@@ -597,7 +597,7 @@ export default function TeacherGroupDetail() {
                 <h3 className="text-base font-semibold text-zinc-100">{t('teacher.addNewTask')}</h3>
                 <button
                   onClick={() => setIsTaskModalOpen(false)}
-                  className="rounded-lg p-1 text-zinc-500 hover:text-zinc-300"
+                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-300"
                 >
                   <X size={18} />
                 </button>

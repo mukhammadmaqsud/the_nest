@@ -119,16 +119,16 @@ export default function TeacherGroups() {
         {/* Search filter */}
         <div className="flex items-center gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
               placeholder={t('teacher.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-2.5 pl-10 pr-4 text-xs text-zinc-200 placeholder:text-zinc-500 outline-none transition focus:border-[var(--accent-border)]"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-2.5 pl-10 pr-4 text-xs text-zinc-200 placeholder:text-zinc-400 outline-none transition focus:border-[var(--accent-border)]"
             />
           </div>
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-400">
             {t('teacher.totalGroups', { count: filteredGroups.length })}
           </span>
         </div>
@@ -149,7 +149,7 @@ export default function TeacherGroups() {
               <Users size={22} />
             </div>
             <h3 className="mt-4 text-base font-semibold text-zinc-200">{t('teacher.groupNotFound')}</h3>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-400">
               {search
                 ? t('teacher.searchEmpty')
                 : t('teacher.groupsEmpty')}
@@ -175,7 +175,7 @@ export default function TeacherGroups() {
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="text-base font-semibold text-zinc-100">{group.name}</h3>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                         group.status === 'ACTIVE'
                           ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
                           : 'border border-zinc-700 bg-zinc-800 text-zinc-400'
@@ -194,7 +194,7 @@ export default function TeacherGroups() {
                   {/* Invite code pill */}
                   <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
                     <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                      <span className="block text-xs uppercase tracking-wider text-zinc-400">
                         {t('teacher.inviteCode')}
                       </span>
                       <span className="font-mono text-sm font-semibold tracking-wider text-[var(--accent-text)]">
@@ -203,7 +203,7 @@ export default function TeacherGroups() {
                     </div>
                     <button
                       onClick={() => handleCopyCode(group.invite_code)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition hover:bg-white/10"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10"
                     >
                       {copiedCode === group.invite_code ? (
                         <>
@@ -222,11 +222,11 @@ export default function TeacherGroups() {
                   {/* Metrics */}
                   <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-zinc-400">
                     <div className="flex items-center gap-1.5">
-                      <Users size={14} className="text-zinc-500" />
+                      <Users size={14} className="text-zinc-400" />
                       <span>{t('teacher.studentCount', { count: group.students_count })}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <BookOpen size={14} className="text-zinc-500" />
+                      <BookOpen size={14} className="text-zinc-400" />
                       <span>{t('teacher.taskCount', { count: group.tasks_count })}</span>
                     </div>
                   </div>
@@ -234,7 +234,7 @@ export default function TeacherGroups() {
 
                 {/* Footer Buttons */}
                 <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-3">
-                  <span className="flex items-center gap-1 text-[11px] text-zinc-500">
+                  <span className="flex items-center gap-1 text-xs text-zinc-400">
                     <Calendar size={12} />
                     {formatDate(group.created_at)}
                   </span>
@@ -242,7 +242,7 @@ export default function TeacherGroups() {
                     <button
                       onClick={() => handleDeleteGroup(group)}
                       title={t('teacher.archiveGroupTitle')}
-                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-red-400"
+                      className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-red-400"
                     >
                       <Archive size={15} />
                     </button>
@@ -268,7 +268,7 @@ export default function TeacherGroups() {
                 <h3 className="text-base font-semibold text-zinc-100">{t('teacher.openNewGroup')}</h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg p-1 text-zinc-500 hover:text-zinc-300"
+                  className="rounded-lg p-1 text-zinc-400 hover:text-zinc-300"
                 >
                   <X size={18} />
                 </button>

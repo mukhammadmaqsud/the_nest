@@ -53,7 +53,7 @@ export default function DeviceRecoveryPage({ onRecovered, onCancel }: { onRecove
         <p className="mt-5 text-sm leading-7 text-zinc-300">{t('devices.recoveryIntro')}</p>
         <ul className="my-5 divide-y divide-white/[0.08] rounded-xl border border-white/[0.08] px-4">
           {recovery.devices.map((device, index) => <li key={index} className="flex min-h-14 items-center gap-3 py-3 text-sm text-zinc-300">
-            <Laptop size={18} aria-hidden="true" className="shrink-0 text-zinc-500" /><span className="min-w-0 flex-1">{device.name}</span>
+            <Laptop size={18} aria-hidden="true" className="shrink-0 text-zinc-400" /><span className="min-w-0 flex-1">{device.name}</span>
             {device.isPrimary && <span className="text-xs text-zinc-400">{t('devices.primary')}</span>}
           </li>)}
         </ul>
